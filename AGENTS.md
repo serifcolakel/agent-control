@@ -1,7 +1,7 @@
 <claude-mem-context>
 # Memory Context
 
-# [agent-ctrl] recent context, 2026-05-04 1:19am GMT+3
+# [agent-ctrl] recent context, 2026-05-04 1:31am GMT+3
 
 Legend: 🎯session 🔴bugfix 🟣feature 🔄refactor ✅change 🔵discovery ⚖️decision 🚨security_alert 🔐security_note
 Format: ID TIME TYPE TITLE
@@ -10,7 +10,6 @@ Fetch details: get_observations([IDs]) | Search: mem-search skill
 Stats: 50 obs (17,310t read) | 872,780t work | 98% savings
 
 ### May 2, 2026
-
 S7 agent-ctrl desktop FE overhaul: deep read of office.py HTML structure for React port reference (May 2 at 11:04 AM)
 24 3:34p 🔵 Vite Dev Server Fails: @vitejs/plugin-react Imports vite/internal — Package Subpath Not Exported
 25 " 🔴 Vite Upgraded to v8.0.10 to Fix @vitejs/plugin-react Subpath Export Error
@@ -20,22 +19,18 @@ S5 agent-ctrl desktop FE overhaul: shadcn/Tailwind v4 adoption, office.py design
 S6 agent-ctrl desktop FE overhaul: shadcn/Tailwind v4, office.py design system deep-read, agent working-dir + prompt-run, TypeScript and Vite fixes (May 2 at 3:34 PM)
 S9 agent-ctrl dashboard: real-time log fix, agent modal task visibility, runtime inspector modal, ProviderResult.run_meta extraction (May 2 at 3:35 PM)
 27 3:39p 🔄 styles.css Fully Rewritten to Match office.py Design System
-
 ### May 3, 2026
-
 28 5:09p 🔴 Real-time Log Updates Broken by Signature Guard
 29 " 🔴 Server Stability: BrokenPipe Guard + File Watcher Debounce
 30 " 🟣 ProviderResult.run_meta: CLI Session Metadata Extraction
 31 " 🟣 Runtime Inspector: New API Endpoint + Control Panel UI
 32 " 🔴 Agent Dossier Modal Header Now Shows task_id and Task
-
 ### May 4, 2026
-
 33 12:01a 🔄 Runtime Inspector Promoted to Full-Screen Modal
 S10 Fix RESET button (non-functional) + header button improvements with icons and meaningful names (May 4 at 12:01 AM)
 34 12:02a 🟣 Runtime Inspector Modal: Structured Card Grid Layout
 35 12:03a 🟣 Runtime Inspector: Card Grid HTML Renderer Replaces Raw JSON
-36 12:08a 🔵 All "Agent Control" Brand References Located in office.py
+36 12:08a 🔵 All "Fonyx" Brand References Located in office.py
 37 " 🔵 RESET Button Non-Functional in Agent Control Dashboard
 38 12:21a 🔴 RESET Button Wired to resetDashboard() Handler
 39 " 🟣 resetDashboard() Function Implemented in Agent Control
@@ -51,7 +46,7 @@ S11 Editable system instruction for OpenRouter AI prompt improvement + full Prom
 48 " 🟣 Prompt Editor UI Rebuilt: Suggestion CRUD + AI Improve Button + Clickable CONTACT Link
 49 " 🟣 Prompt Suggestion CRUD + AI Improve JS Implementation Complete
 50 12:40a 🔴 Prompt Suggestion Preview Changed from div to textarea; .textContent → .value
-51 12:42a 🔵 LINEAR_TEAM_NAME 'Agent Control' and Linear Link Still Unrenamed in office.py
+51 12:42a 🔵 LINEAR_TEAM_NAME 'Fonyx' and Linear Link Still Unrenamed in office.py
 52 " 🔵 Duplicate CSS Blocks Confirmed in office.py — Two kv-list/kv-row Rule Sets
 53 12:43a 🔄 KV Row System Rebuilt: select+custom-input → plain text input with locked/editable distinction
 54 12:45a 🔴 improvePromptWithAI() Gets Loading State Guard and try/finally Cleanup
@@ -81,9 +76,14 @@ S14 New SVG brand mark asset for navbar logo replacing logo.ico (May 4 at 1:13 A
 
 **Learned**: assets/logo.ico is the only pre-existing asset — agent-control-mark.svg is the second file added to assets/. Static route already handles .svg with image/svg+xml MIME type, no backend change needed. currentColor fill in SVG img tags doesn't inherit CSS color — would need inline SVG or CSS filter for color theming. brand-icon CSS is currently 36×36px (larger than documented 22px — likely grew via RTK replay loop overrides over multiple sessions). Favicon (logo.ico) intentionally kept separate from navbar mark.
 
-**Completed**: - assets/agent-control-mark.svg created: 24×24 viewBox, shield/badge outline + info icon path, fill="currentColor" - Navbar brand img src changed from /assets/logo.ico → /assets/agent-control-mark.svg - Favicon link rel="icon" href="/assets/logo.ico" unchanged - office.py passes python3 -m compileall - Full dashboard-wide audit via rg confirmed all info-tip spans have "?" text, all button icons in place, brand-icon img using new SVG
+**Completed**: - assets/agent-control-mark.svg created: 24×24 viewBox, shield/badge outline + info icon path, fill="currentColor"
+    - Navbar brand img src changed from /assets/logo.ico → /assets/agent-control-mark.svg
+    - Favicon link rel="icon" href="/assets/logo.ico" unchanged
+    - office.py passes python3 -m compileall
+    - Full dashboard-wide audit via rg confirmed all info-tip spans have "?" text, all button icons in place, brand-icon img using new SVG
 
-**Next Steps**: Primary session suggesting optional next step: use same agent-control-mark.svg in CONTROL PLANE and CONFIGURE buttons for consistent brand mark treatment. User may choose to continue or end session. Remaining unaddressed issues: (1) info.opencode_active → info.cli_active mismatch; (2) LINEAR_TEAM_NAME 'Agent Control'; (3) /Agent Control/ Linear URL; (4) OPENROUTER_API_KEY missing from DEFAULT_RUNTIME_SECRETS; (5) duplicate CSS/JS blocks from RTK replay loop.
+**Next Steps**: Primary session suggesting optional next step: use same agent-control-mark.svg in CONTROL PLANE and CONFIGURE buttons for consistent brand mark treatment. User may choose to continue or end session. Remaining unaddressed issues: (1) info.opencode_active → info.cli_active mismatch; (2) LINEAR_TEAM_NAME 'Fonyx'; (3) /fonyx/ Linear URL; (4) OPENROUTER_API_KEY missing from DEFAULT_RUNTIME_SECRETS; (5) duplicate CSS/JS blocks from RTK replay loop.
+
 
 Access 873k tokens of past work via get_observations([IDs]) or mem-search skill.
 </claude-mem-context>
