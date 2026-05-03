@@ -1,0 +1,230 @@
+from __future__ import annotations
+
+import logging
+import subprocess
+from datetime import datetime, timezone
+
+from .memory import MemoryStore
+from .models import ProviderResult, Task
+from .notifications import send_telegram_message
+from .provider_base import ProviderAdapter
+from .strategies import PromptManager
+from .tracker_base import TrackerAdapter
+
+
+class Orchestrator:
+    def __init__(
+        self,
+        agent_id: str,
+        agent_type: str,
+        agent_config: dict,
+        tracker: TrackerAdapter,
+        provider: ProviderAdapter,
+        memory: MemoryStore,
+        max_tasks_per_cycle: int = 1,
+        cooldown_minutes_on_failure: int = 20,
+        target_repo_dir: str = ".",
+    ) -> None:
+        self.agent_id = agent_id
+        self.agent_config = agent_config
+        self.tracker = tracker
+        self.provider = provider
+        self.memory = memory
+        self.max_tasks_per_cycle = max_tasks_per_cycle
+        self.cooldown_minutes_on_failure = cooldown_minutes_on_failure
+        self.target_repo_dir = target_repo_dir
+        self.prompt_manager = PromptManager()
+
+    def run_cycle(self) -> int:
+        self.memory.record_event(self.agent_id, "cycle_start")
+        candidates = self.tracker.fetch_ready_tasks(limit=20)
+
+        if not candidates:
+            logging.info("[%s] No eligible tasks found.", self.agent_id)
+            self.memory.record_event(self.agent_id, "idle")
+            self._send_startup_message_if_needed()
+            return 0
+
+        processed = 0
+        for task in candidates:
+            if processed >= self.max_tasks_per_cycle:
+                break
+            if self.memory.is_in_cooldown(task.id):
+                logging.info("[%s] Skipping %s (cooldown)", self.agent_id, task.identifier)
+                continue
+
+            self._sync_repo(task)
+
+            if self._process_task(task):
+                processed += 1
+                self._git_commit_metadata(task)
+
+        self._send_startup_message_if_needed()
+        return processed
+
+    def _sync_repo(self, task: Task) -> None:
+        repo_sync = self.agent_config.get("repo_sync") or {}
+        if not repo_sync.get("enabled", False):
+            return
+        if not self.target_repo_dir or self.target_repo_dir == ".":
+            return
+        try:
+            remote = str(repo_sync.get("remote") or "origin")
+            branch = str(repo_sync.get("branch") or "")
+            self._run_git(["fetch", remote], context="repo_sync.fetch")
+            if branch and repo_sync.get("checkout_branch", False):
+                self._run_git(["checkout", branch], context="repo_sync.checkout")
+            pull_args = ["git", "pull", "--ff-only", remote]
+            if branch:
+                pull_args.append(branch)
+            self._run_git(pull_args[1:], context="repo_sync.pull")
+        except Exception as exc:
+            logging.error("[%s] Repo sync failed: %s", self.agent_id, exc)
+
+    def _process_task(self, task: Task) -> bool:
+        started_at = datetime.now(timezone.utc)
+        logging.info("[%s] Processing %s (%s)", self.agent_id, task.identifier, task.title)
+
+        self.memory.record_event(self.agent_id, "task_start", task.identifier, task.title)
+
+        try:
+            self.tracker.move_to_in_progress(task)
+            task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
+            send_telegram_message(f"🏗 *{self.agent_id} Çalışmaya Başladı*\n\n{task_link} - {task.title}")
+
+            context = self.memory.build_context(task)
+            prompt = self.prompt_manager.build_prompt(task, context, self.agent_config)
+            result = self.provider.run(task, context, prompt)
+
+        except Exception as exc:
+            finished_at = datetime.now(timezone.utc)
+            result = ProviderResult(
+                status="failed",
+                summary=f"Orchestrator exception: {exc}",
+                blockers=["Internal pipeline exception"],
+                next_action="Inspect logs and rerun.",
+            )
+            self._finalize_task(task, result, started_at, finished_at, error_text=str(exc))
+            self.memory.record_event(self.agent_id, "task_failed", task.identifier, task.title)
+            logging.exception("[%s] Task %s failed", self.agent_id, task.identifier)
+            send_telegram_message(
+                f"❌ *{self.agent_id} Hatası*\n\n[{task.identifier}]({task.url}) - `{str(exc)[:200]}`"
+            )
+            return False
+
+        finished_at = datetime.now(timezone.utc)
+        self._finalize_task(task, result, started_at, finished_at)
+
+        if result.status == "success":
+            event_type = "task_done"
+        elif result.status == "blocked":
+            event_type = "task_blocked"
+        else:
+            event_type = "task_failed"
+        self.memory.record_event(self.agent_id, event_type, task.identifier, task.title)
+
+        status_emoji = "✅" if result.status == "success" else ("⚠️" if result.status == "blocked" else "❌")
+        status_text = "Tamamlandı" if result.status == "success" else ("Bloklandı" if result.status == "blocked" else "Hata")
+        task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
+        send_telegram_message(
+            f"{status_emoji} *{self.agent_id} {status_text}*\n\n{task_link} - {result.summary}"
+        )
+
+        logging.info("[%s] Task %s → status=%s", self.agent_id, task.identifier, result.status)
+        return True
+
+    def _finalize_task(
+        self,
+        task: Task,
+        result: ProviderResult,
+        started_at: datetime,
+        finished_at: datetime,
+        error_text: str = "",
+    ) -> None:
+        provider_name = type(self.provider).__name__
+        self.memory.save_run(
+            task=task,
+            provider=provider_name,
+            started_at=started_at,
+            finished_at=finished_at,
+            result=result,
+            error_text=error_text,
+            agent_id=self.agent_id,
+        )
+        self.memory.save_handoff(task, result)
+        self.tracker.publish_handoff(task, result)
+        self.tracker.move_after_result(task, result)
+
+        # Blocked tasks should also cool down to avoid immediate retry loops.
+        if result.status in {"failed", "blocked"}:
+            self.memory.set_cooldown(task.id, self.cooldown_minutes_on_failure, result.summary)
+        else:
+            self.memory.clear_cooldown(task.id)
+
+    def _send_startup_message_if_needed(self) -> None:
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        key = f"last_startup_{self.agent_id}"
+        if self.memory.get_kv(key) == today:
+            return
+
+        role = self.agent_config.get("role", self.agent_id)
+        emoji = self.agent_config.get("emoji", "🤖")
+        send_telegram_message(
+            f"{emoji} *{role} Hazır*\n\nSistem servisleriyle bağlantı kuruldu. Görev bekleniyor. 🚀"
+        )
+        self.memory.set_kv(key, today)
+
+    def _git_commit_metadata(self, task: Task) -> None:
+        try:
+            staged = self._run_git(["diff", "--cached", "--name-only"], context="metadata.staged")
+            if staged.returncode != 0 or not staged.stdout.strip():
+                return
+            res = self._run_git(["rev-parse", "--abbrev-ref", "HEAD"], context="metadata.branch")
+            branch = res.stdout.strip()
+            msg = f"chore(supervisor): update state for {task.identifier} on {branch}"
+            self._run_git(["commit", "-m", msg], context="metadata.commit")
+        except Exception as exc:
+            logging.error("[%s] Metadata commit failed: %s", self.agent_id, exc)
+
+    def _run_git(self, args: list[str], context: str) -> subprocess.CompletedProcess[str]:
+        cmd = ["git", *args]
+        completed = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=self.target_repo_dir,
+            timeout=30,
+        )
+        if completed.returncode != 0:
+            logging.warning(
+                "[%s] git command failed (%s, rc=%s, cwd=%s): %s",
+                self.agent_id,
+                context,
+                completed.returncode,
+                self.target_repo_dir,
+                (completed.stderr or completed.stdout or "").strip()[:500],
+            )
+        return completed
+
+    def run_discovery(self) -> int:
+        """PO discovery cycle: codebase audit + backlog management."""
+        task = Task(
+            id="discovery-agent",
+            identifier="PO-AGENT",
+            title="Codebase Analysis & Backlog Management",
+            description=(
+                "Sen Agent Control'in Baş Ürün Sahibi ve Mimarısın.\n"
+                "Sistem genelindeki teknik borcu analiz et ve backlog'u güncelle."
+            ),
+            priority=1,
+            state_name="Discovery",
+            url="",
+        )
+        context = self.memory.build_context(task)
+        prompt = self.prompt_manager.build_prompt(task, context, self.agent_config)
+        result = self.provider.run(task, context, prompt)
+        logging.info("[%s] Discovery finished: %s", self.agent_id, result.summary)
+        send_telegram_message(f"🔍 *Analiz Döngüsü Tamamlandı*\n\n{result.summary}")
+        self._git_commit_metadata(task)
+        return 1

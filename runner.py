@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""
+Agent Control Generic Agent Runner
+Usage:
+  python runner.py --agent analyst
+  python runner.py --agent reviewer
+  python runner.py --agent analyst --discovery
+  python runner.py --agent analyst --install
+  python runner.py --agent analyst --uninstall
+  python runner.py --list
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import signal
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+AGENT_CTRL_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = AGENT_CTRL_ROOT
+
+sys.path.insert(0, str(AGENT_CTRL_ROOT))
+
+from engine.config import AgentConfig, load_agent_config, load_registry, _load_env_file
+from engine.lockfile import LockFile
+from engine.memory import MemoryStore
+from engine.notifications import send_telegram_message
+from engine.orchestrator import Orchestrator
+from engine.tracker_base import TrackerAdapter
+from engine.tracker_github import GitHubTrackerAdapter
+from engine.tracker_linear import LinearStates, LinearTrackerAdapter
+from engine.tracker_local import LocalTrackerAdapter
+
+
+def signal_handler(sig, frame):
+    logging.info("Signal %s received. Shutting down...", sig)
+    try:
+        os.killpg(os.getpgrp(), signal.SIGTERM)
+    except Exception:
+        sys.exit(0)
+
+
+signal.signal(signal.SIGTERM, signal_handler)
+signal.signal(signal.SIGINT, signal_handler)
+
+
+# ── Provider factory ─────────────────────────────────────────────────────────
+
+def build_provider(cfg: AgentConfig):
+    from engine.provider_noop import NoopProviderAdapter
+
+    t = cfg.provider
+    if t == "claude":
+        from engine.provider_claude import ClaudeProviderAdapter
+        return ClaudeProviderAdapter(
+            model=cfg.model,
+            timeout_seconds=cfg.timeout_seconds,
+            dangerously_skip_permissions=cfg.agent_skip_permissions,
+            target_repo_dir=cfg.target_repo_dir,
+        )
+    if t == "cli":
+        from engine.provider_cli import CliProviderAdapter
+        return CliProviderAdapter(
+            command_template=os.getenv("AGENT_CLI_COMMAND", ""),
+            timeout_seconds=cfg.timeout_seconds,
+            fast_execution_mode=cfg.fast_execution_mode,
+            target_repo_dir=cfg.target_repo_dir,
+        )
+    if t == "openai":
+        from engine.provider_openai import OpenAIProviderAdapter
+        return OpenAIProviderAdapter(model=cfg.model)
+    return NoopProviderAdapter()
+
+
+# ── Tracker factory ──────────────────────────────────────────────────────────
+
+def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
+    source = (cfg.task_source or {}).get("type", "linear")
+    source = str(source).strip().lower()
+
+    if source == "local":
+        tasks_dir = (
+            (cfg.task_source or {}).get("path")
+            or ((cfg.runtime or {}).get("env") or {}).get("TASKS_DIR")
+            or f"data/agents/{cfg.id}/tasks"
+        )
+        tasks_path = Path(str(tasks_dir)).expanduser()
+        if not tasks_path.is_absolute():
+            tasks_path = AGENT_CTRL_ROOT / tasks_path
+        return LocalTrackerAdapter(tasks_dir=str(tasks_path))
+
+    if source == "github":
+        repo = (
+            (cfg.task_source or {}).get("repo")
+            or ((cfg.runtime or {}).get("env") or {}).get("GITHUB_REPO")
+            or os.getenv("AGENT_CTRL_GITHUB_REPO")
+            or os.getenv("AGENT_CTRL_GITHUB_REPO")
+            or os.getenv("GITHUB_REPO")
+        )
+        token = (
+            (cfg.task_source or {}).get("token")
+            or ((cfg.runtime or {}).get("env") or {}).get("GITHUB_TOKEN")
+            or os.getenv("GITHUB_TOKEN")
+        )
+        return GitHubTrackerAdapter(repo=repo or "", token=token or "", states=cfg.states)
+
+    s = cfg.states
+    return LinearTrackerAdapter(
+        api_key=cfg.linear_api_key,
+        team_name=cfg.linear_team_name,
+        states=LinearStates(
+            backlog=s.get("backlog", "Backlog"),
+            todo=s.get("todo", "Todo"),
+            analysis_todo=s.get("analysis_todo", "Analysis · Todo"),
+            analysis_in_progress=s.get("analysis_in_progress", "Analysis · In Progress"),
+            dev_in_progress=s.get("dev_in_progress", "Dev · In Progress"),
+            review_in_progress=s.get("review_in_progress", "Review · In Review"),
+            qa_in_testing=s.get("qa_in_testing", "QA · In Testing"),
+            done=s.get("done", "Done"),
+            label_analysis_in_progress=s.get("label_analysis_in_progress", "Analysis - PO · In Progress"),
+            label_analysis_done=s.get("label_analysis_done", "Analysis · Done"),
+            label_dev_done=s.get("label_dev_done", "Dev · Done"),
+            label_review_done=s.get("label_review_done", "Review · Done"),
+            label_qa_done=s.get("label_qa_done", "QA · Done"),
+            label_done=s.get("label_done", "Done"),
+            trigger=s.get("trigger"),
+            in_progress_state=s.get("in_progress"),
+            in_progress_label=s.get("in_progress_label"),
+            next_state=s.get("next_state"),
+            done_label=s.get("done_label"),
+            required_label_ids=s.get("required_label_ids"),
+            required_assignee_id=s.get("required_assignee_id"),
+        ),
+    )
+
+
+# ── Logging setup ─────────────────────────────────────────────────────────────
+
+def setup_logging(log_path: str) -> None:
+    Path(log_path).parent.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        handlers=[
+            logging.FileHandler(log_path),
+            logging.StreamHandler(),
+        ],
+        force=True,
+    )
+
+
+# ── Plist management ─────────────────────────────────────────────────────────
+
+def install_agent(cfg: AgentConfig) -> None:
+    from engine.plist import render_plist
+    from engine.launchd import bootstrap, write_plist
+
+    label = cfg.launchd_label
+    plist_path = write_plist(cfg.plist_path, render_plist(cfg))
+    bootstrap(str(plist_path), label)
+    print(f"Installed and bootstrapped: {cfg.id} ({plist_path})")
+
+
+def uninstall_agent(cfg: AgentConfig) -> None:
+    from engine.launchd import bootout
+
+    label = cfg.launchd_label
+    plist_path = Path(cfg.plist_path)
+    if plist_path.exists():
+        bootout(label)
+        plist_path.unlink()
+    print(f"Uninstalled: {cfg.id}")
+
+
+# ── Run loop ─────────────────────────────────────────────────────────────────
+
+def run_agent(cfg: AgentConfig, discovery: bool = False) -> None:
+    # Load env from agent working dir
+    env_file = PROJECT_ROOT / cfg.working_dir / ".env"
+    if env_file.exists():
+        _load_env_file(str(env_file))
+
+    _load_control_plane_env(cfg.id)
+    _apply_runtime_env(cfg)
+    if "TARGET_REPO_DIR" not in os.environ:
+        os.environ["TARGET_REPO_DIR"] = cfg.working_dir
+
+    # Re-read env-overridden values
+    cfg.linear_api_key = os.getenv("LINEAR_API_KEY", cfg.linear_api_key)
+    cfg.linear_team_name = os.getenv("LINEAR_TEAM_NAME", cfg.linear_team_name)
+    cfg.target_repo_dir = os.getenv("TARGET_REPO_DIR", cfg.target_repo_dir)
+
+    setup_logging(cfg.log_path)
+
+    lock = LockFile(cfg.lock_path)
+    if not lock.acquire():
+        logging.info("[%s] Another cycle is active; skipping.", cfg.id)
+        return
+
+    memory = None
+    try:
+        Path(cfg.db_path).parent.mkdir(parents=True, exist_ok=True)
+        memory = MemoryStore(cfg.db_path)
+        tracker = build_tracker(cfg)
+        provider = build_provider(cfg)
+        orchestrator = Orchestrator(
+            agent_id=cfg.id,
+            agent_type=cfg.agent_type,
+            agent_config=cfg.__dict__,
+            tracker=tracker,
+            provider=provider,
+            memory=memory,
+            max_tasks_per_cycle=cfg.max_tasks_per_cycle,
+            cooldown_minutes_on_failure=cfg.cooldown_minutes_on_failure,
+            target_repo_dir=cfg.target_repo_dir,
+        )
+
+        if discovery:
+            orchestrator.run_discovery()
+            return
+
+        logging.info("[%s] Starting continuous polling loop.", cfg.id)
+        while True:
+            try:
+                count = orchestrator.run_cycle()
+                time.sleep(10 if count > 0 else 60)
+            except Exception as exc:
+                logging.error("[%s] Loop error: %s", cfg.id, exc)
+                try:
+                    send_telegram_message(
+                        f"🚨 *{cfg.role} Döngü Hatası*\n\n`{str(exc)[:300]}`"
+                    )
+                except Exception:
+                    pass
+                time.sleep(30)
+    finally:
+        if memory:
+            memory.close()
+        lock.release()
+
+
+def run_agent_once(cfg: AgentConfig, discovery: bool = False) -> int:
+    env_file = PROJECT_ROOT / cfg.working_dir / ".env"
+    if env_file.exists():
+        _load_env_file(str(env_file))
+
+    _load_control_plane_env(cfg.id)
+    _apply_runtime_env(cfg)
+    if "TARGET_REPO_DIR" not in os.environ:
+        os.environ["TARGET_REPO_DIR"] = cfg.working_dir
+
+    cfg.linear_api_key = os.getenv("LINEAR_API_KEY", cfg.linear_api_key)
+    cfg.linear_team_name = os.getenv("LINEAR_TEAM_NAME", cfg.linear_team_name)
+    cfg.target_repo_dir = os.getenv("TARGET_REPO_DIR", cfg.target_repo_dir)
+
+    setup_logging(cfg.log_path)
+
+    lock = LockFile(cfg.lock_path)
+    if not lock.acquire():
+        logging.info("[%s] Another cycle is active; skipping.", cfg.id)
+        return 0
+
+    memory = None
+    try:
+        Path(cfg.db_path).parent.mkdir(parents=True, exist_ok=True)
+        memory = MemoryStore(cfg.db_path)
+        tracker = build_tracker(cfg)
+        provider = build_provider(cfg)
+        orchestrator = Orchestrator(
+            agent_id=cfg.id,
+            agent_type=cfg.agent_type,
+            agent_config=cfg.__dict__,
+            tracker=tracker,
+            provider=provider,
+            memory=memory,
+            max_tasks_per_cycle=cfg.max_tasks_per_cycle,
+            cooldown_minutes_on_failure=cfg.cooldown_minutes_on_failure,
+            target_repo_dir=cfg.target_repo_dir,
+        )
+        return orchestrator.run_discovery() if discovery else orchestrator.run_cycle()
+    finally:
+        if memory:
+            memory.close()
+        lock.release()
+
+
+def _apply_runtime_env(cfg: AgentConfig) -> None:
+    runtime_env = (cfg.runtime or {}).get("env") or {}
+    if isinstance(runtime_env, dict):
+        for key, value in runtime_env.items():
+            # Runtime env coming from Control Plane must override stale process env
+            # (especially in launchd services) for repo/token/path settings.
+            os.environ[str(key)] = str(value)
+
+
+def _load_control_plane_env(agent_id: str) -> None:
+    db_path = AGENT_CTRL_ROOT / "data" / "agentctrl.db"
+    if not db_path.exists():
+        return
+    try:
+        with sqlite3.connect(db_path) as conn:
+            for table in ("settings", "secrets"):
+                try:
+                    rows = conn.execute(f"SELECT key, value FROM {table}").fetchall()
+                except sqlite3.OperationalError:
+                    continue
+                for key, value in rows:
+                    os.environ.setdefault(str(key), str(value))
+            try:
+                row = conn.execute("SELECT prompt FROM agents WHERE lower(id)=lower(?)", (agent_id,)).fetchone()
+            except sqlite3.OperationalError:
+                row = None
+            if row and row[0]:
+                os.environ.setdefault("AGENT_PROMPT_OVERRIDE", str(row[0]))
+    except sqlite3.Error as exc:
+        logging.warning("Could not load control-plane env: %s", exc)
+
+
+# ── CLI ───────────────────────────────────────────────────────────────────────
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Agent Control Generic Agent Runner")
+    parser.add_argument("--agent", "-a", help="Agent ID (from registry.json)")
+    parser.add_argument("--list", action="store_true", help="List all registered agents")
+    parser.add_argument("--discovery", action="store_true", help="Run PO discovery cycle")
+    parser.add_argument("--install", action="store_true", help="Install launchd plist and start agent")
+    parser.add_argument("--uninstall", action="store_true", help="Stop agent and remove plist")
+    parser.add_argument("--once", action="store_true", help="Run one cycle and exit")
+    parser.add_argument("--registry", default=None, help="Path to registry.json")
+    args = parser.parse_args()
+
+    if args.list:
+        configs = load_registry(args.registry)
+        print(f"\n{'ID':<12} {'Role':<18} {'Type':<12} {'Provider':<10} {'Enabled'}")
+        print("─" * 60)
+        for c in configs:
+            status = "✓" if c.enabled else "✗"
+            print(f"{c.id:<12} {c.role:<18} {c.agent_type:<12} {c.provider:<10} {status}")
+        print()
+        return
+
+    if not args.agent:
+        parser.print_help()
+        sys.exit(1)
+
+    cfg = load_agent_config(args.agent, args.registry)
+
+    if args.install:
+        install_agent(cfg)
+        return
+    if args.uninstall:
+        uninstall_agent(cfg)
+        return
+    if args.once:
+        run_agent_once(cfg, discovery=args.discovery)
+        return
+
+    run_agent(cfg, discovery=args.discovery)
+
+
+if __name__ == "__main__":
+    main()

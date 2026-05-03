@@ -1,0 +1,170 @@
+from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any
+
+from .models import ProviderResult, Task
+from .tracker_base import TrackerAdapter
+
+
+def _stringify_blockers(blockers: list[Any] | None) -> list[str]:
+    items = blockers or []
+    if not items:
+        return ["None"]
+    out: list[str] = []
+    for item in items:
+        if isinstance(item, str):
+            out.append(item)
+        else:
+            try:
+                out.append(json.dumps(item, ensure_ascii=False))
+            except Exception:
+                out.append(str(item))
+    return out
+
+
+class GitHubTrackerAdapter(TrackerAdapter):
+    def __init__(
+        self,
+        repo: str,
+        token: str,
+        states: dict[str, Any] | None = None,
+        timeout_seconds: int = 30,
+    ) -> None:
+        if not repo:
+            raise ValueError("GitHub repo is required (owner/repo)")
+        if not token:
+            raise ValueError("GITHUB_TOKEN is required")
+        self.repo = repo
+        self.token = token
+        self.timeout_seconds = timeout_seconds
+        self.states = states or {}
+
+        self.trigger_states = list(self.states.get("trigger") or ["Backlog", "Todo", "Analysis · Todo", "Analysis · In Progress"])
+        self.in_progress_state = str(self.states.get("in_progress") or "Analysis · In Progress")
+        self.next_state = str(self.states.get("next_state") or "Dev · In Progress")
+        self.done_label = str(self.states.get("done_label") or "Analysis · Done")
+
+    def fetch_ready_tasks(self, limit: int = 20) -> list[Task]:
+        qs = urllib.parse.urlencode({"state": "open", "per_page": str(limit), "sort": "updated", "direction": "desc"})
+        url = f"https://api.github.com/repos/{self.repo}/issues?{qs}"
+        nodes = self._request("GET", url)
+
+        tasks: list[Task] = []
+        for node in nodes:
+            if "pull_request" in node:
+                continue
+            labels = [x.get("name", "") for x in node.get("labels", []) if x.get("name")]
+            state_name = self._pick_state(labels)
+            if state_name is None:
+                continue
+
+            tasks.append(
+                Task(
+                    id=str(node.get("number")),
+                    identifier=node.get("title", f"#{node.get('number')}")[:72],
+                    title=node.get("title", "Untitled issue"),
+                    description=node.get("body") or "",
+                    priority=3,
+                    state_name=state_name,
+                    url=node.get("html_url", ""),
+                    labels=labels,
+                    metadata={"number": node.get("number")},
+                )
+            )
+        return tasks
+
+    def move_to_in_progress(self, task: Task) -> None:
+        labels = [l for l in task.labels if l not in self.trigger_states and l != self.next_state]
+        if self.in_progress_state not in labels:
+            labels.append(self.in_progress_state)
+        self._update_issue_labels(int(task.id), labels)
+        task.state_name = self.in_progress_state
+        task.labels = labels
+
+    def publish_handoff(self, task: Task, result: ProviderResult) -> None:
+        blocker_items = _stringify_blockers(result.blockers)
+        blockers = "\n".join(f"- {b}" for b in blocker_items)
+        meta = result.run_meta or {}
+        run_meta_line = ""
+        if meta:
+            meta_parts = []
+            for k in ("session_id", "model", "provider", "sandbox", "workdir"):
+                v = meta.get(k)
+                if v:
+                    meta_parts.append(f"{k}={v}")
+            if meta_parts:
+                run_meta_line = f"- Runtime: {', '.join(meta_parts)}\n"
+        body = (
+            "### Supervisor Handoff\n"
+            f"- Task: {task.title}\n"
+            f"- Status: {result.status}\n"
+            f"- Summary: {result.summary}\n\n"
+            f"{run_meta_line}\n"
+            "#### Blockers\n"
+            f"{blockers}\n\n"
+            "#### Next Action\n"
+            f"- {result.next_action or 'Continue from latest context.'}\n"
+        )
+        url = f"https://api.github.com/repos/{self.repo}/issues/{int(task.id)}/comments"
+        self._request("POST", url, {"body": body})
+
+    def move_after_result(self, task: Task, result: ProviderResult) -> None:
+        labels = [l for l in task.labels if l != self.in_progress_state]
+
+        if result.status == "success":
+            for label in (self.next_state, self.done_label):
+                if label and label not in labels:
+                    labels.append(label)
+        else:
+            # Requeue by placing one trigger label back.
+            back = self.trigger_states[0] if self.trigger_states else "Backlog"
+            if back not in labels:
+                labels.append(back)
+
+        self._update_issue_labels(int(task.id), labels)
+        task.labels = labels
+
+    def _pick_state(self, labels: list[str]) -> str | None:
+        for state in self.trigger_states:
+            if state in labels:
+                return state
+        if self.in_progress_state in labels:
+            return self.in_progress_state
+        return None
+
+    def _update_issue_labels(self, issue_number: int, labels: list[str]) -> None:
+        url = f"https://api.github.com/repos/{self.repo}/issues/{issue_number}"
+        self._request("PATCH", url, {"labels": labels})
+
+    def _request(self, method: str, url: str, body: dict[str, Any] | None = None) -> Any:
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+
+        req = urllib.request.Request(
+            url,
+            data=data,
+            method=method,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {self.token}",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json",
+                "User-Agent": "agent-control-engine",
+            },
+        )
+
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
+                raw = resp.read().decode("utf-8")
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"GitHub API HTTP {exc.code}: {detail}") from exc
+
+        if not raw.strip():
+            return {}
+        return json.loads(raw)

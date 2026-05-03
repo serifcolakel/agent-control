@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+.env*
+
+# Supervisor state and logs
+*.db
+*.log
+.run.lock
+
+# macOS
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
+data/
+references/
+registry.json
+prompts/

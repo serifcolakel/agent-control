@@ -1,0 +1,518 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+import sqlite3
+import shutil
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+SUPPORTED_CLI_TOOLS = {"gemini", "codex", "opencode", "claude"}
+SUPPORTED_TASK_SOURCES = {"linear", "github", "local"}
+SUPPORTED_PROVIDERS = {"cli", "claude", "openai", "noop"}
+
+
+def _common_cli_dirs() -> list[str]:
+    dirs: list[str] = []
+    home = Path.home()
+    for p in sorted(home.glob(".nvm/versions/node/*/bin")):
+        if p.exists() and p.is_dir():
+            dirs.append(str(p))
+    for p in (
+        home / ".local" / "bin",
+        home / "bin",
+        Path("/opt/homebrew/bin"),
+        Path("/usr/local/bin"),
+        Path("/usr/bin"),
+        Path("/bin"),
+    ):
+        if p.exists() and p.is_dir():
+            dirs.append(str(p))
+    return list(dict.fromkeys(dirs))
+
+
+def _resolve_cli_binary(cli_tool: str) -> str:
+    tool = cli_tool.strip().lower()
+    if not tool:
+        return "codex"
+
+    preferred = {
+        "codex": ["codex"],
+        "claude": ["claude"],
+        "opencode": ["opencode"],
+        "gemini": ["gemini"],
+    }.get(tool, [tool])
+
+    for candidate in preferred:
+        resolved = shutil.which(candidate)
+        if resolved:
+            return resolved
+
+    for candidate in ("codex", "opencode", "claude", "gemini"):
+        resolved = shutil.which(candidate)
+        if resolved:
+            return resolved
+
+    for base in _common_cli_dirs():
+        for candidate in preferred:
+            resolved = Path(base) / candidate
+            if resolved.exists():
+                return str(resolved)
+        for candidate in ("codex", "opencode", "claude", "gemini"):
+            resolved = Path(base) / candidate
+            if resolved.exists():
+                return str(resolved)
+
+    return preferred[0]
+
+
+def _default_cli_command(cli_tool: str, model: str = "") -> str:
+    binary = _resolve_cli_binary(cli_tool)
+    if cli_tool == "opencode":
+        return f'"{binary}" run "$(/bin/cat "{{prompt_file}}")" --pure --dangerously-skip-permissions'
+    if cli_tool == "claude":
+        return f'"{binary}" --print {{model_arg}} --dangerously-skip-permissions "$(/bin/cat "{{prompt_file}}")"'
+    if cli_tool == "gemini":
+        return f'"{binary}" {{model_arg}} -p "$(cat {{prompt_file}})"'
+    return (
+        f'/bin/cat "{{prompt_file}}" | "{binary}" exec {{model_arg}} '
+        f'--sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox '
+        f'-'
+    )
+
+
+class ControlPlane:
+    def __init__(self, registry_path: Path, project_root: Path) -> None:
+        self.registry_path = registry_path
+        self.project_root = project_root
+        self.prompts_dir = project_root / "engine" / "prompts"
+        self.prompts_dir.mkdir(parents=True, exist_ok=True)
+        self.data_dir = project_root / "engine" / "data"
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.db_path = self.data_dir / "agentctrl.db"
+        self._init_db()
+        self._migrate_from_registry_if_needed()
+
+    def _conn(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _init_db(self) -> None:
+        with self._conn() as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS agents (
+                    id TEXT PRIMARY KEY,
+                    config_json TEXT NOT NULL,
+                    prompt TEXT NOT NULL DEFAULT '',
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS meta (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS secrets (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            conn.commit()
+
+    def _load_registry(self) -> dict[str, Any]:
+        if not self.registry_path.exists():
+            return {"version": "1.0", "shared": {}, "agents": []}
+        with open(self.registry_path, encoding="utf-8") as f:
+            return json.load(f)
+
+    def _save_registry(self, data: dict[str, Any]) -> None:
+        with open(self.registry_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+
+    def _slug(self, value: str) -> str:
+        s = value.strip().lower()
+        s = re.sub(r"[^a-z0-9._-]+", "-", s)
+        s = re.sub(r"-+", "-", s).strip("-")
+        return s or "agent"
+
+    def _prompt_path(self, agent_id: str) -> Path:
+        return self.prompts_dir / f"{self._slug(agent_id)}.md"
+
+    def _migrate_from_registry_if_needed(self) -> None:
+        with self._conn() as conn:
+            row = conn.execute("SELECT value FROM meta WHERE key='migrated_from_registry'").fetchone()
+            already = row and row["value"] == "1"
+            existing = conn.execute("SELECT COUNT(*) AS c FROM agents").fetchone()["c"]
+            if already or existing > 0:
+                return
+
+            data = self._load_registry()
+            for a in data.get("agents", []):
+                aid = self._slug(str(a.get("id", "agent")))
+                prompt = ""
+                p = self._prompt_path(aid)
+                if p.exists():
+                    prompt = p.read_text(encoding="utf-8")
+                elif isinstance(a.get("instruction"), str):
+                    prompt = a.get("instruction", "")
+                conn.execute(
+                    "INSERT OR REPLACE INTO agents (id, config_json, prompt, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)",
+                    (aid, json.dumps(a, ensure_ascii=False), prompt),
+                )
+            conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('migrated_from_registry', '1')")
+            conn.commit()
+
+        self._sync_registry_from_db()
+
+    def _sync_registry_from_db(self) -> None:
+        agents = self.list_agents()
+        data = self._load_registry()
+        data["agents"] = agents
+        if "shared" not in data:
+            data["shared"] = {}
+        self._save_registry(data)
+
+    def list_agents(self) -> list[dict[str, Any]]:
+        with self._conn() as conn:
+            rows = conn.execute("SELECT config_json FROM agents ORDER BY id").fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            out.append(json.loads(r["config_json"]))
+        return out
+
+    def _find(self, agent_id: str) -> dict[str, Any] | None:
+        with self._conn() as conn:
+            row = conn.execute("SELECT config_json FROM agents WHERE lower(id)=lower(?)", (agent_id,)).fetchone()
+        if not row:
+            return None
+        return json.loads(row["config_json"])
+
+    def _default_agent(self, agent_id: str) -> dict[str, Any]:
+        aid = self._slug(agent_id)
+        return {
+            "id": aid,
+            "role": aid.title(),
+            "emoji": "🤖",
+            "color": "#6366f1",
+            "enabled": True,
+            "type": "developer",
+            "provider": "cli",
+            "model": "",
+            "instruction": "",
+            "timeout_seconds": 1200,
+            "max_tasks_per_cycle": 1,
+            "cooldown_minutes_on_failure": 20,
+            "skills": [],
+            "task_source": {"type": "local"},
+            "states": {
+                "trigger": ["Backlog", "Todo", "Analysis · Todo", "Analysis · In Progress"],
+                "in_progress": "Analysis · In Progress",
+                "done_label": "Analysis · Done",
+                "next_state": "Dev · In Progress",
+                "backlog": "Backlog",
+                "todo": "Todo",
+                "analysis_todo": "Analysis · Todo",
+                "analysis_in_progress": "Analysis · In Progress",
+                "dev_in_progress": "Dev · In Progress",
+                "review_in_progress": "Review · In Review",
+                "qa_in_testing": "QA · In Testing",
+                "done": "Done",
+                "label_analysis_in_progress": "Analysis - PO · In Progress",
+                "label_analysis_done": "Analysis · Done",
+                "label_dev_done": "Dev · Done",
+                "label_review_done": "Review · Done",
+                "label_qa_done": "QA · Done",
+                "label_done": "Done",
+                "required_label_ids": ["c5e36b96-ec44-4cf3-8ce7-d9005498c9ca"],
+                "required_assignee_id": "05c9bc20-97f0-44dd-935d-a112cd32f66c",
+            },
+            "runtime": {
+                "type": "python",
+                "working_dir": ".",
+                "lock": f"data/agents/{aid}/.run.lock",
+                "log": f"data/agents/{aid}/{aid}.log",
+                "db": f"data/agents/{aid}/state.db",
+                "runner_path": "runner.py",
+                "python_bin": "/usr/bin/python3",
+                "plist": f"~/Library/LaunchAgents/com.agentctrl.{aid}.plist",
+            },
+            "rooms": {"working": "Workspace", "idle": "Lobby", "waiting": "Queue"},
+            "launchd": {"label_prefix": "com.agentctrl", "mode": "daemon", "keep_alive": True},
+        }
+
+    def _apply_provider(self, agent: dict[str, Any], payload: dict[str, Any]) -> None:
+        provider = (payload.get("provider") or agent.get("provider") or "cli").strip().lower()
+        cli_tool = (payload.get("cli_tool") or "").strip().lower()
+
+        if provider == "cli":
+            if cli_tool and cli_tool not in SUPPORTED_CLI_TOOLS:
+                raise ValueError(f"cli_tool must be one of {sorted(SUPPORTED_CLI_TOOLS)}")
+            command = payload.get("cli_command")
+            if not command:
+                model = (payload.get("model") or "").strip()
+                command = _default_cli_command(cli_tool or "codex", model)
+            if "{prompt_file}" not in str(command):
+                raise ValueError("cli_command must include {prompt_file}")
+            agent["provider"] = "cli"
+            agent["runtime"] = agent.get("runtime", {})
+            agent["runtime"].setdefault("env", {})
+            agent["runtime"]["env"].update({
+                "AGENT_CLI_COMMAND": command,
+                "PROVIDER_TYPE": "cli",
+                # Keep CLI runs non-interactive for unattended agent loops.
+                "CI": "1",
+                "GIT_TERMINAL_PROMPT": "0",
+                "GH_PROMPT_DISABLED": "1",
+            })
+            if cli_tool:
+                agent["runtime"]["env"]["AGENT_CLI_TOOL"] = cli_tool
+            if payload.get("model"):
+                agent["runtime"]["env"]["AGENT_MODEL"] = str(payload["model"])
+                agent["runtime"]["env"]["PROVIDER_MODEL"] = str(payload["model"])
+        elif provider in {"claude", "openai", "noop"}:
+            agent["provider"] = provider
+            agent.setdefault("runtime", {}).setdefault("env", {})["PROVIDER_TYPE"] = provider
+            model = payload.get("model")
+            if model is not None:
+                agent["model"] = str(model)
+                agent["runtime"]["env"]["PROVIDER_MODEL"] = str(model)
+        else:
+            raise ValueError(f"provider must be one of {sorted(SUPPORTED_PROVIDERS)}")
+
+    def upsert_agent(self, payload: dict[str, Any]) -> dict[str, Any]:
+        raw_id = str(payload.get("id") or "").strip()
+        if not raw_id:
+            raise ValueError("id is required")
+        aid = self._slug(raw_id)
+        current = self._find(aid) or self._default_agent(aid)
+
+        role = str(payload.get("role") or current.get("role") or aid.title()).strip()
+        current["id"] = aid
+        current["role"] = role
+        if "emoji" in payload:
+            current["emoji"] = str(payload.get("emoji") or "🤖")
+        if "color" in payload:
+            current["color"] = str(payload.get("color") or "#6366f1")
+        if "enabled" in payload:
+            current["enabled"] = bool(payload.get("enabled"))
+        if "type" in payload:
+            current["type"] = str(payload.get("type") or current.get("type") or "developer")
+        if "model" in payload:
+            current["model"] = str(payload.get("model") or "")
+        if "instruction" in payload:
+            current["instruction"] = str(payload.get("instruction") or "")
+        elif "prompt" in payload:
+            current["instruction"] = str(payload.get("prompt") or "")
+        for key in ("timeout_seconds", "max_tasks_per_cycle", "cooldown_minutes_on_failure"):
+            if key in payload:
+                current[key] = int(payload.get(key) or current.get(key) or 0)
+        if "skills" in payload and isinstance(payload["skills"], list):
+            current["skills"] = payload["skills"]
+
+        runtime = current.get("runtime") if isinstance(current.get("runtime"), dict) else {}
+        runtime = dict(runtime)
+        default_runtime = self._default_agent(aid)["runtime"]
+        for k, v in default_runtime.items():
+            runtime.setdefault(k, v)
+        if "runtime" in payload and isinstance(payload["runtime"], dict):
+            for k, v in payload["runtime"].items():
+                runtime[k] = v
+        current["runtime"] = runtime
+        # Keep git execution repo aligned with selected working directory unless explicitly overridden.
+        runtime_env = current["runtime"].get("env")
+        if not isinstance(runtime_env, dict):
+            runtime_env = {}
+            current["runtime"]["env"] = runtime_env
+        if not str(runtime_env.get("TARGET_REPO_DIR", "")).strip():
+            runtime_env["TARGET_REPO_DIR"] = str(current["runtime"].get("working_dir") or ".")
+
+        task_source = current.get("task_source") if isinstance(current.get("task_source"), dict) else {}
+        task_source = dict(task_source)
+        if "task_source" in payload and isinstance(payload["task_source"], dict):
+            task_source.update(payload["task_source"])
+        ttype = str(task_source.get("type", "linear")).lower()
+        if ttype not in SUPPORTED_TASK_SOURCES:
+            raise ValueError(f"task_source.type must be one of {sorted(SUPPORTED_TASK_SOURCES)}")
+        task_source["type"] = ttype
+        current["task_source"] = task_source
+
+        states = current.get("states") if isinstance(current.get("states"), dict) else {}
+        states = dict(states)
+        if "states" in payload and isinstance(payload["states"], dict):
+            states.update(payload["states"])
+        current["states"] = states
+
+        rooms = current.get("rooms") if isinstance(current.get("rooms"), dict) else {}
+        rooms = dict(rooms)
+        if "rooms" in payload and isinstance(payload["rooms"], dict):
+            rooms.update(payload["rooms"])
+        current["rooms"] = rooms
+
+        launchd = current.get("launchd") if isinstance(current.get("launchd"), dict) else {}
+        launchd = dict(launchd)
+        if "launchd" in payload and isinstance(payload["launchd"], dict):
+            launchd.update(payload["launchd"])
+        current["launchd"] = launchd
+
+        self._apply_provider(current, payload)
+
+        with self._conn() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO agents (id, config_json, prompt, updated_at) VALUES (?, ?, COALESCE((SELECT prompt FROM agents WHERE id=?), ''), CURRENT_TIMESTAMP)",
+                (aid, json.dumps(current, ensure_ascii=False), aid),
+            )
+            conn.commit()
+        self._sync_registry_from_db()
+
+        prompt_value = payload.get("instruction")
+        if prompt_value is None and "prompt" in payload:
+            prompt_value = payload.get("prompt")
+        if prompt_value is not None:
+            self.set_prompt(aid, str(prompt_value or ""))
+        return current
+
+    def delete_agent(self, agent_id: str) -> dict[str, Any]:
+        aid = self._slug(agent_id)
+        with self._conn() as conn:
+            conn.execute("DELETE FROM agents WHERE id=?", (aid,))
+            conn.commit()
+        p = self._prompt_path(aid)
+        if p.exists():
+            p.unlink()
+        self._sync_registry_from_db()
+        return {"ok": True, "id": aid}
+
+    def get_prompt(self, agent_id: str) -> dict[str, Any]:
+        aid = self._slug(agent_id)
+        with self._conn() as conn:
+            row = conn.execute("SELECT prompt FROM agents WHERE id=?", (aid,)).fetchone()
+        if not row:
+            raise ValueError("Agent not found")
+        p = self._prompt_path(aid)
+        content = row["prompt"] or ""
+        if not content and p.exists():
+            content = p.read_text(encoding="utf-8")
+        return {"id": aid, "prompt": content}
+
+    def set_prompt(self, agent_id: str, prompt: str) -> dict[str, Any]:
+        aid = self._slug(agent_id)
+        with self._conn() as conn:
+            row = conn.execute("SELECT id FROM agents WHERE id=?", (aid,)).fetchone()
+            if not row:
+                raise ValueError("Agent not found")
+            conn.execute(
+                "UPDATE agents SET prompt=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                (prompt, aid),
+            )
+            conn.commit()
+        p = self._prompt_path(aid)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(prompt, encoding="utf-8")
+        return {"ok": True, "id": aid}
+
+    def list_tasks(self, agent_id: str, source: str | None = None) -> dict[str, Any]:
+        aid = self._slug(agent_id)
+        agent = self._find(aid)
+        if not agent:
+            raise ValueError("Agent not found")
+        task_source = (source or (agent.get("task_source") or {}).get("type") or "local").lower()
+        if task_source == "local":
+            tasks_dir = ((agent.get("task_source") or {}).get("path") or f"data/agents/{aid}/tasks")
+            base = self.project_root / tasks_dir
+            base.mkdir(parents=True, exist_ok=True)
+            items = []
+            for p in sorted(base.glob("*.md")):
+                items.append({"id": p.stem, "title": p.stem.replace("-", " "), "state": "local", "path": str(p)})
+            return {"source": "local", "items": items}
+        return {"source": task_source, "items": []}
+
+    def list_directories(self, req_path: str | None) -> dict[str, Any]:
+        if req_path:
+            p = Path(req_path).expanduser()
+            if not p.is_absolute():
+                p = (self.project_root / p).resolve()
+        else:
+            p = self.project_root.resolve()
+        if not p.exists() or not p.is_dir():
+            raise ValueError("Directory not found")
+        children = []
+        for c in sorted(p.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())):
+            if c.name.startswith("."):
+                continue
+            children.append({"name": c.name, "path": str(c), "is_dir": c.is_dir()})
+        parent = p.parent if p != p.parent else p
+        return {
+            "path": str(p),
+            "root": str(p),
+            "parent": str(parent) if parent != p else None,
+            "items": children,
+        }
+
+    def get_settings(self) -> dict[str, Any]:
+        with self._conn() as conn:
+            rows = conn.execute("SELECT key, value FROM settings ORDER BY key").fetchall()
+        values = {r["key"]: r["value"] for r in rows}
+        return {"items": values}
+
+    def set_settings(self, payload: dict[str, Any]) -> dict[str, Any]:
+        with self._conn() as conn:
+            for k, v in payload.items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO settings(key, value, updated_at) VALUES(?, ?, CURRENT_TIMESTAMP)",
+                    (str(k), str(v)),
+                )
+            conn.commit()
+        return self.get_settings()
+
+    def get_secrets(self, reveal: bool = False) -> dict[str, Any]:
+        with self._conn() as conn:
+            rows = conn.execute("SELECT key, value FROM secrets ORDER BY key").fetchall()
+        items = {}
+        for r in rows:
+            v = r["value"]
+            if not reveal:
+                v = "*" * min(max(len(v), 4), 12)
+            items[r["key"]] = v
+        return {"items": items}
+
+    def set_secrets(self, payload: dict[str, Any]) -> dict[str, Any]:
+        with self._conn() as conn:
+            for k, v in payload.items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO secrets(key, value, updated_at) VALUES(?, ?, CURRENT_TIMESTAMP)",
+                    (str(k), str(v)),
+                )
+            conn.commit()
+        return {"ok": True}
+
+    def test_notification(self) -> dict[str, Any]:
+        webhook = os.getenv("AGENT_CTRL_NOTIFICATION_WEBHOOK", "").strip()
+        if not webhook:
+            return {"ok": False, "error": "AGENT_CTRL_NOTIFICATION_WEBHOOK not set"}
+        data = json.dumps({"text": "agent-ctrl test notification"}).encode("utf-8")
+        req = urllib.request.Request(webhook, data=data, headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=8):
+            pass
+        return {"ok": True}
