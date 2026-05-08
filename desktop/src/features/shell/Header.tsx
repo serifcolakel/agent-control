@@ -1,8 +1,11 @@
-import { RotateCcw, SlidersHorizontal, SquareTerminal, PanelLeftClose, PanelRightClose } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { PanelLeftClose, PanelRightClose, RotateCcw, SlidersHorizontal, SquareTerminal } from 'lucide-react';
 import { InfoTip } from '@/components/InfoTip';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 type HeaderProps = {
-  status: 'probing' | 'ready' | 'error';
+  connectionState: 'connecting' | 'connected' | 'disconnected';
   agentCount: number;
   onControlPlane: () => void;
   onConfig: () => void;
@@ -11,41 +14,61 @@ type HeaderProps = {
   onToggleRight: () => void;
 };
 
-function ActionButton({ label, onClick, icon }: { label: string; onClick: () => void; icon: React.ReactNode }) {
+function ActionButton({ label, onClick, icon }: { label: string; onClick: () => void; icon: ReactNode }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="sm"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded border border-border bg-surface-high px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="border-border bg-surface-high font-mono text-[10px] uppercase tracking-[0.18em] text-on-surface-muted hover:text-on-surface"
     >
       {icon}
       {label}
-    </button>
+    </Button>
   );
 }
 
 export function Header(props: HeaderProps) {
   return (
     <header className="flex h-[var(--header-h)] items-center gap-3 border-b border-border bg-surface-low px-4">
-      <span className="font-mono text-xs uppercase tracking-[0.2em] text-primary">AGENT_CTRL</span>
-      <span className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-on-surface-muted">v0.1.0</span>
+      <div className="flex items-center gap-2">
+        <img src="/logo.svg" alt="Agent Control" className="h-8 w-8 rounded border border-border bg-surface-high p-1.5 shadow-[0_0_18px_hsl(187_100%_75%_/_0.08)]" />
+        <div className="leading-none">
+          <div className="font-mono text-xs uppercase tracking-[0.28em] text-primary">AGENT CTRL</div>
+          <div className="mt-1 text-[10px] uppercase tracking-[0.22em] text-on-surface-muted">Desktop Shell</div>
+        </div>
+      </div>
+
+      <Badge tone="muted" className="ml-1">
+        v0.1.0
+      </Badge>
+
       <InfoTip content="Bu alan üst kabuktur; gerçek Control Plane modalları Phase 6 içinde taşınacak." />
 
       <div className="ml-3 hidden items-center gap-2 md:flex">
-        <ActionButton label="Control Plane" onClick={props.onControlPlane} icon={<SquareTerminal size={12} />} />
-        <ActionButton label="Configure" onClick={props.onConfig} icon={<SlidersHorizontal size={12} />} />
-        <ActionButton label="Reset" onClick={props.onReset} icon={<RotateCcw size={12} />} />
-        <ActionButton label="Toggle Left" onClick={props.onToggleLeft} icon={<PanelLeftClose size={12} />} />
-        <ActionButton label="Toggle Right" onClick={props.onToggleRight} icon={<PanelRightClose size={12} />} />
+        <ActionButton label="CONTROL PLANE" onClick={props.onControlPlane} icon={<SquareTerminal size={12} />} />
+        <ActionButton label="CONFIGURE" onClick={props.onConfig} icon={<SlidersHorizontal size={12} />} />
+        <ActionButton label="RESET" onClick={props.onReset} icon={<RotateCcw size={12} />} />
+        <ActionButton label="TOGGLE LEFT" onClick={props.onToggleLeft} icon={<PanelLeftClose size={12} />} />
+        <ActionButton label="TOGGLE RIGHT" onClick={props.onToggleRight} icon={<PanelRightClose size={12} />} />
       </div>
 
       <div className="ml-auto flex items-center gap-2">
-        <span className={`h-2 w-2 rounded-full ${props.status === 'ready' ? 'bg-success' : props.status === 'error' ? 'bg-destructive' : 'bg-warning animate-pulse-cyan'}`} />
-        <span className="font-mono text-[10px] uppercase tracking-widest text-on-surface-muted">
-          {props.status === 'ready' && `connected · agents:${props.agentCount}`}
-          {props.status === 'probing' && 'probing sidecar...'}
-          {props.status === 'error' && 'disconnected'}
-        </span>
+        <span
+          className={`h-2 w-2 rounded-full ${
+            props.connectionState === 'connected'
+              ? 'bg-success'
+              : props.connectionState === 'disconnected'
+                ? 'bg-destructive'
+                : 'bg-warning animate-pulse-cyan'
+          }`}
+        />
+        <Badge tone="outline" className="tracking-[0.18em]">
+          {props.connectionState === 'connected' && `CONNECTED · agents:${props.agentCount}`}
+          {props.connectionState === 'connecting' && 'PROBING SSE...'}
+          {props.connectionState === 'disconnected' && 'DISCONNECTED'}
+        </Badge>
       </div>
     </header>
   );

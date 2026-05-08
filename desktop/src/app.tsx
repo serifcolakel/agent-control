@@ -3,7 +3,7 @@ import { useAgents } from '@/api/agents.queries';
 import { useRuntimeInspector, useSecrets, useSettings } from '@/api/settings.queries';
 import { AppShell } from '@/features/shell/AppShell';
 import { useObservableState } from '@/hooks/use-observable-state';
-import { agentStates$ } from '@/streams/sse.stream';
+import { agentStates$, type AgentStatesSnapshot } from '@/streams/sse.stream';
 import { useAgentsStore } from '@/stores/agents.store';
 
 export function App() {
@@ -11,7 +11,11 @@ export function App() {
   const settings = useSettings();
   const secrets = useSecrets();
   const inspector = useRuntimeInspector();
-  const liveStates = useObservableState(agentStates$, []);
+  const agentStream = useObservableState<AgentStatesSnapshot>(agentStates$, {
+    connection: 'connecting',
+    items: [],
+  });
+  const liveStates = agentStream.items;
   const setStoreItems = useAgentsStore((s) => s.internal_setItems);
 
   useEffect(() => {
@@ -34,6 +38,7 @@ export function App() {
   return (
     <AppShell
       status={status}
+      connectionState={agentStream.connection}
       agentCount={agents.data?.items.length ?? 0}
       settingsCount={Object.keys(settings.data?.items ?? {}).length}
       secretsCount={Object.keys(secrets.data?.items ?? {}).length}

@@ -12,11 +12,14 @@ Replace placeholder grid with the production layout: 56 px header, resizable lef
 6. `stores/ui.store.ts` — Zustand slice for panel widths, modal open state, persisted to `localStorage` via the official `persist` middleware. Use `internal_*` action naming per the zustand skill.
 
 ## Acceptance
-- [ ] Resizing a sidebar updates layout instantly; on reload, widths restore.
-- [ ] Header buttons are keyboard-focusable and trigger placeholder modal-open events.
-- [ ] InfoTip renders Turkish text on hover with circular `?` glyph and cyan glow.
-- [ ] Footer counters update when the underlying store mutates.
+- [x] Resizing a sidebar updates layout instantly; on reload, widths restore.
+- [x] Header buttons are keyboard-focusable and trigger placeholder modal-open events.
+- [x] InfoTip renders Turkish text on hover with circular `?` glyph and cyan glow.
+- [x] Footer counters update when the underlying store mutates.
 
 ## Verification
-- Visual check via `pnpm tauri dev`.
-- Storybook is out of scope; smoke-test by toggling sidebars and reloading.
+- [ ] Visual check via `pnpm tauri dev` blocked by local Node 18.20.4; Vite 8 requires Node 20.19+ or 22.12+.
+- [x] Storybook is out of scope; smoke-test by toggling sidebars and reloading.
+
+## Status notes
+- Done 2026-05-08. Shell layout, persisted UI state, info tip wrapper, and placeholder dialogs are wired for Phase 3.

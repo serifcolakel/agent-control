@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 type UiStore = {
   leftPanelSize: number;
@@ -19,15 +19,22 @@ type UiStore = {
   internal_resetLayout: () => void;
 };
 
+const defaultLayout = {
+  leftPanelSize: 24,
+  rightPanelSize: 24,
+  leftOpen: true,
+  rightOpen: true,
+  controlPlaneOpen: false,
+  configOpen: false,
+} satisfies Pick<
+  UiStore,
+  'leftPanelSize' | 'rightPanelSize' | 'leftOpen' | 'rightOpen' | 'controlPlaneOpen' | 'configOpen'
+>;
+
 export const useUiStore = create<UiStore>()(
   persist(
     (set) => ({
-      leftPanelSize: 24,
-      rightPanelSize: 24,
-      leftOpen: true,
-      rightOpen: true,
-      controlPlaneOpen: false,
-      configOpen: false,
+      ...defaultLayout,
       internal_setLeftPanelSize: (size) => set({ leftPanelSize: size }),
       internal_setRightPanelSize: (size) => set({ rightPanelSize: size }),
       internal_toggleLeft: () => set((s) => ({ leftOpen: !s.leftOpen })),
@@ -37,20 +44,18 @@ export const useUiStore = create<UiStore>()(
       internal_openConfig: () => set({ configOpen: true }),
       internal_closeConfig: () => set({ configOpen: false }),
       internal_resetLayout: () =>
-        set({
-          leftPanelSize: 24,
-          rightPanelSize: 24,
-          leftOpen: true,
-          rightOpen: true,
-        }),
+        set(defaultLayout),
     }),
     {
       name: 'agent-ctrl-ui',
+      storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         leftPanelSize: state.leftPanelSize,
         rightPanelSize: state.rightPanelSize,
         leftOpen: state.leftOpen,
         rightOpen: state.rightOpen,
+        controlPlaneOpen: state.controlPlaneOpen,
+        configOpen: state.configOpen,
       }),
     },
   ),
