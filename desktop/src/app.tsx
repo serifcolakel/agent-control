@@ -1,42 +1,33 @@
-import { useEffect, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import { useMemo } from 'react';
+import { useAgents } from '@/api/agents.queries';
+import { useRuntimeInspector, useSecrets, useSettings } from '@/api/settings.queries';
+import { useObservableState } from '@/hooks/use-observable-state';
+import { agentStates$ } from '@/streams/sse.stream';
 
 export function App() {
-  const [port, setPort] = useState<number | null>(null);
-  const [status, setStatus] = useState<'idle' | 'probing' | 'ready' | 'error'>('idle');
-  const [err, setErr] = useState<string | null>(null);
+  const agents = useAgents();
+  const settings = useSettings();
+  const secrets = useSecrets();
+  const inspector = useRuntimeInspector();
+  const liveStates = useObservableState(agentStates$, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    setStatus('probing');
-    invoke<number>('get_sidecar_port')
-      .then(async (p) => {
-        if (cancelled) return;
-        setPort(p);
-        const r = await fetch(`http://127.0.0.1:${p}/api/agents`).catch(() => null);
-        if (!r || !r.ok) {
-          setStatus('error');
-          setErr('sidecar /api/agents not reachable');
-          return;
-        }
-        setStatus('ready');
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setStatus('error');
-        setErr(String(e));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const status: 'probing' | 'ready' | 'error' = useMemo(() => {
+    if (agents.isLoading) return 'probing';
+    if (agents.error || settings.error || secrets.error || inspector.error) return 'error';
+    return 'ready';
+  }, [agents.isLoading, agents.error, settings.error, secrets.error, inspector.error]);
+
+  const err =
+    (agents.error instanceof Error && agents.error.message) ||
+    (settings.error instanceof Error && settings.error.message) ||
+    (secrets.error instanceof Error && secrets.error.message) ||
+    (inspector.error instanceof Error && inspector.error.message) ||
+    null;
 
   return (
     <div className="flex h-full flex-col bg-surface text-on-surface font-sans">
       <header className="flex h-[var(--header-h)] items-center gap-3 border-b border-border bg-surface-low px-4">
-        <span className="font-mono text-xs uppercase tracking-[0.2em] text-primary">
-          AGENT_CTRL
-        </span>
+        <span className="font-mono text-xs uppercase tracking-[0.2em] text-primary">AGENT_CTRL</span>
         <span className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-on-surface-muted">
           v0.1.0
         </span>
@@ -51,10 +42,9 @@ export function App() {
             }`}
           />
           <span className="font-mono text-[10px] uppercase tracking-widest text-on-surface-muted">
-            {status === 'ready' && `connected · :${port}`}
+            {status === 'ready' && `connected · agents:${agents.data?.items.length ?? 0}`}
             {status === 'probing' && 'probing sidecar...'}
             {status === 'error' && 'disconnected'}
-            {status === 'idle' && 'idle'}
           </span>
         </div>
       </header>
@@ -64,7 +54,8 @@ export function App() {
           <h2 className="mb-3 font-mono text-[10px] uppercase tracking-widest text-on-surface-muted">
             System Monitor
           </h2>
-          <p className="text-sm text-on-surface-soft">Phase 4 placeholder.</p>
+          <p className="text-sm text-on-surface-soft">settings: {Object.keys(settings.data?.items ?? {}).length}</p>
+          <p className="text-sm text-on-surface-soft">secrets: {Object.keys(secrets.data?.items ?? {}).length}</p>
         </aside>
 
         <section className="relative overflow-hidden bg-surface">
@@ -74,12 +65,8 @@ export function App() {
               <div className="font-mono text-xs uppercase tracking-[0.3em] text-primary">
                 {status === 'ready' ? 'SYS_ACTIVE: TRUE' : 'BOOTING'}
               </div>
-              <div className="font-display text-3xl font-semibold text-on-surface">
-                Agent Control Office
-              </div>
-              <div className="text-sm text-on-surface-muted">
-                Tauri 2 + React 19 + Tailwind v4 + shadcn
-              </div>
+              <div className="font-display text-3xl font-semibold text-on-surface">Agent Control Office</div>
+              <div className="text-sm text-on-surface-muted">Tauri 2 + React 19 + Tailwind v4 + shadcn</div>
               {err && (
                 <pre className="mx-auto max-w-md whitespace-pre-wrap rounded border border-destructive/30 bg-destructive/10 p-3 text-left font-mono text-[11px] text-destructive">
                   {err}
@@ -93,16 +80,17 @@ export function App() {
           <h2 className="mb-3 font-mono text-[10px] uppercase tracking-widest text-on-surface-muted">
             Agent State
           </h2>
-          <p className="text-sm text-on-surface-soft">Phase 4 placeholder.</p>
+          <p className="text-sm text-on-surface-soft">live states: {liveStates.length}</p>
+          <p className="text-sm text-on-surface-soft">runtime rows: {inspector.data?.items.length ?? 0}</p>
         </aside>
       </main>
 
       <footer className="flex h-[var(--footer-h)] items-center gap-4 border-t border-border bg-surface-low px-4 font-mono text-[10px] uppercase tracking-widest text-on-surface-muted">
-        <span>HEALTH: —</span>
-        <span>ACTIVE: —</span>
-        <span>WORKING: —</span>
-        <span>BLOCKED: —</span>
-        <span>EVENTS: —</span>
+        <span>HEALTH: {status}</span>
+        <span>ACTIVE: {liveStates.filter((item) => item.active).length}</span>
+        <span>WORKING: {liveStates.filter((item) => item.status === 'Working').length}</span>
+        <span>BLOCKED: {liveStates.filter((item) => item.status === 'Blocked').length}</span>
+        <span>EVENTS: {liveStates.reduce((acc, item) => acc + item.logs.length, 0)}</span>
       </footer>
     </div>
   );

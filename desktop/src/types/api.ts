@@ -1,0 +1,159 @@
+import { z } from 'zod';
+
+export const errorResponseSchema = z.object({
+  error: z.string(),
+});
+
+export const taskSchema = z.object({
+  id: z.string(),
+  identifier: z.string().optional(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  status: z.string().optional(),
+  state: z.string().optional(),
+  priority: z.number().nullable().optional(),
+  url: z.string().optional(),
+  assignee: z.string().nullable().optional(),
+  labels: z.array(z.string()).optional(),
+  path: z.string().optional(),
+});
+
+export const promptResponseSchema = z.object({
+  id: z.string(),
+  prompt: z.string(),
+});
+
+export const tasksResponseSchema = z.object({
+  items: z.array(taskSchema),
+  source: z.string().optional(),
+  error: z.string().optional(),
+});
+
+export const fsDirsResponseSchema = z.object({
+  path: z.string(),
+  root: z.string(),
+  parent: z.string().nullable().optional(),
+  items: z.array(
+    z.object({
+      name: z.string(),
+      path: z.string(),
+      is_dir: z.boolean(),
+    }),
+  ),
+});
+
+export const settingsResponseSchema = z.object({
+  items: z.record(z.string(), z.string()),
+});
+
+export const secretsResponseSchema = z.object({
+  items: z.record(z.string(), z.string()),
+});
+
+export const runtimeEventSchema = z.object({
+  event_type: z.string().optional(),
+  task_identifier: z.string().optional(),
+  task_title: z.string().optional(),
+  created_at: z.string().optional(),
+});
+
+export const runtimeInspectorItemSchema = z.object({
+  id: z.string().optional(),
+  db_path: z.string().nullable().optional(),
+  lock_path: z.string().nullable().optional(),
+  db: z.object({
+    exists: z.boolean(),
+    tables: z.record(z.string(), z.number().nullable()),
+    last_events: z.array(runtimeEventSchema),
+    error: z.string().optional(),
+  }),
+  lock: z.object({
+    exists: z.boolean(),
+    content: z.string(),
+  }),
+});
+
+export const runtimeInspectorResponseSchema = z.object({
+  items: z.array(runtimeInspectorItemSchema),
+  error: z.string().optional(),
+});
+
+export const agentSchema = z.object({
+  id: z.string(),
+  role: z.string().optional(),
+  emoji: z.string().optional(),
+  color: z.string().optional(),
+  enabled: z.boolean().optional(),
+  type: z.string().optional(),
+  provider: z.string().optional(),
+  model: z.string().optional(),
+  instruction: z.string().optional(),
+  timeout_seconds: z.number().optional(),
+  max_tasks_per_cycle: z.number().optional(),
+  cooldown_minutes_on_failure: z.number().optional(),
+  skills: z.array(z.string()).optional(),
+  task_source: z.record(z.string(), z.unknown()).optional(),
+  states: z.record(z.string(), z.unknown()).optional(),
+  runtime: z.record(z.string(), z.unknown()).optional(),
+  rooms: z.record(z.string(), z.string()).optional(),
+  launchd: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const agentsResponseSchema = z.object({
+  items: z.array(agentSchema),
+});
+
+export const actionResponseSchema = z.object({
+  ok: z.boolean().optional(),
+  error: z.string().optional(),
+  task_id: z.string().nullable().optional(),
+});
+
+export const upsertAgentResponseSchema = z.object({
+  ok: z.boolean(),
+  agent: agentSchema,
+});
+
+export const deleteAgentResponseSchema = z.object({
+  ok: z.boolean(),
+  agent: z.object({
+    ok: z.boolean(),
+    id: z.string(),
+  }),
+});
+
+export const improvePromptResponseSchema = z.object({
+  ok: z.boolean(),
+  improved_prompt: z.string(),
+  model: z.string(),
+});
+
+export const stateItemSchema = z.object({
+  id: z.string(),
+  role: z.string().optional(),
+  emoji: z.string().optional(),
+  color: z.string().optional(),
+  status: z.string(),
+  room: z.string(),
+  task: z.string(),
+  task_id: z.string().nullable().optional(),
+  history: z.array(z.string()),
+  logs: z.array(z.string()),
+  active: z.boolean(),
+});
+
+export type ApiErrorResponse = z.infer<typeof errorResponseSchema>;
+export type Agent = z.infer<typeof agentSchema>;
+export type AgentsResponse = z.infer<typeof agentsResponseSchema>;
+export type PromptResponse = z.infer<typeof promptResponseSchema>;
+export type Task = z.infer<typeof taskSchema>;
+export type TasksResponse = z.infer<typeof tasksResponseSchema>;
+export type FsDirsResponse = z.infer<typeof fsDirsResponseSchema>;
+export type SettingsResponse = z.infer<typeof settingsResponseSchema>;
+export type SecretsResponse = z.infer<typeof secretsResponseSchema>;
+export type RuntimeInspectorResponse = z.infer<typeof runtimeInspectorResponseSchema>;
+export type UpsertAgentResponse = z.infer<typeof upsertAgentResponseSchema>;
+export type DeleteAgentResponse = z.infer<typeof deleteAgentResponseSchema>;
+export type ActionResponse = z.infer<typeof actionResponseSchema>;
+export type ImprovePromptResponse = z.infer<typeof improvePromptResponseSchema>;
+export type StateItem = z.infer<typeof stateItemSchema>;

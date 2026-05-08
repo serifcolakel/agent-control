@@ -195,7 +195,7 @@ List of skills to implement:
 <claude-mem-context>
 # Memory Context
 
-# [agent-ctrl] recent context, 2026-05-08 10:33pm GMT+3
+# [agent-ctrl] recent context, 2026-05-08 10:41pm GMT+3
 
 Legend: 🎯session 🔴bugfix 🟣feature 🔄refactor ✅change 🔵discovery ⚖️decision 🚨security_alert 🔐security_note
 Format: ID TIME TYPE TITLE
@@ -204,7 +204,6 @@ Fetch details: get_observations([IDs]) | Search: mem-search skill
 Stats: 50 obs (14,156t read) | 161,911t work | 91% savings
 
 ### May 4, 2026
-
 S10 Fix RESET button (non-functional) + header button improvements with icons and meaningful names (May 4 at 12:01 AM)
 S11 Editable system instruction for OpenRouter AI prompt improvement + full Prompt Editor UX overhaul (May 4 at 12:22 AM)
 S12 Configuration modal extracted from Agent Control + complete button iconification across all modals (May 4 at 1:02 AM)
@@ -213,9 +212,7 @@ S14 New SVG brand mark asset for navbar logo replacing logo.ico (May 4 at 1:12 A
 S15 List assigned Linear tasks for user serifcolakel0@gmail.com — retrieved and parsed 50 FON project tasks (May 4 at 1:13 AM)
 S19 Debugging and fixing FON-158 failure caused by Gemini CLI crashing with Node.js ESM SyntaxError in the rust-dev agent polling loop (May 4 at 2:43 PM)
 S22 find-skills: Discover and install skills for agent-ctrl Tauri v2 migration stack (shadcn, Tailwind v4, TanStack Query, Zustand, TypeScript, Tauri IPC) (May 4 at 3:24 PM)
-
 ### May 8, 2026
-
 S23 find-skills: Full skill stack installation for agent-ctrl Tauri v2 + Rust migration from office.py (PyWebView) (May 8 at 9:55 PM)
 221 10:10p ⚖️ Tauri Migration Task Plan: Phase 0 Bootstrap
 222 " ⚖️ Python Sidecar Architecture for Tauri Integration
