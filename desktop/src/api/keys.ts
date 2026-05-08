@@ -7,4 +7,9 @@ export const qk = {
   settings: () => ['settings'] as const,
   secrets: () => ['secrets'] as const,
   runtimeInspector: () => ['runtime-inspector'] as const,
+  systemCpu: () => ['system', 'cpu'] as const,
+  systemMem: () => ['system', 'mem'] as const,
+  systemBattery: () => ['system', 'battery'] as const,
+  gitStatus: () => ['system', 'git-status'] as const,
+  nativeServices: () => ['system', 'native-services'] as const,
 };

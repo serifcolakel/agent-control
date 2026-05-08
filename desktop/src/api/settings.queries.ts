@@ -21,6 +21,6 @@ export function useRuntimeInspector() {
   return useQuery({
     queryKey: qk.runtimeInspector(),
     queryFn: () => apiGet('/api/runtime-inspector', runtimeInspectorResponseSchema),
-    refetchInterval: 10_000,
+    refetchInterval: 2_000,
   });
 }
