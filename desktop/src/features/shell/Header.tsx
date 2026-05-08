@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PanelLeftClose, PanelRightClose, RotateCcw, SlidersHorizontal, SquareTerminal } from 'lucide-react';
+import { PanelLeftClose, PanelRightClose, RotateCcw, ScrollText, SlidersHorizontal, SquareTerminal, Wrench } from 'lucide-react';
 import { InfoTip } from '@/components/InfoTip';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,8 @@ type HeaderProps = {
   agentCount: number;
   onControlPlane: () => void;
   onConfig: () => void;
+  onPromptEditor: () => void;
+  onRuntimeInspector: () => void;
   onReset: () => void;
   onToggleLeft: () => void;
   onToggleRight: () => void;
@@ -49,6 +51,8 @@ export function Header(props: HeaderProps) {
       <div className="ml-3 hidden items-center gap-2 md:flex">
         <ActionButton label="CONTROL PLANE" onClick={props.onControlPlane} icon={<SquareTerminal size={12} />} />
         <ActionButton label="CONFIGURE" onClick={props.onConfig} icon={<SlidersHorizontal size={12} />} />
+        <ActionButton label="PROMPTS" onClick={props.onPromptEditor} icon={<ScrollText size={12} />} />
+        <ActionButton label="INSPECT" onClick={props.onRuntimeInspector} icon={<Wrench size={12} />} />
         <ActionButton label="RESET" onClick={props.onReset} icon={<RotateCcw size={12} />} />
         <ActionButton label="TOGGLE LEFT" onClick={props.onToggleLeft} icon={<PanelLeftClose size={12} />} />
         <ActionButton label="TOGGLE RIGHT" onClick={props.onToggleRight} icon={<PanelRightClose size={12} />} />

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import type { StateItem } from '@/types/api';
 import { Footer } from '@/features/shell/Footer';
@@ -11,14 +12,14 @@ import { GitStatus } from '@/features/dashboard/left/GitStatus';
 import { AgentStateList } from '@/features/dashboard/right/AgentStateList';
 import { EventLog } from '@/features/dashboard/center/EventLog';
 import { MusicWidget } from '@/features/dashboard/center/MusicWidget';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { useUiStore } from '@/stores/ui.store';
+import { AgentControlPlaneDialog } from '@/features/agent-control-plane/AgentControlPlaneDialog';
+import { ConfigurationDialog } from '@/features/configuration/ConfigurationDialog';
+import { PromptEditorDialog } from '@/features/prompt-editor/PromptEditorDialog';
+import { RuntimeInspectorDialog } from '@/features/runtime-inspector/RuntimeInspectorDialog';
+import { FolderPickerDialog } from '@/features/folder-picker/FolderPickerDialog';
+import { DossierDialog } from '@/features/dossier/DossierDialog';
+import { TaskDetailDialog } from '@/features/task-detail/TaskDetailDialog';
 
 type AppShellProps = {
   status: 'probing' | 'ready' | 'error';
@@ -28,6 +29,11 @@ type AppShellProps = {
   errorText: string | null;
 };
 
+type FolderPickerRequest = {
+  startPath: string;
+  onSelect: (path: string) => void;
+};
+
 export function AppShell(props: AppShellProps) {
   const leftPanelSize = useUiStore((s) => s.leftPanelSize);
   const rightPanelSize = useUiStore((s) => s.rightPanelSize);
@@ -35,6 +41,8 @@ export function AppShell(props: AppShellProps) {
   const rightOpen = useUiStore((s) => s.rightOpen);
   const controlPlaneOpen = useUiStore((s) => s.controlPlaneOpen);
   const configOpen = useUiStore((s) => s.configOpen);
+  const promptEditorOpen = useUiStore((s) => s.promptEditorOpen);
+  const runtimeInspectorOpen = useUiStore((s) => s.runtimeInspectorOpen);
   const setLeft = useUiStore((s) => s.internal_setLeftPanelSize);
   const setRight = useUiStore((s) => s.internal_setRightPanelSize);
   const toggleLeft = useUiStore((s) => s.internal_toggleLeft);
@@ -44,6 +52,17 @@ export function AppShell(props: AppShellProps) {
   const closeControlPlane = useUiStore((s) => s.internal_closeControlPlane);
   const openConfig = useUiStore((s) => s.internal_openConfig);
   const closeConfig = useUiStore((s) => s.internal_closeConfig);
+  const openPromptEditor = useUiStore((s) => s.internal_openPromptEditor);
+  const closePromptEditor = useUiStore((s) => s.internal_closePromptEditor);
+  const openRuntimeInspector = useUiStore((s) => s.internal_openRuntimeInspector);
+  const closeRuntimeInspector = useUiStore((s) => s.internal_closeRuntimeInspector);
+  const [folderPickerRequest, setFolderPickerRequest] = useState<FolderPickerRequest | null>(null);
+  const [dossierAgentId, setDossierAgentId] = useState('');
+  const [taskDetailId, setTaskDetailId] = useState('');
+
+  const openFolderPicker = (request: FolderPickerRequest) => {
+    setFolderPickerRequest(request);
+  };
 
   return (
     <div className="grid h-full grid-rows-[var(--header-h)_minmax(0,1fr)_var(--footer-h)] bg-surface font-sans text-on-surface">
@@ -52,6 +71,8 @@ export function AppShell(props: AppShellProps) {
         agentCount={props.agentCount}
         onControlPlane={openControlPlane}
         onConfig={openConfig}
+        onPromptEditor={openPromptEditor}
+        onRuntimeInspector={openRuntimeInspector}
         onReset={reset}
         onToggleLeft={toggleLeft}
         onToggleRight={toggleRight}
@@ -100,7 +121,7 @@ export function AppShell(props: AppShellProps) {
               <Separator className="w-px bg-border/40 transition-colors hover:bg-primary/40" />
               <Panel defaultSize={`${rightPanelSize}%`} minSize="16%" maxSize="40%" onResize={(panelSize) => setRight(panelSize.asPercentage)}>
                 <aside className="h-full min-h-0 overflow-hidden border-l border-border bg-surface-low p-4">
-                  <AgentStateList liveStates={props.liveStates} />
+                  <AgentStateList liveStates={props.liveStates} onOpenDossier={setDossierAgentId} />
                 </aside>
               </Panel>
             </>
@@ -110,29 +131,58 @@ export function AppShell(props: AppShellProps) {
 
       <Footer health={props.status} />
 
-      <Dialog open={controlPlaneOpen} onOpenChange={(open) => (open ? openControlPlane() : closeControlPlane())}>
-        <DialogContent>
-          <DialogTitle>Control Plane</DialogTitle>
-          <DialogDescription>Bu modal Phase 6 içinde tam kontrol paneline dönüşecek. Şimdilik sadece tetikleme ve persist davranışı doğrulanıyor.</DialogDescription>
-          <DialogClose asChild>
-            <button type="button" className="ml-auto rounded border border-border bg-surface-high px-3 py-1 text-xs uppercase tracking-[0.18em] text-on-surface-muted">
-              Kapat
-            </button>
-          </DialogClose>
-        </DialogContent>
-      </Dialog>
+      <AgentControlPlaneDialog
+        open={controlPlaneOpen}
+        onOpenChange={(open) => (open ? openControlPlane() : closeControlPlane())}
+        onOpenFolderPicker={openFolderPicker}
+        onOpenTaskDetail={(taskId) => {
+          setTaskDetailId(taskId);
+        }}
+      />
 
-      <Dialog open={configOpen} onOpenChange={(open) => (open ? openConfig() : closeConfig())}>
-        <DialogContent>
-          <DialogTitle>Configuration</DialogTitle>
-          <DialogDescription>Runtime settings ve secrets yüzeyleri burada stub olarak açılıyor. Gerçek form katmanları sonraki fazda taşınacak.</DialogDescription>
-          <DialogClose asChild>
-            <button type="button" className="ml-auto rounded border border-border bg-surface-high px-3 py-1 text-xs uppercase tracking-[0.18em] text-on-surface-muted">
-              Kapat
-            </button>
-          </DialogClose>
-        </DialogContent>
-      </Dialog>
+      <ConfigurationDialog
+        open={configOpen}
+        onOpenChange={(open) => (open ? openConfig() : closeConfig())}
+        onOpenInspector={openRuntimeInspector}
+      />
+
+      <PromptEditorDialog
+        open={promptEditorOpen}
+        onOpenChange={(open) => (open ? openPromptEditor() : closePromptEditor())}
+      />
+
+      <RuntimeInspectorDialog
+        open={runtimeInspectorOpen}
+        onOpenChange={(open) => (open ? openRuntimeInspector() : closeRuntimeInspector())}
+      />
+
+      <FolderPickerDialog
+        open={folderPickerRequest !== null}
+        startPath={folderPickerRequest?.startPath ?? '.'}
+        onOpenChange={(open) => {
+          if (!open) setFolderPickerRequest(null);
+        }}
+        onSelect={(path) => {
+          folderPickerRequest?.onSelect(path);
+          setFolderPickerRequest(null);
+        }}
+      />
+
+      <DossierDialog
+        open={dossierAgentId.length > 0}
+        agentId={dossierAgentId}
+        onOpenChange={(open) => {
+          if (!open) setDossierAgentId('');
+        }}
+      />
+
+      <TaskDetailDialog
+        open={taskDetailId.length > 0}
+        issueId={taskDetailId}
+        onOpenChange={(open) => {
+          if (!open) setTaskDetailId('');
+        }}
+      />
     </div>
   );
 }

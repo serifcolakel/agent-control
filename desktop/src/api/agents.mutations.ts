@@ -13,6 +13,25 @@ export function useUpsertAgent() {
       }
       return apiPost('/api/agents', upsertAgentResponseSchema, payload);
     },
+    onMutate: async (payload) => {
+      await qc.cancelQueries({ queryKey: qk.agents() });
+      const previous = qc.getQueryData<AgentsResponse>(qk.agents());
+      if (previous) {
+        const nextItems = payload.id
+          ? previous.items.map((item) => (item.id === payload.id ? { ...item, ...payload } : item))
+          : [...previous.items, payload];
+        qc.setQueryData<AgentsResponse>(qk.agents(), {
+          ...previous,
+          items: nextItems,
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _payload, ctx) => {
+      if (ctx?.previous) {
+        qc.setQueryData(qk.agents(), ctx.previous);
+      }
+    },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: qk.agents() });
     },

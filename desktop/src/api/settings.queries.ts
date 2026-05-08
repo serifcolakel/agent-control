@@ -10,10 +10,10 @@ export function useSettings() {
   });
 }
 
-export function useSecrets() {
+export function useSecrets(reveal = false) {
   return useQuery({
-    queryKey: qk.secrets(),
-    queryFn: () => apiGet('/api/secrets', secretsResponseSchema),
+    queryKey: qk.secrets(reveal),
+    queryFn: () => apiGet(`/api/secrets?reveal=${reveal ? 'true' : 'false'}`, secretsResponseSchema),
   });
 }
 

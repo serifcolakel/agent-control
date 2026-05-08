@@ -8,6 +8,7 @@ import { getAgentStateTheme } from '@/features/viewport/three/state-theme';
 
 type AgentStateListProps = {
   liveStates: StateItem[];
+  onOpenDossier: (agentId: string) => void;
 };
 
 function StateIconRow({ active }: { active: boolean }) {
@@ -23,11 +24,15 @@ function StateIconRow({ active }: { active: boolean }) {
   );
 }
 
-function AgentCard({ item }: { item: StateItem }) {
+function AgentCard({ item, onOpenDossier }: { item: StateItem; onOpenDossier: (agentId: string) => void }) {
   const theme = getAgentStateTheme(item);
 
   return (
-    <article className="rounded-lg border border-border bg-surface-high/75 p-3 shadow-[0_8px_24px_hsl(212_50%_2%_/_0.2)]">
+    <button
+      type="button"
+      onClick={() => onOpenDossier(item.id)}
+      className="w-full rounded-lg border border-border bg-surface-high/75 p-3 text-left shadow-[0_8px_24px_hsl(212_50%_2%_/_0.2)] transition hover:border-primary/40 hover:bg-surface-high"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -64,11 +69,11 @@ function AgentCard({ item }: { item: StateItem }) {
           {item.active ? 'refreshing' : 'paused'}
         </span>
       </div>
-    </article>
+    </button>
   );
 }
 
-export function AgentStateList({ liveStates }: AgentStateListProps) {
+export function AgentStateList({ liveStates, onOpenDossier }: AgentStateListProps) {
   const parentRef = useRef<HTMLDivElement | null>(null);
   const list = useMemo(() => liveStates, [liveStates]);
   const shouldVirtualize = list.length > 20;
@@ -102,7 +107,7 @@ export function AgentStateList({ liveStates }: AgentStateListProps) {
                 style={{ transform: `translateY(${virtualRow.start}px)` }}
               >
                 <div className="pb-3">
-                  <AgentCard item={list[virtualRow.index]} />
+                  <AgentCard item={list[virtualRow.index]} onOpenDossier={onOpenDossier} />
                 </div>
               </div>
             ))}
@@ -110,7 +115,7 @@ export function AgentStateList({ liveStates }: AgentStateListProps) {
         ) : (
           <div className="space-y-3">
             {list.map((item) => (
-              <AgentCard key={item.id} item={item} />
+              <AgentCard key={item.id} item={item} onOpenDossier={onOpenDossier} />
             ))}
           </div>
         )}

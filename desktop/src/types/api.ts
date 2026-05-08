@@ -23,6 +23,16 @@ export const promptResponseSchema = z.object({
   prompt: z.string(),
 });
 
+export const promptLibraryItemSchema = z.object({
+  name: z.string(),
+  path: z.string(),
+  content: z.string(),
+});
+
+export const promptLibraryResponseSchema = z.object({
+  items: z.array(promptLibraryItemSchema),
+});
+
 export const tasksResponseSchema = z.object({
   items: z.array(taskSchema),
   source: z.string().optional(),
@@ -142,6 +152,19 @@ export const improvePromptResponseSchema = z.object({
   model: z.string(),
 });
 
+export const linearIssueStateSchema = z.object({
+  name: z.string().optional(),
+});
+
+export const linearIssueSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  state: linearIssueStateSchema.optional(),
+  priority: z.number().nullable().optional(),
+  error: z.string().optional(),
+});
+
 export const stateItemSchema = z.object({
   id: z.string(),
   role: z.string().optional(),
@@ -160,6 +183,8 @@ export type ApiErrorResponse = z.infer<typeof errorResponseSchema>;
 export type Agent = z.infer<typeof agentSchema>;
 export type AgentsResponse = z.infer<typeof agentsResponseSchema>;
 export type PromptResponse = z.infer<typeof promptResponseSchema>;
+export type PromptLibraryItem = z.infer<typeof promptLibraryItemSchema>;
+export type PromptLibraryResponse = z.infer<typeof promptLibraryResponseSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type TasksResponse = z.infer<typeof tasksResponseSchema>;
 export type FsDirsResponse = z.infer<typeof fsDirsResponseSchema>;
@@ -170,6 +195,7 @@ export type UpsertAgentResponse = z.infer<typeof upsertAgentResponseSchema>;
 export type DeleteAgentResponse = z.infer<typeof deleteAgentResponseSchema>;
 export type ActionResponse = z.infer<typeof actionResponseSchema>;
 export type ImprovePromptResponse = z.infer<typeof improvePromptResponseSchema>;
+export type LinearIssue = z.infer<typeof linearIssueSchema>;
 export type UpdateAgentPromptResponse = z.infer<typeof updateAgentPromptResponseSchema>;
 export type UpdateSettingsResponse = z.infer<typeof updateSettingsResponseSchema>;
 export type UpdateSecretsResponse = z.infer<typeof updateSecretsResponseSchema>;
