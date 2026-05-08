@@ -22,7 +22,7 @@ type PromptStore = {
 const DEFAULT_IMPROVE_INSTRUCTION =
   'Improve the following system/developer prompt for autonomous coding agents. Keep intent unchanged, make it clearer, more testable, and robust for non-interactive execution. Return only improved prompt text.';
 
-const DEFAULT_PROMPT_SUGGESTIONS: PromptSuggestion[] = [
+export const defaultPromptSuggestions: PromptSuggestion[] = [
   { name: 'Dev - Strict Workflow', text: 'Return JSON only with keys: status, summary, blockers, next_action. Follow mandatory git workflow and include concrete commands run.' },
   { name: 'Dev - Lint Fix', text: 'Fix only lint errors for the task scope. Avoid formatter noise. Run lint command and report result with exact command and exit code.' },
   { name: 'Dev - Bugfix Minimal', text: 'Apply minimal fix with smallest safe diff. Keep existing architecture/patterns. Add focused tests only where behavior changed.' },
@@ -37,7 +37,7 @@ export const usePromptStore = create<PromptStore>()(
       selectedPromptSuggestionIdx: 0,
       promptDraft: '',
       improveInstruction: DEFAULT_IMPROVE_INSTRUCTION,
-      promptSuggestions: DEFAULT_PROMPT_SUGGESTIONS,
+      promptSuggestions: defaultPromptSuggestions,
       internal_setSelectedPromptLibraryIdx: (idx) => set({ selectedPromptLibraryIdx: idx }),
       internal_setSelectedPromptSuggestionIdx: (idx) => set({ selectedPromptSuggestionIdx: idx }),
       internal_setPromptDraft: (text) => set({ promptDraft: text }),

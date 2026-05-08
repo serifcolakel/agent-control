@@ -64,9 +64,26 @@ The project exists to replace duplicated per-agent scripts with one unified, dyn
 
 The core engine has no third-party Python dependencies in `engine/pyproject.toml`.
 
-## Running the Office UI
+## Running the Desktop UI
 
-Start the local control plane:
+Start the Tauri shell from the desktop app:
+
+```bash
+cd desktop
+pnpm tauri dev
+```
+
+The desktop shell connects to the shared Python sidecar and exposes the same control surfaces as the legacy browser UI:
+
+- agent control plane
+- configuration modal for runtime settings and secrets
+- prompt editor
+- runtime inspector
+- live event stream
+- agent dossier modals
+- service lifecycle actions
+
+For the legacy browser server fallback during the migration, keep using:
 
 ```bash
 python3 office.py
@@ -77,16 +94,6 @@ Open:
 ```text
 http://localhost:8080
 ```
-
-The UI includes:
-
-- agent control plane
-- configuration modal for runtime settings and secrets
-- prompt editor
-- runtime inspector
-- live event stream
-- agent dossier modals
-- service lifecycle actions
 
 `office.py` also includes a lightweight auto-reloader. Set this to disable it:
 

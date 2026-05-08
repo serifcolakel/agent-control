@@ -302,9 +302,15 @@ export function AgentControlPlaneDialog({ open, onOpenChange, onOpenFolderPicker
               </div>
               <div>
                 <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Working Dir</label>
-                <div className="flex gap-2">
-                  <Input {...form.register('workingDir')} />
-                  <Button type="button" variant="outline" size="icon" onClick={() => onOpenFolderPicker({ target: 'working', startPath: form.getValues('workingDir') || '.', onSelect: (path) => form.setValue('workingDir', path) })}>
+                  <div className="flex gap-2">
+                    <Input aria-label="Working Dir" {...form.register('workingDir')} />
+                    <Button
+                      type="button"
+                      variant="outline"
+                    size="icon"
+                    aria-label="Open working directory picker"
+                    onClick={() => onOpenFolderPicker({ target: 'working', startPath: form.getValues('workingDir') || '.', onSelect: (path) => form.setValue('workingDir', path) })}
+                  >
                     <FolderOpen size={12} />
                   </Button>
                 </div>
@@ -313,8 +319,14 @@ export function AgentControlPlaneDialog({ open, onOpenChange, onOpenFolderPicker
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Local Task Folder</label>
                   <div className="flex gap-2">
-                    <Input {...form.register('taskSourceLocal')} />
-                    <Button type="button" variant="outline" size="icon" onClick={() => onOpenFolderPicker({ target: 'task', startPath: form.getValues('taskSourceLocal') || '.', onSelect: (path) => form.setValue('taskSourceLocal', path) })}>
+                    <Input aria-label="Local Task Folder" {...form.register('taskSourceLocal')} />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label="Open task folder picker"
+                      onClick={() => onOpenFolderPicker({ target: 'task', startPath: form.getValues('taskSourceLocal') || '.', onSelect: (path) => form.setValue('taskSourceLocal', path) })}
+                    >
                       <FolderOpen size={12} />
                     </Button>
                   </div>

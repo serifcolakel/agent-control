@@ -25,7 +25,7 @@ type UiStore = {
   internal_resetLayout: () => void;
 };
 
-const defaultLayout = {
+export const defaultUiLayout = {
   leftPanelSize: 24,
   rightPanelSize: 24,
   leftOpen: true,
@@ -49,7 +49,7 @@ const defaultLayout = {
 export const useUiStore = create<UiStore>()(
   persist(
     (set) => ({
-      ...defaultLayout,
+  ...defaultUiLayout,
       internal_setLeftPanelSize: (size) => set({ leftPanelSize: size }),
       internal_setRightPanelSize: (size) => set({ rightPanelSize: size }),
       internal_toggleLeft: () => set((s) => ({ leftOpen: !s.leftOpen })),
@@ -63,7 +63,7 @@ export const useUiStore = create<UiStore>()(
       internal_openRuntimeInspector: () => set({ runtimeInspectorOpen: true }),
       internal_closeRuntimeInspector: () => set({ runtimeInspectorOpen: false }),
       internal_resetLayout: () =>
-        set(defaultLayout),
+        set(defaultUiLayout),
     }),
     {
       name: 'agent-ctrl-ui',

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { StateItem } from '@/types/api';
 
-type AgentsStore = {
+export type AgentsStore = {
   items: StateItem[];
   internal_setItems: (items: StateItem[]) => void;
 };
