@@ -29,17 +29,17 @@ export const tasksResponseSchema = z.object({
   error: z.string().optional(),
 });
 
+export const fsDirEntrySchema = z.object({
+  name: z.string(),
+  path: z.string(),
+  is_dir: z.boolean(),
+});
+
 export const fsDirsResponseSchema = z.object({
   path: z.string(),
   root: z.string(),
   parent: z.string().nullable().optional(),
-  items: z.array(
-    z.object({
-      name: z.string(),
-      path: z.string(),
-      is_dir: z.boolean(),
-    }),
-  ),
+  items: z.array(fsDirEntrySchema),
 });
 
 export const settingsResponseSchema = z.object({
@@ -109,6 +109,20 @@ export const actionResponseSchema = z.object({
   task_id: z.string().nullable().optional(),
 });
 
+export const updateAgentPromptResponseSchema = z.object({
+  ok: z.boolean(),
+  id: z.string(),
+});
+
+export const updateSettingsResponseSchema = z.object({
+  ok: z.boolean(),
+  items: z.record(z.string(), z.string()),
+});
+
+export const updateSecretsResponseSchema = z.object({
+  ok: z.boolean(),
+});
+
 export const upsertAgentResponseSchema = z.object({
   ok: z.boolean(),
   agent: agentSchema,
@@ -156,4 +170,7 @@ export type UpsertAgentResponse = z.infer<typeof upsertAgentResponseSchema>;
 export type DeleteAgentResponse = z.infer<typeof deleteAgentResponseSchema>;
 export type ActionResponse = z.infer<typeof actionResponseSchema>;
 export type ImprovePromptResponse = z.infer<typeof improvePromptResponseSchema>;
+export type UpdateAgentPromptResponse = z.infer<typeof updateAgentPromptResponseSchema>;
+export type UpdateSettingsResponse = z.infer<typeof updateSettingsResponseSchema>;
+export type UpdateSecretsResponse = z.infer<typeof updateSecretsResponseSchema>;
 export type StateItem = z.infer<typeof stateItemSchema>;

@@ -1,12 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/api/client';
-import { improvePromptResponseSchema } from '@/types/api';
+import { qk } from '@/api/keys';
+import { improvePromptResponseSchema, updateAgentPromptResponseSchema } from '@/types/api';
 
 type ImprovePromptInput = {
   prompt: string;
   model?: string;
   improve_instruction?: string;
+};
+
+type UpdateAgentPromptInput = {
+  id: string;
+  prompt: string;
 };
 
 export function useImprovePrompt() {
@@ -29,6 +35,25 @@ export function useImprovePrompt() {
         signal: controller.signal,
         timeoutMs: 45_000,
       });
+    },
+  });
+}
+
+export function useUpdateAgentPrompt() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, prompt }: UpdateAgentPromptInput) =>
+      apiRequest(`/api/agents/${id}/prompt`, updateAgentPromptResponseSchema, {
+        method: 'POST',
+        body: { prompt },
+      }),
+    onSuccess: async (_result, variables) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: qk.agentPrompt(variables.id) }),
+        qc.invalidateQueries({ queryKey: qk.agent(variables.id) }),
+        qc.invalidateQueries({ queryKey: qk.agents() }),
+      ]);
     },
   });
 }
