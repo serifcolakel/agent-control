@@ -4,6 +4,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import type { StateItem } from '@/types/api';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { getAgentStateTheme } from '@/features/viewport/three/state-theme';
 
 type AgentStateListProps = {
   liveStates: StateItem[];
@@ -23,6 +24,8 @@ function StateIconRow({ active }: { active: boolean }) {
 }
 
 function AgentCard({ item }: { item: StateItem }) {
+  const theme = getAgentStateTheme(item);
+
   return (
     <article className="rounded-lg border border-border bg-surface-high/75 p-3 shadow-[0_8px_24px_hsl(212_50%_2%_/_0.2)]">
       <div className="flex items-start justify-between gap-3">
@@ -41,7 +44,10 @@ function AgentCard({ item }: { item: StateItem }) {
           </div>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <Badge tone={item.active ? 'default' : 'outline'}>{item.status}</Badge>
+          <Badge tone="outline" className={cn('border', theme.badgeClassName)}>
+            <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: theme.accentColor }} />
+            {item.status}
+          </Badge>
           <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-on-surface-muted">{item.room}</span>
         </div>
       </div>

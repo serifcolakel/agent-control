@@ -2,6 +2,7 @@ import { Group, Panel, Separator } from 'react-resizable-panels';
 import type { StateItem } from '@/types/api';
 import { Footer } from '@/features/shell/Footer';
 import { Header } from '@/features/shell/Header';
+import { Office } from '@/features/viewport/three/Office';
 import { SystemMonitor } from '@/features/dashboard/left/SystemMonitor';
 import { AgentProcesses } from '@/features/dashboard/left/AgentProcesses';
 import { NativeServices } from '@/features/dashboard/left/NativeServices';
@@ -78,27 +79,13 @@ export function AppShell(props: AppShellProps) {
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(187_100%_75%_/_0.06),_transparent_55%)]" />
               <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,_hsl(187_100%_75%_/_0.35),transparent)] animate-scanline" />
               <div className="relative flex min-h-0 flex-1 flex-col gap-3 p-4">
-                <div className="rounded-lg border border-border bg-surface-low/85 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary">
-                        {props.status === 'ready' ? 'SYS_ACTIVE: TRUE' : 'BOOTING'}
-                      </div>
-                      <div className="mt-2 font-display text-3xl font-semibold text-on-surface">Agent Control Office</div>
-                      <div className="mt-2 text-sm text-on-surface-muted">Tauri 2 + React 19 + Tailwind v4 + shadcn</div>
-                    </div>
-                    <div className="space-y-2 text-right">
-                      <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Live State</div>
-                      <div className="font-mono text-sm uppercase tracking-[0.2em] text-primary">{props.connectionState}</div>
-                      <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Agents: {props.agentCount}</div>
-                    </div>
-                  </div>
-                  {props.errorText && (
-                    <pre className="mt-4 whitespace-pre-wrap rounded border border-destructive/30 bg-destructive/10 p-3 font-mono text-[11px] text-destructive">
-                      {props.errorText}
-                    </pre>
-                  )}
-                </div>
+                <Office
+                  liveStates={props.liveStates}
+                  status={props.status}
+                  connectionState={props.connectionState}
+                  agentCount={props.agentCount}
+                  errorText={props.errorText}
+                />
 
                 <div className="min-h-0 flex flex-1 flex-col gap-3">
                   <MusicWidget />
