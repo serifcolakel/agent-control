@@ -29,7 +29,18 @@ pub struct NativeService {
 
 #[derive(Debug, Serialize)]
 pub struct NativeServicesResponse {
+    pub adapter: String,
     pub items: Vec<NativeService>,
+}
+
+fn native_services_adapter() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "launchd"
+    } else if cfg!(target_os = "windows") {
+        "windows-service"
+    } else {
+        "systemd-user"
+    }
 }
 
 fn project_root(app: &AppHandle) -> Result<PathBuf, String> {
@@ -166,38 +177,69 @@ pub fn git_status(app: AppHandle) -> Result<GitStatusResponse, String> {
 
 #[tauri::command]
 pub fn native_services() -> Result<NativeServicesResponse, String> {
-    if !cfg!(target_os = "macos") {
-        return Ok(NativeServicesResponse { items: Vec::new() });
-    }
-
-    let output = Command::new("/bin/launchctl")
-        .args(["list"])
-        .output()
-        .map_err(|e| e.to_string())?;
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
     let mut items = Vec::new();
 
-    for line in stdout.lines().skip(1) {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
+    if cfg!(target_os = "macos") {
+        let output = Command::new("/bin/launchctl")
+            .args(["list"])
+            .output()
+            .map_err(|e| e.to_string())?;
 
-        let parts: Vec<&str> = trimmed.split_whitespace().collect();
-        if parts.len() < 3 {
-            continue;
-        }
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        for line in stdout.lines().skip(1) {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
 
-        let name = parts[2].to_string();
-        if !name.starts_with("com.agentctrl") {
-            continue;
-        }
+            let parts: Vec<&str> = trimmed.split_whitespace().collect();
+            if parts.len() < 3 {
+                continue;
+            }
 
-        let pid = parts[0].parse::<i32>().ok();
-        let status = parts[1].to_string();
-        items.push(NativeService { name, pid, status });
+            let name = parts[2].to_string();
+            if !name.starts_with("com.agentctrl") {
+                continue;
+            }
+
+            let pid = parts[0].parse::<i32>().ok();
+            let status = parts[1].to_string();
+            items.push(NativeService { name, pid, status });
+        }
+    } else if cfg!(target_os = "linux") {
+        if let Ok(output) = Command::new("/bin/systemctl")
+            .args(["--user", "list-units", "--type=service", "--all", "--no-legend", "--no-pager"])
+            .output()
+        {
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            for line in stdout.lines() {
+                let trimmed = line.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+
+                let parts: Vec<&str> = trimmed.split_whitespace().collect();
+                if parts.len() < 4 {
+                    continue;
+                }
+
+                let name = parts[0].to_string();
+                if !name.starts_with("agent-ctrl") && !name.starts_with("com.agentctrl") {
+                    continue;
+                }
+
+                let status = parts[3].to_string();
+                items.push(NativeService {
+                    name,
+                    pid: None,
+                    status,
+                });
+            }
+        }
     }
 
-    Ok(NativeServicesResponse { items })
+    Ok(NativeServicesResponse {
+        adapter: native_services_adapter().to_string(),
+        items,
+    })
 }

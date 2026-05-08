@@ -13,6 +13,26 @@
     "core:path:default",
     "core:resources:default",
     "shell:allow-open",
+    {
+      "identifier": "shell:allow-spawn",
+      "allow": [
+        {
+          "name": "runtime-python",
+          "sidecar": true,
+          "args": true
+        }
+      ]
+    },
+    {
+      "identifier": "shell:allow-execute",
+      "allow": [
+        {
+          "name": "runtime-python",
+          "sidecar": true,
+          "args": true
+        }
+      ]
+    },
     "dialog:default",
     "fs:default",
     "log:default"

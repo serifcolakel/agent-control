@@ -18,11 +18,15 @@ export const nativeServiceSchema = z.object({
   status: z.string(),
 });
 
+export const nativeServiceAdapterSchema = z.enum(['launchd', 'windows-service', 'systemd-user']);
+
 export const nativeServicesResponseSchema = z.object({
+  adapter: nativeServiceAdapterSchema,
   items: z.array(nativeServiceSchema),
 });
 
 export type MetricResponse = z.infer<typeof metricResponseSchema>;
 export type GitStatusResponse = z.infer<typeof gitStatusResponseSchema>;
 export type NativeService = z.infer<typeof nativeServiceSchema>;
+export type NativeServiceAdapter = z.infer<typeof nativeServiceAdapterSchema>;
 export type NativeServicesResponse = z.infer<typeof nativeServicesResponseSchema>;
