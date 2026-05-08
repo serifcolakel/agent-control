@@ -466,6 +466,19 @@ class AgentManager:
 
 class OfficeHandler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): return
+    def _write_cors_headers(self):
+        origin = self.headers.get("Origin", "")
+        if origin.startswith("http://localhost:") or origin.startswith("http://127.0.0.1:"):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+        else:
+            self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._write_cors_headers()
+        self.end_headers()
     def _read_json(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         if not raw:
@@ -715,6 +728,7 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
         self.send_error(404)
     def handle_stream(self):
         self.send_response(200)
+        self._write_cors_headers()
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
@@ -731,6 +745,7 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
     def _send_json(self, data):
         try:
             self.send_response(200)
+            self._write_cors_headers()
             self.send_header("Content-type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps(data).encode())

@@ -1,38 +1,45 @@
-import { useEffect, useMemo } from 'react';
-import { useAgents } from '@/api/agents.queries';
-import { AppShell } from '@/features/shell/AppShell';
-import { useObservableState } from '@/hooks/use-observable-state';
-import { agentStates$, type AgentStatesSnapshot } from '@/streams/sse.stream';
-import { useAgentsStore } from '@/stores/agents.store';
+import { useEffect, useState } from "react";
+import { sidecarBaseUrl } from "@/api/client";
 
 export function App() {
-  const agents = useAgents();
-  const agentStream = useObservableState<AgentStatesSnapshot>(agentStates$, {
-    connection: 'connecting',
-    items: [],
-  });
-  const liveStates = agentStream.items;
-  const setStoreItems = useAgentsStore((s) => s.internal_setItems);
+	const [url, setUrl] = useState<string>("");
+	const [error, setError] = useState<string>("");
 
-  useEffect(() => {
-    setStoreItems(liveStates);
-  }, [liveStates, setStoreItems]);
+	useEffect(() => {
+		let active = true;
+		sidecarBaseUrl()
+			.then((base) => {
+				if (active) setUrl(base);
+			})
+			.catch((err: unknown) => {
+				if (active) setError(err instanceof Error ? err.message : String(err));
+			});
+		return () => {
+			active = false;
+		};
+	}, []);
 
-  const status: 'probing' | 'ready' | 'error' = useMemo(() => {
-    if (agents.isLoading) return 'probing';
-    if (agents.error) return 'error';
-    return 'ready';
-  }, [agents.isLoading, agents.error]);
+	if (error) {
+		return (
+			<div className="p-4 font-mono text-xs text-destructive">
+				office.py load failed: {error}
+			</div>
+		);
+	}
 
-  const err = (agents.error instanceof Error && agents.error.message) || null;
+	if (!url) {
+		return (
+			<div className="p-4 font-mono text-xs text-on-surface-muted">
+				loading office.py...
+			</div>
+		);
+	}
 
-  return (
-    <AppShell
-      status={status}
-      connectionState={agentStream.connection}
-      agentCount={agents.data?.items.length ?? 0}
-      liveStates={liveStates}
-      errorText={err}
-    />
-  );
+	return (
+		<iframe
+			title="Agent Control Office"
+			src={url}
+			className="h-screen w-screen border-0"
+		/>
+	);
 }
