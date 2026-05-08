@@ -1,6 +1,7 @@
 import http.server
 import logging
 import json
+import argparse
 import os
 import re
 import subprocess
@@ -3559,8 +3560,16 @@ TEMPLATE = r"""<!DOCTYPE html>
 """
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Agent Control Office server")
+    parser.add_argument("--api-only", action="store_true", help="Run API/server only without browser-oriented startup noise")
+    parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=8080, help="Bind port (default: 8080, use 0 for ephemeral)")
+    args = parser.parse_args()
+
     def _watch_for_changes() -> None:
         enabled = os.getenv("AGENT_CTRL_AUTO_RELOAD", "1").lower() in {"1", "true", "yes", "on"}
+        if args.api_only:
+            enabled = False
         if not enabled:
             return
         watch_roots = [
@@ -3604,7 +3613,13 @@ if __name__ == "__main__":
                 pass
             time.sleep(1.0)
 
-    threading.Thread(target=_watch_for_changes, daemon=True).start()
-    with ThreadedHTTPServer(("", 8080), OfficeHandler) as httpd:
-        print("Agent Control Office Ready at http://localhost:8080")
+    if not args.api_only:
+        threading.Thread(target=_watch_for_changes, daemon=True).start()
+
+    with ThreadedHTTPServer((args.host, args.port), OfficeHandler) as httpd:
+        bound_host, bound_port = httpd.server_address[0], httpd.server_address[1]
+        if args.api_only:
+            print(json.dumps({"port": bound_port, "host": bound_host}), flush=True)
+        else:
+            print(f"Agent Control Office Ready at http://{bound_host}:{bound_port}", flush=True)
         httpd.serve_forever()

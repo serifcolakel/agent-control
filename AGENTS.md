@@ -168,80 +168,106 @@ When reporting work:
 - Mention verification commands.
 - State blockers directly.
 
+## Skills
+
+Skills are reusable units of work that can be invoked by agents. They should be designed to be composable and configurable through prompts and settings.
+
+List of skills to implement:
+
+- `angular-rxjs-patterns`: best practices for using RxJS in Angular applications.
+- `calling-rust-from-tauri-frontend`: techniques for invoking Rust functions from a Tauri frontend.
+- `find-skills`: discover and install skills for the agent-ctrl Tauri migration stack.
+- `frontend-design`: principles and patterns for designing user interfaces in the agent control plane.
+- `grill-me`: a skill for testing and debugging agent behavior with custom prompts and scenarios.
+- `grill-with-docs`: a skill for testing agent behavior using provided documentation as context.
+- `improve-codebase-architecture`: a skill for analyzing and suggesting improvements to the codebase architecture.
+- `rxjs-like-a-pro`: advanced techniques for using RxJS effectively in complex applications.
+- `shadcn`: a skill for integrating and using the shadcn component library in the Tauri desktop app.
+- `tailwind-v4-shadcn`: best practices for using Tailwind CSS v4 with the shadcn component library in the Tauri desktop app.
+- `tanstack-query-best-practices`: best practices for using TanStack Query effectively in the Tauri desktop app, including caching strategies, error handling, and performance optimization.
+- `tauri-v2`: a skill for working with Tauri v2, including new features, migration tips, and common pitfalls.
+- `tdd`: a skill for applying Test-Driven Development principles in the agent control plane codebase, including writing effective tests and maintaining test coverage.
+- `to-prd`: a skill for preparing code and features for production release, including final testing, documentation, and deployment steps.
+- `typescript-advanced-types`: a skill for using advanced TypeScript types and features to improve type safety and developer experience in the Tauri desktop app.
+- `vercel-react-best-practices`: best practices for deploying React applications on Vercel, including performance optimization, serverless functions, and environment variable management.
+- `zustand`: a skill for using the Zustand state management library effectively in the Tauri desktop app, including state organization, middleware, and integration with React components.
 
 <claude-mem-context>
 # Memory Context
 
-# [agent-ctrl] recent context, 2026-05-04 3:26pm GMT+3
+# [agent-ctrl] recent context, 2026-05-08 10:33pm GMT+3
 
 Legend: 🎯session 🔴bugfix 🟣feature 🔄refactor ✅change 🔵discovery ⚖️decision 🚨security_alert 🔐security_note
 Format: ID TIME TYPE TITLE
 Fetch details: get_observations([IDs]) | Search: mem-search skill
 
-Stats: 50 obs (19,635t read) | 433,487t work | 95% savings
+Stats: 50 obs (14,156t read) | 161,911t work | 91% savings
 
-### May 2, 2026
-S8 agent-ctrl desktop FE overhaul: shadcn/Tailwind v4 adoption, full office.py design system port, agent project-scoping + background prompt-run capability (May 2 at 3:34 PM)
-S5 agent-ctrl desktop FE overhaul: shadcn/Tailwind v4 adoption, office.py design system, agent working-dir + prompt-run capability (May 2 at 3:34 PM)
-S6 agent-ctrl desktop FE overhaul: shadcn/Tailwind v4, office.py design system deep-read, agent working-dir + prompt-run, TypeScript and Vite fixes (May 2 at 3:34 PM)
-S9 agent-ctrl dashboard: real-time log fix, agent modal task visibility, runtime inspector modal, ProviderResult.run_meta extraction (May 2 at 3:35 PM)
 ### May 4, 2026
+
 S10 Fix RESET button (non-functional) + header button improvements with icons and meaningful names (May 4 at 12:01 AM)
 S11 Editable system instruction for OpenRouter AI prompt improvement + full Prompt Editor UX overhaul (May 4 at 12:22 AM)
-44 12:23a 🔵 Header Button Patch Re-Applied Due to Stale RTK Cache Read
-45 " 🟣 SVG Icons Added to All Control Plane Modal Buttons
-46 12:39a 🟣 OpenRouter-Powered Prompt Editor AI Suggestions + Clickable CONTACT Link
-47 " 🟣 POST /api/prompt/improve Endpoint — OpenRouter AI Prompt Enhancement
-48 " 🟣 Prompt Editor UI Rebuilt: Suggestion CRUD + AI Improve Button + Clickable CONTACT Link
-49 " 🟣 Prompt Suggestion CRUD + AI Improve JS Implementation Complete
-50 12:40a 🔴 Prompt Suggestion Preview Changed from div to textarea; .textContent → .value
-51 12:42a 🔵 LINEAR_TEAM_NAME 'Fonyx' and Linear Link Still Unrenamed in office.py
-52 " 🔵 Duplicate CSS Blocks Confirmed in office.py — Two kv-list/kv-row Rule Sets
-53 12:43a 🔄 KV Row System Rebuilt: select+custom-input → plain text input with locked/editable distinction
-54 12:45a 🔴 improvePromptWithAI() Gets Loading State Guard and try/finally Cleanup
-55 12:51a 🟣 Prompt Editor UX Overhaul Requested: Radio Card File Selection + Icon Buttons + Suggestions Reorganization
-56 " 🟣 Prompt File List Active State CSS + Help Text Style Added
-57 " 🟣 Prompt Editor Modal Fully Iconified + Turkish Helper Text Added to All Sections
-58 12:52a 🟣 Prompt File List Radio-Card Selection Implemented via selectedPromptLibraryIdx State
-59 12:59a 🟣 User Requests Editable System Prompt Input for OpenRouter AI Improvement
-60 " 🟣 Editable "Improve Instruction" Textarea Added to Prompt Editor Suggestions Panel
-61 " 🟣 Editable Improve Instruction Wired End-to-End: localStorage Persistence + Backend Override
 S12 Configuration modal extracted from Agent Control + complete button iconification across all modals (May 4 at 1:02 AM)
-62 1:03a 🔵 info.opencode_active JS Bug Confirmed Live in office.py pollSysInfo()
-63 " 🟣 Remaining Iconless Buttons in Agent Control Plane + Folder Picker Modals Get SVG Icons
-64 " 🟣 Dossier Panel Action Buttons Iconified + "Close Dossier" Renamed
-65 1:06a 🟣 Configuration Extracted to Dedicated Modal + CONFIGURE Button Added to Header
-66 1:07a 🟣 openConfigModal/closeConfigModal JS + loadRuntimeInspector inline Mode Added
 S13 Info-tip tooltip badges: circular style with hover glow, "?" symbol, Turkish tooltips on all major labels (May 4 at 1:07 AM)
-67 " ✅ Runtime Inspector CSS Compacted for Inline Configuration Modal Display
-68 1:08a 🟣 Tooltip Info Tip CSS Classes Added for Field Labels
-69 " 🔵 RTK Cache Stale: .folder-item-meta font-size Mismatch Caused apply_patch Failure
-70 " 🟣 Turkish Tooltip Info-Tips Added to Header Buttons and Modal Section Labels
-71 1:09a ✅ Info-Tip Badge Styled as Circular with Hover Glow Effect
-72 1:10a ✅ Info-Tip Badge Text Changed from "i" to "?" via Perl In-Place Regex
 S14 New SVG brand mark asset for navbar logo replacing logo.ico (May 4 at 1:12 AM)
-73 1:12a 🟣 Agent Control SVG Brand Mark Created and Swapped in for logo.ico in Navbar
-74 2:42p 🔵 Linear MCP Tool Response Exceeds Token Limit for Assigned Issues
-75 " 🔵 Linear MCP Response JSON Structure Mismatch — Issues Nested in `text` Field
-76 2:43p 🔵 Linear MCP File Confirmed: Single Wrapper Object, Issues in `parsed[0].text`
-77 " 🔵 Linear MCP Response Structure: `{issues, hasNextPage, cursor}` — 50 Assigned Tasks Retrieved
-S15 List assigned Linear tasks for user serifcolakel0@gmail.com — retrieved and parsed 50 FON project tasks (May 4 at 2:43 PM)
-78 " 🟣 Linear MCP Integration Connected to Claude and Gemini CLI Providers
-79 " 🔵 agent-ctrl Project Architecture: Multi-Provider Engine with Linear Tracker
-80 " 🔵 RTK (Rust Token Killer) — Token-Optimized Shell Command Proxy
-81 2:44p 🔵 Gemini Has No Dedicated Provider Adapter — Runs Through CliProviderAdapter
-82 " 🔵 ClaudeProviderAdapter Uses Structured JSON Schema Enforcement via --json-schema Flag
-83 " 🔵 agent-ctrl Control Plane Uses SQLite DB-First with registry.json Fallback
-84 " 🔵 Orchestrator Task Lifecycle: fetch → move-in-progress → provider.run() → finalize with Cooldowns
-85 2:45p 🔵 Live Agent Registry: Only Two Agents Configured — Both Use CLI Provider with codex/opencode
-86 " 🟣 Added --validate-provider CLI Flag with validate_provider_once() to runner.py
-87 " 🔵 Gemini CLI Validation: Passed but Reports "MCP Issues Detected" and Wrong Workspace
-88 " 🔵 Claude CLI Validation: Passed via CliProviderAdapter but Returned Markdown-Fenced JSON
-89 " 🔴 Fixed ClaudeProviderAdapter Failing with Empty Model — Now Falls Back to "haiku"
-117 3:21p 🔵 Gemini CLI Provider Fails with Node.js ESM Regex SyntaxError on FON-158
-118 " 🔵 rust-dev Agent DB Config and Gemini CLI Installation Path Confirmed
-119 3:22p 🟣 CLI Provider Now Pins Binary to Absolute Path via _pin_cli_binary()
-120 " 🔵 _pin_cli_binary Fix Confirmed: Gemini Now Invoked with Absolute Path
+S15 List assigned Linear tasks for user serifcolakel0@gmail.com — retrieved and parsed 50 FON project tasks (May 4 at 1:13 AM)
+S19 Debugging and fixing FON-158 failure caused by Gemini CLI crashing with Node.js ESM SyntaxError in the rust-dev agent polling loop (May 4 at 2:43 PM)
+S22 find-skills: Discover and install skills for agent-ctrl Tauri v2 migration stack (shadcn, Tailwind v4, TanStack Query, Zustand, TypeScript, Tauri IPC) (May 4 at 3:24 PM)
 
-Access 433k tokens of past work via get_observations([IDs]) or mem-search skill.
+### May 8, 2026
+
+S23 find-skills: Full skill stack installation for agent-ctrl Tauri v2 + Rust migration from office.py (PyWebView) (May 8 at 9:55 PM)
+221 10:10p ⚖️ Tauri Migration Task Plan: Phase 0 Bootstrap
+222 " ⚖️ Python Sidecar Architecture for Tauri Integration
+223 " ⚖️ Data Layer: TanStack Query Hooks + RxJS SSE Streams
+224 " ⚖️ Desktop Layout Shell: Resizable Grid with Persistent State
+225 " ⚖️ Dashboard Surfaces: System Monitor, Agent State, Event Log, Music Widget
+226 " ⚖️ 3D Viewport with react-three-fiber, Avatar, and Post-Processing
+227 10:11p ⚖️ Full 8-Phase Migration Plan Finalized (Tasks 1-9)
+228 " 🔵 Local Skill Reference Files Available for Tauri v2, Tailwind v4, shadcn
+229 " 🔵 Tailwind v4 + shadcn Critical Gotchas and Template Files Loaded
+230 10:12p 🟣 Desktop App Directory Structure Created
+231 " 🟣 Desktop Scaffold Config Files Written: package.json, vite.config.ts, tsconfig.json
+232 " 🟣 Desktop Scaffold Config Files Completed: TypeScript, HTML, shadcn, gitignore
+233 " 🟣 Custom Design System: Cyberpunk Dark-Only Theme with Full Token Architecture
+234 10:13p 🟣 App Entry Point and Core Providers Wired: main.tsx, ThemeProvider, cn utility
+235 " 🟣 App Shell with Live Sidecar Connection Status and 3-Column Grid Layout
+236 " 🟣 Rust Crate Manifest Written: Cargo.toml with Tauri 2 and Tokio
+237 10:14p 🟣 Tauri Backend Boilerplate: build.rs, tauri.conf.json, main.rs
+238 " 🟣 Rust lib.rs: AppState, get_sidecar_port Command, Sidecar Lifecycle Management
+239 " 🟣 sidecar.rs: Python Process Spawn, Port Discovery, Lightweight TCP Health Probe
+240 10:17p ⚖️ office.py Migration to Tauri Desktop App
+241 10:18p 🟣 Custom Tauri App Icon Generated via Python
+242 " 🔵 Tauri Icon Generation Failed: node_modules Missing
+243 " 🔵 pnpm Install Output Suppressed by rtk Filter
+244 " 🔴 pnpm Install Failing: @hookform/resolvers Version Doesn't Exist
+245 10:19p 🔴 Multiple Non-Existent npm Versions in desktop/package.json
+246 " ✅ desktop/package.json Stripped to Scripts-Only for Fresh Install
+247 " 🟣 All Runtime Dependencies Installed Successfully
+248 " 🟣 Dev Dependencies Installed — Major Version Upgrades vs Original Specs
+249 " 🟣 Tauri Icon Set Generated for All Platforms
+250 " 🔵 Existing Brand Assets Found in /assets Directory
+251 10:20p 🟣 Desktop App Brand Assets Established in public/
+252 " 🔵 TypeScript 6 Deprecates baseUrl in tsconfig
+253 " 🔴 TypeScript 6 baseUrl Deprecation Fixed in tsconfig.app.json
+254 " 🟣 Vite Production Build Passes — Desktop Frontend Compiles
+255 10:22p 🔵 Rust Backend Has Two Compile Errors in sidecar.rs and lib.rs
+256 " 🔴 Both Rust Compile Errors Fixed in Cargo.toml and lib.rs
+257 " 🔵 E0597 Lifetime Error Persists After app_handle Clone — Semicolon Fix Still Needed
+258 " 🔴 Rust Borrow Lifetime Fixed — cargo check Passes Clean
+259 10:23p 🔵 Desktop App File Structure Complete — Task 1 Marked Done
+S24 Migrate office.py Python tool to Tauri cross-platform desktop app with React 19, shadcn, Tailwind v4, Zustand, TanStack Query, RxJS — Phase 0 scaffold complete (May 8 at 10:23 PM)
+260 10:26p ⚖️ Task Management Folder Structure with Todo/In-Progress/Done Files
+261 " ✅ Tasks Kanban Folder Structure Created
+262 " ✅ Tasks Board README Created for office.py → Tauri Migration
+263 10:27p 🟣 Phase 0 Complete: Tauri 2 + React 19 + TS Desktop Scaffold
+264 " ✅ Phase 1 Started: Python Sidecar Plumbing
+265 " ✅ Phase 2 Planned: Type-Safe Data Layer with TanStack Query + RxJS SSE
+266 " ✅ Phase 3 Planned: Production Layout Shell with Resizable Panels
+267 10:28p ✅ Phase 4 Planned: Live Dashboard Surfaces with System Monitor + Event Log
+268 " ✅ Phase 5 Planned: Three.js 3D Viewport Replacing CSS Desk Cluster
+269 " ✅ Phase 6 Planned: Seven Modal Feature Modules Porting office.py UI
+270 " ✅ Phase 7 Planned: Cross-Platform Bundling with Embedded Python Sidecar
+
+Access 162k tokens of past work via get_observations([IDs]) or mem-search skill.
 </claude-mem-context>

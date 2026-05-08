@@ -1,0 +1,64 @@
+mod sidecar;
+
+use sidecar::SidecarHandle;
+use std::sync::Mutex;
+use tauri::Manager;
+
+pub struct AppState {
+    pub sidecar: Mutex<Option<SidecarHandle>>,
+}
+
+#[tauri::command]
+fn get_sidecar_port(state: tauri::State<'_, AppState>) -> Result<u16, String> {
+    let guard = state.sidecar.lock().map_err(|e| e.to_string())?;
+    match guard.as_ref() {
+        Some(h) => Ok(h.port),
+        None => Err("sidecar not started".into()),
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_log::Builder::new().build())
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
+        .manage(AppState {
+            sidecar: Mutex::new(None),
+        })
+        .setup(|app| {
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                match sidecar::spawn_python_sidecar(&handle).await {
+                    Ok(h) => {
+                        let state = handle.state::<AppState>();
+                        let mut guard = state.sidecar.lock().expect("sidecar mutex poisoned");
+                        *guard = Some(h);
+                        log::info!("sidecar spawned");
+                    }
+                    Err(e) => log::error!("sidecar spawn failed: {e:?}"),
+                }
+            });
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                let app_handle = window.app_handle().clone();
+                let taken = {
+                    let state = app_handle.state::<AppState>();
+                    let mut guard = match state.sidecar.lock() {
+                        Ok(g) => g,
+                        Err(_) => return,
+                    };
+                    guard.take()
+                };
+                if let Some(h) = taken {
+                    h.shutdown();
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![get_sidecar_port])
+        .run(tauri::generate_context!())
+        .expect("error while running Agent Control");
+}
