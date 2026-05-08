@@ -22,4 +22,4 @@ Replace placeholder grid with the production layout: 56 px header, resizable lef
 - [x] Storybook is out of scope; smoke-test by toggling sidebars and reloading.
 
 ## Status notes
-- Done 2026-05-08. Shell layout, persisted UI state, info tip wrapper, and placeholder dialogs are wired for Phase 3.
+- Done 2026-05-08. Layout shell, persisted UI state, info tip wrapper, and footer selectors are wired for Phase 3. `pnpm -s tsc -b` and `pnpm -s lint` pass; visual `pnpm tauri dev` check still needs Node 20.19+ or 22.12+.
