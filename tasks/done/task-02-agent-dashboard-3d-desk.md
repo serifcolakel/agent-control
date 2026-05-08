@@ -20,13 +20,13 @@ office.py'nin 3D desk viewport ve agent card bileşenlerini React/shadcn ile nat
 
 ## Yapılacaklar
 
-- [ ] `desktop/src/features/dashboard/DeskScene.tsx` — 3D perspective layout
-- [ ] `desktop/src/features/dashboard/Desk3D.tsx` — Single desk component
-- [ ] `desktop/src/features/dashboard/Workstation.tsx` — Monitor + desk surface
-- [ ] `desktop/src/features/dashboard/DeskTooltip.tsx` — Hover task tooltip
-- [ ] `desktop/src/features/dashboard/AgentAvatar.tsx` — DiceBear + status ring
-- [ ] `desktop/src/features/dashboard/AgentCard.tsx` — Sidebar card component
-- [ ] Zustand selector pattern ile state binding
+- [x] `desktop/src/features/dashboard/DeskScene.tsx` — 3D perspective layout
+- [x] `desktop/src/features/dashboard/Desk3D.tsx` — Single desk component
+- [x] `desktop/src/features/dashboard/Workstation.tsx` — Monitor + desk surface
+- [x] `desktop/src/features/dashboard/DeskTooltip.tsx` — Hover task tooltip
+- [x] `desktop/src/features/dashboard/AgentAvatar.tsx` — DiceBear + status ring
+- [x] `desktop/src/features/dashboard/AgentCard.tsx` — Sidebar card component
+- [x] Zustand selector pattern ile state binding
 
 ## Kabul Kriterleri
 
