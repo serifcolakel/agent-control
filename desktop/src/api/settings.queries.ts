@@ -10,10 +10,10 @@ export function useSettings() {
   });
 }
 
-export function useSecrets() {
+export function useSecrets(reveal = false) {
   return useQuery({
-    queryKey: qk.secrets(),
-    queryFn: () => apiGet('/api/secrets', secretsResponseSchema),
+    queryKey: qk.secrets(reveal),
+    queryFn: () => apiGet(`/api/secrets?reveal=${reveal ? 'true' : 'false'}`, secretsResponseSchema),
   });
 }
 
@@ -21,6 +21,6 @@ export function useRuntimeInspector() {
   return useQuery({
     queryKey: qk.runtimeInspector(),
     queryFn: () => apiGet('/api/runtime-inspector', runtimeInspectorResponseSchema),
-    refetchInterval: 10_000,
+    refetchInterval: 2_000,
   });
 }

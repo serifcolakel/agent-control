@@ -1,17 +1,37 @@
+import { useState } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import type { StateItem } from '@/types/api';
 import { Footer } from '@/features/shell/Footer';
 import { Header } from '@/features/shell/Header';
+import { Office } from '@/features/viewport/three/Office';
+import { SystemMonitor } from '@/features/dashboard/left/SystemMonitor';
+import { AgentProcesses } from '@/features/dashboard/left/AgentProcesses';
+import { NativeServices } from '@/features/dashboard/left/NativeServices';
+import { Sessions } from '@/features/dashboard/left/Sessions';
+import { GitStatus } from '@/features/dashboard/left/GitStatus';
+import { AgentStateList } from '@/features/dashboard/right/AgentStateList';
+import { EventLog } from '@/features/dashboard/center/EventLog';
+import { MusicWidget } from '@/features/dashboard/center/MusicWidget';
 import { useUiStore } from '@/stores/ui.store';
+import { AgentControlPlaneDialog } from '@/features/agent-control-plane/AgentControlPlaneDialog';
+import { ConfigurationDialog } from '@/features/configuration/ConfigurationDialog';
+import { PromptEditorDialog } from '@/features/prompt-editor/PromptEditorDialog';
+import { RuntimeInspectorDialog } from '@/features/runtime-inspector/RuntimeInspectorDialog';
+import { FolderPickerDialog } from '@/features/folder-picker/FolderPickerDialog';
+import { DossierDialog } from '@/features/dossier/DossierDialog';
+import { TaskDetailDialog } from '@/features/task-detail/TaskDetailDialog';
 
 type AppShellProps = {
   status: 'probing' | 'ready' | 'error';
+  connectionState: 'connecting' | 'connected' | 'disconnected';
   agentCount: number;
-  settingsCount: number;
-  secretsCount: number;
-  runtimeRows: number;
   liveStates: StateItem[];
   errorText: string | null;
+};
+
+type FolderPickerRequest = {
+  startPath: string;
+  onSelect: (path: string) => void;
 };
 
 export function AppShell(props: AppShellProps) {
@@ -19,79 +39,150 @@ export function AppShell(props: AppShellProps) {
   const rightPanelSize = useUiStore((s) => s.rightPanelSize);
   const leftOpen = useUiStore((s) => s.leftOpen);
   const rightOpen = useUiStore((s) => s.rightOpen);
+  const controlPlaneOpen = useUiStore((s) => s.controlPlaneOpen);
+  const configOpen = useUiStore((s) => s.configOpen);
+  const promptEditorOpen = useUiStore((s) => s.promptEditorOpen);
+  const runtimeInspectorOpen = useUiStore((s) => s.runtimeInspectorOpen);
   const setLeft = useUiStore((s) => s.internal_setLeftPanelSize);
   const setRight = useUiStore((s) => s.internal_setRightPanelSize);
   const toggleLeft = useUiStore((s) => s.internal_toggleLeft);
   const toggleRight = useUiStore((s) => s.internal_toggleRight);
   const reset = useUiStore((s) => s.internal_resetLayout);
   const openControlPlane = useUiStore((s) => s.internal_openControlPlane);
+  const closeControlPlane = useUiStore((s) => s.internal_closeControlPlane);
   const openConfig = useUiStore((s) => s.internal_openConfig);
+  const closeConfig = useUiStore((s) => s.internal_closeConfig);
+  const openPromptEditor = useUiStore((s) => s.internal_openPromptEditor);
+  const closePromptEditor = useUiStore((s) => s.internal_closePromptEditor);
+  const openRuntimeInspector = useUiStore((s) => s.internal_openRuntimeInspector);
+  const closeRuntimeInspector = useUiStore((s) => s.internal_closeRuntimeInspector);
+  const [folderPickerRequest, setFolderPickerRequest] = useState<FolderPickerRequest | null>(null);
+  const [dossierAgentId, setDossierAgentId] = useState('');
+  const [taskDetailId, setTaskDetailId] = useState('');
+
+  const openFolderPicker = (request: FolderPickerRequest) => {
+    setFolderPickerRequest(request);
+  };
 
   return (
-    <div className="flex h-full flex-col bg-surface text-on-surface font-sans">
+    <div className="grid h-full grid-rows-[var(--header-h)_minmax(0,1fr)_var(--footer-h)] bg-surface font-sans text-on-surface">
       <Header
-        status={props.status}
+        connectionState={props.connectionState}
         agentCount={props.agentCount}
         onControlPlane={openControlPlane}
         onConfig={openConfig}
+        onPromptEditor={openPromptEditor}
+        onRuntimeInspector={openRuntimeInspector}
         onReset={reset}
         onToggleLeft={toggleLeft}
         onToggleRight={toggleRight}
       />
 
-      <Group orientation="horizontal" className="flex-1">
-        {leftOpen && (
-          <>
-            <Panel
-              defaultSize={`${leftPanelSize}%`}
-              minSize="16%"
-              maxSize="40%"
-              onResize={(panelSize) => setLeft(panelSize.asPercentage)}
-            >
-              <aside className="h-full border-r border-border bg-surface-low p-4">
-                <h2 className="mb-3 font-mono text-[10px] uppercase tracking-widest text-on-surface-muted">System Monitor</h2>
-                <p className="text-sm text-on-surface-soft">settings: {props.settingsCount}</p>
-                <p className="text-sm text-on-surface-soft">secrets: {props.secretsCount}</p>
-              </aside>
-            </Panel>
-            <Separator className="w-1 bg-border/40 hover:bg-primary/30" />
-          </>
-        )}
+      <div className="min-h-0">
+        <Group orientation="horizontal" className="h-full min-h-0">
+          {leftOpen && (
+            <>
+              <Panel defaultSize={`${leftPanelSize}%`} minSize="16%" maxSize="40%" onResize={(panelSize) => setLeft(panelSize.asPercentage)}>
+                <aside className="flex h-full min-h-0 flex-col gap-3 overflow-auto border-r border-border bg-surface-low p-4">
+                  <SystemMonitor />
+                  <AgentProcesses />
+                  <NativeServices />
+                  <Sessions />
+                  <GitStatus />
+                </aside>
+              </Panel>
+              <Separator className="w-px bg-border/40 transition-colors hover:bg-primary/40" />
+            </>
+          )}
 
-        <Panel minSize="30%">
-          <section className="relative h-full overflow-hidden bg-surface">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(187_100%_75%_/_0.06),_transparent_55%)]" />
-            <div className="relative flex h-full items-center justify-center">
-              <div className="space-y-3 text-center">
-                <div className="font-mono text-xs uppercase tracking-[0.3em] text-primary">{props.status === 'ready' ? 'SYS_ACTIVE: TRUE' : 'BOOTING'}</div>
-                <div className="font-display text-3xl font-semibold text-on-surface">Agent Control Office</div>
-                <div className="text-sm text-on-surface-muted">Tauri 2 + React 19 + Tailwind v4 + shadcn</div>
-                {props.errorText && <pre className="mx-auto max-w-md whitespace-pre-wrap rounded border border-destructive/30 bg-destructive/10 p-3 text-left font-mono text-[11px] text-destructive">{props.errorText}</pre>}
+          <Panel minSize="30%" className="min-w-0">
+            <section className="relative flex h-full min-h-0 flex-col overflow-hidden bg-surface">
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(187_100%_75%_/_0.06),_transparent_55%)]" />
+              <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,_hsl(187_100%_75%_/_0.35),transparent)] animate-scanline" />
+              <div className="relative flex min-h-0 flex-1 flex-col gap-3 p-4">
+                <Office
+                  liveStates={props.liveStates}
+                  status={props.status}
+                  connectionState={props.connectionState}
+                  agentCount={props.agentCount}
+                  errorText={props.errorText}
+                />
+
+                <div className="min-h-0 flex flex-1 flex-col gap-3">
+                  <MusicWidget />
+                  <EventLog liveStates={props.liveStates} />
+                </div>
               </div>
-            </div>
-          </section>
-        </Panel>
+            </section>
+          </Panel>
 
-        {rightOpen && (
-          <>
-            <Separator className="w-1 bg-border/40 hover:bg-primary/30" />
-            <Panel
-              defaultSize={`${rightPanelSize}%`}
-              minSize="16%"
-              maxSize="40%"
-              onResize={(panelSize) => setRight(panelSize.asPercentage)}
-            >
-              <aside className="h-full border-l border-border bg-surface-low p-4">
-                <h2 className="mb-3 font-mono text-[10px] uppercase tracking-widest text-on-surface-muted">Agent State</h2>
-                <p className="text-sm text-on-surface-soft">live states: {props.liveStates.length}</p>
-                <p className="text-sm text-on-surface-soft">runtime rows: {props.runtimeRows}</p>
-              </aside>
-            </Panel>
-          </>
-        )}
-      </Group>
+          {rightOpen && (
+            <>
+              <Separator className="w-px bg-border/40 transition-colors hover:bg-primary/40" />
+              <Panel defaultSize={`${rightPanelSize}%`} minSize="16%" maxSize="40%" onResize={(panelSize) => setRight(panelSize.asPercentage)}>
+                <aside className="h-full min-h-0 overflow-hidden border-l border-border bg-surface-low p-4">
+                  <AgentStateList liveStates={props.liveStates} onOpenDossier={setDossierAgentId} />
+                </aside>
+              </Panel>
+            </>
+          )}
+        </Group>
+      </div>
 
       <Footer health={props.status} />
+
+      <AgentControlPlaneDialog
+        open={controlPlaneOpen}
+        onOpenChange={(open) => (open ? openControlPlane() : closeControlPlane())}
+        onOpenFolderPicker={openFolderPicker}
+        onOpenTaskDetail={(taskId) => {
+          setTaskDetailId(taskId);
+        }}
+      />
+
+      <ConfigurationDialog
+        open={configOpen}
+        onOpenChange={(open) => (open ? openConfig() : closeConfig())}
+        onOpenInspector={openRuntimeInspector}
+      />
+
+      <PromptEditorDialog
+        open={promptEditorOpen}
+        onOpenChange={(open) => (open ? openPromptEditor() : closePromptEditor())}
+      />
+
+      <RuntimeInspectorDialog
+        open={runtimeInspectorOpen}
+        onOpenChange={(open) => (open ? openRuntimeInspector() : closeRuntimeInspector())}
+      />
+
+      <FolderPickerDialog
+        open={folderPickerRequest !== null}
+        startPath={folderPickerRequest?.startPath ?? '.'}
+        onOpenChange={(open) => {
+          if (!open) setFolderPickerRequest(null);
+        }}
+        onSelect={(path) => {
+          folderPickerRequest?.onSelect(path);
+          setFolderPickerRequest(null);
+        }}
+      />
+
+      <DossierDialog
+        open={dossierAgentId.length > 0}
+        agentId={dossierAgentId}
+        onOpenChange={(open) => {
+          if (!open) setDossierAgentId('');
+        }}
+      />
+
+      <TaskDetailDialog
+        open={taskDetailId.length > 0}
+        issueId={taskDetailId}
+        onOpenChange={(open) => {
+          if (!open) setTaskDetailId('');
+        }}
+      />
     </div>
   );
 }

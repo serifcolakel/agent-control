@@ -1,5 +1,7 @@
 mod sidecar;
+mod dashboard;
 
+use dashboard::{git_status, native_services, sys_battery, sys_cpu, sys_mem};
 use sidecar::SidecarHandle;
 use std::sync::Mutex;
 use tauri::Manager;
@@ -58,7 +60,14 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![get_sidecar_port])
+        .invoke_handler(tauri::generate_handler![
+            get_sidecar_port,
+            sys_battery,
+            sys_mem,
+            sys_cpu,
+            git_status,
+            native_services
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Agent Control");
 }

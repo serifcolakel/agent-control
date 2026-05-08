@@ -1,121 +1,140 @@
 use anyhow::{anyhow, Context, Result};
 use std::path::PathBuf;
-use std::process::Stdio;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
-use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::process::{Child, Command};
+use tauri_plugin_shell::{process::{CommandChild, CommandEvent}, ShellExt};
+use tokio::sync::oneshot;
 use tokio::time::timeout;
 
 pub struct SidecarHandle {
     pub port: u16,
-    pub child: Option<Child>,
+    pub child: Option<CommandChild>,
 }
 
 impl SidecarHandle {
     pub fn shutdown(mut self) {
-        if let Some(mut child) = self.child.take() {
-            let _ = child.start_kill();
+        if let Some(child) = self.child.take() {
+            let _ = child.kill();
         }
     }
 }
 
-fn project_root(app: &AppHandle) -> Result<PathBuf> {
-    // Dev: parent of desktop/ is the project root (agent-ctrl).
-    // Prod: bundled resources path.
-    if cfg!(debug_assertions) {
-        let cwd = std::env::current_dir().context("cwd")?;
-        // src-tauri lives under desktop/, so two levels up = agent-ctrl.
-        let candidate = cwd.parent().and_then(|p| p.parent()).map(|p| p.to_path_buf());
-        if let Some(root) = candidate {
-            if root.join("office.py").exists() {
-                return Ok(root);
-            }
+fn dev_project_root() -> Result<PathBuf> {
+    let cwd = std::env::current_dir().context("cwd")?;
+    // src-tauri lives under desktop/, so two levels up = agent-ctrl.
+    let candidate = cwd.parent().and_then(|p| p.parent()).map(|p| p.to_path_buf());
+    if let Some(root) = candidate {
+        if root.join("office.py").exists() {
+            return Ok(root);
         }
-        // Fallback: walk up from cwd looking for office.py.
-        let mut cur = cwd.clone();
-        for _ in 0..5 {
-            if cur.join("office.py").exists() {
-                return Ok(cur);
-            }
-            match cur.parent() {
-                Some(p) => cur = p.to_path_buf(),
-                None => break,
-            }
-        }
-        Err(anyhow!("could not locate office.py from cwd {:?}", cwd))
-    } else {
-        let resource = app
-            .path()
-            .resource_dir()
-            .context("resource dir")?
-            .join("python");
-        Ok(resource)
     }
+    // Fallback: walk up from cwd looking for office.py.
+    let mut cur = cwd.clone();
+    for _ in 0..5 {
+        if cur.join("office.py").exists() {
+            return Ok(cur);
+        }
+        match cur.parent() {
+            Some(p) => cur = p.to_path_buf(),
+            None => break,
+        }
+    }
+    Err(anyhow!("could not locate office.py from cwd {:?}", cwd))
 }
 
 fn python_binary() -> String {
     std::env::var("AGENT_CTRL_PYTHON").unwrap_or_else(|_| "python3".to_string())
 }
 
+fn bundled_zipapp(app: &AppHandle) -> Result<PathBuf> {
+    Ok(app.path().resource_dir().context("resource dir")?.join("python/office.pyz"))
+}
+
 pub async fn spawn_python_sidecar(app: &AppHandle) -> Result<SidecarHandle> {
-    let root = project_root(app)?;
-    log::info!("sidecar root: {:?}", root);
+    let dev_root = dev_project_root()?;
+    let bundled_root = app.path().resource_dir().context("resource dir")?;
+    log::info!("sidecar dev root: {:?}", dev_root);
+    log::info!("sidecar bundled root: {:?}", bundled_root);
 
-    let mut cmd = Command::new(python_binary());
-    cmd.arg("office.py")
-        .arg("--api-only")
-        .arg("--port")
-        .arg("0")
-        .current_dir(&root)
-        .env("PYTHONUNBUFFERED", "1")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
+    let spawn_dev = || -> Result<_> {
+        let command = app
+            .shell()
+            .command(python_binary())
+            .arg("office.py")
+            .arg("--api-only")
+            .arg("--port")
+            .arg("0")
+            .current_dir(&dev_root)
+            .env("PYTHONUNBUFFERED", "1");
+        command.spawn().map_err(|e| anyhow!(e.to_string()))
+    };
 
-    let mut child = cmd.spawn().context("spawn python sidecar")?;
-    let stdout = child
-        .stdout
-        .take()
-        .ok_or_else(|| anyhow!("no stdout from sidecar"))?;
-    let stderr = child
-        .stderr
-        .take()
-        .ok_or_else(|| anyhow!("no stderr from sidecar"))?;
+    let spawn_bundled = || -> Result<_> {
+        let command = app
+            .shell()
+            .sidecar("runtime-python")
+            .map_err(|e| anyhow!(e.to_string()))?
+            .arg(bundled_zipapp(app)?)
+            .arg("--api-only")
+            .arg("--port")
+            .arg("0")
+            .current_dir(&bundled_root)
+            .env("PYTHONUNBUFFERED", "1");
+        command.spawn().map_err(|e| anyhow!(e.to_string()))
+    };
 
-    // Drain stderr to log in background.
-    tauri::async_runtime::spawn(async move {
-        let mut lines = BufReader::new(stderr).lines();
-        while let Ok(Some(line)) = lines.next_line().await {
-            log::warn!("sidecar.err: {line}");
-        }
-    });
-
-    // Read stdout until we see the JSON port line, then keep draining.
-    let mut reader = BufReader::new(stdout).lines();
-    let port = timeout(Duration::from_secs(15), async {
-        loop {
-            let line = reader.next_line().await?;
-            let Some(line) = line else {
-                return Err::<u16, anyhow::Error>(anyhow!("sidecar stdout closed before port"));
-            };
-            log::info!("sidecar.out: {line}");
-            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) {
-                if let Some(p) = v.get("port").and_then(|x| x.as_u64()) {
-                    return Ok(p as u16);
-                }
+    let (rx, child) = if cfg!(debug_assertions) {
+        spawn_dev().context("spawn python sidecar")?
+    } else {
+        match spawn_bundled() {
+            Ok(value) => value,
+            Err(err) => {
+                log::warn!("bundled sidecar unavailable, falling back to system python: {err:?}");
+                spawn_dev().context("spawn python sidecar fallback")?
             }
         }
-    })
-    .await
-    .context("timeout waiting for sidecar port")??;
+    };
+    let (port_tx, port_rx) = oneshot::channel::<u16>();
 
-    // Continue draining stdout in background to prevent buffer back-pressure.
     tauri::async_runtime::spawn(async move {
-        while let Ok(Some(line)) = reader.next_line().await {
-            log::info!("sidecar.out: {line}");
+        let mut rx = rx;
+        let mut port_tx = Some(port_tx);
+        while let Some(event) = rx.recv().await {
+            match event {
+                CommandEvent::Stdout(line) => {
+                    let line = String::from_utf8_lossy(&line);
+                    log::info!("sidecar.out: {line}");
+                    if let Some(tx) = port_tx.take() {
+                        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) {
+                            if let Some(port) = v.get("port").and_then(|x| x.as_u64()) {
+                                let _ = tx.send(port as u16);
+                            } else {
+                                port_tx = Some(tx);
+                            }
+                        } else {
+                            port_tx = Some(tx);
+                        }
+                    }
+                }
+                CommandEvent::Stderr(line) => {
+                    let line = String::from_utf8_lossy(&line);
+                    log::warn!("sidecar.err: {line}");
+                }
+                CommandEvent::Error(err) => {
+                    log::error!("sidecar stream error: {err}");
+                }
+                CommandEvent::Terminated(payload) => {
+                    log::info!("sidecar terminated: {:?}", payload);
+                }
+                _ => {}
+            }
         }
     });
+
+    let port = timeout(Duration::from_secs(15), port_rx)
+        .await
+        .context("timeout waiting for sidecar port")?
+        .context("sidecar stdout closed before port")?;
 
     // Health probe.
     let probe_url = format!("http://127.0.0.1:{port}/api/agents");

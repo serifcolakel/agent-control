@@ -14,7 +14,12 @@ let baseUrlPromise: Promise<string> | null = null;
 
 async function resolveBaseUrl(): Promise<string> {
   if (!baseUrlPromise) {
-    baseUrlPromise = invoke<number>('get_sidecar_port').then((port) => `http://127.0.0.1:${port}`);
+    if (import.meta.env.VITE_E2E === '1') {
+      const baseUrl = import.meta.env.VITE_E2E_BASE_URL || window.location.origin;
+      baseUrlPromise = Promise.resolve(baseUrl);
+    } else {
+      baseUrlPromise = invoke<number>('get_sidecar_port').then((port) => `http://127.0.0.1:${port}`);
+    }
   }
   return baseUrlPromise;
 }

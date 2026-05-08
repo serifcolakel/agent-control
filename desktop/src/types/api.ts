@@ -23,23 +23,33 @@ export const promptResponseSchema = z.object({
   prompt: z.string(),
 });
 
+export const promptLibraryItemSchema = z.object({
+  name: z.string(),
+  path: z.string(),
+  content: z.string(),
+});
+
+export const promptLibraryResponseSchema = z.object({
+  items: z.array(promptLibraryItemSchema),
+});
+
 export const tasksResponseSchema = z.object({
   items: z.array(taskSchema),
   source: z.string().optional(),
   error: z.string().optional(),
 });
 
+export const fsDirEntrySchema = z.object({
+  name: z.string(),
+  path: z.string(),
+  is_dir: z.boolean(),
+});
+
 export const fsDirsResponseSchema = z.object({
   path: z.string(),
   root: z.string(),
   parent: z.string().nullable().optional(),
-  items: z.array(
-    z.object({
-      name: z.string(),
-      path: z.string(),
-      is_dir: z.boolean(),
-    }),
-  ),
+  items: z.array(fsDirEntrySchema),
 });
 
 export const settingsResponseSchema = z.object({
@@ -109,6 +119,20 @@ export const actionResponseSchema = z.object({
   task_id: z.string().nullable().optional(),
 });
 
+export const updateAgentPromptResponseSchema = z.object({
+  ok: z.boolean(),
+  id: z.string(),
+});
+
+export const updateSettingsResponseSchema = z.object({
+  ok: z.boolean(),
+  items: z.record(z.string(), z.string()),
+});
+
+export const updateSecretsResponseSchema = z.object({
+  ok: z.boolean(),
+});
+
 export const upsertAgentResponseSchema = z.object({
   ok: z.boolean(),
   agent: agentSchema,
@@ -126,6 +150,19 @@ export const improvePromptResponseSchema = z.object({
   ok: z.boolean(),
   improved_prompt: z.string(),
   model: z.string(),
+});
+
+export const linearIssueStateSchema = z.object({
+  name: z.string().optional(),
+});
+
+export const linearIssueSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  state: linearIssueStateSchema.optional(),
+  priority: z.number().nullable().optional(),
+  error: z.string().optional(),
 });
 
 export const stateItemSchema = z.object({
@@ -146,6 +183,8 @@ export type ApiErrorResponse = z.infer<typeof errorResponseSchema>;
 export type Agent = z.infer<typeof agentSchema>;
 export type AgentsResponse = z.infer<typeof agentsResponseSchema>;
 export type PromptResponse = z.infer<typeof promptResponseSchema>;
+export type PromptLibraryItem = z.infer<typeof promptLibraryItemSchema>;
+export type PromptLibraryResponse = z.infer<typeof promptLibraryResponseSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type TasksResponse = z.infer<typeof tasksResponseSchema>;
 export type FsDirsResponse = z.infer<typeof fsDirsResponseSchema>;
@@ -156,4 +195,8 @@ export type UpsertAgentResponse = z.infer<typeof upsertAgentResponseSchema>;
 export type DeleteAgentResponse = z.infer<typeof deleteAgentResponseSchema>;
 export type ActionResponse = z.infer<typeof actionResponseSchema>;
 export type ImprovePromptResponse = z.infer<typeof improvePromptResponseSchema>;
+export type LinearIssue = z.infer<typeof linearIssueSchema>;
+export type UpdateAgentPromptResponse = z.infer<typeof updateAgentPromptResponseSchema>;
+export type UpdateSettingsResponse = z.infer<typeof updateSettingsResponseSchema>;
+export type UpdateSecretsResponse = z.infer<typeof updateSecretsResponseSchema>;
 export type StateItem = z.infer<typeof stateItemSchema>;
