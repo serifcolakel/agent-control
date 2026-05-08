@@ -20,11 +20,11 @@ office.py'nin `/api/stream` SSE endpoint'ini Tauri tarafında native olarak impl
 
 ## Yapılacaklar
 
-- [ ] Rust `stream_agent_states` command → `Channel<serde_json::Value>`
-- [ ] `desktop/src/streams/agent-sse.ts` RxJS observable
-- [ ] SSE → Zustand bridge hook: `useAgentStream()`
-- [ ] Error state ve reconnect handling
-- [ ] TanStack Query integration (invalidates on SSE update)
+- [x] Rust `stream_agent_states` command → `Channel<serde_json::Value>`
+- [x] `desktop/src/streams/agent-sse.ts` RxJS observable
+- [x] SSE → Zustand bridge hook: `useAgentStream()`
+- [x] Error state ve reconnect handling
+- [x] TanStack Query integration (invalidates on SSE update)
 
 ## Kabul Kriterleri
 

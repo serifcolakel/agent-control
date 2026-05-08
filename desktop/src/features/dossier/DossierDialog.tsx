@@ -12,7 +12,11 @@ type DossierDialogProps = {
 };
 
 export function DossierDialog({ open, agentId, onOpenChange }: DossierDialogProps) {
-  const snapshot = useObservableState(agentStates$, { connection: 'connecting', items: [] });
+  const snapshot = useObservableState(agentStates$, {
+    connection: 'connecting',
+    items: [],
+    errorText: null,
+  });
   const item = snapshot.items.find((entry) => entry.id === agentId);
 
   return (
