@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
-import type { StateItem } from "@/types/api";
 import { useRuntimeInspector } from "@/api/settings.queries";
 import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
@@ -11,7 +10,7 @@ import { NativeServices } from "@/features/dashboard/left/NativeServices";
 import { Sessions } from "@/features/dashboard/left/Sessions";
 import { GitStatus } from "@/features/dashboard/left/GitStatus";
 import { AgentStateList } from "@/features/dashboard/right/AgentStateList";
-import { EventLog } from "@/features/dashboard/center/EventLog";
+import { EventLog } from "@/features/dashboard/EventLog";
 import { MusicWidget } from "@/features/dashboard/center/MusicWidget";
 import { RuntimeInspectorView } from "@/features/runtime-inspector/RuntimeInspectorView";
 import { useUiStore } from "@/stores/ui.store";
@@ -27,7 +26,6 @@ type AppShellProps = {
 	status: "probing" | "ready" | "error";
 	connectionState: "connecting" | "connected" | "disconnected";
 	agentCount: number;
-	liveStates: StateItem[];
 	errorText: string | null;
 };
 
@@ -145,7 +143,7 @@ export function AppShell(props: AppShellProps) {
 
 							<div className="grid min-h-0 flex-[0.95] gap-3 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
 								<MusicWidget />
-								<EventLog liveStates={props.liveStates} />
+								<EventLog />
 							</div>
 						</div>
 					</section>
