@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import json
 import signal
 import sqlite3
 import subprocess
@@ -29,6 +30,7 @@ sys.path.insert(0, str(AGENT_CTRL_ROOT))
 from engine.config import AgentConfig, load_agent_config, load_registry, _load_env_file
 from engine.lockfile import LockFile
 from engine.memory import MemoryStore
+from engine.models import MemoryContext, Task
 from engine.notifications import send_telegram_message
 from engine.orchestrator import Orchestrator
 from engine.tracker_base import TrackerAdapter
@@ -37,14 +39,18 @@ from engine.tracker_linear import LinearStates, LinearTrackerAdapter
 from engine.tracker_local import LocalTrackerAdapter
 
 
+_SHUTTING_DOWN = False
+
+
 def signal_handler(sig, frame):
+    global _SHUTTING_DOWN
+    if _SHUTTING_DOWN:
+        return
+    _SHUTTING_DOWN = True
     logging.info("Signal %s received. Shutting down...", sig)
-    try:
-        os.killpg(os.getpgrp(), signal.SIGTERM)
-    except Exception:
-        sys.exit(0)
+    raise SystemExit(0)
 
-
+# Re-register handlers with one-shot shutdown behavior.
 signal.signal(signal.SIGTERM, signal_handler)
 signal.signal(signal.SIGINT, signal_handler)
 
@@ -57,8 +63,9 @@ def build_provider(cfg: AgentConfig):
     t = cfg.provider
     if t == "claude":
         from engine.provider_claude import ClaudeProviderAdapter
+        claude_model = (cfg.model or os.getenv("PROVIDER_MODEL") or os.getenv("AGENT_MODEL") or "haiku").strip()
         return ClaudeProviderAdapter(
-            model=cfg.model,
+            model=claude_model,
             timeout_seconds=cfg.timeout_seconds,
             dangerously_skip_permissions=cfg.agent_skip_permissions,
             target_repo_dir=cfg.target_repo_dir,
@@ -289,6 +296,71 @@ def run_agent_once(cfg: AgentConfig, discovery: bool = False) -> int:
         lock.release()
 
 
+def validate_provider_once(cfg: AgentConfig, cli_tool: str = "") -> int:
+    env_file = PROJECT_ROOT / cfg.working_dir / ".env"
+    if env_file.exists():
+        _load_env_file(str(env_file))
+
+    _load_control_plane_env(cfg.id)
+    _apply_runtime_env(cfg)
+
+    cfg.target_repo_dir = os.getenv("TARGET_REPO_DIR", cfg.target_repo_dir or cfg.working_dir or ".")
+    os.environ["TARGET_REPO_DIR"] = cfg.target_repo_dir
+
+    # Keep validation runs non-interactive like production loops.
+    os.environ.setdefault("CI", "1")
+    os.environ.setdefault("GIT_TERMINAL_PROMPT", "0")
+    os.environ.setdefault("GH_PROMPT_DISABLED", "1")
+
+    if cfg.provider == "cli" and cli_tool:
+        from engine.control_plane import _default_cli_command
+
+        selected_tool = cli_tool.strip().lower()
+        os.environ["AGENT_CLI_TOOL"] = selected_tool
+        os.environ["AGENT_CLI_COMMAND"] = _default_cli_command(selected_tool, cfg.model)
+
+    setup_logging(cfg.log_path)
+    provider = build_provider(cfg)
+    task = Task(
+        id="provider-validation",
+        identifier="PROVIDER-VALIDATION",
+        title=f"Provider validation ({cfg.provider})",
+        description=(
+            "Validate provider execution path only. Return compact structured result.\n"
+            "If command/session works, indicate success and include runtime metadata "
+            "(session id, model, provider, sandbox, workdir) when available."
+        ),
+        priority=1,
+        state_name="Validation",
+        url="",
+    )
+    context = MemoryContext(task_id=task.id, recent_events=[], recent_handoffs=[])
+    prompt = (
+        "You are running provider validation.\n"
+        "Reply with JSON object: "
+        '{"status":"success|blocked|failed","summary":"...","blockers":[],"next_action":"..."}.\n'
+        "Set status=blocked for environment/auth/permission blockers.\n"
+    )
+    result = provider.run(task, context, prompt)
+    print(
+        json.dumps(
+            {
+                "agent": cfg.id,
+                "provider": cfg.provider,
+                "cli_tool": os.getenv("AGENT_CLI_TOOL", ""),
+                "status": result.status,
+                "summary": result.summary,
+                "blockers": result.blockers,
+                "next_action": result.next_action,
+                "run_meta": result.run_meta,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0 if result.status == "success" else 2
+
+
 def _apply_runtime_env(cfg: AgentConfig) -> None:
     runtime_env = (cfg.runtime or {}).get("env") or {}
     if isinstance(runtime_env, dict):
@@ -331,6 +403,9 @@ def main() -> None:
     parser.add_argument("--install", action="store_true", help="Install launchd plist and start agent")
     parser.add_argument("--uninstall", action="store_true", help="Stop agent and remove plist")
     parser.add_argument("--once", action="store_true", help="Run one cycle and exit")
+    parser.add_argument("--validate-provider", action="store_true", help="Run provider smoke validation and exit")
+    parser.add_argument("--provider", choices=["cli", "claude", "openai", "noop"], help="Override provider for validation")
+    parser.add_argument("--cli-tool", choices=["codex", "claude", "gemini", "opencode"], help="Override CLI tool for provider validation")
     parser.add_argument("--registry", default=None, help="Path to registry.json")
     args = parser.parse_args()
 
@@ -359,6 +434,10 @@ def main() -> None:
     if args.once:
         run_agent_once(cfg, discovery=args.discovery)
         return
+    if args.validate_provider:
+        if args.provider:
+            cfg.provider = args.provider
+        raise SystemExit(validate_provider_once(cfg, cli_tool=args.cli_tool or ""))
 
     run_agent(cfg, discovery=args.discovery)
 

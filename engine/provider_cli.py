@@ -16,6 +16,25 @@ from .models import MemoryContext, ProviderResult, Task
 from .provider_base import ProviderAdapter
 
 
+def _pin_cli_binary(command_template: str) -> str:
+    template = (command_template or "").strip()
+    if not template:
+        return template
+    for tool in ("codex", "opencode", "claude", "gemini"):
+        if not re.match(rf"^{re.escape(tool)}(?=\s|$)", template):
+            continue
+        resolved = shutil.which(tool)
+        if not resolved:
+            return template
+        return re.sub(
+            rf"^{re.escape(tool)}(?=\s|$)",
+            f'"{resolved}"',
+            template,
+            count=1,
+        )
+    return template
+
+
 class CliProviderAdapter(ProviderAdapter):
     def __init__(
         self,
@@ -49,7 +68,7 @@ class CliProviderAdapter(ProviderAdapter):
         last_message_file.close()
 
         try:
-            template = self.command_template
+            template = _pin_cli_binary(self.command_template)
             if "{prompt_file}" not in template:
                 template = f'{template} "$(/bin/cat {{prompt_file}})"'
             model_value = (os.getenv("AGENT_MODEL") or os.getenv("PROVIDER_MODEL") or "").strip()
