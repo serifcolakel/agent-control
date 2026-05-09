@@ -85,7 +85,7 @@ export function DeskScene({ onOpenDossier, className }: DeskSceneProps) {
 			</div>
 
 			<div
-				className="scene-area relative min-h-[280px] flex-1 overflow-hidden rounded-lg border border-border bg-[#050b12] xl:min-h-[340px]"
+				className="scene-area relative min-h-[280px] flex-1 overflow-visible rounded-lg border border-border bg-[#050b12] xl:min-h-[340px]"
 				onPointerLeave={() => setHoveredId(null)}
 			>
 				<div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(187_100%_75%_/_0.12),_transparent_55%)]" />
