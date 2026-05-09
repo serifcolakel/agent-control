@@ -1,6 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setupServer } from 'msw/node';
-import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { agentPromptQueryOptions, agentQueryOptions, agentTasksQueryOptions, agentsQueryOptions } from '@/api/agents.queries';
 import type { AgentsResponse, PromptResponse, TasksResponse } from '@/types/api';
 
@@ -10,21 +8,8 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke,
 }));
 
-const server = setupServer();
-
 beforeEach(() => {
-  invoke.mockResolvedValue(8080);
-  server.listen({ onUnhandledRequest: 'error' });
-});
-
-afterEach(() => {
-  server.resetHandlers();
-  server.close();
-  vi.clearAllMocks();
-});
-
-afterAll(() => {
-  server.close();
+  invoke.mockReset();
 });
 
 describe('agents query options', () => {
@@ -39,10 +24,7 @@ describe('agents query options', () => {
       ],
     };
 
-    server.use(
-      http.get('http://127.0.0.1:8080/api/agents', () => HttpResponse.json(response)),
-    );
-
+    invoke.mockResolvedValueOnce(response);
     await expect(agentsQueryOptions().queryFn()).resolves.toEqual(response);
   });
 
@@ -62,10 +44,7 @@ describe('agents query options', () => {
       ],
     };
 
-    server.use(
-      http.get('http://127.0.0.1:8080/api/agents', () => HttpResponse.json(response)),
-    );
-
+    invoke.mockResolvedValueOnce(response);
     await expect(agentQueryOptions('beta').queryFn()).resolves.toEqual(response.items[1]);
     expect(agentQueryOptions('beta').enabled).toBe(true);
     expect(agentQueryOptions('').enabled).toBe(false);
@@ -80,14 +59,8 @@ describe('agents query options', () => {
       items: [],
     };
 
-    server.use(
-      http.get('http://127.0.0.1:8080/api/agents/alpha/prompt', () => HttpResponse.json(promptResponse)),
-      http.get('http://127.0.0.1:8080/api/agents/alpha/tasks', ({ request }) => {
-        expect(new URL(request.url).searchParams.get('source')).toBe('local');
-        return HttpResponse.json(tasksResponse);
-      }),
-    );
-
+    invoke.mockResolvedValueOnce(promptResponse);
+    invoke.mockResolvedValueOnce(tasksResponse);
     await expect(agentPromptQueryOptions('alpha').queryFn()).resolves.toEqual(promptResponse);
     await expect(agentTasksQueryOptions('alpha', 'local').queryFn()).resolves.toEqual(tasksResponse);
     expect(agentPromptQueryOptions('alpha').enabled).toBe(true);

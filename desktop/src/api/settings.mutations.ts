@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiPost } from '@/api/client';
+import { invoke } from '@tauri-apps/api/core';
 import { qk } from '@/api/keys';
 import { updateSettingsResponseSchema, type SettingsResponse } from '@/types/api';
 export { useUpdateSecrets } from '@/api/secrets.mutations';
@@ -10,7 +10,8 @@ export function useUpdateSettings() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: (items: SettingsMap) => apiPost('/api/settings', updateSettingsResponseSchema, { items }),
+    mutationFn: async (items: SettingsMap) =>
+      updateSettingsResponseSchema.parse(await invoke('set_settings', { items })),
     onMutate: async (items) => {
       await qc.cancelQueries({ queryKey: qk.settings() });
       const previous = qc.getQueryData<SettingsResponse>(qk.settings());
