@@ -175,8 +175,8 @@ class GitHubTrackerAdapter(TrackerAdapter):
                 raw = resp.read().decode("utf-8")
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
-            if exc.code == 401 and self._gh_bin:
-                # Token invalid/expired; fallback to gh auth session if available.
+            if exc.code in {401, 403} and self._gh_bin:
+                # Token missing/expired/insufficient; fallback to gh auth session if available.
                 return self._request_via_gh(method, url, body)
             raise RuntimeError(f"GitHub API HTTP {exc.code}: {detail}") from exc
 
