@@ -38,3 +38,15 @@ office.py'nin tüm API endpoint'leri için TanStack Query hooks eksiklerini tama
 ## Önerilen Skilller
 
 `tanstack-query-best-practices`, `typescript-advanced-types`
+
+
+---
+### Supervisor Handoff
+- Status: success
+- Summary: desktop/src/api/secrets.queries.ts, desktop/src/api/secrets.mutations.ts ve desktop/src/api/system.mutations.ts eklendi; secrets hook/mutation akışı ayrı modüllere taşındı. desktop/src/api/prompts.queries.ts, desktop/src/api/system.queries.ts, desktop/src/api/keys.ts ve desktop/src/types/system.ts güncellendi; `/api/version` için polling hook eklendi. ConfigModal ve AppShell yeni hook’lara bağlandı, UI reload tetikleme davranışı kuruldu. `pnpm -s tsc -b`, `pnpm -s lint` ve `pnpm -s test` başarılı.
+
+#### Blockers
+- None
+
+#### Next Action
+- İstersen bu değişiklikleri GitHub issue branch’ine stage/commit/push/PR akışıyla ayrıca tamamlayayım.

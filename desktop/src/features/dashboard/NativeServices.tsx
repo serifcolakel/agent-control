@@ -21,8 +21,8 @@ function isRunningService(service: NativeService) {
 
 export function NativeServices({ adapter, items, isLoading }: NativeServicesProps) {
   return (
-    <section className="rounded-lg border border-border bg-surface-low/80 p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <section className="rounded-lg border border-border bg-surface-low/80 p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex flex-col gap-1">
           <h3 className="font-mono text-[10px] uppercase tracking-[0.24em] text-on-surface-muted">Native Services</h3>
           <p className="font-mono text-[10px] text-on-surface-muted">{adapterLabels[adapter]}</p>
@@ -30,7 +30,7 @@ export function NativeServices({ adapter, items, isLoading }: NativeServicesProp
         <Badge tone="muted">{items.length}</Badge>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {isLoading && <div className="text-xs text-on-surface-muted">monitoring launchctl...</div>}
         {!isLoading && items.length === 0 && (
           <div className="rounded-md border border-border bg-surface-high/70 p-3 text-xs text-on-surface-muted">
@@ -46,7 +46,7 @@ export function NativeServices({ adapter, items, isLoading }: NativeServicesProp
           const running = isRunningService(service);
 
           return (
-            <article key={service.name} className="flex items-start justify-between gap-3 rounded-md border border-border bg-surface-high/70 p-3">
+            <article key={service.name} className="flex items-start justify-between gap-2 rounded-md border border-border bg-surface-high/70 p-2">
               <div className="min-w-0">
                 <div className="font-mono text-xs uppercase tracking-[0.16em] text-on-surface">{service.name}</div>
                 <div className="mt-1 font-mono text-[10px] text-on-surface-muted">

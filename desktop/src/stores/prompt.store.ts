@@ -11,12 +11,10 @@ type PromptStore = {
   selectedPromptSuggestionIdx: number;
   promptDraft: string;
   improveInstruction: string;
-  promptSuggestions: PromptSuggestion[];
   internal_setSelectedPromptLibraryIdx: (idx: number) => void;
   internal_setSelectedPromptSuggestionIdx: (idx: number) => void;
   internal_setPromptDraft: (text: string) => void;
   internal_setImproveInstruction: (text: string) => void;
-  internal_setPromptSuggestions: (items: PromptSuggestion[]) => void;
 };
 
 const DEFAULT_IMPROVE_INSTRUCTION =
@@ -37,12 +35,10 @@ export const usePromptStore = create<PromptStore>()(
       selectedPromptSuggestionIdx: 0,
       promptDraft: '',
       improveInstruction: DEFAULT_IMPROVE_INSTRUCTION,
-      promptSuggestions: defaultPromptSuggestions,
       internal_setSelectedPromptLibraryIdx: (idx) => set({ selectedPromptLibraryIdx: idx }),
       internal_setSelectedPromptSuggestionIdx: (idx) => set({ selectedPromptSuggestionIdx: idx }),
       internal_setPromptDraft: (text) => set({ promptDraft: text }),
       internal_setImproveInstruction: (text) => set({ improveInstruction: text }),
-      internal_setPromptSuggestions: (items) => set({ promptSuggestions: items }),
     }),
     {
       name: 'agent-ctrl-prompt',
@@ -52,7 +48,6 @@ export const usePromptStore = create<PromptStore>()(
         selectedPromptSuggestionIdx: state.selectedPromptSuggestionIdx,
         promptDraft: state.promptDraft,
         improveInstruction: state.improveInstruction,
-        promptSuggestions: state.promptSuggestions,
       }),
     },
   ),

@@ -3,10 +3,24 @@ import { apiGet } from '@/api/client';
 import { qk } from '@/api/keys';
 import { linearIssueSchema } from '@/types/api';
 
-export function useLinearIssue(id: string) {
+async function fetchLinearIssue(id: string, signal?: AbortSignal) {
+  const issue = await apiGet(`/api/issue/${encodeURIComponent(id)}`, linearIssueSchema, signal);
+
+  if (issue.error) {
+    throw new Error(issue.error);
+  }
+
+  return issue;
+}
+
+export function useLinearIssue(id: string, enabled = true) {
+  const normalizedId = id.trim();
+
   return useQuery({
-    queryKey: qk.linearIssue(id),
-    queryFn: () => apiGet(`/api/issue/${id}`, linearIssueSchema),
-    enabled: id.length > 0,
+    queryKey: qk.linearIssue(normalizedId),
+    queryFn: ({ signal }) => fetchLinearIssue(normalizedId, signal),
+    enabled: enabled && normalizedId.length > 0,
+    retry: false,
+    staleTime: 30_000,
   });
 }

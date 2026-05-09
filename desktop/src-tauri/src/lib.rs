@@ -1,12 +1,15 @@
 mod agent_stream;
+mod office_api;
 mod sidecar;
 mod dashboard;
 
 use agent_stream::stream_agent_states;
 use dashboard::{get_system_info, git_status, native_services, sys_battery, sys_cpu, sys_mem};
+use office_api::{improve_prompt, import_legacy, test_notification};
 use sidecar::SidecarHandle;
 use std::sync::Mutex;
-use tauri::Manager;
+use std::time::UNIX_EPOCH;
+use tauri::{AppHandle, Manager};
 
 pub struct AppState {
     pub sidecar: Mutex<Option<SidecarHandle>>,
@@ -19,6 +22,18 @@ fn get_sidecar_port(state: tauri::State<'_, AppState>) -> Result<u16, String> {
         Some(h) => Ok(h.port),
         None => Err("sidecar not started".into()),
     }
+}
+
+#[tauri::command]
+fn get_version(app: AppHandle) -> Result<u64, String> {
+    let path = sidecar::office_version_path(&app).map_err(|e| e.to_string())?;
+    let version = std::fs::metadata(&path)
+        .and_then(|meta| meta.modified())
+        .ok()
+        .and_then(|modified| modified.duration_since(UNIX_EPOCH).ok())
+        .map(|duration| duration.as_secs())
+        .unwrap_or(0);
+    Ok(version)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -64,13 +79,17 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_sidecar_port,
+            get_version,
             stream_agent_states,
             get_system_info,
             sys_battery,
             sys_mem,
             sys_cpu,
             git_status,
-            native_services
+            native_services,
+            import_legacy,
+            improve_prompt,
+            test_notification,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Agent Control");

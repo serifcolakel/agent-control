@@ -231,4 +231,72 @@
     border-radius: 4px;
   }
   ::-webkit-scrollbar-thumb:hover { background: hsl(213 30% 25%); }
+
+  .app-footer {
+    height: 32px;
+    background: #020508;
+    border-top: 1px solid rgba(129, 236, 255, 0.07);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+  }
+
+  .footer-stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--on-surface-muted);
+  }
+
+  .footer-val.green {
+    color: var(--accent-emerald);
+    font-weight: 700;
+  }
+
+  .footer-val.cyan {
+    color: var(--primary);
+    font-weight: 700;
+  }
+
+  .footer-val.white {
+    color: var(--on-surface);
+    font-weight: 700;
+  }
+
+  .threat-bars {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+  }
+
+  .t-bar {
+    width: 10px;
+    height: 5px;
+  }
+
+  .t-bar.on {
+    background: var(--accent-emerald);
+  }
+
+  .t-bar.off {
+    background: var(--surface-high);
+  }
+
+  @media (max-width: 1100px) {
+    .app-footer {
+      padding: 0 12px;
+    }
+
+    .footer-stat:not(:first-child) {
+      display: none;
+    }
+  }
+}
+
+button {
+  cursor: pointer;
 }

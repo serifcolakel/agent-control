@@ -1,0 +1,530 @@
+use crate::AppState;
+use reqwest::Client;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+use tauri::{AppHandle, Manager};
+
+const DEFAULT_LEGACY_FOLDERS: &[&str] = &[
+    "po-analysis",
+    "dev",
+    "agent-office",
+    "review",
+    "reviewer-agent",
+    "tester-agent",
+];
+
+#[derive(Debug, Deserialize)]
+struct ItemsResponse {
+    items: HashMap<String, String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct AgentUpsertResponse {
+    agent: Option<Value>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenRouterResponse {
+    choices: Vec<OpenRouterChoice>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenRouterChoice {
+    message: OpenRouterMessage,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenRouterMessage {
+    content: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LegacyImportItem {
+    pub folder: String,
+    pub agent_id: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LegacyImportSkipped {
+    pub folder: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LegacyImportResponse {
+    pub ok: bool,
+    pub imported: Vec<LegacyImportItem>,
+    pub skipped: Vec<LegacyImportSkipped>,
+    pub count: usize,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ImprovePromptResponse {
+    pub ok: bool,
+    pub improved_prompt: String,
+    pub model: String,
+}
+
+fn project_root(app: &AppHandle) -> Result<PathBuf, String> {
+    if let Ok(cwd) = std::env::current_dir() {
+        let mut current = Some(cwd.as_path());
+        while let Some(dir) = current {
+            if dir.join("office.py").exists() || dir.join("desktop").join("package.json").exists() {
+                return Ok(dir.to_path_buf());
+            }
+            current = dir.parent();
+        }
+    }
+
+    app.path()
+        .resource_dir()
+        .map_err(|e| e.to_string())
+        .or_else(|_| Err("could not resolve project root".to_string()))
+}
+
+fn sidecar_base_url(app: &AppHandle) -> Result<String, String> {
+    let state = app.state::<AppState>();
+    let guard = state.sidecar.lock().map_err(|e| e.to_string())?;
+    let handle = guard.as_ref().ok_or_else(|| "sidecar not started".to_string())?;
+    Ok(format!("http://127.0.0.1:{}", handle.port))
+}
+
+fn parse_env_file(path: &Path) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+
+    let Ok(content) = fs::read_to_string(path) else {
+        return out;
+    };
+
+    for raw in content.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') || !line.contains('=') {
+            continue;
+        }
+
+        let mut parts = line.splitn(2, '=');
+        let key = parts.next().unwrap_or("").trim();
+        let value = parts
+            .next()
+            .unwrap_or("")
+            .trim()
+            .trim_matches('"')
+            .trim_matches('\'');
+        if !key.is_empty() {
+            out.insert(key.to_string(), value.to_string());
+        }
+    }
+
+    out
+}
+
+fn cli_tool_from_command(cmd: &str) -> (String, String) {
+    let low = cmd.trim().to_lowercase();
+    if low.is_empty() {
+        return ("codex".to_string(), "codex".to_string());
+    }
+
+    let tokens: Vec<&str> = low.split_whitespace().collect();
+    for candidate in ["codex", "claude", "opencode", "gemini"] {
+        if tokens.contains(&candidate) || low.starts_with(&format!("{candidate} ")) || low == candidate {
+            return (candidate.to_string(), cmd.to_string());
+        }
+    }
+
+    ("codex".to_string(), cmd.to_string())
+}
+
+fn build_legacy_payload(folder: &str, env: &HashMap<String, String>) -> Value {
+    let aid = folder.to_string();
+    let role = aid
+        .split('-')
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    let provider = env
+        .get("PROVIDER_TYPE")
+        .cloned()
+        .unwrap_or_else(|| "cli".to_string())
+        .trim()
+        .to_lowercase();
+    let provider_is_cli = provider == "cli";
+    let model = env.get("PROVIDER_MODEL").cloned().unwrap_or_default();
+    let timeout = env
+        .get("SUPERVISOR_CLI_TIMEOUT_SECONDS")
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .unwrap_or(1200);
+    let cmd = env
+        .get("SUPERVISOR_CLI_COMMAND")
+        .or_else(|| env.get("AGENT_CLI_COMMAND"))
+        .cloned()
+        .unwrap_or_default();
+    let (cli_tool, cli_command) = cli_tool_from_command(&cmd);
+
+    let task_source_type = match env.get("TRACKER_TYPE").map(|value| value.trim().to_lowercase()) {
+        Some(value) if value == "file" => "local".to_string(),
+        Some(value) if ["linear", "local", "github"].contains(&value.as_str()) => value,
+        _ => "linear".to_string(),
+    };
+    let task_source_is_linear = task_source_type == "linear";
+    let task_source_is_local = task_source_type == "local";
+
+    let mut payload = json!({
+        "id": aid,
+        "role": role,
+        "provider": provider.clone(),
+        "model": model.clone(),
+        "timeout_seconds": timeout,
+        "max_tasks_per_cycle": env.get("MAX_TASKS_PER_CYCLE").and_then(|value| value.trim().parse::<u64>().ok()).unwrap_or(1),
+        "cooldown_minutes_on_failure": env.get("COOLDOWN_MINUTES_ON_FAILURE").and_then(|value| value.trim().parse::<u64>().ok()).unwrap_or(20),
+        "task_source": {
+            "type": task_source_type.clone(),
+        },
+        "runtime": {
+            "working_dir": ".",
+            "lock": format!("data/agents/{folder}/.run.lock"),
+            "log": format!("data/agents/{folder}/{folder}.log"),
+            "db": format!("data/agents/{folder}/state.db"),
+            "runner_path": "runner.py",
+            "python_bin": "/usr/bin/python3",
+            "env": {
+                "LINEAR_TEAM_NAME": env.get("LINEAR_TEAM_NAME").cloned().unwrap_or_else(|| "Fonyx".to_string()),
+                "TARGET_REPO_DIR": env.get("TARGET_REPO_DIR").cloned().unwrap_or_else(|| ".".to_string()),
+            },
+        },
+        "states": {
+            "backlog": env.get("LINEAR_STATE_BACKLOG").cloned().unwrap_or_else(|| "Backlog".to_string()),
+            "todo": env.get("LINEAR_STATE_TODO").cloned().unwrap_or_else(|| "Todo".to_string()),
+            "analysis_todo": env.get("LINEAR_STATE_ANALYSIS_TODO").cloned().unwrap_or_else(|| "Analysis · Todo".to_string()),
+            "analysis_in_progress": env.get("LINEAR_STATE_ANALYSIS_IN_PROGRESS").cloned().unwrap_or_else(|| "Analysis · In Progress".to_string()),
+            "dev_in_progress": env.get("LINEAR_STATE_DEV_IN_PROGRESS").cloned().unwrap_or_else(|| "Dev · In Progress".to_string()),
+            "review_in_progress": env.get("LINEAR_STATE_REVIEW_IN_PROGRESS").cloned().unwrap_or_else(|| "Review · In Review".to_string()),
+            "qa_in_testing": env.get("LINEAR_STATE_QA_IN_PROGRESS").cloned().unwrap_or_else(|| "QA · In Testing".to_string()),
+            "done": env.get("LINEAR_STATE_DONE").cloned().unwrap_or_else(|| "Done".to_string()),
+        },
+        "launchd": {
+            "label_prefix": "com.agentctrl",
+            "mode": "daemon",
+            "keep_alive": true,
+        }
+    });
+
+    if provider_is_cli {
+        if let Some(obj) = payload.as_object_mut() {
+            obj.insert("cli_tool".to_string(), Value::String(cli_tool));
+            obj.insert("cli_command".to_string(), Value::String(cli_command));
+        }
+    }
+
+    if let Some(obj) = payload.as_object_mut() {
+        if let Some(task_source) = obj.get_mut("task_source").and_then(Value::as_object_mut) {
+            if task_source_is_linear {
+                task_source.insert(
+                    "team".to_string(),
+                    Value::String(env.get("LINEAR_TEAM_NAME").cloned().unwrap_or_else(|| "Fonyx".to_string())),
+                );
+            } else if task_source_is_local {
+                task_source.insert(
+                    "path".to_string(),
+                    Value::String(
+                        env.get("TASKS_DIR")
+                            .cloned()
+                            .unwrap_or_else(|| format!("data/agents/{folder}/tasks")),
+                    ),
+                );
+            }
+        }
+    }
+
+    payload
+}
+
+async fn get_sidecar_items(app: &AppHandle, path: &str) -> Result<HashMap<String, String>, String> {
+    let base = sidecar_base_url(app)?;
+    let client = Client::builder()
+        .timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let response = client
+        .get(format!("{base}{path}"))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?
+        .error_for_status()
+        .map_err(|e| e.to_string())?;
+    let parsed: ItemsResponse = response.json().await.map_err(|e| e.to_string())?;
+    Ok(parsed.items)
+}
+
+async fn resolve_runtime_maps(app: &AppHandle) -> Result<(HashMap<String, String>, HashMap<String, String>), String> {
+    let settings = get_sidecar_items(app, "/api/settings").await?;
+    let secrets = get_sidecar_items(app, "/api/secrets?reveal=true").await?;
+    Ok((settings, secrets))
+}
+
+fn pick_value(
+    body_value: Option<String>,
+    secrets: &HashMap<String, String>,
+    settings: &HashMap<String, String>,
+    key: &str,
+    fallback: &str,
+) -> String {
+    body_value
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| secrets.get(key).cloned().filter(|value| !value.trim().is_empty()))
+        .or_else(|| settings.get(key).cloned().filter(|value| !value.trim().is_empty()))
+        .or_else(|| {
+            std::env::var(key)
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+        })
+        .unwrap_or_else(|| fallback.to_string())
+}
+
+async fn send_telegram_message(
+    token: &str,
+    chat_id: &str,
+    message: &str,
+    timeout: Duration,
+) -> Result<(), String> {
+    if token.trim().is_empty() || chat_id.trim().is_empty() {
+        return Err("TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set".to_string());
+    }
+
+    let client = Client::builder()
+        .timeout(timeout)
+        .build()
+        .map_err(|e| e.to_string())?;
+    let response = client
+        .post(format!("https://api.telegram.org/bot{token}/sendMessage"))
+        .json(&json!({
+            "chat_id": chat_id,
+            "text": message,
+        }))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    if !response.status().is_success() {
+        return Err(format!("telegram http {}", response.status()));
+    }
+
+    Ok(())
+}
+
+async fn send_action_notification(app: &AppHandle, message: &str) {
+    let Ok((settings, secrets)) = resolve_runtime_maps(app).await else {
+        log::warn!("action notification skipped: runtime config unavailable");
+        return;
+    };
+
+    let token = pick_value(None, &secrets, &settings, "TELEGRAM_BOT_TOKEN", "");
+    let chat_id = pick_value(None, &secrets, &settings, "TELEGRAM_CHAT_ID", "");
+    if token.trim().is_empty() || chat_id.trim().is_empty() {
+        return;
+    }
+
+    if let Err(error) = send_telegram_message(&token, &chat_id, message, Duration::from_secs(8)).await {
+        log::warn!("action notification failed: {error}");
+    }
+}
+
+#[tauri::command]
+pub async fn import_legacy(
+    app: AppHandle,
+    include: Option<Vec<String>>,
+) -> Result<LegacyImportResponse, String> {
+    let root = project_root(&app)?;
+    let folders = include
+        .filter(|items| !items.is_empty())
+        .unwrap_or_else(|| DEFAULT_LEGACY_FOLDERS.iter().map(|value| (*value).to_string()).collect());
+
+    let mut imported = Vec::new();
+    let mut skipped = Vec::new();
+    let client = Client::builder()
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let base = sidecar_base_url(&app)?;
+
+    for folder in folders {
+        let folder_path = root.join(&folder);
+        if !folder_path.exists() || !folder_path.is_dir() {
+            skipped.push(LegacyImportSkipped {
+                folder,
+                reason: "missing".to_string(),
+            });
+            continue;
+        }
+
+        let env = parse_env_file(&folder_path.join(".env"));
+        let payload = build_legacy_payload(&folder, &env);
+        let response = client
+            .post(format!("{base}/api/agents"))
+            .json(&payload)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+
+        if !response.status().is_success() {
+            skipped.push(LegacyImportSkipped {
+                folder,
+                reason: format!("http {}", response.status()),
+            });
+            continue;
+        }
+
+        let parsed: AgentUpsertResponse = response.json().await.map_err(|e| e.to_string())?;
+        let agent_id = parsed
+            .agent
+            .as_ref()
+            .and_then(|agent| agent.get("id"))
+            .and_then(Value::as_str)
+            .unwrap_or(folder.as_str())
+            .to_string();
+
+        imported.push(LegacyImportItem { folder, agent_id });
+    }
+
+    let response = LegacyImportResponse {
+        count: imported.len(),
+        ok: true,
+        imported,
+        skipped,
+    };
+
+    let notification = format!(
+        "Legacy import completed: {} imported, {} skipped",
+        response.count,
+        response.skipped.len()
+    );
+    send_action_notification(&app, &notification).await;
+
+    Ok(response)
+}
+
+#[tauri::command]
+pub async fn improve_prompt(
+    app: AppHandle,
+    prompt: String,
+    model: Option<String>,
+    improve_instruction: Option<String>,
+    openrouter_api_key: Option<String>,
+    site_url: Option<String>,
+    site_name: Option<String>,
+) -> Result<ImprovePromptResponse, String> {
+    let prompt_text = prompt.trim().to_string();
+    if prompt_text.is_empty() {
+        return Err("prompt is required".to_string());
+    }
+
+    let (settings, secrets) = resolve_runtime_maps(&app).await?;
+    let api_key = pick_value(openrouter_api_key, &secrets, &settings, "OPENROUTER_API_KEY", "");
+    if api_key.trim().is_empty() {
+        return Err("OPENROUTER_API_KEY not set".to_string());
+    }
+
+    let request_model = model
+        .unwrap_or_else(|| "openrouter/auto".to_string())
+        .trim()
+        .to_string();
+    let instruction = improve_instruction
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| {
+            "Improve the following system/developer prompt for autonomous coding agents. Keep intent unchanged, make it clearer, more testable, and robust for non-interactive execution. Return only improved prompt text.".to_string()
+        });
+    let site_url = site_url
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| settings.get("OPENROUTER_SITE_URL").cloned().filter(|value| !value.trim().is_empty()))
+        .unwrap_or_else(|| "http://localhost:8080".to_string());
+    let site_name = site_name
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| settings.get("OPENROUTER_SITE_NAME").cloned().filter(|value| !value.trim().is_empty()))
+        .unwrap_or_else(|| "Agent Control".to_string());
+
+    let client = Client::builder()
+        .timeout(Duration::from_secs(45))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let response = client
+        .post("https://openrouter.ai/api/v1/chat/completions")
+        .header("Authorization", format!("Bearer {api_key}"))
+        .header("HTTP-Referer", site_url)
+        .header("X-OpenRouter-Title", site_name)
+        .json(&json!({
+            "model": request_model,
+            "messages": [
+                { "role": "system", "content": instruction },
+                { "role": "user", "content": prompt_text },
+            ]
+        }))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?
+        .error_for_status()
+        .map_err(|e| e.to_string())?;
+
+    let parsed: OpenRouterResponse = response.json().await.map_err(|e| e.to_string())?;
+    let improved_prompt = parsed
+        .choices
+        .first()
+        .and_then(|choice| choice.message.content.clone())
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+
+    let response = ImprovePromptResponse {
+        ok: true,
+        improved_prompt,
+        model: request_model.clone(),
+    };
+
+    let notification = format!("Prompt improved with {request_model}");
+    send_action_notification(&app, &notification).await;
+
+    Ok(response)
+}
+
+#[tauri::command]
+pub async fn test_notification(
+    app: AppHandle,
+    message: Option<String>,
+    telegram_bot_token: Option<String>,
+    telegram_chat_id: Option<String>,
+) -> Result<Value, String> {
+    let (settings, secrets) = resolve_runtime_maps(&app).await?;
+    let token = pick_value(
+        telegram_bot_token,
+        &secrets,
+        &settings,
+        "TELEGRAM_BOT_TOKEN",
+        "",
+    );
+    let chat_id = pick_value(
+        telegram_chat_id,
+        &secrets,
+        &settings,
+        "TELEGRAM_CHAT_ID",
+        "",
+    );
+    if token.trim().is_empty() || chat_id.trim().is_empty() {
+        return Err("TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set".to_string());
+    }
+
+    let text = message
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "Agent Control notification test".to_string());
+    send_telegram_message(&token, &chat_id, &text, Duration::from_secs(8)).await?;
+    Ok(json!({ "ok": true }))
+}

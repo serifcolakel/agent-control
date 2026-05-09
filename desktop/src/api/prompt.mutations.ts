@@ -1,8 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { invoke } from '@tauri-apps/api/core';
 import { apiRequest } from '@/api/client';
 import { qk } from '@/api/keys';
-import { improvePromptResponseSchema, updateAgentPromptResponseSchema, type PromptResponse } from '@/types/api';
+import { updateSettingsResponseSchema, improvePromptResponseSchema, updateAgentPromptResponseSchema, type PromptResponse, type SettingsResponse } from '@/types/api';
+import { PROMPT_SUGGESTIONS_SETTINGS_KEY, serializePromptSuggestions } from '@/features/prompt-editor/prompt-suggestions';
+import type { PromptSuggestion } from '@/stores/prompt.store';
 
 type ImprovePromptInput = {
   prompt: string;
@@ -15,33 +18,81 @@ type UpdateAgentPromptInput = {
   prompt: string;
 };
 
+type SavePromptInput = {
+  suggestions: PromptSuggestion[];
+};
+
 export function useImprovePrompt() {
-  const abortRef = useRef<AbortController | null>(null);
+  const requestSeq = useRef(0);
+  const abortCurrent = useMemo(() => {
+    return () => {
+      requestSeq.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
-      abortRef.current?.abort();
+      requestSeq.current += 1;
     };
   }, []);
 
   const mutation = useMutation({
     mutationFn: async (payload: ImprovePromptInput) => {
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
-      return apiRequest('/api/prompt/improve', improvePromptResponseSchema, {
-        method: 'POST',
-        body: payload,
-        signal: controller.signal,
-        timeoutMs: 45_000,
-      });
+      const requestId = ++requestSeq.current;
+      const value = await invoke<unknown>('improve_prompt', payload);
+
+      if (requestId !== requestSeq.current) {
+        const error = new Error('Aborted');
+        error.name = 'AbortError';
+        throw error;
+      }
+
+      return improvePromptResponseSchema.parse(value);
     },
   });
 
   return {
     ...mutation,
-    abortCurrent: () => abortRef.current?.abort(),
+    abortCurrent,
   };
+}
+
+export function useSavePrompt() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ suggestions }: SavePromptInput) =>
+      apiRequest('/api/settings', updateSettingsResponseSchema, {
+        method: 'POST',
+        body: {
+          items: {
+            [PROMPT_SUGGESTIONS_SETTINGS_KEY]: serializePromptSuggestions(suggestions),
+          },
+        },
+      }),
+    onMutate: async ({ suggestions }) => {
+      await qc.cancelQueries({ queryKey: qk.settings() });
+      const previous = qc.getQueryData<SettingsResponse>(qk.settings());
+      if (previous) {
+        qc.setQueryData<SettingsResponse>(qk.settings(), {
+          ...previous,
+          items: {
+            ...previous.items,
+            [PROMPT_SUGGESTIONS_SETTINGS_KEY]: serializePromptSuggestions(suggestions),
+          },
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _payload, ctx) => {
+      if (ctx?.previous) {
+        qc.setQueryData(qk.settings(), ctx.previous);
+      }
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: qk.settings() });
+    },
+  });
 }
 
 export function useUpdateAgentPrompt() {

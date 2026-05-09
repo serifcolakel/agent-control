@@ -36,3 +36,15 @@ office.py'nin `/api/version` endpoint'ini ve auto-reload (file watch) mekanizmas
 ## Önerilen Skilller
 
 `tauri-v2`
+
+
+---
+### Supervisor Handoff
+- Status: success
+- Summary: Tauri tarafına `get_version` komutu eklendi, office.py mtime çözümü `sidecar.rs` içinde merkezi hale getirildi, UI version polling ayrı `useUiVersion` hook'una taşındı ve `AppShell` yeni hook'u kullanacak şekilde güncellendi. Doğrulama geçti: `cargo check --manifest-path desktop/src-tauri/Cargo.toml`, `pnpm -s tsc -b`, `pnpm -s lint`. Commit: `c2afc2c`.
+
+#### Blockers
+- None
+
+#### Next Action
+- PO-ready GitHub issue ile birebir eşleşen kayıt bulunmadığı için PR/issue kapanış akışı uygulanmadı; istersen bu commit için bir issue numarası ver veya mevcut branch üzerinden PR açma adımını tamamlayayım.

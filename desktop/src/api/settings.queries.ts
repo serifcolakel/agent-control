@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/api/client';
 import { qk } from '@/api/keys';
-import { runtimeInspectorResponseSchema, secretsResponseSchema, settingsResponseSchema } from '@/types/api';
+import { runtimeInspectorResponseSchema, settingsResponseSchema } from '@/types/api';
+export { useSecrets, useSecretsRevealed } from '@/api/secrets.queries';
 
 export function useSettings() {
   return useQuery({
@@ -10,17 +11,11 @@ export function useSettings() {
   });
 }
 
-export function useSecrets(reveal = false) {
-  return useQuery({
-    queryKey: qk.secrets(reveal),
-    queryFn: () => apiGet(`/api/secrets?reveal=${reveal ? 'true' : 'false'}`, secretsResponseSchema),
-  });
-}
-
-export function useRuntimeInspector() {
+export function useRuntimeInspector(enabled = true) {
   return useQuery({
     queryKey: qk.runtimeInspector(),
     queryFn: () => apiGet('/api/runtime-inspector', runtimeInspectorResponseSchema),
-    refetchInterval: 2_000,
+    enabled,
+    refetchInterval: enabled ? 2_000 : false,
   });
 }

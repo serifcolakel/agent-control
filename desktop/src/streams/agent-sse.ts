@@ -23,6 +23,8 @@ export type AgentStatesSnapshot = {
   errorText: string | null;
 };
 
+export type AgentStateTransitionSound = 'taskStart' | 'taskDone' | 'statusChange';
+
 const backoffMs = [500, 1_000, 2_000, 4_000, 8_000];
 
 const agentStreamMessageSchema = z.union([
@@ -60,6 +62,34 @@ export function reduceAgentStatesSnapshot(
     items: snapshot.items,
     errorText: message.error ?? (message.connection === 'connected' ? null : snapshot.errorText),
   };
+}
+
+export function deriveAgentStateTransitions(
+  previousItems: StateItem[],
+  nextItems: StateItem[],
+): AgentStateTransitionSound[] {
+  const previousById = new Map(previousItems.map((item) => [item.id, item] as const));
+
+  return nextItems.flatMap((item) => {
+    const previous = previousById.get(item.id);
+    if (!previous) {
+      return [];
+    }
+
+    if (!previous.active && item.active) {
+      return ['taskStart' as const];
+    }
+
+    if (previous.active && !item.active) {
+      return ['taskDone' as const];
+    }
+
+    if (previous.task_id !== item.task_id && item.task_id) {
+      return ['statusChange' as const];
+    }
+
+    return [];
+  });
 }
 
 function createAgentStreamObservable() {

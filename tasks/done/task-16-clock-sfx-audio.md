@@ -37,3 +37,15 @@ office.py'nin clock widget'ı (UTC time + date) ve Web Audio API SFX (task start
 ## Önerilen Skilller
 
 `frontend-design`
+
+
+---
+### Supervisor Handoff
+- Status: success
+- Summary: UTC clock widget'ını ayrı bir component olarak taşıdım, footer UTC saat senkronunu ekledim ve SSE state diff üzerinden taskStart/taskDone/statusChange SFX tetiklerini bağladım. TypeScript derlemesi, lint ve testler başarılı oldu. Commit: aa05f84.
+
+#### Blockers
+- None
+
+#### Next Action
+- İstenirse bu commit için remote push ve PR adımı, ilgili GitHub issue numarası/base branch bilgisiyle tamamlanabilir.
