@@ -71,3 +71,5 @@ export function useSystemInfo() {
     refetchInterval: 5_000,
   });
 }
+
+export { useUiVersion } from '@/hooks/useUiVersion';

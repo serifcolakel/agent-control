@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
-import { useUiVersion } from "@/api/system.queries";
+import { useUiVersion } from "@/hooks/useUiVersion";
 import { useRuntimeInspector } from "@/api/settings.queries";
 import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";

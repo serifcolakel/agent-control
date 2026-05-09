@@ -50,6 +50,21 @@ fn bundled_zipapp(app: &AppHandle) -> Result<PathBuf> {
     Ok(app.path().resource_dir().context("resource dir")?.join("python/office.pyz"))
 }
 
+pub fn office_version_path(app: &AppHandle) -> Result<PathBuf> {
+    let dev_root = dev_project_root()?;
+    let office_py = dev_root.join("office.py");
+    if office_py.exists() {
+        return Ok(office_py);
+    }
+
+    let bundled = app.path().resource_dir().context("resource dir")?.join("python/office.pyz");
+    if bundled.exists() {
+        return Ok(bundled);
+    }
+
+    Err(anyhow!("could not locate office.py or office.pyz"))
+}
+
 pub async fn spawn_python_sidecar(app: &AppHandle) -> Result<SidecarHandle> {
     let dev_root = dev_project_root()?;
     let bundled_root = app.path().resource_dir().context("resource dir")?;
