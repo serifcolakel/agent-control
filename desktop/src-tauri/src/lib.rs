@@ -1,6 +1,5 @@
 mod agent_stream;
 mod office_api;
-mod task_clients;
 mod sidecar;
 mod dashboard;
 
