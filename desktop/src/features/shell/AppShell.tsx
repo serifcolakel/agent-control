@@ -10,7 +10,7 @@ import { Sessions } from "@/features/dashboard/left/Sessions";
 import { GitStatus } from "@/features/dashboard/left/GitStatus";
 import { AgentStateList } from "@/features/dashboard/right/AgentStateList";
 import { EventLog } from "@/features/dashboard/EventLog";
-import { MusicWidget } from "@/features/dashboard/center/MusicWidget";
+import { MusicWidget } from "@/features/music/MusicWidget";
 import { RuntimeInspectorView } from "@/features/runtime-inspector/RuntimeInspectorView";
 import { useUiStore } from "@/stores/ui.store";
 import { AgentControlPlaneDialog } from "@/features/agent-control-plane/AgentControlPlaneDialog";
