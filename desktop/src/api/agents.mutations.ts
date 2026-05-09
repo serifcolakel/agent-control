@@ -7,19 +7,21 @@ export function useUpsertAgent() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (payload: Agent) => {
-      if (payload.id) {
-        return apiPut(`/api/agents/${payload.id}`, upsertAgentResponseSchema, payload);
+    mutationFn: async (payload: { agent: Agent; originalId?: string }) => {
+      if (payload.originalId) {
+        return apiPut(`/api/agents/${payload.originalId}`, upsertAgentResponseSchema, payload.agent);
       }
-      return apiPost('/api/agents', upsertAgentResponseSchema, payload);
+      return apiPost('/api/agents', upsertAgentResponseSchema, payload.agent);
     },
     onMutate: async (payload) => {
       await qc.cancelQueries({ queryKey: qk.agents() });
       const previous = qc.getQueryData<AgentsResponse>(qk.agents());
       if (previous) {
-        const nextItems = payload.id
-          ? previous.items.map((item) => (item.id === payload.id ? { ...item, ...payload } : item))
-          : [...previous.items, payload];
+        const nextItems = payload.originalId
+          ? payload.originalId === payload.agent.id
+            ? previous.items.map((item) => (item.id === payload.originalId ? payload.agent : item))
+            : previous.items.filter((item) => item.id !== payload.originalId).concat(payload.agent)
+          : [...previous.items, payload.agent];
         qc.setQueryData<AgentsResponse>(qk.agents(), {
           ...previous,
           items: nextItems,

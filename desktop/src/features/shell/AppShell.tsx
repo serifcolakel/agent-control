@@ -5,8 +5,6 @@ import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
 import { DeskScene } from "@/features/dashboard/DeskScene";
 import { SystemMonitor } from "@/features/dashboard/left/SystemMonitor";
-import { AgentProcesses } from "@/features/dashboard/left/AgentProcesses";
-import { NativeServices } from "@/features/dashboard/left/NativeServices";
 import { Sessions } from "@/features/dashboard/left/Sessions";
 import { GitStatus } from "@/features/dashboard/left/GitStatus";
 import { AgentStateList } from "@/features/dashboard/right/AgentStateList";

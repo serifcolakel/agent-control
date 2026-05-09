@@ -39,3 +39,16 @@ office.py'nin Agent Control modal'ını: agent listesi, form fields (id/role/pro
 ## Önerilen Skilller
 
 `tauri-v2`, `shadcn`, `tanstack-query-best-practices`
+
+
+---
+### Supervisor Handoff
+- Status: blocked
+- Summary: Agent Control modalini modüler hale getirip CRUD akışını taşıdım: `desktop/src/features/modals/ControlPlaneModal.tsx`, `desktop/src/features/forms/{AgentForm.tsx,AgentFormFields.tsx,TaskSourceSelect.tsx,agent-form.schema.ts}`, `desktop/src/api/agents.mutations.ts`, `desktop/src/features/agent-control-plane/AgentControlPlaneDialog.tsx` ve `desktop/src/features/shell/AppShell.tsx` güncellendi. `pnpm -s tsc -b` ve `pnpm -s lint` geçti; ancak po-ready açık issue listesinde task-05 modal işiyle eşleşen bir GitHub issue yok, bu yüzden issue workflow tamamlanmadı.
+
+#### Blockers
+- Task-05 için uygun po-ready GitHub issue bulunamadı; açık po-ready issue'lar modal CRUD task'ı ile eşleşmiyor.
+- `pnpm -s test` mevcut dalda `tests/log-filter.pipeline.test.ts` içinde 2 failing test gösterdi; bu değişiklikten bağımsız ama test suite yeşil değil.
+
+#### Next Action
+- Task-05'e uygun bir po-ready GitHub issue oluştur veya hangi issue'ya bağlamam gerektiğini netleştir; ardından commit/push/PR ve issue kapatma adımlarını tamamlayayım.
