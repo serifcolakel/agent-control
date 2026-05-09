@@ -195,13 +195,13 @@ List of skills to implement:
 <claude-mem-context>
 # Memory Context
 
-# [agent-ctrl] recent context, 2026-05-09 4:53pm GMT+3
+# [agent-ctrl] recent context, 2026-05-09 5:04pm GMT+3
 
 Legend: 🎯session 🔴bugfix 🟣feature 🔄refactor ✅change 🔵discovery ⚖️decision 🚨security_alert 🔐security_note
 Format: ID TIME TYPE TITLE
 Fetch details: get_observations([IDs]) | Search: mem-search skill
 
-Stats: 50 obs (16,817t read) | 570,369t work | 97% savings
+Stats: 50 obs (16,061t read) | 495,477t work | 97% savings
 
 ### May 4, 2026
 S12 Configuration modal extracted from Agent Control + complete button iconification across all modals (May 4 at 1:02 AM)
@@ -215,12 +215,7 @@ S23 find-skills: Full skill stack installation for agent-ctrl Tauri v2 + Rust mi
 S24 Migrate office.py Python tool to Tauri cross-platform desktop app with React 19, shadcn, Tailwind v4, Zustand, TanStack Query, RxJS — Phase 0 scaffold complete (May 8 at 9:56 PM)
 S25 Biome init + Footer.tsx CSS class alignment with office.py HTML structure in agent-ctrl/desktop (May 8 at 10:23 PM)
 ### May 9, 2026
-282 4:28a 🟣 Four System Monitor React Components Created
-284 " 🟣 Task-04 System Monitor Panel — Task Initiated
-285 4:33a 🟣 Task-04: System Monitor Panel — Tauri Migration Initiated
-287 4:49a 🟣 3D Desk Dashboard Components Implemented (Task-02)
-286 " 🟣 PR #11 Created for task-04-system-monitor-panel
-288 " 🟣 3D Agent Desk Dashboard — React/shadcn Port from office.py
+288 4:49a 🟣 3D Agent Desk Dashboard — React/shadcn Port from office.py
 289 5:05a 🔵 git pull Blocked by Uncommitted Local Changes on feature/tauri-migrations
 290 5:22a 🟣 3D Desk View Dashboard Components Implemented
 291 " 🔵 Task-02 Board File Still in in-progress Despite Prior Agent Claiming Done
@@ -266,6 +261,11 @@ S26 Biome init + Footer.tsx/index.css aligned to office.py visual style in agent
 330 4:52p 🟣 left/SystemMonitor.tsx Enhanced with ProcessList + NativeServices
 331 " 🔄 ProcessList Compacted for Left Panel Fit
 332 " 🔄 NativeServices Compacted to Match ProcessList Density
+333 4:53p 🔄 Left Panel Density Pass — Sessions.tsx Compacted
+334 " 🔵 DeskScene.tsx — CSS 3D Agent Desk Cluster with Fallback States
+335 " 🔵 Two Parallel 3D Rendering Implementations — CSS 3D (DeskScene) and WebGL (Office/R3F)
+336 4:54p 🟣 Workstation Monitor Upgraded to 4-Line Display with Rich Agent Context
+337 " 🟣 DeskTooltip Enhanced with ROOM, Last Log Entry, and Wider Panel
 
-Access 570k tokens of past work via get_observations([IDs]) or mem-search skill.
+Access 495k tokens of past work via get_observations([IDs]) or mem-search skill.
 </claude-mem-context>
