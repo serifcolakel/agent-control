@@ -14,22 +14,6 @@ from .models import ProviderResult, Task
 from .tracker_base import TrackerAdapter
 
 
-def _stringify_blockers(blockers: list[Any] | None) -> list[str]:
-    items = blockers or []
-    if not items:
-        return ["None"]
-    out: list[str] = []
-    for item in items:
-        if isinstance(item, str):
-            out.append(item)
-        else:
-            try:
-                out.append(json.dumps(item, ensure_ascii=False))
-            except Exception:
-                out.append(str(item))
-    return out
-
-
 def _resolve_gh_bin() -> str | None:
     override = os.getenv("GH_BIN", "").strip()
     if override:
@@ -107,29 +91,7 @@ class GitHubTrackerAdapter(TrackerAdapter):
         task.labels = labels
 
     def publish_handoff(self, task: Task, result: ProviderResult) -> None:
-        blocker_items = _stringify_blockers(result.blockers)
-        blockers = "\n".join(f"- {b}" for b in blocker_items)
-        meta = result.run_meta or {}
-        run_meta_line = ""
-        if meta:
-            meta_parts = []
-            for k in ("session_id", "model", "provider", "sandbox", "workdir"):
-                v = meta.get(k)
-                if v:
-                    meta_parts.append(f"{k}={v}")
-            if meta_parts:
-                run_meta_line = f"- Runtime: {', '.join(meta_parts)}\n"
-        body = (
-            "### Supervisor Handoff\n"
-            f"- Task: {task.title}\n"
-            f"- Status: {result.status}\n"
-            f"- Summary: {result.summary}\n\n"
-            f"{run_meta_line}\n"
-            "#### Blockers\n"
-            f"{blockers}\n\n"
-            "#### Next Action\n"
-            f"- {result.next_action or 'Continue from latest context.'}\n"
-        )
+        body = (result.summary or "").strip()
         url = f"https://api.github.com/repos/{self.repo}/issues/{int(task.id)}/comments"
         self._request("POST", url, {"body": body})
 
