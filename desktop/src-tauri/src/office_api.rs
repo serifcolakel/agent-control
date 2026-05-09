@@ -528,3 +528,97 @@ pub async fn test_notification(
     send_telegram_message(&token, &chat_id, &text, Duration::from_secs(8)).await?;
     Ok(json!({ "ok": true }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picks_cli_tool_from_known_command() {
+        assert_eq!(
+            cli_tool_from_command("claude --version"),
+            ("claude".to_string(), "claude --version".to_string())
+        );
+        assert_eq!(
+            cli_tool_from_command("gemini"),
+            ("gemini".to_string(), "gemini".to_string())
+        );
+        assert_eq!(
+            cli_tool_from_command("custom-command --flag"),
+            ("codex".to_string(), "custom-command --flag".to_string())
+        );
+    }
+
+    #[test]
+    fn picks_config_values_in_precedence_order() {
+        let mut secrets = HashMap::new();
+        secrets.insert("TOKEN".to_string(), "secret".to_string());
+
+        let mut settings = HashMap::new();
+        settings.insert("TOKEN".to_string(), "setting".to_string());
+
+        assert_eq!(
+            pick_value(Some("body".to_string()), &secrets, &settings, "TOKEN", "fallback"),
+            "body"
+        );
+        assert_eq!(
+            pick_value(None, &secrets, &settings, "TOKEN", "fallback"),
+            "secret"
+        );
+        assert_eq!(
+            pick_value(None, &HashMap::new(), &settings, "TOKEN", "fallback"),
+            "setting"
+        );
+        assert_eq!(
+            pick_value(None, &HashMap::new(), &HashMap::new(), "TOKEN", "fallback"),
+            "fallback"
+        );
+    }
+
+    #[test]
+    fn builds_legacy_payload_with_cli_and_local_task_source_contract() {
+        let mut env = HashMap::new();
+        env.insert("PROVIDER_TYPE".to_string(), "cli".to_string());
+        env.insert("PROVIDER_MODEL".to_string(), "gpt-5.5".to_string());
+        env.insert("SUPERVISOR_CLI_COMMAND".to_string(), "claude --print".to_string());
+        env.insert("TRACKER_TYPE".to_string(), "file".to_string());
+        env.insert("TASKS_DIR".to_string(), "data/tasks".to_string());
+        env.insert("LINEAR_TEAM_NAME".to_string(), "Fonyx".to_string());
+        env.insert("TARGET_REPO_DIR".to_string(), "/workspace/agent-ctrl".to_string());
+        env.insert("LINEAR_STATE_BACKLOG".to_string(), "Backlog".to_string());
+        env.insert("LINEAR_STATE_TODO".to_string(), "Todo".to_string());
+        env.insert(
+            "LINEAR_STATE_ANALYSIS_TODO".to_string(),
+            "Analysis · Todo".to_string(),
+        );
+        env.insert(
+            "LINEAR_STATE_ANALYSIS_IN_PROGRESS".to_string(),
+            "Analysis · In Progress".to_string(),
+        );
+        env.insert(
+            "LINEAR_STATE_DEV_IN_PROGRESS".to_string(),
+            "Dev · In Progress".to_string(),
+        );
+        env.insert(
+            "LINEAR_STATE_REVIEW_IN_PROGRESS".to_string(),
+            "Review · In Review".to_string(),
+        );
+        env.insert(
+            "LINEAR_STATE_QA_IN_PROGRESS".to_string(),
+            "QA · In Testing".to_string(),
+        );
+        env.insert("LINEAR_STATE_DONE".to_string(), "Done".to_string());
+
+        let payload = build_legacy_payload("alpha-agent", &env);
+
+        assert_eq!(payload["id"], "alpha-agent");
+        assert_eq!(payload["provider"], "cli");
+        assert_eq!(payload["model"], "gpt-5.5");
+        assert_eq!(payload["cli_tool"], "claude");
+        assert_eq!(payload["cli_command"], "claude --print");
+        assert_eq!(payload["task_source"]["type"], "local");
+        assert_eq!(payload["task_source"]["path"], "data/tasks");
+        assert_eq!(payload["runtime"]["env"]["TARGET_REPO_DIR"], "/workspace/agent-ctrl");
+        assert_eq!(payload["states"]["qa_in_testing"], "QA · In Testing");
+    }
+}
