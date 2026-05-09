@@ -3,7 +3,7 @@ mod sidecar;
 mod dashboard;
 
 use agent_stream::stream_agent_states;
-use dashboard::{git_status, native_services, sys_battery, sys_cpu, sys_mem};
+use dashboard::{get_system_info, git_status, native_services, sys_battery, sys_cpu, sys_mem};
 use sidecar::SidecarHandle;
 use std::sync::Mutex;
 use tauri::Manager;
@@ -65,6 +65,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_sidecar_port,
             stream_agent_states,
+            get_system_info,
             sys_battery,
             sys_mem,
             sys_cpu,

@@ -4,9 +4,7 @@ import type { StateItem } from "@/types/api";
 import { useRuntimeInspector } from "@/api/settings.queries";
 import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
-import { SystemMonitor } from "@/features/dashboard/left/SystemMonitor";
-import { AgentProcesses } from "@/features/dashboard/left/AgentProcesses";
-import { NativeServices } from "@/features/dashboard/left/NativeServices";
+import { SystemMonitor } from "@/features/dashboard/SystemMonitor";
 import { Sessions } from "@/features/dashboard/left/Sessions";
 import { GitStatus } from "@/features/dashboard/left/GitStatus";
 import { AgentStateList } from "@/features/dashboard/right/AgentStateList";
@@ -97,8 +95,6 @@ export function AppShell(props: AppShellProps) {
 							>
 								<aside className="flex h-full min-h-0 flex-col gap-3 overflow-auto border-r border-border bg-surface-low p-4">
 									<SystemMonitor />
-									<AgentProcesses />
-									<NativeServices />
 									<Sessions />
 									<GitStatus />
 								</aside>

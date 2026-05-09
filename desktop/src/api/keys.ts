@@ -9,6 +9,7 @@ export const qk = {
   settings: () => ['settings'] as const,
   secrets: (reveal = false) => ['secrets', reveal ? 'reveal' : 'masked'] as const,
   runtimeInspector: () => ['runtime-inspector'] as const,
+  systemInfo: () => ['system', 'info'] as const,
   systemCpu: () => ['system', 'cpu'] as const,
   systemMem: () => ['system', 'mem'] as const,
   systemBattery: () => ['system', 'battery'] as const,

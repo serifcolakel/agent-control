@@ -25,8 +25,29 @@ export const nativeServicesResponseSchema = z.object({
   items: z.array(nativeServiceSchema),
 });
 
+export const systemProcessSchema = z.object({
+  name: z.string(),
+  kind: z.string(),
+  command: z.string(),
+  pid: z.number().nullable(),
+  cpu_pct: z.number(),
+  mem_pct: z.number(),
+  active: z.boolean(),
+});
+
+export const systemInfoResponseSchema = z.object({
+  cpu_pct: z.number(),
+  ram_pct: z.number(),
+  opencode_active: z.boolean(),
+  native_service_adapter: nativeServiceAdapterSchema,
+  processes: z.array(systemProcessSchema),
+  native_services: z.array(nativeServiceSchema),
+});
+
 export type MetricResponse = z.infer<typeof metricResponseSchema>;
 export type GitStatusResponse = z.infer<typeof gitStatusResponseSchema>;
 export type NativeService = z.infer<typeof nativeServiceSchema>;
 export type NativeServiceAdapter = z.infer<typeof nativeServiceAdapterSchema>;
 export type NativeServicesResponse = z.infer<typeof nativeServicesResponseSchema>;
+export type SystemProcess = z.infer<typeof systemProcessSchema>;
+export type SystemInfoResponse = z.infer<typeof systemInfoResponseSchema>;
