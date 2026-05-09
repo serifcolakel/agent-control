@@ -44,6 +44,10 @@ export const systemInfoResponseSchema = z.object({
   native_services: z.array(nativeServiceSchema),
 });
 
+export const versionResponseSchema = z.object({
+  version: z.number(),
+});
+
 export type MetricResponse = z.infer<typeof metricResponseSchema>;
 export type GitStatusResponse = z.infer<typeof gitStatusResponseSchema>;
 export type NativeService = z.infer<typeof nativeServiceSchema>;
@@ -51,3 +55,4 @@ export type NativeServiceAdapter = z.infer<typeof nativeServiceAdapterSchema>;
 export type NativeServicesResponse = z.infer<typeof nativeServicesResponseSchema>;
 export type SystemProcess = z.infer<typeof systemProcessSchema>;
 export type SystemInfoResponse = z.infer<typeof systemInfoResponseSchema>;
+export type VersionResponse = z.infer<typeof versionResponseSchema>;

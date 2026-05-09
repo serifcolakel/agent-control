@@ -35,3 +35,17 @@ office.py'nin `/api/import/legacy` ve `/api/prompt/improve` endpoint'lerini Rust
 ## Önerilen Skilller
 
 `tauri-v2`
+
+
+---
+### Supervisor Handoff
+- Status: blocked
+- Summary: Task-19 için Rust/Tauri backend command katmanı ve ilgili TanStack Query mutation’ları uygulandı; OpenRouter prompt improve, Telegram notification ve legacy import akışları eklendi. Kod doğrulamaları geçti, commit alındı ve `issue-12` branch’i push edildi. Ancak GitHub tarafında PR oluşturma ve issue güncelleme adımları PAT yetkisi nedeniyle tamamlanamadı.
+
+#### Blockers
+- GitHub PAT yetersiz: `gh pr create` sırasında `repository.defaultBranchRef` erişimi reddedildi (`Resource not accessible by personal access token`).
+- Issue comment/label güncellemeleri de GitHub yetki hatası verdi; `blocked` label oluşturulamıyor (`HTTP 403`).
+- Repo’da görünen label isimleri ile talimde geçen label’lar birebir eşleşmiyor gibi görünüyor (`dev-in-progress` bulunamadı).
+
+#### Next Action
+- Daha geniş yetkili bir GitHub token ile PR oluştur, ardından issue #12 için uygun mevcut label’ları kullanarak durum güncellemesini yap. Branch: `issue-12`, commit: `37cbd75`.

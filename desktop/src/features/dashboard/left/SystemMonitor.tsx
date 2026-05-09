@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Activity, BatteryCharging, Cpu, MemoryStick } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { InfoTip } from '@/components/InfoTip';
-import { useSystemBattery, useSystemCpu, useSystemMem } from '@/api/system.queries';
+import { useSystemBattery, useSystemCpu, useSystemInfo, useSystemMem } from '@/api/system.queries';
 import { cn } from '@/lib/utils';
-import { ClockWidget } from '@/features/dashboard/ClockWidget';
+import { ProcessList } from '@/features/dashboard/ProcessList';
+import { NativeServices } from '@/features/dashboard/NativeServices';
 
 function clampPercent(value: number) {
   return Math.max(0, Math.min(100, value));
@@ -53,20 +53,16 @@ export function SystemMonitor() {
   const cpu = useSystemCpu();
   const mem = useSystemMem();
   const battery = useSystemBattery();
+  const systemInfo = useSystemInfo();
+  const info = systemInfo.data;
 
   return (
-    <section className="rounded-lg border border-border bg-surface-low/80 p-4 shadow-[0_12px_40px_hsl(212_50%_2%_/_0.22)]">
-      <div className="mb-3 flex items-start justify-between gap-3">
+    <section className="rounded-lg border border-border bg-surface-low/80 p-3 shadow-[0_12px_40px_hsl(212_50%_2%_/_0.22)]">
+      <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h2 className="font-mono text-[10px] uppercase tracking-[0.24em] text-on-surface-muted">System Monitor</h2>
             <InfoTip content="CPU, RAM ve pil verileri Tauri invoke komutları ile 2 saniyede bir yenilenir." />
-          </div>
-          <div className="mt-2 flex items-center gap-2">
-            <Badge tone="default" className="animate-pulse-cyan">
-              <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-primary" />
-              SYSTEM ACTIVE
-            </Badge>
           </div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2">
@@ -74,11 +70,10 @@ export function SystemMonitor() {
             <Activity size={11} />
             Live
           </span>
-          <ClockWidget className="w-full max-w-[188px]" />
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2">
         <MetricBar
           icon={<Cpu size={13} />}
           label={cpu.data?.label ?? 'CPU'}
@@ -99,6 +94,19 @@ export function SystemMonitor() {
           detail={battery.data?.detail ?? (battery.isError ? 'error' : 'unavailable')}
           percent={battery.data?.percent ?? 0}
           active={battery.data?.available ?? false}
+        />
+      </div>
+
+      <div className="mt-2 space-y-2">
+        <ProcessList
+          processes={info?.processes ?? []}
+          opencodeActive={info?.opencode_active ?? false}
+          isLoading={systemInfo.isLoading}
+        />
+        <NativeServices
+          adapter={info?.native_service_adapter ?? 'launchd'}
+          items={info?.native_services ?? []}
+          isLoading={systemInfo.isLoading}
         />
       </div>
     </section>

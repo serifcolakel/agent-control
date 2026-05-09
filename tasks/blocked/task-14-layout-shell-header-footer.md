@@ -41,3 +41,17 @@ office.py'nin ana layout'unu: header (brand + actions), left/right resizable sid
 ## Önerilen Skilller
 
 `frontend-design`, `zustand`
+
+
+---
+### Supervisor Handoff
+- Status: blocked
+- Summary: Açık `po-ready` issue’lar içinde task-14 layout shell/header/footer kapsamına uyan bir GitHub issue bulamadım. `gh issue list` sonucunda görünen uygun adaylar farklı konulara ait (#14 agent lifecycle, #15 dashboard parity) ve mevcut local task dosyası GitHub issue ile bire bir eşleşmiyor.
+
+#### Blockers
+- Layout shell/header/footer için uygun açık GitHub issue yok.
+- `gh issue view` klasik project alanı nedeniyle hata verdi; issue metadata doğrudan issue body/api üzerinden doğrulandı.
+- Bu nedenle commit/push/PR akışına geçmeden önce net issue eşleştirmesi gerekli.
+
+#### Next Action
+- Task-14 için ya yeni bir GitHub issue oluşturun ya da mevcut `po-ready` listeden hangi issue’nun uygulanacağını netleştirin; eşleşme netleşince issue branch workflow’una devam edebilirim.

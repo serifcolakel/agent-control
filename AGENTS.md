@@ -195,17 +195,15 @@ List of skills to implement:
 <claude-mem-context>
 # Memory Context
 
-# [agent-ctrl] recent context, 2026-05-08 10:41pm GMT+3
+# [agent-ctrl] recent context, 2026-05-09 4:53pm GMT+3
 
 Legend: 🎯session 🔴bugfix 🟣feature 🔄refactor ✅change 🔵discovery ⚖️decision 🚨security_alert 🔐security_note
 Format: ID TIME TYPE TITLE
 Fetch details: get_observations([IDs]) | Search: mem-search skill
 
-Stats: 50 obs (14,156t read) | 161,911t work | 91% savings
+Stats: 50 obs (16,817t read) | 570,369t work | 97% savings
 
 ### May 4, 2026
-S10 Fix RESET button (non-functional) + header button improvements with icons and meaningful names (May 4 at 12:01 AM)
-S11 Editable system instruction for OpenRouter AI prompt improvement + full Prompt Editor UX overhaul (May 4 at 12:22 AM)
 S12 Configuration modal extracted from Agent Control + complete button iconification across all modals (May 4 at 1:02 AM)
 S13 Info-tip tooltip badges: circular style with hover glow, "?" symbol, Turkish tooltips on all major labels (May 4 at 1:07 AM)
 S14 New SVG brand mark asset for navbar logo replacing logo.ico (May 4 at 1:12 AM)
@@ -214,57 +212,60 @@ S19 Debugging and fixing FON-158 failure caused by Gemini CLI crashing with Node
 S22 find-skills: Discover and install skills for agent-ctrl Tauri v2 migration stack (shadcn, Tailwind v4, TanStack Query, Zustand, TypeScript, Tauri IPC) (May 4 at 3:24 PM)
 ### May 8, 2026
 S23 find-skills: Full skill stack installation for agent-ctrl Tauri v2 + Rust migration from office.py (PyWebView) (May 8 at 9:55 PM)
-221 10:10p ⚖️ Tauri Migration Task Plan: Phase 0 Bootstrap
-222 " ⚖️ Python Sidecar Architecture for Tauri Integration
-223 " ⚖️ Data Layer: TanStack Query Hooks + RxJS SSE Streams
-224 " ⚖️ Desktop Layout Shell: Resizable Grid with Persistent State
-225 " ⚖️ Dashboard Surfaces: System Monitor, Agent State, Event Log, Music Widget
-226 " ⚖️ 3D Viewport with react-three-fiber, Avatar, and Post-Processing
-227 10:11p ⚖️ Full 8-Phase Migration Plan Finalized (Tasks 1-9)
-228 " 🔵 Local Skill Reference Files Available for Tauri v2, Tailwind v4, shadcn
-229 " 🔵 Tailwind v4 + shadcn Critical Gotchas and Template Files Loaded
-230 10:12p 🟣 Desktop App Directory Structure Created
-231 " 🟣 Desktop Scaffold Config Files Written: package.json, vite.config.ts, tsconfig.json
-232 " 🟣 Desktop Scaffold Config Files Completed: TypeScript, HTML, shadcn, gitignore
-233 " 🟣 Custom Design System: Cyberpunk Dark-Only Theme with Full Token Architecture
-234 10:13p 🟣 App Entry Point and Core Providers Wired: main.tsx, ThemeProvider, cn utility
-235 " 🟣 App Shell with Live Sidecar Connection Status and 3-Column Grid Layout
-236 " 🟣 Rust Crate Manifest Written: Cargo.toml with Tauri 2 and Tokio
-237 10:14p 🟣 Tauri Backend Boilerplate: build.rs, tauri.conf.json, main.rs
-238 " 🟣 Rust lib.rs: AppState, get_sidecar_port Command, Sidecar Lifecycle Management
-239 " 🟣 sidecar.rs: Python Process Spawn, Port Discovery, Lightweight TCP Health Probe
-240 10:17p ⚖️ office.py Migration to Tauri Desktop App
-241 10:18p 🟣 Custom Tauri App Icon Generated via Python
-242 " 🔵 Tauri Icon Generation Failed: node_modules Missing
-243 " 🔵 pnpm Install Output Suppressed by rtk Filter
-244 " 🔴 pnpm Install Failing: @hookform/resolvers Version Doesn't Exist
-245 10:19p 🔴 Multiple Non-Existent npm Versions in desktop/package.json
-246 " ✅ desktop/package.json Stripped to Scripts-Only for Fresh Install
-247 " 🟣 All Runtime Dependencies Installed Successfully
-248 " 🟣 Dev Dependencies Installed — Major Version Upgrades vs Original Specs
-249 " 🟣 Tauri Icon Set Generated for All Platforms
-250 " 🔵 Existing Brand Assets Found in /assets Directory
-251 10:20p 🟣 Desktop App Brand Assets Established in public/
-252 " 🔵 TypeScript 6 Deprecates baseUrl in tsconfig
-253 " 🔴 TypeScript 6 baseUrl Deprecation Fixed in tsconfig.app.json
-254 " 🟣 Vite Production Build Passes — Desktop Frontend Compiles
-255 10:22p 🔵 Rust Backend Has Two Compile Errors in sidecar.rs and lib.rs
-256 " 🔴 Both Rust Compile Errors Fixed in Cargo.toml and lib.rs
-257 " 🔵 E0597 Lifetime Error Persists After app_handle Clone — Semicolon Fix Still Needed
-258 " 🔴 Rust Borrow Lifetime Fixed — cargo check Passes Clean
-259 10:23p 🔵 Desktop App File Structure Complete — Task 1 Marked Done
-S24 Migrate office.py Python tool to Tauri cross-platform desktop app with React 19, shadcn, Tailwind v4, Zustand, TanStack Query, RxJS — Phase 0 scaffold complete (May 8 at 10:23 PM)
-260 10:26p ⚖️ Task Management Folder Structure with Todo/In-Progress/Done Files
-261 " ✅ Tasks Kanban Folder Structure Created
-262 " ✅ Tasks Board README Created for office.py → Tauri Migration
-263 10:27p 🟣 Phase 0 Complete: Tauri 2 + React 19 + TS Desktop Scaffold
-264 " ✅ Phase 1 Started: Python Sidecar Plumbing
-265 " ✅ Phase 2 Planned: Type-Safe Data Layer with TanStack Query + RxJS SSE
-266 " ✅ Phase 3 Planned: Production Layout Shell with Resizable Panels
-267 10:28p ✅ Phase 4 Planned: Live Dashboard Surfaces with System Monitor + Event Log
-268 " ✅ Phase 5 Planned: Three.js 3D Viewport Replacing CSS Desk Cluster
-269 " ✅ Phase 6 Planned: Seven Modal Feature Modules Porting office.py UI
-270 " ✅ Phase 7 Planned: Cross-Platform Bundling with Embedded Python Sidecar
+S24 Migrate office.py Python tool to Tauri cross-platform desktop app with React 19, shadcn, Tailwind v4, Zustand, TanStack Query, RxJS — Phase 0 scaffold complete (May 8 at 9:56 PM)
+S25 Biome init + Footer.tsx CSS class alignment with office.py HTML structure in agent-ctrl/desktop (May 8 at 10:23 PM)
+### May 9, 2026
+282 4:28a 🟣 Four System Monitor React Components Created
+284 " 🟣 Task-04 System Monitor Panel — Task Initiated
+285 4:33a 🟣 Task-04: System Monitor Panel — Tauri Migration Initiated
+287 4:49a 🟣 3D Desk Dashboard Components Implemented (Task-02)
+286 " 🟣 PR #11 Created for task-04-system-monitor-panel
+288 " 🟣 3D Agent Desk Dashboard — React/shadcn Port from office.py
+289 5:05a 🔵 git pull Blocked by Uncommitted Local Changes on feature/tauri-migrations
+290 5:22a 🟣 3D Desk View Dashboard Components Implemented
+291 " 🔵 Task-02 Board File Still in in-progress Despite Prior Agent Claiming Done
+292 " 🔵 agent-ctrl Branch Topology: Tasks 01–04 Fan from feature/tauri-migrations
+293 5:23a 🔴 Task-02 Board File Moved and Checklist Corrected
+294 " 🔵 Task-02 Done File Already Staged in Git Index from Prior Commit
+295 " ✅ tasks/in-progress Directory Removed; Task Board Now Has Three States
+296 11:26a 🔵 tracker_github.py Has Hardcoded trigger_states, Linear Has LinearStates Class
+297 11:27a 🔵 office.py Agent Control UI Already Has States Fields Wired to Backend
+298 " 🔴 runner.py: Fixed DB Path and Improved Tracker State Resolution
+299 " 🟣 office.py Agent Control Modal: Added Per-Source Credentials and States JSON Fields
+300 " 🟣 office.py JS Fully Wired for New Credential and States Fields; Python Compilation Clean
+301 11:30a 🟣 Complete State Management Refactor: office.py + runner.py Shipped
+302 11:31a 🟣 GitHubTrackerAdapter: Added Configurable requeue_state for Failed Task Requeueing
+303 11:33a 🟣 Prompt-Only Autonomous Agent Mode When No Tracker Tasks Exist
+304 11:43a 🔵 Stale Context-Mode Cache Causes Infinite Patch Re-Application Loop
+305 11:44a 🔵 runner.py `_load_control_plane_env` Has Graceful Missing-Table Handling
+306 4:34p 🔵 DeskTooltip Positioning Bug in 3D Desk Scene
+307 " 🔴 DeskTooltip Position-Aware Placement in 3D Desk Scene
+308 4:35p 🔵 DeskTooltip Fix Passes Lint and Full Test Suite
+309 4:37p 🔵 Agent Form Task Source Schema: local / github / linear
+310 4:38p 🔵 office.py Contains Legacy Embedded HTML/JS Agent Control Plane
+311 " 🔵 office.py Agent State Engine Architecture
+312 " 🔵 office.py Legacy UI Has Same Tooltip Positioning Gap and Missing Task Source
+313 4:39p 🟣 office.py Legacy UI Gets Task Source Fields (Parity with Desktop App)
+314 " 🔴 office.py task_source Patch Applied and Python Compile Verified
+315 4:44p ✅ Biome Init Added to Project
+316 " 🔵 agent-ctrl/desktop Has No Linter — TypeScript Only
+317 " 🔵 pnpm ERR_PNPM_UNEXPECTED_STORE Blocks Biome Install
+318 4:45p 🔵 pnpm Store Conflict Root Cause: No Global store-dir Configured
+319 " 🔵 pnpm Install Blocked by DNS/Network Failure on registry.npmjs.org
+320 " 🟣 @biomejs/biome 2.4.14 Installed in desktop/
+321 4:46p ✅ office.py Footer Simplified — Removed THREAT/CONTACT Sections
+322 " ✅ Footer.tsx Health Label Humanized + Layout Refactored
+323 4:47p 🔵 desktop lint + tests pass after Footer changes
+324 4:48p 🔄 Footer.tsx Restyled to Match office.py CSS Class Structure
+325 " ✅ Footer.tsx Right Side Restored: THREAT + CONTACT + UTC
+326 4:49p 🔵 Footer CSS Classes Defined Only in office.py — Not in desktop/src/index.css
+327 " 🔵 index.css Patch Failed — @layer base Has More Content Than Expected
+328 " 🟣 Footer CSS Classes Added to desktop/src/index.css
+S26 Biome init + Footer.tsx/index.css aligned to office.py visual style in agent-ctrl/desktop (May 9 at 4:51 PM)
+329 4:51p 🔵 Desktop System Monitoring Architecture — Two SystemMonitor Components, Tauri Invoke Commands
+330 4:52p 🟣 left/SystemMonitor.tsx Enhanced with ProcessList + NativeServices
+331 " 🔄 ProcessList Compacted for Left Panel Fit
+332 " 🔄 NativeServices Compacted to Match ProcessList Density
 
-Access 162k tokens of past work via get_observations([IDs]) or mem-search skill.
+Access 570k tokens of past work via get_observations([IDs]) or mem-search skill.
 </claude-mem-context>

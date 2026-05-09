@@ -38,3 +38,15 @@ office.py'nin Prompt Editor modal'ını: existing prompt library, editor textare
 ## Önerilen Skilller
 
 `tauri-v2`, `shadcn`, `tanstack-query-best-practices`
+
+
+---
+### Supervisor Handoff
+- Status: blocked
+- Summary: Prompt Editor modalını 3 kolonlu yapıya ayırdım; PromptLibrary, PromptTextarea ve SuggestionPanel componentlerini ekledim. Suggestion CRUD artık settings üzerinden `PROMPT_SUGGESTIONS_JSON` ile persist ediyor, AI improve akışı loading state ile çalışıyor ve ilgili import zinciri yeni `PromptEditorModal` üzerinden bağlandı. `pnpm -s tsc -b`, `pnpm -s lint` ve hedefli `vitest run tests/prompt.store.test.ts` geçti; tam `pnpm -s test` ise mevcut repo içindeki ilgisiz `tests/log-filter.pipeline.test.ts` kırığı nedeniyle başarısız oldu.
+
+#### Blockers
+- `desktop/tests/log-filter.pipeline.test.ts` içinde mevcut bir kırık var; bu task ile ilgili olmayan test suite hatası tam doğrulamayı engelliyor.
+
+#### Next Action
+- Önce `tests/log-filter.pipeline.test.ts` hatasını düzeltip sonra `pnpm -s test` ile tam suite'i yeniden çalıştır.

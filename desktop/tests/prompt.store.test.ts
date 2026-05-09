@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { defaultImproveInstruction, defaultPromptSuggestions, usePromptStore } from '@/stores/prompt.store';
+import { defaultImproveInstruction, usePromptStore } from '@/stores/prompt.store';
 
 beforeEach(() => {
   localStorage.clear();
@@ -14,7 +14,6 @@ describe('prompt store', () => {
     expect(state.selectedPromptSuggestionIdx).toBe(0);
     expect(state.promptDraft).toBe('');
     expect(state.improveInstruction).toBe(defaultImproveInstruction);
-    expect(state.promptSuggestions).toEqual(defaultPromptSuggestions);
   });
 
   it('updates draft, selection, and suggestion list state', () => {
@@ -24,14 +23,12 @@ describe('prompt store', () => {
     store.internal_setSelectedPromptSuggestionIdx(3);
     store.internal_setPromptDraft('draft');
     store.internal_setImproveInstruction('improve this');
-    store.internal_setPromptSuggestions([{ name: 'Custom', text: 'custom prompt' }]);
 
     expect(usePromptStore.getState()).toMatchObject({
       selectedPromptLibraryIdx: 2,
       selectedPromptSuggestionIdx: 3,
       promptDraft: 'draft',
       improveInstruction: 'improve this',
-      promptSuggestions: [{ name: 'Custom', text: 'custom prompt' }],
     });
   });
 });

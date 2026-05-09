@@ -13,9 +13,15 @@ export function usePanelResize({ size, onResize }: PanelResizeArgs) {
   const defaultSize = clampPanelSize(size);
 
   const handleResize = useCallback(
-    (panelSize: number | { asPercentage: number }) => {
-      const nextSize =
-        typeof panelSize === 'number' ? panelSize : panelSize?.asPercentage;
+    (panelSize: number | string | { asPercentage: number }) => {
+      const nextSize = typeof panelSize === 'number'
+        ? panelSize
+        : typeof panelSize === 'string'
+          ? Number.parseFloat(panelSize.replace('%', ''))
+          : panelSize?.asPercentage;
+      if (!Number.isFinite(nextSize)) {
+        return;
+      }
       onResize(clampPanelSize(nextSize));
     },
     [onResize],

@@ -36,3 +36,15 @@ office.py'nin Runtime Inspector modal'ını: DB table counts, last events, lock 
 ## Önerilen Skilller
 
 `shadcn`, `tanstack-query-best-practices`
+
+
+---
+### Supervisor Handoff
+- Status: success
+- Summary: Runtime Inspector modalını parçalara ayırdım ve yeni `RuntimeInspectorModal`, `InspectorCard`, `InspectorTableCounts` ve `InspectorEvents` bileşenlerini ekledim. Modal artık `useRuntimeInspector(open)` ile sadece açıkken fetch ediyor; mevcut inline/dashboard görünümü de aynı yeni parçalardan besleniyor. Doğrulama olarak `rtk pnpm -s tsc -b`, `rtk pnpm -s lint` ve `rtk pnpm -s test` başarıyla geçti.
+
+#### Blockers
+- None
+
+#### Next Action
+- İstersen bir sonraki adımda desktop uygulamasında Runtime Inspector modalini açıp görsel/işlevsel kontrol yapabilir veya bu değişiklikleri sadece ilgili dosyalarla stage edip commit/PR akışına taşıyabilirim.

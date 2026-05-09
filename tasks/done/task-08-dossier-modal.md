@@ -38,3 +38,15 @@ office.py'nin Dossier modal'ını: agent avatar, stats grid, operation timeline 
 ## Önerilen Skilller
 
 `tauri-v2`, `shadcn`
+
+
+---
+### Supervisor Handoff
+- Status: success
+- Summary: Dossier modal'ı parçalara ayırarak tamamladım: agent avatar/header, stats grid, operation timeline, renk kodlu live terminal feed ve footer action butonları eklendi. `useRuntimeInspector` modal açılınca lazy çalışıyor, `useAgentAction` ile Run Once / Clear Cooldown / Halt Node / Install / Uninstall / Reboot akışı bağlandı. TypeScript derlemesi geçti.
+
+#### Blockers
+- `pnpm -C desktop -s build` mevcut ortamda Node 18.20.4 nedeniyle çalışmıyor; Vite 8 için Node 20.19+ gerekiyor.
+
+#### Next Action
+- Node 20.19+ ile build'i yeniden çalıştır ve istersen bu dossier alt işini issue-15 bağlamında PR'a dönüştürmek için hangi issue/branch üzerinden ilerleyeceğimizi netleştir.

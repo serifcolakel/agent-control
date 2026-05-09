@@ -1866,6 +1866,29 @@ TEMPLATE = r"""<!DOCTYPE html>
               <button class="btn btn-ghost" onclick="pickWorkingDir()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z"/></svg>BROWSE</button>
             </div>
           </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label">Task Source</div>
+            <select id="c-task-source-type" class="ctrl-select" onchange="onTaskSourceTypeChange()">
+              <option value="local">local</option>
+              <option value="github">github</option>
+              <option value="linear">linear</option>
+            </select>
+          </div>
+          <div class="ctrl-row" id="row-task-source-local">
+            <div class="ctrl-label">Task Source Folder</div>
+            <div class="working-dir-row">
+              <input id="c-task-source-local" class="ctrl-input" placeholder="./tasks"/>
+              <button class="btn btn-ghost" onclick="pickTaskSourceDir()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z"/></svg>BROWSE</button>
+            </div>
+          </div>
+          <div class="ctrl-row" id="row-task-source-github" style="display:none">
+            <div class="ctrl-label">GitHub Repo</div>
+            <input id="c-task-source-github" class="ctrl-input" placeholder="owner/repo"/>
+          </div>
+          <div class="ctrl-row" id="row-task-source-linear" style="display:none">
+            <div class="ctrl-label">Linear Team</div>
+            <input id="c-task-source-linear" class="ctrl-input" placeholder="TEAM_KEY"/>
+          </div>
           <div class="ctrl-row"><div class="ctrl-label">Python Bin</div><input id="c-python-bin" class="ctrl-input" placeholder="/usr/bin/python3"/></div>
           <div class="ctrl-row"><div class="ctrl-label">Runner Path</div><input id="c-runner-path" class="ctrl-input" placeholder="/abs/path/runner.py"/></div>
           <div class="ctrl-row">
@@ -3161,6 +3184,12 @@ TEMPLATE = r"""<!DOCTYPE html>
       const mode = document.getElementById('c-launchd-mode').value;
       document.getElementById('row-start-interval').style.display = mode === 'job' ? 'block' : 'none';
     }
+    function onTaskSourceTypeChange() {
+      const type = document.getElementById('c-task-source-type').value || 'local';
+      document.getElementById('row-task-source-local').style.display = type === 'local' ? 'block' : 'none';
+      document.getElementById('row-task-source-github').style.display = type === 'github' ? 'block' : 'none';
+      document.getElementById('row-task-source-linear').style.display = type === 'linear' ? 'block' : 'none';
+    }
 
     function setWorkingDirValue(value) {
       const select = document.getElementById('c-working-dir');
@@ -3254,6 +3283,9 @@ TEMPLATE = r"""<!DOCTYPE html>
       if (folderPickerState.target === 'working') {
         setWorkingDirValue(path);
         document.getElementById('ctrl-status').textContent = 'Working dir selected: ' + path;
+      } else if (folderPickerState.target === 'task') {
+        document.getElementById('c-task-source-local').value = path;
+        document.getElementById('ctrl-status').textContent = 'Task source folder selected: ' + path;
       }
       closeFolderPicker();
     }
@@ -3289,11 +3321,18 @@ TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('c-cli-tool').value = ['codex','claude','gemini','opencode'].includes(cli) ? cli : 'codex';
       document.getElementById('c-cli-command').value = cmd || defaultCliCommand(document.getElementById('c-cli-tool').value, a.model || '');
       const launchd = a.launchd || {};
+      const taskSource = a.task_source || {};
+      const taskSourceType = taskSource.type || 'local';
       document.getElementById('c-launchd-mode').value = launchd.mode || 'daemon';
       document.getElementById('c-start-interval').value = String(a.start_interval_seconds || launchd.start_interval || '');
       document.getElementById('c-label-prefix').value = launchd.label_prefix || 'com.agentctrl';
       const rt = a.runtime || {};
       initWorkingDirOptions(rt.working_dir || a.id || '.');
+      document.getElementById('c-task-source-type').value = taskSourceType;
+      document.getElementById('c-task-source-local').value = taskSource.path || '';
+      document.getElementById('c-task-source-github').value = taskSource.repo || '';
+      document.getElementById('c-task-source-linear').value = taskSource.team || '';
+      onTaskSourceTypeChange();
       document.getElementById('c-python-bin').value = rt.python_bin || '/usr/bin/python3';
       document.getElementById('c-runner-path').value = rt.runner_path || '';
       document.getElementById('c-run-without-tasks').checked = !!rt.run_without_tasks;
@@ -3317,6 +3356,11 @@ TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('c-start-interval').value = '';
       document.getElementById('c-label-prefix').value = 'com.agentctrl';
       initWorkingDirOptions('.');
+      document.getElementById('c-task-source-type').value = 'local';
+      document.getElementById('c-task-source-local').value = '';
+      document.getElementById('c-task-source-github').value = '';
+      document.getElementById('c-task-source-linear').value = '';
+      onTaskSourceTypeChange();
       document.getElementById('c-python-bin').value = '/usr/bin/python3';
       document.getElementById('c-runner-path').value = '';
       document.getElementById('c-run-without-tasks').checked = false;
@@ -3337,6 +3381,10 @@ TEMPLATE = r"""<!DOCTYPE html>
       const startInterval = parseInt(document.getElementById('c-start-interval').value || '0', 10) || 0;
       const labelPrefix = document.getElementById('c-label-prefix').value.trim() || 'com.agentctrl';
       const workingDir = document.getElementById('c-working-dir').value.trim() || '.';
+      const taskSourceType = document.getElementById('c-task-source-type').value || 'local';
+      const taskSourceLocal = document.getElementById('c-task-source-local').value.trim();
+      const taskSourceGithub = document.getElementById('c-task-source-github').value.trim();
+      const taskSourceLinear = document.getElementById('c-task-source-linear').value.trim();
       const pythonBin = document.getElementById('c-python-bin').value.trim() || '/usr/bin/python3';
       const runnerPath = document.getElementById('c-runner-path').value.trim();
       const runWithoutTasks = !!document.getElementById('c-run-without-tasks').checked;
@@ -3344,9 +3392,14 @@ TEMPLATE = r"""<!DOCTYPE html>
       if (provider === 'cli' && !cli_command.includes('{prompt_file}')) {
         throw new Error('CLI command must include {prompt_file}');
       }
+      const taskSource = { type: taskSourceType };
+      if (taskSourceType === 'local' && taskSourceLocal) taskSource.path = taskSourceLocal;
+      if (taskSourceType === 'github' && taskSourceGithub) taskSource.repo = taskSourceGithub;
+      if (taskSourceType === 'linear' && taskSourceLinear) taskSource.team = taskSourceLinear;
       return {
         id, role, provider, cli_tool, cli_command, model, prompt,
         instruction: prompt,
+        task_source: taskSource,
         runtime: {
           working_dir: workingDir,
           python_bin: pythonBin,
@@ -3491,8 +3544,13 @@ TEMPLATE = r"""<!DOCTYPE html>
       const cur = document.getElementById('c-working-dir').value.trim() || '.';
       await openFolderPicker('working', cur);
     }
+    async function pickTaskSourceDir() {
+      const cur = document.getElementById('c-task-source-local').value.trim() || '.';
+      await openFolderPicker('task', cur);
+    }
     document.getElementById('c-launchd-mode').addEventListener('change', onLaunchdModeChange);
     document.getElementById('c-cli-tool').addEventListener('change', () => refreshCliCommand(true));
+    document.getElementById('c-task-source-type').addEventListener('change', onTaskSourceTypeChange);
     document.getElementById('c-provider').addEventListener('change', () => refreshCliCommand(false));
     document.getElementById('c-model').addEventListener('change', () => refreshCliCommand(false));
     bindInfoTooltips();

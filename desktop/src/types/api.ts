@@ -61,10 +61,10 @@ export const secretsResponseSchema = z.object({
 });
 
 export const runtimeEventSchema = z.object({
-  event_type: z.string().optional(),
-  task_identifier: z.string().optional(),
-  task_title: z.string().optional(),
-  created_at: z.string().optional(),
+  event_type: z.string().nullable().optional(),
+  task_identifier: z.string().nullable().optional(),
+  task_title: z.string().nullable().optional(),
+  created_at: z.string().nullable().optional(),
 });
 
 export const runtimeInspectorItemSchema = z.object({
@@ -79,7 +79,7 @@ export const runtimeInspectorItemSchema = z.object({
   }),
   lock: z.object({
     exists: z.boolean(),
-    content: z.string(),
+    content: z.string().nullable().optional(),
   }),
 });
 

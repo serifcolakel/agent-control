@@ -5,7 +5,7 @@ import { open as openExternal } from '@tauri-apps/plugin-shell';
 import { useLinearIssue } from '@/api/linear.queries';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 type TaskModalProps = {
   open: boolean;
@@ -48,8 +48,8 @@ export function TaskModal({ open, issueId, onOpenChange }: TaskModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!w-[min(94vw,46rem)] !max-w-none">
-        <div className="flex items-start justify-between gap-4">
+      <DialogContent className="!w-[min(94vw,46rem)] !max-w-none !grid-rows-[auto_minmax(0,1fr)]">
+        <DialogHeader className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <DialogTitle className="text-xl">{payload?.title || (isLoading ? 'Loading task...' : 'Task Detail')}</DialogTitle>
             <DialogDescription className="mt-1 flex flex-wrap items-center gap-2">
@@ -61,8 +61,9 @@ export function TaskModal({ open, issueId, onOpenChange }: TaskModalProps) {
             {payload?.state?.name && <Badge tone="muted">{payload.state.name}</Badge>}
             {typeof payload?.priority === 'number' && <Badge tone="outline">P{payload.priority}</Badge>}
           </div>
-        </div>
+        </DialogHeader>
 
+        <DialogBody className="pt-4">
         <div className="rounded-lg border border-border bg-surface-low/80 p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -107,6 +108,7 @@ export function TaskModal({ open, issueId, onOpenChange }: TaskModalProps) {
             />
           )}
         </div>
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

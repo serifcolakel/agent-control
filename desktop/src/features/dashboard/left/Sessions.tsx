@@ -29,13 +29,13 @@ export function Sessions() {
   }, [activeId, sessions]);
 
   return (
-    <section className="rounded-lg border border-border bg-surface-low/80 p-4">
-      <div className="mb-3 flex items-center justify-between">
+    <section className="rounded-lg border border-border bg-surface-low/80 p-3">
+      <div className="mb-2 flex items-center justify-between">
         <h2 className="font-mono text-[10px] uppercase tracking-[0.24em] text-on-surface-muted">Sessions</h2>
         <Badge tone="muted">{sessions.length}</Badge>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {sessions.length === 0 && <div className="text-xs text-on-surface-muted">no sessions available</div>}
         {sessions.map((session) => {
           const selected = session.id === activeId;
@@ -45,7 +45,7 @@ export function Sessions() {
               type="button"
               onClick={() => setActiveId(session.id)}
               className={cn(
-                'w-full rounded-md border p-3 text-left transition',
+                'w-full rounded-md border p-2 text-left transition',
                 selected ? 'border-primary/50 bg-primary/10' : 'border-border bg-surface-high/70 hover:bg-surface-high',
               )}
             >
@@ -65,7 +65,7 @@ export function Sessions() {
                 <ChevronRight size={13} className={cn('text-on-surface-muted transition', selected && 'translate-x-0.5 text-primary')} />
               </div>
 
-              <div className="mt-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.16em] text-on-surface-muted">
+              <div className="mt-2 flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-on-surface-muted">
                 <span className="inline-flex items-center gap-1">
                   <History size={11} />
                   {session.historyCount}

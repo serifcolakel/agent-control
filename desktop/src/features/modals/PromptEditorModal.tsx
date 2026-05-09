@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import {
 	Dialog,
+	DialogBody,
 	DialogContent,
 	DialogDescription,
+	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { useImprovePrompt, useSavePrompt } from "@/api/prompt.mutations";
@@ -204,16 +206,17 @@ export function PromptEditorModal({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="!w-[min(96vw,96rem)] !max-w-none !grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
-				<div className="flex items-start justify-between gap-4">
+				<DialogHeader className="flex items-start justify-between gap-4">
 					<div>
 						<DialogTitle>Prompt Editor</DialogTitle>
 						<DialogDescription>
 							Prompt library, editable draft ve AI improve akışı.
 						</DialogDescription>
 					</div>
-				</div>
+				</DialogHeader>
 
-				<div className="mt-4 grid min-h-0 flex-1 gap-4 overflow-hidden xl:grid-cols-[280px_minmax(0,1fr)_360px]">
+				<DialogBody className="pt-4">
+					<div className="grid min-h-0 h-full gap-4 overflow-hidden xl:grid-cols-[280px_minmax(0,1fr)_360px]">
 					<PromptLibrary
 						libraries={libraries}
 						selectedIndex={selectedPromptLibraryIdx}
@@ -268,7 +271,8 @@ export function PromptEditorModal({
 							void improve();
 						}}
 					/>
-				</div>
+					</div>
+				</DialogBody>
 			</DialogContent>
 		</Dialog>
 	);

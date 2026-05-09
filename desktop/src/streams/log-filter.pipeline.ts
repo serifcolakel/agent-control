@@ -1,4 +1,5 @@
 import type { StateItem } from '@/types/api';
+import { combineLatest, debounceTime, map, type Observable } from 'rxjs';
 
 export type LogCategory = 'all' | 'pre' | 'post' | 'agent';
 
@@ -6,6 +7,7 @@ export type LogRow = {
   id: string;
   agentId: string;
   category: Exclude<LogCategory, 'all'>;
+  label: string;
   tagClass: Exclude<LogCategory, 'all'>;
   tagText: string;
   message: string;
@@ -20,14 +22,14 @@ export function normalizeLogLine(raw: string): string | null {
   return value;
 }
 
-export function classifyLogRow(message: string): Pick<LogRow, 'category' | 'tagClass' | 'tagText'> {
+export function classifyLogRow(message: string): Pick<LogRow, 'category' | 'label'> {
   const lower = message.toLowerCase();
   if (
     lower.includes('[task_start]') ||
     lower.includes('processing ') ||
     lower.includes('command started for')
   ) {
-    return { category: 'pre', tagClass: 'pre', tagText: '[TASK START]' };
+    return { category: 'pre', label: '[TASK START]' };
   }
 
   if (
@@ -35,18 +37,18 @@ export function classifyLogRow(message: string): Pick<LogRow, 'category' | 'tagC
     lower.includes(' status=success') ||
     lower.includes('completed with status=success')
   ) {
-    return { category: 'post', tagClass: 'post', tagText: '[TASK DONE]' };
+    return { category: 'post', label: '[TASK DONE]' };
   }
 
   if (lower.includes('[task_blocked]') || lower.includes(' status=blocked') || lower.includes(' blocked:')) {
-    return { category: 'post', tagClass: 'post', tagText: '[TASK BLOCKED]' };
+    return { category: 'post', label: '[TASK BLOCKED]' };
   }
 
   if (lower.includes('[task_failed]') || lower.includes(' status=failed') || lower.includes('error')) {
-    return { category: 'post', tagClass: 'post', tagText: '[TASK ERROR]' };
+    return { category: 'post', label: '[TASK ERROR]' };
   }
 
-  return { category: 'agent', tagClass: 'agent', tagText: '[AGENT LOG]' };
+  return { category: 'agent', label: '[AGENT LOG]' };
 }
 
 export function shortAgentId(agentId: string) {
@@ -72,8 +74,9 @@ export function buildLogRows(liveStates: StateItem[]): LogRow[] {
         id: key,
         agentId: item.id,
         category: classified.category,
-        tagClass: classified.tagClass,
-        tagText: classified.tagText,
+        label: classified.label,
+        tagClass: classified.category,
+        tagText: classified.label,
         message: normalized,
         timestamp: now,
       });
@@ -95,6 +98,16 @@ export function filterLogRows(rows: LogRow[], filter: LogCategory, search: strin
       return true;
     }
 
-    return `${row.message} ${row.agentId} ${row.tagText}`.toLowerCase().includes(query);
+    return `${row.message} ${row.agentId} ${row.tagText || row.label}`.toLowerCase().includes(query);
   });
+}
+
+export function createFilteredLogRows(
+  rows$: Observable<LogRow[]>,
+  filter$: Observable<LogCategory>,
+  search$: Observable<string>,
+): Observable<LogRow[]> {
+  return combineLatest([rows$, filter$, search$.pipe(debounceTime(1))]).pipe(
+    map(([rows, filter, search]) => filterLogRows(rows, filter, search)),
+  );
 }

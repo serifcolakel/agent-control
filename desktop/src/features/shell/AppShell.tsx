@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Group, Panel, Separator } from "react-resizable-panels";
 import { useUiVersion } from "@/hooks/useUiVersion";
-import { useRuntimeInspector } from "@/api/settings.queries";
 import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
 import { DeskScene } from "@/features/dashboard/DeskScene";
@@ -10,8 +8,6 @@ import { Sessions } from "@/features/dashboard/left/Sessions";
 import { GitStatus } from "@/features/dashboard/left/GitStatus";
 import { AgentStateList } from "@/features/dashboard/right/AgentStateList";
 import { EventLog } from "@/features/dashboard/EventLog";
-import { MusicWidget } from "@/features/music/MusicWidget";
-import { RuntimeInspectorView } from "@/features/runtime-inspector/RuntimeInspectorView";
 import { useUiStore } from "@/stores/ui.store";
 import { AgentControlPlaneDialog } from "@/features/agent-control-plane/AgentControlPlaneDialog";
 import { ConfigurationDialog } from "@/features/configuration/ConfigurationDialog";
@@ -21,6 +17,11 @@ import { FolderPickerModal } from "@/features/modals/FolderPickerModal";
 import { DossierModal } from "@/features/modals/DossierModal";
 import { TaskModal } from "@/features/modals/TaskModal";
 import { usePanelResize } from "@/hooks/use-panel-resize";
+import {
+	ResizableHandle,
+	ResizablePanel,
+	ResizablePanelGroup,
+} from "@/components/ui/resizable";
 
 type AppShellProps = {
 	status: "probing" | "ready" | "error";
@@ -35,10 +36,91 @@ type FolderPickerRequest = {
 	onSelect: (path: string) => void;
 };
 
+function PanelShell({
+	title,
+	subtitle,
+	children,
+}: {
+	title: string;
+	subtitle: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<section className="flex h-full min-h-0 flex-col rounded-2xl border border-border bg-surface-low/90 p-3">
+			<div className="mb-2">
+				<div className="font-mono text-[10px] uppercase tracking-[0.24em] text-on-surface-muted">
+					{subtitle}
+				</div>
+				<div className="mt-0.5 font-display text-sm font-semibold text-on-surface">
+					{title}
+				</div>
+			</div>
+			<div className="min-h-0 flex-1 overflow-auto">{children}</div>
+		</section>
+	);
+}
+
+function LeftColumn() {
+	return (
+		<PanelShell title="Operations" subtitle="System + Sessions + Git">
+			<div className="flex min-h-0 flex-col gap-2.5">
+				<SystemMonitor />
+				<Sessions />
+				<GitStatus />
+			</div>
+		</PanelShell>
+	);
+}
+
+function RightColumn({
+	onOpenDossier,
+}: { onOpenDossier: (agentId: string) => void }) {
+	return (
+		<PanelShell title="Agent Feed" subtitle="Live State">
+			<AgentStateList onOpenDossier={onOpenDossier} />
+		</PanelShell>
+	);
+}
+
+function CenterColumn({
+	errorText,
+	onOpenDossier,
+}: {
+	errorText: string | null;
+	onOpenDossier: (agentId: string) => void;
+}) {
+	return (
+		<section className="flex h-full min-h-0 flex-col rounded-[24px] border border-border bg-surface-low/92 p-3 lg:min-w-[400px]">
+			{errorText ? (
+				<div className="my-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+					{errorText}
+				</div>
+			) : null}
+
+			<ResizablePanelGroup
+				key={`layout-both-${errorText}`}
+				orientation="vertical"
+				className="gap-y-4 w-full"
+			>
+				<ResizablePanel defaultSize="75%" minSize="50%">
+					<DeskScene onOpenDossier={onOpenDossier} className="h-full" />
+				</ResizablePanel>
+				<ResizableHandle
+					withHandle
+					className="w-full border-none h-[2px] cursor-row-resize"
+				/>
+				<ResizablePanel defaultSize="25%" minSize="15%">
+					<EventLog />
+				</ResizablePanel>
+			</ResizablePanelGroup>
+		</section>
+	);
+}
+
 export function AppShell(props: AppShellProps) {
-	const runtimeInspector = useRuntimeInspector();
 	const uiVersion = useUiVersion();
 	const initialVersion = useRef<number | null>(null);
+	const [isCompact, setIsCompact] = useState(false);
 	const [layoutResetKey, setLayoutResetKey] = useState(0);
 	const leftPanelSize = useUiStore((s) => s.leftPanelSize);
 	const rightPanelSize = useUiStore((s) => s.rightPanelSize);
@@ -53,8 +135,8 @@ export function AppShell(props: AppShellProps) {
 	const folderPickerStartPath = useUiStore((s) => s.folderPickerStartPath);
 	const setLeft = useUiStore((s) => s.internal_setLeftPanelSize);
 	const setRight = useUiStore((s) => s.internal_setRightPanelSize);
-	const toggleLeft = useUiStore((s) => s.internal_toggleLeft);
-	const toggleRight = useUiStore((s) => s.internal_toggleRight);
+	const setLeftOpen = useUiStore((s) => s.internal_setLeftOpen);
+	const setRightOpen = useUiStore((s) => s.internal_setRightOpen);
 	const reset = useUiStore((s) => s.internal_resetLayout);
 	const openControlPlane = useUiStore((s) => s.internal_openControlPlane);
 	const closeControlPlane = useUiStore((s) => s.internal_closeControlPlane);
@@ -69,13 +151,22 @@ export function AppShell(props: AppShellProps) {
 		(s) => s.internal_closeRuntimeInspector,
 	);
 	const openFolderPickerState = useUiStore((s) => s.internal_openFolderPicker);
-	const closeFolderPickerState = useUiStore((s) => s.internal_closeFolderPicker);
-	const [folderPickerOnSelect, setFolderPickerOnSelect] =
-		useState<((path: string) => void) | null>(null);
+	const closeFolderPickerState = useUiStore(
+		(s) => s.internal_closeFolderPicker,
+	);
+	const [folderPickerOnSelect, setFolderPickerOnSelect] = useState<
+		((path: string) => void) | null
+	>(null);
 	const [dossierAgentId, setDossierAgentId] = useState("");
 	const [taskDetailId, setTaskDetailId] = useState("");
-	const leftPanelResize = usePanelResize({ size: leftPanelSize, onResize: setLeft });
-	const rightPanelResize = usePanelResize({ size: rightPanelSize, onResize: setRight });
+	const leftPanelResize = usePanelResize({
+		size: leftPanelSize,
+		onResize: setLeft,
+	});
+	const rightPanelResize = usePanelResize({
+		size: rightPanelSize,
+		onResize: setRight,
+	});
 
 	useEffect(() => {
 		const nextVersion = uiVersion.data?.version ?? 0;
@@ -88,6 +179,25 @@ export function AppShell(props: AppShellProps) {
 			window.location.reload();
 		}
 	}, [uiVersion.data?.version]);
+
+	useEffect(() => {
+		if (typeof window === "undefined") return;
+		const media = window.matchMedia("(max-width: 1180px)");
+		const apply = () => setIsCompact(media.matches);
+		apply();
+		if (typeof media.addEventListener === "function") {
+			media.addEventListener("change", apply);
+		} else if (typeof media.addListener === "function") {
+			media.addListener(apply);
+		}
+		return () => {
+			if (typeof media.removeEventListener === "function") {
+				media.removeEventListener("change", apply);
+			} else if (typeof media.removeListener === "function") {
+				media.removeListener(apply);
+			}
+		};
+	}, []);
 
 	const openFolderPicker = (request: FolderPickerRequest) => {
 		setFolderPickerOnSelect(() => request.onSelect);
@@ -102,8 +212,95 @@ export function AppShell(props: AppShellProps) {
 		setLayoutResetKey((value) => value + 1);
 	};
 
+	const handleToggleLeft = () => {
+		if (isCompact && !leftOpen) setRightOpen(false);
+		setLeftOpen(!leftOpen);
+	};
+
+	const handleToggleRight = () => {
+		if (isCompact && !rightOpen) setLeftOpen(false);
+		setRightOpen(!rightOpen);
+	};
+
+	const centerColumn = (
+		<CenterColumn
+			errorText={props.errorText}
+			onOpenDossier={setDossierAgentId}
+		/>
+	);
+
+	const renderDesktopLayout = () => {
+		if (leftOpen && rightOpen) {
+			return (
+				<ResizablePanelGroup
+					key={`layout-both-${layoutResetKey}`}
+					orientation="horizontal"
+					className="h-full rounded-2xl gap-x-4"
+				>
+					<ResizablePanel defaultSize="24%" minSize="18%">
+						<LeftColumn />
+					</ResizablePanel>
+					<ResizableHandle withHandle />
+					<ResizablePanel defaultSize="52%" minSize="34%">
+						{centerColumn}
+					</ResizablePanel>
+					<ResizableHandle withHandle />
+					<ResizablePanel defaultSize="24%" minSize="18%">
+						<RightColumn onOpenDossier={setDossierAgentId} />
+					</ResizablePanel>
+				</ResizablePanelGroup>
+			);
+		}
+
+		if (leftOpen) {
+			return (
+				<ResizablePanelGroup
+					key={`layout-left-${layoutResetKey}`}
+					orientation="horizontal"
+					className="h-full rounded-2xl"
+				>
+					<ResizablePanel
+						defaultSize={`${Math.max(24, leftPanelResize.defaultSize)}%`}
+						minSize="18%"
+						onResize={leftPanelResize.onResize}
+					>
+						<LeftColumn />
+					</ResizablePanel>
+					<ResizableHandle withHandle />
+					<ResizablePanel defaultSize="76%" minSize="42%">
+						{centerColumn}
+					</ResizablePanel>
+				</ResizablePanelGroup>
+			);
+		}
+
+		if (rightOpen) {
+			return (
+				<ResizablePanelGroup
+					key={`layout-right-${layoutResetKey}`}
+					orientation="horizontal"
+					className="h-full rounded-2xl"
+				>
+					<ResizablePanel defaultSize="76%" minSize="42%">
+						{centerColumn}
+					</ResizablePanel>
+					<ResizableHandle withHandle />
+					<ResizablePanel
+						defaultSize={`${Math.max(24, rightPanelResize.defaultSize)}%`}
+						minSize="18%"
+						onResize={rightPanelResize.onResize}
+					>
+						<RightColumn onOpenDossier={setDossierAgentId} />
+					</ResizablePanel>
+				</ResizablePanelGroup>
+			);
+		}
+
+		return <div className="h-full min-h-0">{centerColumn}</div>;
+	};
+
 	return (
-		<div className="grid h-full grid-rows-[var(--header-h)_minmax(0,1fr)_var(--footer-h)] bg-surface font-sans text-on-surface">
+		<div className="grid h-full grid-rows-[auto_minmax(0,1fr)_var(--footer-h)] bg-surface text-on-surface">
 			<Header
 				connectionState={props.connectionState}
 				agentCount={props.agentCount}
@@ -112,91 +309,22 @@ export function AppShell(props: AppShellProps) {
 				onPromptEditor={openPromptEditor}
 				onRuntimeInspector={openRuntimeInspector}
 				onReset={handleResetLayout}
-				onToggleLeft={toggleLeft}
-				onToggleRight={toggleRight}
+				onToggleLeft={handleToggleLeft}
+				onToggleRight={handleToggleRight}
 			/>
 
-			<div className="min-h-0">
-				<Group key={layoutResetKey} orientation="horizontal" className="h-full min-h-0">
-					{leftOpen && (
-						<>
-							<Panel
-								defaultSize={leftPanelResize.defaultSize}
-								minSize={16}
-								maxSize={40}
-								onResize={leftPanelResize.onResize}
-							>
-								<aside className="flex h-full min-h-0 flex-col gap-3 overflow-auto border-r border-border bg-surface-low p-4">
-									<SystemMonitor />
-									<Sessions />
-									<GitStatus />
-								</aside>
-							</Panel>
-							<Separator className="w-px bg-border/40 transition-colors hover:bg-primary/40" />
-						</>
-					)}
-
-				<Panel minSize={30} className="min-w-0">
-					<section className="relative flex h-full min-h-0 flex-col overflow-hidden bg-surface">
-						<div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(187_100%_75%_/_0.06),_transparent_55%)]" />
-						<div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,_hsl(187_100%_75%_/_0.35),transparent)] animate-scanline" />
-						<div className="relative flex min-h-0 flex-1 flex-col gap-3 p-4">
-							<div className="grid min-h-0 flex-[1.15] gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
-								<DeskScene onOpenDossier={setDossierAgentId} />
-
-								<section className="flex min-h-0 flex-col rounded-lg border border-border bg-surface-low/80 p-4 shadow-[0_14px_45px_hsl(212_50%_2%_/_0.24)]">
-									<div className="mb-3 flex items-center justify-between gap-3">
-										<div>
-											<h2 className="font-mono text-[10px] uppercase tracking-[0.24em] text-on-surface-muted">
-												Runtime Inspector
-											</h2>
-											<div className="mt-1 text-xs text-on-surface-muted">
-												SQLite tabloları, son eventler ve lock içeriği.
-											</div>
-										</div>
-										<button
-											type="button"
-											onClick={() => runtimeInspector.refetch()}
-											className="inline-flex items-center gap-2 rounded-md border border-border bg-surface-high px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-on-surface-soft transition-colors hover:border-primary/50 hover:text-primary"
-										>
-											Refresh
-										</button>
-									</div>
-									<div className="min-h-0 flex-1 overflow-auto pr-1">
-										<RuntimeInspectorView
-											data={runtimeInspector.data}
-											isLoading={runtimeInspector.isLoading}
-										/>
-									</div>
-								</section>
-							</div>
-
-							<div className="grid min-h-0 flex-[0.95] gap-3 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-								<MusicWidget />
-								<EventLog />
-							</div>
-						</div>
-					</section>
-				</Panel>
-
-					{rightOpen && (
-						<>
-							<Separator className="w-px bg-border/40 transition-colors hover:bg-primary/40" />
-							<Panel
-								defaultSize={rightPanelResize.defaultSize}
-								minSize={16}
-								maxSize={40}
-								onResize={rightPanelResize.onResize}
-							>
-								<aside className="h-full min-h-0 overflow-hidden border-l border-border bg-surface-low p-4">
-							<AgentStateList
-										onOpenDossier={setDossierAgentId}
-									/>
-								</aside>
-							</Panel>
-						</>
-					)}
-				</Group>
+			<div className="min-h-0 overflow-hidden p-3 lg:p-4">
+				{isCompact ? (
+					<div className="flex h-full min-h-0 flex-col gap-4 overflow-auto">
+						{leftOpen ? <LeftColumn /> : null}
+						<div className="min-h-[680px]">{centerColumn}</div>
+						{rightOpen ? (
+							<RightColumn onOpenDossier={setDossierAgentId} />
+						) : null}
+					</div>
+				) : (
+					renderDesktopLayout()
+				)}
 			</div>
 
 			<Footer health={props.status} />

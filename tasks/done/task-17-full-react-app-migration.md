@@ -38,3 +38,15 @@ Mevcut `desktop/src/app.tsx` iframe embed yerine, Task-01-16'da implement edilen
 ## Önerilen Skilller
 
 `react-dev`, `tauri-v2`, `zustand`
+
+
+---
+### Supervisor Handoff
+- Status: success
+- Summary: `desktop/src/features/modals/FolderPickerModal.tsx` içindeki ana aksiyon etiketini e2e beklentisiyle uyumlu hale getirip `Use Path` yaptım. Mevcut full React shell, modal koşullu render yapısı ve SSE/Zustand akışı zaten yerindeydi; doğrulamada `pnpm -s tsc -b`, `pnpm -s lint` ve `pnpm -s test:e2e` geçti.
+
+#### Blockers
+- None
+
+#### Next Action
+- İstersen sonraki adım olarak bu değişikliği task board kaydına yansıtıp commit/push/PR akışını çalıştır.
