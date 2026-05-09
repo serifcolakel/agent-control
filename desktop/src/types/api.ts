@@ -152,14 +152,31 @@ export const improvePromptResponseSchema = z.object({
   model: z.string(),
 });
 
+export const legacyImportItemSchema = z.object({
+  folder: z.string(),
+  agent_id: z.string(),
+});
+
+export const legacyImportSkippedSchema = z.object({
+  folder: z.string(),
+  reason: z.string(),
+});
+
+export const importLegacyResponseSchema = z.object({
+  ok: z.boolean(),
+  imported: z.array(legacyImportItemSchema),
+  skipped: z.array(legacyImportSkippedSchema),
+  count: z.number(),
+});
+
 export const linearIssueStateSchema = z.object({
-  name: z.string().optional(),
+  name: z.string().nullable().optional(),
 });
 
 export const linearIssueSchema = z.object({
   id: z.string().optional(),
-  title: z.string().optional(),
-  description: z.string().optional(),
+  title: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
   state: linearIssueStateSchema.optional(),
   priority: z.number().nullable().optional(),
   error: z.string().optional(),
@@ -185,8 +202,10 @@ export type AgentsResponse = z.infer<typeof agentsResponseSchema>;
 export type PromptResponse = z.infer<typeof promptResponseSchema>;
 export type PromptLibraryItem = z.infer<typeof promptLibraryItemSchema>;
 export type PromptLibraryResponse = z.infer<typeof promptLibraryResponseSchema>;
+export type FsDirEntry = z.infer<typeof fsDirEntrySchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type TasksResponse = z.infer<typeof tasksResponseSchema>;
+export type RuntimeEvent = z.infer<typeof runtimeEventSchema>;
 export type FsDirsResponse = z.infer<typeof fsDirsResponseSchema>;
 export type SettingsResponse = z.infer<typeof settingsResponseSchema>;
 export type SecretsResponse = z.infer<typeof secretsResponseSchema>;
@@ -195,6 +214,9 @@ export type UpsertAgentResponse = z.infer<typeof upsertAgentResponseSchema>;
 export type DeleteAgentResponse = z.infer<typeof deleteAgentResponseSchema>;
 export type ActionResponse = z.infer<typeof actionResponseSchema>;
 export type ImprovePromptResponse = z.infer<typeof improvePromptResponseSchema>;
+export type LegacyImportItem = z.infer<typeof legacyImportItemSchema>;
+export type LegacyImportSkipped = z.infer<typeof legacyImportSkippedSchema>;
+export type ImportLegacyResponse = z.infer<typeof importLegacyResponseSchema>;
 export type LinearIssue = z.infer<typeof linearIssueSchema>;
 export type UpdateAgentPromptResponse = z.infer<typeof updateAgentPromptResponseSchema>;
 export type UpdateSettingsResponse = z.infer<typeof updateSettingsResponseSchema>;
