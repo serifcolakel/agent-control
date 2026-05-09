@@ -195,13 +195,13 @@ List of skills to implement:
 <claude-mem-context>
 # Memory Context
 
-# [agent-ctrl] recent context, 2026-05-09 5:04pm GMT+3
+# [agent-ctrl] recent context, 2026-05-09 5:14pm GMT+3
 
 Legend: 🎯session 🔴bugfix 🟣feature 🔄refactor ✅change 🔵discovery ⚖️decision 🚨security_alert 🔐security_note
 Format: ID TIME TYPE TITLE
 Fetch details: get_observations([IDs]) | Search: mem-search skill
 
-Stats: 50 obs (16,061t read) | 495,477t work | 97% savings
+Stats: 50 obs (15,465t read) | 483,353t work | 97% savings
 
 ### May 4, 2026
 S12 Configuration modal extracted from Agent Control + complete button iconification across all modals (May 4 at 1:02 AM)
@@ -215,11 +215,6 @@ S23 find-skills: Full skill stack installation for agent-ctrl Tauri v2 + Rust mi
 S24 Migrate office.py Python tool to Tauri cross-platform desktop app with React 19, shadcn, Tailwind v4, Zustand, TanStack Query, RxJS — Phase 0 scaffold complete (May 8 at 9:56 PM)
 S25 Biome init + Footer.tsx CSS class alignment with office.py HTML structure in agent-ctrl/desktop (May 8 at 10:23 PM)
 ### May 9, 2026
-288 4:49a 🟣 3D Agent Desk Dashboard — React/shadcn Port from office.py
-289 5:05a 🔵 git pull Blocked by Uncommitted Local Changes on feature/tauri-migrations
-290 5:22a 🟣 3D Desk View Dashboard Components Implemented
-291 " 🔵 Task-02 Board File Still in in-progress Despite Prior Agent Claiming Done
-292 " 🔵 agent-ctrl Branch Topology: Tasks 01–04 Fan from feature/tauri-migrations
 293 5:23a 🔴 Task-02 Board File Moved and Checklist Corrected
 294 " 🔵 Task-02 Done File Already Staged in Git Index from Prior Commit
 295 " ✅ tasks/in-progress Directory Removed; Task Board Now Has Three States
@@ -266,6 +261,11 @@ S26 Biome init + Footer.tsx/index.css aligned to office.py visual style in agent
 335 " 🔵 Two Parallel 3D Rendering Implementations — CSS 3D (DeskScene) and WebGL (Office/R3F)
 336 4:54p 🟣 Workstation Monitor Upgraded to 4-Line Display with Rich Agent Context
 337 " 🟣 DeskTooltip Enhanced with ROOM, Last Log Entry, and Wider Panel
+338 5:04p 🔵 DeskTooltip Clipped by Overflow Hidden Ancestor
+339 5:05p 🔴 DeskScene overflow-hidden → overflow-visible Fixes Tooltip Clipping
+340 5:13p 🟣 App Icon Configuration with assets/logo.ico
+341 " 🔵 agent-ctrl Tauri Icon Structure Mapped
+342 " ✅ agent-ctrl App Icon Switched to logo.ico
 
-Access 495k tokens of past work via get_observations([IDs]) or mem-search skill.
+Access 483k tokens of past work via get_observations([IDs]) or mem-search skill.
 </claude-mem-context>

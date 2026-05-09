@@ -1,4 +1,4 @@
-import { Activity, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useAgentsStore, selectAgentItems } from "@/stores/agents.store";
 import { cn } from "@/lib/utils";

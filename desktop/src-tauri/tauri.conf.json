@@ -31,11 +31,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "externalBin": ["runtime-python"],
     "resources": ["python/**/*"],
     "macOS": {
-      "minimumSystemVersion": "10.13",
-      "signingIdentity": ""
+      "minimumSystemVersion": "10.13"
     },
     "windows": {
       "certificateThumbprint": "",

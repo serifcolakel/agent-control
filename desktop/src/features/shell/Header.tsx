@@ -59,7 +59,7 @@ export function Header(props: HeaderProps) {
 			<div className="flex items-center gap-3">
 				<div className="flex items-center gap-2">
 					<img
-						src="/logo.svg"
+						src="/logo.ico"
 						alt="Agent Control"
 						className="h-8 w-8 rounded border border-border bg-surface-high p-1.5 shadow-[0_0_18px_hsl(187_100%_75%_/_0.08)]"
 					/>
@@ -123,11 +123,17 @@ export function Header(props: HeaderProps) {
 						<span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" />
 						SYS_ACTIVE: TRUE
 					</Badge>
-					<Badge tone="outline" className="hidden gap-1.5 tracking-[0.18em] md:inline-flex">
+					<Badge
+						tone="outline"
+						className="hidden gap-1.5 tracking-[0.18em] md:inline-flex"
+					>
 						<Clock3 size={11} />
 						UTC: {clock.time}
 					</Badge>
-					<Badge tone="outline" className="hidden tracking-[0.18em] lg:inline-flex">
+					<Badge
+						tone="outline"
+						className="hidden tracking-[0.18em] lg:inline-flex"
+					>
 						{props.connectionState === "connected" &&
 							`CONNECTED · AGENTS:${props.agentCount}`}
 						{props.connectionState === "connecting" && "PROBING SSE..."}

@@ -66,12 +66,12 @@ pub fn office_version_path(app: &AppHandle) -> Result<PathBuf> {
 }
 
 pub async fn spawn_python_sidecar(app: &AppHandle) -> Result<SidecarHandle> {
-    let dev_root = dev_project_root()?;
     let bundled_root = app.path().resource_dir().context("resource dir")?;
-    log::info!("sidecar dev root: {:?}", dev_root);
     log::info!("sidecar bundled root: {:?}", bundled_root);
 
     let spawn_dev = || -> Result<_> {
+        let dev_root = dev_project_root()?;
+        log::info!("sidecar dev root: {:?}", dev_root);
         let command = app
             .shell()
             .command(python_binary())
@@ -80,6 +80,21 @@ pub async fn spawn_python_sidecar(app: &AppHandle) -> Result<SidecarHandle> {
             .arg("--port")
             .arg("0")
             .current_dir(&dev_root)
+            .env("PYTHONUNBUFFERED", "1");
+        command.spawn().map_err(|e| anyhow!(e.to_string()))
+    };
+
+    // Release fallback without external sidecar binary:
+    // run bundled python/office.pyz with system python.
+    let spawn_bundled_python = || -> Result<_> {
+        let command = app
+            .shell()
+            .command(python_binary())
+            .arg(bundled_zipapp(app)?)
+            .arg("--api-only")
+            .arg("--port")
+            .arg("0")
+            .current_dir(&bundled_root)
             .env("PYTHONUNBUFFERED", "1");
         command.spawn().map_err(|e| anyhow!(e.to_string()))
     };
@@ -104,8 +119,14 @@ pub async fn spawn_python_sidecar(app: &AppHandle) -> Result<SidecarHandle> {
         match spawn_bundled() {
             Ok(value) => value,
             Err(err) => {
-                log::warn!("bundled sidecar unavailable, falling back to system python: {err:?}");
-                spawn_dev().context("spawn python sidecar fallback")?
+                log::warn!("bundled sidecar unavailable, trying bundled office.pyz with system python: {err:?}");
+                match spawn_bundled_python() {
+                    Ok(value) => value,
+                    Err(py_err) => {
+                        log::warn!("bundled python zipapp launch failed, falling back to dev root: {py_err:?}");
+                        spawn_dev().context("spawn python sidecar fallback")?
+                    }
+                }
             }
         }
     };
