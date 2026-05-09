@@ -45,11 +45,11 @@ class GitHubTrackerAdapter(TrackerAdapter):
         self.states = states or {}
         self._gh_bin = shutil.which("gh")
 
-        self.trigger_states = list(self.states.get("trigger") or [])
-        self.in_progress_state = str(self.states.get("in_progress") or "")
-        self.next_state = str(self.states.get("next_state") or "")
-        self.done_label = str(self.states.get("done_label") or "")
-        self.requeue_state = str(self.states.get("requeue_state") or "")
+        self.trigger_states = [str(x).strip() for x in (self.states.get("trigger") or []) if str(x).strip()]
+        self.in_progress_state = str(self.states.get("in_progress") or "in-progress").strip()
+        self.next_state = str(self.states.get("next_state") or "done").strip()
+        self.done_label = str(self.states.get("done_label") or "done").strip()
+        self.requeue_state = str(self.states.get("requeue_state") or "todo").strip()
 
     def fetch_ready_tasks(self, limit: int = 20) -> list[Task]:
         qs = urllib.parse.urlencode({"state": "open", "per_page": str(limit), "sort": "updated", "direction": "desc"})
@@ -81,8 +81,8 @@ class GitHubTrackerAdapter(TrackerAdapter):
         return tasks
 
     def move_to_in_progress(self, task: Task) -> None:
-        labels = [l for l in task.labels if l not in self.trigger_states and l != self.next_state]
-        if self.in_progress_state not in labels:
+        labels = [l for l in task.labels if l and l not in self.trigger_states and l != self.next_state]
+        if self.in_progress_state and self.in_progress_state not in labels:
             labels.append(self.in_progress_state)
         self._update_issue_labels(int(task.id), labels)
         task.state_name = self.in_progress_state
@@ -116,7 +116,7 @@ class GitHubTrackerAdapter(TrackerAdapter):
         self._request("POST", url, {"body": body})
 
     def move_after_result(self, task: Task, result: ProviderResult) -> None:
-        labels = [l for l in task.labels if l != self.in_progress_state]
+        labels = [l for l in task.labels if l and l != self.in_progress_state]
 
         if result.status == "success":
             for label in (self.next_state, self.done_label):

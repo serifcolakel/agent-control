@@ -101,10 +101,6 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
     source_cfg = cfg.task_source or {}
     source = source_cfg.get("type", RUNNER_DEFAULTS["tracker_source"])
     source = str(source).strip().lower()
-    merged_states = dict(cfg.states or {})
-    source_states = source_cfg.get("states")
-    if isinstance(source_states, dict):
-        merged_states.update(source_states)
 
     if source == "local":
         tasks_dir = (
@@ -118,6 +114,18 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
         return LocalTrackerAdapter(tasks_dir=str(tasks_path))
 
     if source == "github":
+        merged_states: dict[str, object] = {
+            "trigger": ["po-ready"],
+            "in_progress": "dev-in-progress",
+            "next_state": "dev-done",
+            "done_label": "dev-done",
+            "requeue_state": "po-ready",
+        }
+        source_states = source_cfg.get("states")
+        if isinstance(source_states, dict):
+            merged_states.update(source_states)
+        # Preserve explicit source-level overrides, but do not leak Linear defaults
+        # into GitHub issue workflows.
         repo = (
             source_cfg.get("repo")
             or ((cfg.runtime or {}).get("env") or {}).get("GITHUB_REPO")
@@ -131,6 +139,10 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
         )
         return GitHubTrackerAdapter(repo=repo or "", token=token or "", states=merged_states)
 
+    merged_states = dict(cfg.states or {})
+    source_states = source_cfg.get("states")
+    if isinstance(source_states, dict):
+        merged_states.update(source_states)
     s = merged_states
     linear_api_key = (
         source_cfg.get("api_key")

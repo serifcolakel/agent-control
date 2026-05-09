@@ -71,6 +71,16 @@ export function buildAgentPayload(values: AgentFormValues): Agent {
   if (values.taskSourceType === 'local' && values.taskSourceLocal) taskSource.path = values.taskSourceLocal;
   if (values.taskSourceType === 'github' && values.taskSourceGithub) taskSource.repo = values.taskSourceGithub;
   if (values.taskSourceType === 'linear' && values.taskSourceLinear) taskSource.team = values.taskSourceLinear;
+  const states: Record<string, unknown> =
+    values.taskSourceType === 'github'
+      ? {
+          trigger: ['po-ready'],
+          in_progress: 'dev-in-progress',
+          next_state: 'dev-done',
+          done_label: 'dev-done',
+          requeue_state: 'po-ready',
+        }
+      : {};
 
   return {
     id: values.id,
@@ -96,7 +106,7 @@ export function buildAgentPayload(values: AgentFormValues): Agent {
       keep_alive: values.launchdMode === 'daemon',
     },
     start_interval_seconds: values.launchdMode === 'job' ? values.startIntervalSeconds : 0,
-    states: {},
+    states,
     rooms: {},
     cli_tool: values.cliTool,
     cli_command: values.cliCommand,

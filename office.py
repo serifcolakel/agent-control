@@ -3396,10 +3396,20 @@ TEMPLATE = r"""<!DOCTYPE html>
       if (taskSourceType === 'local' && taskSourceLocal) taskSource.path = taskSourceLocal;
       if (taskSourceType === 'github' && taskSourceGithub) taskSource.repo = taskSourceGithub;
       if (taskSourceType === 'linear' && taskSourceLinear) taskSource.team = taskSourceLinear;
+      const states = taskSourceType === 'github'
+        ? {
+            trigger: ['po-ready'],
+            in_progress: 'dev-in-progress',
+            next_state: 'dev-done',
+            done_label: 'dev-done',
+            requeue_state: 'po-ready',
+          }
+        : {};
       return {
         id, role, provider, cli_tool, cli_command, model, prompt,
         instruction: prompt,
         task_source: taskSource,
+        states,
         runtime: {
           working_dir: workingDir,
           python_bin: pythonBin,
