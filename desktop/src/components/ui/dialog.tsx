@@ -12,7 +12,10 @@ export const DialogClose = DialogPrimitive.Close;
 export function DialogOverlay({ className, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>) {
   return (
     <DialogPrimitive.Overlay
-      className={cn('fixed inset-0 z-50 bg-surface/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out', className)}
+      className={cn(
+        'fixed inset-0 z-50 bg-surface/85',
+        className,
+      )}
       {...props}
     />
   );
@@ -28,15 +31,21 @@ export function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 grid w-[min(92vw,36rem)] -translate-x-1/2 -translate-y-1/2 gap-3 rounded-lg border border-border bg-surface-low p-5 shadow-[0_24px_80px_hsl(212_50%_2%_/_0.85)]',
+          'fixed left-1/2 top-1/2 z-50 grid max-h-[92vh] w-[min(92vw,36rem)] -translate-x-1/2 -translate-y-1/2 gap-3 overflow-y-auto rounded-lg border border-border bg-surface-low p-5 pr-12 shadow-[0_24px_80px_hsl(212_50%_2%_/_0.85)] outline-none',
           className,
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-3 top-3 rounded-sm p-1 text-on-surface-muted transition hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <X size={16} />
-          <span className="sr-only">Kapat</span>
+        <DialogPrimitive.Close asChild>
+          <button
+            type="button"
+            className="absolute right-3 top-3 z-[120] rounded-sm border border-border bg-surface px-1 py-1 text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="Kapat"
+          >
+            <X size={16} />
+            <span className="sr-only">Kapat</span>
+          </button>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
     </DialogPortal>

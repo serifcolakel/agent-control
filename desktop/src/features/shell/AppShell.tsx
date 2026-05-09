@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
+import { useUiVersion } from "@/api/system.queries";
 import { useRuntimeInspector } from "@/api/settings.queries";
 import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
@@ -14,11 +15,12 @@ import { RuntimeInspectorView } from "@/features/runtime-inspector/RuntimeInspec
 import { useUiStore } from "@/stores/ui.store";
 import { AgentControlPlaneDialog } from "@/features/agent-control-plane/AgentControlPlaneDialog";
 import { ConfigurationDialog } from "@/features/configuration/ConfigurationDialog";
-import { PromptEditorDialog } from "@/features/prompt-editor/PromptEditorDialog";
-import { RuntimeInspectorDialog } from "@/features/runtime-inspector/RuntimeInspectorDialog";
-import { FolderPickerDialog } from "@/features/folder-picker/FolderPickerDialog";
-import { DossierDialog } from "@/features/dossier/DossierDialog";
-import { TaskDetailDialog } from "@/features/task-detail/TaskDetailDialog";
+import { PromptEditorModal } from "@/features/modals/PromptEditorModal";
+import { RuntimeInspectorModal } from "@/features/modals/RuntimeInspectorModal";
+import { FolderPickerModal } from "@/features/modals/FolderPickerModal";
+import { DossierModal } from "@/features/modals/DossierModal";
+import { TaskModal } from "@/features/modals/TaskModal";
+import { usePanelResize } from "@/hooks/use-panel-resize";
 
 type AppShellProps = {
 	status: "probing" | "ready" | "error";
@@ -28,12 +30,16 @@ type AppShellProps = {
 };
 
 type FolderPickerRequest = {
+	target: "working" | "task";
 	startPath: string;
 	onSelect: (path: string) => void;
 };
 
 export function AppShell(props: AppShellProps) {
 	const runtimeInspector = useRuntimeInspector();
+	const uiVersion = useUiVersion();
+	const initialVersion = useRef<number | null>(null);
+	const [layoutResetKey, setLayoutResetKey] = useState(0);
 	const leftPanelSize = useUiStore((s) => s.leftPanelSize);
 	const rightPanelSize = useUiStore((s) => s.rightPanelSize);
 	const leftOpen = useUiStore((s) => s.leftOpen);
@@ -42,6 +48,9 @@ export function AppShell(props: AppShellProps) {
 	const configOpen = useUiStore((s) => s.configOpen);
 	const promptEditorOpen = useUiStore((s) => s.promptEditorOpen);
 	const runtimeInspectorOpen = useUiStore((s) => s.runtimeInspectorOpen);
+	const folderPickerOpen = useUiStore((s) => s.folderPickerOpen);
+	const folderPickerTarget = useUiStore((s) => s.folderPickerTarget);
+	const folderPickerStartPath = useUiStore((s) => s.folderPickerStartPath);
 	const setLeft = useUiStore((s) => s.internal_setLeftPanelSize);
 	const setRight = useUiStore((s) => s.internal_setRightPanelSize);
 	const toggleLeft = useUiStore((s) => s.internal_toggleLeft);
@@ -59,13 +68,38 @@ export function AppShell(props: AppShellProps) {
 	const closeRuntimeInspector = useUiStore(
 		(s) => s.internal_closeRuntimeInspector,
 	);
-	const [folderPickerRequest, setFolderPickerRequest] =
-		useState<FolderPickerRequest | null>(null);
+	const openFolderPickerState = useUiStore((s) => s.internal_openFolderPicker);
+	const closeFolderPickerState = useUiStore((s) => s.internal_closeFolderPicker);
+	const [folderPickerOnSelect, setFolderPickerOnSelect] =
+		useState<((path: string) => void) | null>(null);
 	const [dossierAgentId, setDossierAgentId] = useState("");
 	const [taskDetailId, setTaskDetailId] = useState("");
+	const leftPanelResize = usePanelResize({ size: leftPanelSize, onResize: setLeft });
+	const rightPanelResize = usePanelResize({ size: rightPanelSize, onResize: setRight });
+
+	useEffect(() => {
+		const nextVersion = uiVersion.data?.version ?? 0;
+		if (!nextVersion) return;
+		if (initialVersion.current === null) {
+			initialVersion.current = nextVersion;
+			return;
+		}
+		if (nextVersion !== initialVersion.current) {
+			window.location.reload();
+		}
+	}, [uiVersion.data?.version]);
 
 	const openFolderPicker = (request: FolderPickerRequest) => {
-		setFolderPickerRequest(request);
+		setFolderPickerOnSelect(() => request.onSelect);
+		openFolderPickerState({
+			target: request.target,
+			startPath: request.startPath,
+		});
+	};
+
+	const handleResetLayout = () => {
+		reset();
+		setLayoutResetKey((value) => value + 1);
 	};
 
 	return (
@@ -77,20 +111,20 @@ export function AppShell(props: AppShellProps) {
 				onConfig={openConfig}
 				onPromptEditor={openPromptEditor}
 				onRuntimeInspector={openRuntimeInspector}
-				onReset={reset}
+				onReset={handleResetLayout}
 				onToggleLeft={toggleLeft}
 				onToggleRight={toggleRight}
 			/>
 
 			<div className="min-h-0">
-				<Group orientation="horizontal" className="h-full min-h-0">
+				<Group key={layoutResetKey} orientation="horizontal" className="h-full min-h-0">
 					{leftOpen && (
 						<>
 							<Panel
-								defaultSize={`${leftPanelSize}%`}
-								minSize="16%"
-								maxSize="40%"
-								onResize={(panelSize) => setLeft(panelSize.asPercentage)}
+								defaultSize={leftPanelResize.defaultSize}
+								minSize={16}
+								maxSize={40}
+								onResize={leftPanelResize.onResize}
 							>
 								<aside className="flex h-full min-h-0 flex-col gap-3 overflow-auto border-r border-border bg-surface-low p-4">
 									<SystemMonitor />
@@ -102,7 +136,7 @@ export function AppShell(props: AppShellProps) {
 						</>
 					)}
 
-				<Panel minSize="30%" className="min-w-0">
+				<Panel minSize={30} className="min-w-0">
 					<section className="relative flex h-full min-h-0 flex-col overflow-hidden bg-surface">
 						<div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(187_100%_75%_/_0.06),_transparent_55%)]" />
 						<div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,_hsl(187_100%_75%_/_0.35),transparent)] animate-scanline" />
@@ -149,10 +183,10 @@ export function AppShell(props: AppShellProps) {
 						<>
 							<Separator className="w-px bg-border/40 transition-colors hover:bg-primary/40" />
 							<Panel
-								defaultSize={`${rightPanelSize}%`}
-								minSize="16%"
-								maxSize="40%"
-								onResize={(panelSize) => setRight(panelSize.asPercentage)}
+								defaultSize={rightPanelResize.defaultSize}
+								minSize={16}
+								maxSize={40}
+								onResize={rightPanelResize.onResize}
 							>
 								<aside className="h-full min-h-0 overflow-hidden border-l border-border bg-surface-low p-4">
 							<AgentStateList
@@ -184,33 +218,38 @@ export function AppShell(props: AppShellProps) {
 				onOpenInspector={openRuntimeInspector}
 			/>
 
-			<PromptEditorDialog
+			<PromptEditorModal
 				open={promptEditorOpen}
 				onOpenChange={(open) =>
 					open ? openPromptEditor() : closePromptEditor()
 				}
 			/>
 
-			<RuntimeInspectorDialog
+			<RuntimeInspectorModal
 				open={runtimeInspectorOpen}
 				onOpenChange={(open) =>
 					open ? openRuntimeInspector() : closeRuntimeInspector()
 				}
 			/>
 
-			<FolderPickerDialog
-				open={folderPickerRequest !== null}
-				startPath={folderPickerRequest?.startPath ?? "."}
+			<FolderPickerModal
+				open={folderPickerOpen}
+				target={folderPickerTarget}
+				startPath={folderPickerStartPath}
 				onOpenChange={(open) => {
-					if (!open) setFolderPickerRequest(null);
+					if (!open) {
+						closeFolderPickerState();
+						setFolderPickerOnSelect(null);
+					}
 				}}
 				onSelect={(path) => {
-					folderPickerRequest?.onSelect(path);
-					setFolderPickerRequest(null);
+					folderPickerOnSelect?.(path);
+					closeFolderPickerState();
+					setFolderPickerOnSelect(null);
 				}}
 			/>
 
-			<DossierDialog
+			<DossierModal
 				open={dossierAgentId.length > 0}
 				agentId={dossierAgentId}
 				onOpenChange={(open) => {
@@ -218,7 +257,7 @@ export function AppShell(props: AppShellProps) {
 				}}
 			/>
 
-			<TaskDetailDialog
+			<TaskModal
 				open={taskDetailId.length > 0}
 				issueId={taskDetailId}
 				onOpenChange={(open) => {

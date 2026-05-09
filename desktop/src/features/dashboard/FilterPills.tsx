@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { FilterPill } from '@/components/ui/FilterPill';
 import type { LogCategory } from '@/streams/log-filter.pipeline';
 
 type FilterPillsProps = {
@@ -20,20 +20,14 @@ export function FilterPills({ value, onValueChange }: FilterPillsProps) {
         const active = filter.value === value;
 
         return (
-          <button
+          <FilterPill
             key={filter.value}
-            type="button"
             onClick={() => onValueChange(filter.value)}
-            className={cn(
-              'rounded px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition',
-              active
-                ? 'bg-primary text-primary-foreground shadow-[0_0_16px_hsl(187_100%_75%_/_0.2)]'
-                : 'text-on-surface-muted hover:bg-surface-low hover:text-on-surface',
-            )}
-            aria-pressed={active}
+            active={active}
+            tone={filter.value === 'pre' ? 'gold' : filter.value === 'post' ? 'green' : filter.value === 'agent' ? 'blue' : 'cyan'}
           >
             {filter.label}
-          </button>
+          </FilterPill>
         );
       })}
     </div>

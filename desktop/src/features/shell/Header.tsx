@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { PanelLeftClose, PanelRightClose, RotateCcw, ScrollText, SlidersHorizontal, SquareTerminal, Wrench } from 'lucide-react';
 import { InfoTip } from '@/components/InfoTip';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, type ButtonProps } from '@/components/ui/button';
 
 type HeaderProps = {
   connectionState: 'connecting' | 'connected' | 'disconnected';
@@ -16,14 +16,24 @@ type HeaderProps = {
   onToggleRight: () => void;
 };
 
-function ActionButton({ label, onClick, icon }: { label: string; onClick: () => void; icon: ReactNode }) {
+function ActionButton({
+  label,
+  onClick,
+  icon,
+  variant = 'ghost',
+}: {
+  label: string;
+  onClick: () => void;
+  icon: ReactNode;
+  variant?: ButtonProps['variant'];
+}) {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant={variant}
       size="sm"
       onClick={onClick}
-      className="border-border bg-surface-high font-mono text-[10px] uppercase tracking-[0.18em] text-on-surface-muted hover:text-on-surface"
+      className="font-mono text-[10px] uppercase tracking-[0.18em]"
     >
       {icon}
       {label}
@@ -53,7 +63,7 @@ export function Header(props: HeaderProps) {
         <ActionButton label="CONFIGURE" onClick={props.onConfig} icon={<SlidersHorizontal size={12} />} />
         <ActionButton label="PROMPTS" onClick={props.onPromptEditor} icon={<ScrollText size={12} />} />
         <ActionButton label="INSPECT" onClick={props.onRuntimeInspector} icon={<Wrench size={12} />} />
-        <ActionButton label="RESET" onClick={props.onReset} icon={<RotateCcw size={12} />} />
+        <ActionButton label="RESET" onClick={props.onReset} icon={<RotateCcw size={12} />} variant="secondary" />
         <ActionButton label="TOGGLE LEFT" onClick={props.onToggleLeft} icon={<PanelLeftClose size={12} />} />
         <ActionButton label="TOGGLE RIGHT" onClick={props.onToggleRight} icon={<PanelRightClose size={12} />} />
       </div>
