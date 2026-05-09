@@ -2,6 +2,7 @@ mod agent_stream;
 mod agent_lifecycle;
 mod control_plane;
 mod office_api;
+mod task_clients;
 mod sidecar;
 mod dashboard;
 
