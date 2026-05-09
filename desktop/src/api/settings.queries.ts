@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { invoke } from '@tauri-apps/api/core';
 import { apiGet } from '@/api/client';
 import { qk } from '@/api/keys';
 import {
@@ -11,7 +12,7 @@ export { useSecrets, useSecretsRevealed } from '@/api/secrets.queries';
 export function settingsQueryOptions() {
   return {
     queryKey: qk.settings(),
-    queryFn: () => apiGet('/api/settings', settingsResponseSchema),
+    queryFn: async () => settingsResponseSchema.parse(await invoke('get_settings')),
   };
 }
 

@@ -11,22 +11,30 @@ const updateSettingsMutate = vi.fn(async (items: Record<string, string>) => ({ o
 const updateSecretsMutate = vi.fn(async (items: Record<string, string>) => ({ ok: true }));
 const testNotificationMutate = vi.fn(async () => ({ ok: true }));
 const openInspector = vi.fn();
+const settingsData = {
+  items: { TARGET_REPO_DIR: '/workspace/agent-ctrl', CUSTOM_SETTING: 'value' },
+};
+const revealedSecretsData = {
+  items: { OPENAI_API_KEY: 'sk-test', TELEGRAM_CHAT_ID: '12345' },
+};
+const inspectorData = { items: [] };
 
 vi.mock('@/api/settings.queries', () => ({
   useSettings: () => ({
-    data: { items: { TARGET_REPO_DIR: '/workspace/agent-ctrl', CUSTOM_SETTING: 'value' } },
+    data: settingsData,
     refetch: settingsRefetch,
     isFetching: false,
   }),
-  useSecrets: (reveal: boolean) => ({
-    data: reveal
-      ? { items: { OPENAI_API_KEY: 'sk-test', TELEGRAM_CHAT_ID: '12345' } }
-      : undefined,
-    refetch: secretsRefetch,
+  useRuntimeInspector: () => ({
+    data: inspectorData,
     isFetching: false,
   }),
-  useRuntimeInspector: () => ({
-    data: { items: [] },
+}));
+
+vi.mock('@/api/secrets.queries', () => ({
+  useSecrets: (reveal: boolean) => ({
+    data: reveal ? revealedSecretsData : undefined,
+    refetch: secretsRefetch,
     isFetching: false,
   }),
 }));
@@ -135,11 +143,17 @@ describe('ConfigModal integration', () => {
 
     await clickButton('Save');
     expect(updateSettingsMutate).toHaveBeenCalledWith({
+      AGENT_CTRL_GITHUB_REPO: '',
+      AGENT_SKIP_PERMISSIONS: 'true',
       CUSTOM_SETTING: 'value',
       TARGET_REPO_DIR: '/workspace/agent-ctrl',
     });
     expect(updateSecretsMutate).toHaveBeenCalledWith({
+      ANTHROPIC_API_KEY: '',
+      GITHUB_TOKEN: '',
+      LINEAR_API_KEY: '',
       OPENAI_API_KEY: 'sk-test',
+      TELEGRAM_BOT_TOKEN: '',
       TELEGRAM_CHAT_ID: '12345',
     });
     expect(openInspector).not.toHaveBeenCalled();

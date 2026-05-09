@@ -1,4 +1,5 @@
 use crate::AppState;
+use crate::control_plane::ControlPlaneStore;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -249,26 +250,10 @@ fn build_legacy_payload(folder: &str, env: &HashMap<String, String>) -> Value {
     payload
 }
 
-async fn get_sidecar_items(app: &AppHandle, path: &str) -> Result<HashMap<String, String>, String> {
-    let base = sidecar_base_url(app)?;
-    let client = Client::builder()
-        .timeout(Duration::from_secs(15))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let response = client
-        .get(format!("{base}{path}"))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?
-        .error_for_status()
-        .map_err(|e| e.to_string())?;
-    let parsed: ItemsResponse = response.json().await.map_err(|e| e.to_string())?;
-    Ok(parsed.items)
-}
-
-async fn resolve_runtime_maps(app: &AppHandle) -> Result<(HashMap<String, String>, HashMap<String, String>), String> {
-    let settings = get_sidecar_items(app, "/api/settings").await?;
-    let secrets = get_sidecar_items(app, "/api/secrets?reveal=true").await?;
+fn resolve_runtime_maps(app: &AppHandle) -> Result<(HashMap<String, String>, HashMap<String, String>), String> {
+    let store = ControlPlaneStore::new(app).map_err(|e| e.to_string())?;
+    let settings = store.get_settings().map_err(|e| e.to_string())?;
+    let secrets = store.get_secrets(true).map_err(|e| e.to_string())?;
     Ok((settings, secrets))
 }
 
@@ -323,7 +308,7 @@ async fn send_telegram_message(
 }
 
 async fn send_action_notification(app: &AppHandle, message: &str) {
-    let Ok((settings, secrets)) = resolve_runtime_maps(app).await else {
+    let Ok((settings, secrets)) = resolve_runtime_maps(app) else {
         log::warn!("action notification skipped: runtime config unavailable");
         return;
     };
@@ -339,69 +324,12 @@ async fn send_action_notification(app: &AppHandle, message: &str) {
     }
 }
 
-#[tauri::command]
 pub async fn import_legacy(
     app: AppHandle,
     include: Option<Vec<String>>,
-) -> Result<LegacyImportResponse, String> {
-    let root = project_root(&app)?;
-    let folders = include
-        .filter(|items| !items.is_empty())
-        .unwrap_or_else(|| DEFAULT_LEGACY_FOLDERS.iter().map(|value| (*value).to_string()).collect());
-
-    let mut imported = Vec::new();
-    let mut skipped = Vec::new();
-    let client = Client::builder()
-        .timeout(Duration::from_secs(30))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let base = sidecar_base_url(&app)?;
-
-    for folder in folders {
-        let folder_path = root.join(&folder);
-        if !folder_path.exists() || !folder_path.is_dir() {
-            skipped.push(LegacyImportSkipped {
-                folder,
-                reason: "missing".to_string(),
-            });
-            continue;
-        }
-
-        let env = parse_env_file(&folder_path.join(".env"));
-        let payload = build_legacy_payload(&folder, &env);
-        let response = client
-            .post(format!("{base}/api/agents"))
-            .json(&payload)
-            .send()
-            .await
-            .map_err(|e| e.to_string())?;
-
-        if !response.status().is_success() {
-            skipped.push(LegacyImportSkipped {
-                folder,
-                reason: format!("http {}", response.status()),
-            });
-            continue;
-        }
-
-        let parsed: AgentUpsertResponse = response.json().await.map_err(|e| e.to_string())?;
-        let agent_id = parsed
-            .agent
-            .as_ref()
-            .and_then(|agent| agent.get("id"))
-            .and_then(Value::as_str)
-            .unwrap_or(folder.as_str())
-            .to_string();
-
-        imported.push(LegacyImportItem { folder, agent_id });
-    }
-
-    let response = LegacyImportResponse {
-        count: imported.len(),
-        ok: true,
-        imported,
-        skipped,
-    };
+) -> Result<crate::control_plane::LegacyImportResponse, String> {
+    let store = ControlPlaneStore::new(&app).map_err(|e| e.to_string())?;
+    let response = store.legacy_import(include).map_err(|e| e.to_string())?;
 
     let notification = format!(
         "Legacy import completed: {} imported, {} skipped",
@@ -428,7 +356,7 @@ pub async fn improve_prompt(
         return Err("prompt is required".to_string());
     }
 
-    let (settings, secrets) = resolve_runtime_maps(&app).await?;
+    let (settings, secrets) = resolve_runtime_maps(&app)?;
     let api_key = pick_value(openrouter_api_key, &secrets, &settings, "OPENROUTER_API_KEY", "");
     if api_key.trim().is_empty() {
         return Err("OPENROUTER_API_KEY not set".to_string());
@@ -503,7 +431,7 @@ pub async fn test_notification(
     telegram_bot_token: Option<String>,
     telegram_chat_id: Option<String>,
 ) -> Result<Value, String> {
-    let (settings, secrets) = resolve_runtime_maps(&app).await?;
+    let (settings, secrets) = resolve_runtime_maps(&app)?;
     let token = pick_value(
         telegram_bot_token,
         &secrets,

@@ -13,7 +13,10 @@ vi.mock('@tauri-apps/api/core', () => ({
 const server = setupServer();
 
 beforeEach(() => {
-  invoke.mockResolvedValue(8080);
+  invoke.mockImplementation(async (command: string) => {
+    if (command === 'get_sidecar_port') return 8080;
+    throw new Error(`unexpected invoke: ${command}`);
+  });
   server.listen({ onUnhandledRequest: 'error' });
 });
 
@@ -39,9 +42,10 @@ describe('agents query options', () => {
       ],
     };
 
-    server.use(
-      http.get('http://127.0.0.1:8080/api/agents', () => HttpResponse.json(response)),
-    );
+    invoke.mockImplementation(async (command: string) => {
+      if (command === 'list_agents') return response;
+      throw new Error(`unexpected invoke: ${command}`);
+    });
 
     await expect(agentsQueryOptions().queryFn()).resolves.toEqual(response);
   });
@@ -62,9 +66,10 @@ describe('agents query options', () => {
       ],
     };
 
-    server.use(
-      http.get('http://127.0.0.1:8080/api/agents', () => HttpResponse.json(response)),
-    );
+    invoke.mockImplementation(async (command: string) => {
+      if (command === 'list_agents') return response;
+      throw new Error(`unexpected invoke: ${command}`);
+    });
 
     await expect(agentQueryOptions('beta').queryFn()).resolves.toEqual(response.items[1]);
     expect(agentQueryOptions('beta').enabled).toBe(true);
@@ -79,6 +84,17 @@ describe('agents query options', () => {
     const tasksResponse: TasksResponse = {
       items: [],
     };
+
+    invoke.mockImplementation(async (command: string, args?: { id?: string }) => {
+      if (command === 'get_agent_prompt') {
+        expect(args).toEqual({ id: 'alpha' });
+        return promptResponse;
+      }
+      if (command === 'get_sidecar_port') {
+        return 8080;
+      }
+      throw new Error(`unexpected invoke: ${command}`);
+    });
 
     server.use(
       http.get('http://127.0.0.1:8080/api/agents/alpha/prompt', () => HttpResponse.json(promptResponse)),

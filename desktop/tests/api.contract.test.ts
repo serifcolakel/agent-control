@@ -33,7 +33,10 @@ vi.mock('@tauri-apps/api/core', () => ({
 const server = setupServer();
 
 beforeEach(() => {
-  invoke.mockResolvedValue(8080);
+  invoke.mockImplementation(async (command: string) => {
+    if (command === 'get_sidecar_port') return 8080;
+    throw new Error(`unexpected invoke: ${command}`);
+  });
   server.listen({ onUnhandledRequest: 'error' });
 });
 
@@ -66,16 +69,16 @@ describe('API contracts', () => {
       ],
     };
 
+    invoke.mockImplementation(async (command: string, args?: { reveal?: boolean }) => {
+      if (command === 'get_settings') return settings;
+      if (command === 'get_secrets') {
+        return args?.reveal ? secrets : { items: { TELEGRAM_BOT_TOKEN: '********' } };
+      }
+      if (command === 'get_sidecar_port') return 8080;
+      throw new Error(`unexpected invoke: ${command}`);
+    });
+
     server.use(
-      http.get('http://127.0.0.1:8080/api/settings', () => HttpResponse.json(settings)),
-      http.get('http://127.0.0.1:8080/api/secrets', ({ request }) => {
-        const reveal = new URL(request.url).searchParams.get('reveal');
-        return HttpResponse.json({
-          items: reveal === 'true'
-            ? secrets.items
-            : { TELEGRAM_BOT_TOKEN: '********' },
-        });
-      }),
       http.get('http://127.0.0.1:8080/api/runtime-inspector', () => HttpResponse.json(inspector)),
       http.get('http://127.0.0.1:8080/api/fs/dirs', () =>
         HttpResponse.json({

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiDelete, apiPost, apiPut } from '@/api/client';
+import { invoke } from '@tauri-apps/api/core';
+import { apiPost } from '@/api/client';
 import { qk } from '@/api/keys';
 import { actionResponseSchema, agentsResponseSchema, deleteAgentResponseSchema, upsertAgentResponseSchema, type Agent, type AgentsResponse } from '@/types/api';
 
@@ -8,20 +9,22 @@ export function useUpsertAgent() {
 
   return useMutation({
     mutationFn: async (payload: { agent: Agent; originalId?: string }) => {
-      if (payload.originalId) {
-        return apiPut(`/api/agents/${payload.originalId}`, upsertAgentResponseSchema, payload.agent);
-      }
-      return apiPost('/api/agents', upsertAgentResponseSchema, payload.agent);
+      const agent = payload.originalId ? { ...payload.agent, id: payload.originalId } : payload.agent;
+      return upsertAgentResponseSchema.parse(
+        await invoke('upsert_agent', {
+          agent,
+          original_id: payload.originalId,
+        }),
+      );
     },
     onMutate: async (payload) => {
       await qc.cancelQueries({ queryKey: qk.agents() });
       const previous = qc.getQueryData<AgentsResponse>(qk.agents());
       if (previous) {
+        const nextAgent = payload.originalId ? { ...payload.agent, id: payload.originalId } : payload.agent;
         const nextItems = payload.originalId
-          ? payload.originalId === payload.agent.id
-            ? previous.items.map((item) => (item.id === payload.originalId ? payload.agent : item))
-            : previous.items.filter((item) => item.id !== payload.originalId).concat(payload.agent)
-          : [...previous.items, payload.agent];
+          ? previous.items.map((item) => (item.id === payload.originalId ? nextAgent : item))
+          : [...previous.items, nextAgent];
         qc.setQueryData<AgentsResponse>(qk.agents(), {
           ...previous,
           items: nextItems,
@@ -44,7 +47,8 @@ export function useDeleteAgent() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => apiDelete(`/api/agents/${id}`, deleteAgentResponseSchema),
+    mutationFn: async (id: string) =>
+      deleteAgentResponseSchema.parse(await invoke('delete_agent', { id })),
     onMutate: async (id) => {
       await qc.cancelQueries({ queryKey: qk.agents() });
       const previous = qc.getQueryData<AgentsResponse>(qk.agents());

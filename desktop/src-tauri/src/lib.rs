@@ -1,11 +1,16 @@
 mod agent_stream;
+mod control_plane;
 mod office_api;
 mod sidecar;
 mod dashboard;
 
 use agent_stream::stream_agent_states;
 use dashboard::{get_system_info, git_status, native_services, sys_battery, sys_cpu, sys_mem};
-use office_api::{improve_prompt, import_legacy, test_notification};
+use control_plane::{
+    delete_agent, get_agent_prompt, get_secrets, get_settings, import_legacy, list_agents,
+    set_agent_prompt, set_secrets, set_settings, upsert_agent,
+};
+use office_api::{improve_prompt, test_notification};
 use sidecar::SidecarHandle;
 use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
@@ -80,6 +85,15 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_sidecar_port,
             get_version,
+            get_settings,
+            set_settings,
+            get_secrets,
+            set_secrets,
+            list_agents,
+            get_agent_prompt,
+            set_agent_prompt,
+            upsert_agent,
+            delete_agent,
             stream_agent_states,
             get_system_info,
             sys_battery,
