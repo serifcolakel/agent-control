@@ -51,13 +51,12 @@ class AgentConfig:
     instruction: str = ""
     # Linear
     linear_api_key: str = ""
-    linear_team_name: str = "Fonyx"
+    linear_team_name: str = ""
     # Notification
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
     # Misc
     target_repo_dir: str = "."
-    fast_execution_mode: bool = True
     agent_skip_permissions: bool = True
     start_interval_seconds: int = 0
     launchd: dict[str, Any] = field(default_factory=dict)
@@ -157,10 +156,6 @@ def load_registry(registry_path: str | None = None) -> list[AgentConfig]:
 
     shared = data.get("shared", {})
 
-    def env(key_env: str, fallback: str = "") -> str:
-        env_var = shared.get(key_env, key_env)
-        return os.getenv(env_var, fallback)
-
     def _bool(val: Any, fallback: bool = True) -> bool:
         if isinstance(val, bool):
             return val
@@ -190,17 +185,16 @@ def load_registry(registry_path: str | None = None) -> list[AgentConfig]:
             max_tasks_per_cycle=a.get("max_tasks_per_cycle", 1),
             cooldown_minutes_on_failure=a.get("cooldown_minutes_on_failure", 20),
             skills=a.get("skills", []),
-            task_source=a.get("task_source", {"type": "linear"}),
+            task_source=a.get("task_source", {}),
             states=a.get("states", {}),
             runtime=runtime,
             rooms=a.get("rooms", {}),
             instruction=a.get("instruction", ""),
             linear_api_key=os.getenv("LINEAR_API_KEY", ""),
-            linear_team_name=os.getenv("LINEAR_TEAM_NAME", "Fonyx"),
+            linear_team_name=os.getenv("LINEAR_TEAM_NAME", ""),
             telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", ""),
             telegram_chat_id=os.getenv("TELEGRAM_CHAT_ID", ""),
             target_repo_dir=os.getenv("TARGET_REPO_DIR", "."),
-            fast_execution_mode=_bool(os.getenv("FAST_EXECUTION_MODE", "true")),
             agent_skip_permissions=_bool(os.getenv("AGENT_SKIP_PERMISSIONS", "true")),
             start_interval_seconds=a.get("start_interval_seconds", 0),
             launchd=a.get("launchd", {}),

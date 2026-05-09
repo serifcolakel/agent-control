@@ -40,12 +40,10 @@ class CliProviderAdapter(ProviderAdapter):
         self,
         command_template: str,
         timeout_seconds: int = 300,
-        fast_execution_mode: bool = True,
         target_repo_dir: str = ".",
     ) -> None:
         self.command_template = command_template.strip()
         self.timeout_seconds = timeout_seconds
-        self.fast_execution_mode = fast_execution_mode
         self.target_repo_dir = target_repo_dir
 
     def run(self, task: Task, memory: MemoryContext, prompt: str) -> ProviderResult:

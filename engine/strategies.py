@@ -11,7 +11,7 @@ class PromptManager:
     @staticmethod
     def build_prompt(task: Task, memory: MemoryContext, agent_config: dict) -> str:
         role = agent_config.get("role", "Agent")
-        instruction = os.getenv("AGENT_PROMPT_OVERRIDE") or agent_config.get("instruction", "Görevini en iyi şekilde yap.")
+        instruction = os.getenv("AGENT_PROMPT_OVERRIDE") or agent_config.get("instruction", "")
         skills = agent_config.get("skills", [])
         
         # Skill hints from semantic IDs

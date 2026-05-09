@@ -1852,20 +1852,6 @@ TEMPLATE = r"""<!DOCTYPE html>
             <div class="ctrl-mini">{prompt_file} zorunlu</div>
           </div>
           <div class="ctrl-row"><div class="ctrl-label">Model</div><input id="c-model" class="ctrl-input" placeholder="optional"/></div>
-          <div class="ctrl-row"><div class="ctrl-label">Task Source</div>
-            <select id="c-source-type" class="ctrl-select">
-              <option value="local">local</option><option value="github">github</option><option value="linear">linear</option>
-            </select>
-          </div>
-          <div class="ctrl-row" id="row-source-local">
-            <div class="ctrl-label">Local Task Path</div>
-            <div style="display:flex;gap:6px">
-              <input id="c-source-local" class="ctrl-input" placeholder="tasks/my-agent"/>
-              <button class="btn btn-ghost" onclick="pickFolder()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2 2h11v8a2 2 0 01-2 2H3z"/></svg>SELECT</button>
-            </div>
-          </div>
-          <div class="ctrl-row" id="row-source-github" style="display:none"><div class="ctrl-label">GitHub Repo</div><input id="c-source-github" class="ctrl-input" placeholder="owner/repo"/></div>
-          <div class="ctrl-row" id="row-source-linear" style="display:none"><div class="ctrl-label">Linear Team</div><input id="c-source-linear" class="ctrl-input" placeholder="TeamName"/></div>
           <div class="ctrl-row"><div class="ctrl-label">Launchd Mode</div>
             <select id="c-launchd-mode" class="ctrl-select">
               <option value="daemon">daemon</option><option value="job">job</option>
@@ -1882,10 +1868,16 @@ TEMPLATE = r"""<!DOCTYPE html>
           </div>
           <div class="ctrl-row"><div class="ctrl-label">Python Bin</div><input id="c-python-bin" class="ctrl-input" placeholder="/usr/bin/python3"/></div>
           <div class="ctrl-row"><div class="ctrl-label">Runner Path</div><input id="c-runner-path" class="ctrl-input" placeholder="/abs/path/runner.py"/></div>
-          <div class="ctrl-row"><div class="ctrl-label">Trigger States (comma)</div><input id="c-trigger-states" class="ctrl-input" placeholder="Backlog, Todo"/></div>
-          <div class="ctrl-row"><div class="ctrl-label">In Progress State</div><input id="c-in-progress-state" class="ctrl-input" placeholder="Dev · In Progress"/></div>
-          <div class="ctrl-row"><div class="ctrl-label">Done Label</div><input id="c-done-label" class="ctrl-input" placeholder="Dev · Done"/></div>
-          <div class="ctrl-row"><div class="ctrl-label">Next State</div><input id="c-next-state" class="ctrl-input" placeholder="Review · In Review"/></div>
+          <div class="ctrl-row">
+            <div class="ctrl-label">
+              Run Without Tasks
+              <span class="info-tip-wrap" tabindex="0" data-tip="Aktifse tracker task bulamasa bile agent prompt-only cycle çalıştırır. Agent bazlıdır."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.7rem;color:var(--on-surface-muted);">
+              <input id="c-run-without-tasks" type="checkbox"/>
+              Enable autonomous prompt cycle on empty queue
+            </label>
+          </div>
           <div class="ctrl-row">
             <div class="prompt-row-head">
               <div class="ctrl-label" style="margin:0">Prompt</div>
@@ -1896,15 +1888,12 @@ TEMPLATE = r"""<!DOCTYPE html>
           <div class="ctrl-actions">
             <button class="btn btn-primary" onclick="saveAgent()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>SAVE</button>
             <button class="btn btn-secondary" onclick="deleteAgent()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>DELETE</button>
-            <button class="btn btn-ghost" onclick="previewTasks()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>TASKS PREVIEW</button>
           </div>
           <div id="ctrl-status" class="ctrl-mini" style="margin-top:10px"></div>
         </div>
         <div class="ctrl-col">
           <div class="ctrl-label">Prompt File <span class="info-tip-wrap" tabindex="0" data-tip="Seçili agent için prompt dosyası yolu."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span></div>
           <div id="ctrl-prompt-path" class="ctrl-mini" style="margin-bottom:8px">-</div>
-          <div class="ctrl-label">Task Preview <span class="info-tip-wrap" tabindex="0" data-tip="Task source'a göre çekilecek örnek görev listesi önizlemesi."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span></div>
-          <div id="ctrl-tasks" class="ctrl-pre">No preview</div>
         </div>
       </div>
     </div>
@@ -2808,10 +2797,8 @@ TEMPLATE = r"""<!DOCTYPE html>
     let selectedAgentId = null;
     const DEFAULT_WORKING_DIR_OPTIONS = ['.', 'agent-ctrl', 'engine', 'reference'];
     const DEFAULT_RUNTIME_SETTINGS = {
-      LINEAR_TEAM_NAME: 'Fonyx',
       TARGET_REPO_DIR: '.',
       AGENT_CTRL_GITHUB_REPO: '',
-      FAST_EXECUTION_MODE: 'true',
       AGENT_SKIP_PERMISSIONS: 'true',
     };
     const DEFAULT_RUNTIME_SECRETS = {
@@ -3170,12 +3157,6 @@ TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('ctrl-status').textContent = 'Prompt loaded from: ' + item.name;
       loadPromptLibrary();
     }
-    function onSourceTypeChange() {
-      const st = document.getElementById('c-source-type').value;
-      document.getElementById('row-source-local').style.display = st === 'local' ? 'block' : 'none';
-      document.getElementById('row-source-github').style.display = st === 'github' ? 'block' : 'none';
-      document.getElementById('row-source-linear').style.display = st === 'linear' ? 'block' : 'none';
-    }
     function onLaunchdModeChange() {
       const mode = document.getElementById('c-launchd-mode').value;
       document.getElementById('row-start-interval').style.display = mode === 'job' ? 'block' : 'none';
@@ -3273,9 +3254,6 @@ TEMPLATE = r"""<!DOCTYPE html>
       if (folderPickerState.target === 'working') {
         setWorkingDirValue(path);
         document.getElementById('ctrl-status').textContent = 'Working dir selected: ' + path;
-      } else if (folderPickerState.target === 'task') {
-        document.getElementById('c-source-local').value = path;
-        document.getElementById('ctrl-status').textContent = 'Task folder selected: ' + path;
       }
       closeFolderPicker();
     }
@@ -3310,11 +3288,6 @@ TEMPLATE = r"""<!DOCTYPE html>
       const cli = (env.AGENT_CLI_TOOL || cmd.split(' ')[0] || 'codex').toLowerCase();
       document.getElementById('c-cli-tool').value = ['codex','claude','gemini','opencode'].includes(cli) ? cli : 'codex';
       document.getElementById('c-cli-command').value = cmd || defaultCliCommand(document.getElementById('c-cli-tool').value, a.model || '');
-      const ts = a.task_source || {type:'local'};
-      document.getElementById('c-source-type').value = ts.type || 'local';
-      document.getElementById('c-source-local').value = ts.path || '';
-      document.getElementById('c-source-github').value = ts.repo || '';
-      document.getElementById('c-source-linear').value = ts.team || '';
       const launchd = a.launchd || {};
       document.getElementById('c-launchd-mode').value = launchd.mode || 'daemon';
       document.getElementById('c-start-interval').value = String(a.start_interval_seconds || launchd.start_interval || '');
@@ -3323,13 +3296,7 @@ TEMPLATE = r"""<!DOCTYPE html>
       initWorkingDirOptions(rt.working_dir || a.id || '.');
       document.getElementById('c-python-bin').value = rt.python_bin || '/usr/bin/python3';
       document.getElementById('c-runner-path').value = rt.runner_path || '';
-      const stMap = a.states || {};
-      const trig = Array.isArray(stMap.trigger) ? stMap.trigger.join(', ') : '';
-      document.getElementById('c-trigger-states').value = trig;
-      document.getElementById('c-in-progress-state').value = stMap.in_progress || '';
-      document.getElementById('c-done-label').value = stMap.done_label || '';
-      document.getElementById('c-next-state').value = stMap.next_state || '';
-      onSourceTypeChange();
+      document.getElementById('c-run-without-tasks').checked = !!rt.run_without_tasks;
       onLaunchdModeChange();
       const p = await fetch('/api/agents/' + id + '/prompt').then(r => r.json());
       document.getElementById('c-prompt').value = p.prompt || '';
@@ -3346,21 +3313,13 @@ TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('c-cli-tool').value = 'codex';
       document.getElementById('c-cli-command').value = defaultCliCommand('codex', '');
       document.getElementById('c-model').value = '';
-      document.getElementById('c-source-type').value = 'local';
-      document.getElementById('c-source-local').value = '';
-      document.getElementById('c-source-github').value = '';
-      document.getElementById('c-source-linear').value = '';
       document.getElementById('c-launchd-mode').value = 'daemon';
       document.getElementById('c-start-interval').value = '';
       document.getElementById('c-label-prefix').value = 'com.agentctrl';
       initWorkingDirOptions('.');
       document.getElementById('c-python-bin').value = '/usr/bin/python3';
       document.getElementById('c-runner-path').value = '';
-      document.getElementById('c-trigger-states').value = '';
-      document.getElementById('c-in-progress-state').value = '';
-      document.getElementById('c-done-label').value = '';
-      document.getElementById('c-next-state').value = '';
-      onSourceTypeChange();
+      document.getElementById('c-run-without-tasks').checked = false;
       onLaunchdModeChange();
       document.getElementById('c-prompt').value = '';
       document.getElementById('ctrl-prompt-path').textContent = '-';
@@ -3374,48 +3333,29 @@ TEMPLATE = r"""<!DOCTYPE html>
       const cli_tool = document.getElementById('c-cli-tool').value;
       const cli_command = document.getElementById('c-cli-command').value.trim();
       const model = document.getElementById('c-model').value.trim();
-      const st = document.getElementById('c-source-type').value;
-      const svLocal = document.getElementById('c-source-local').value.trim();
-      const svGithub = document.getElementById('c-source-github').value.trim();
-      const svLinear = document.getElementById('c-source-linear').value.trim();
       const launchdMode = document.getElementById('c-launchd-mode').value;
       const startInterval = parseInt(document.getElementById('c-start-interval').value || '0', 10) || 0;
       const labelPrefix = document.getElementById('c-label-prefix').value.trim() || 'com.agentctrl';
       const workingDir = document.getElementById('c-working-dir').value.trim() || '.';
       const pythonBin = document.getElementById('c-python-bin').value.trim() || '/usr/bin/python3';
       const runnerPath = document.getElementById('c-runner-path').value.trim();
-      const triggerStates = (document.getElementById('c-trigger-states').value || '')
-        .split(',')
-        .map(x => x.trim())
-        .filter(Boolean);
-      const inProgressState = document.getElementById('c-in-progress-state').value.trim();
-      const doneLabel = document.getElementById('c-done-label').value.trim();
-      const nextState = document.getElementById('c-next-state').value.trim();
+      const runWithoutTasks = !!document.getElementById('c-run-without-tasks').checked;
       const prompt = document.getElementById('c-prompt').value;
-      const task_source = { type: st };
-      if (st === 'local' && svLocal) task_source.path = svLocal;
-      if (st === 'github' && svGithub) task_source.repo = svGithub;
-      if (st === 'linear' && svLinear) task_source.team = svLinear;
       if (provider === 'cli' && !cli_command.includes('{prompt_file}')) {
         throw new Error('CLI command must include {prompt_file}');
       }
       return {
-        id, role, provider, cli_tool, cli_command, model, task_source, prompt,
+        id, role, provider, cli_tool, cli_command, model, prompt,
         instruction: prompt,
         runtime: {
           working_dir: workingDir,
           python_bin: pythonBin,
+          run_without_tasks: runWithoutTasks,
           ...(runnerPath ? { runner_path: runnerPath } : {}),
           lock: `data/agents/${id || 'agent'}/.run.lock`,
           log: `data/agents/${id || 'agent'}/${id || 'agent'}.log`,
           db: `data/agents/${id || 'agent'}/state.db`,
           runner_path: runnerPath || 'runner.py',
-        },
-        states: {
-          ...(triggerStates.length ? { trigger: triggerStates } : {}),
-          ...(inProgressState ? { in_progress: inProgressState } : {}),
-          ...(doneLabel ? { done_label: doneLabel } : {}),
-          ...(nextState ? { next_state: nextState } : {}),
         },
         start_interval_seconds: launchdMode === 'job' ? startInterval : 0,
         launchd: {
@@ -3471,14 +3411,6 @@ TEMPLATE = r"""<!DOCTYPE html>
       await loadCtrlAgents();
     }
 
-    async function previewTasks() {
-      const aid = selectedAgentId || document.getElementById('c-id').value.trim();
-      if (!aid) return;
-      const source = document.getElementById('c-source-type').value;
-      const res = await fetch(`/api/agents/${aid}/tasks?source=${source}`);
-      const data = await res.json();
-      document.getElementById('ctrl-tasks').textContent = JSON.stringify(data, null, 2);
-    }
     async function loadRuntimeConfig() {
       const settings = await fetch('/api/settings').then(r => r.json());
       const secrets = await fetch('/api/secrets').then(r => r.json());
@@ -3559,11 +3491,6 @@ TEMPLATE = r"""<!DOCTYPE html>
       const cur = document.getElementById('c-working-dir').value.trim() || '.';
       await openFolderPicker('working', cur);
     }
-    async function pickFolder() {
-      const cur = document.getElementById('c-source-local').value.trim() || '.';
-      await openFolderPicker('task', cur);
-    }
-    document.getElementById('c-source-type').addEventListener('change', onSourceTypeChange);
     document.getElementById('c-launchd-mode').addEventListener('change', onLaunchdModeChange);
     document.getElementById('c-cli-tool').addEventListener('change', () => refreshCliCommand(true));
     document.getElementById('c-provider').addEventListener('change', () => refreshCliCommand(false));

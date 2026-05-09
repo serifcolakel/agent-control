@@ -225,29 +225,8 @@ class ControlPlane:
             "max_tasks_per_cycle": 1,
             "cooldown_minutes_on_failure": 20,
             "skills": [],
-            "task_source": {"type": "local"},
-            "states": {
-                "trigger": ["Backlog", "Todo", "Analysis · Todo", "Analysis · In Progress"],
-                "in_progress": "Analysis · In Progress",
-                "done_label": "Analysis · Done",
-                "next_state": "Dev · In Progress",
-                "backlog": "Backlog",
-                "todo": "Todo",
-                "analysis_todo": "Analysis · Todo",
-                "analysis_in_progress": "Analysis · In Progress",
-                "dev_in_progress": "Dev · In Progress",
-                "review_in_progress": "Review · In Review",
-                "qa_in_testing": "QA · In Testing",
-                "done": "Done",
-                "label_analysis_in_progress": "Analysis - PO · In Progress",
-                "label_analysis_done": "Analysis · Done",
-                "label_dev_done": "Dev · Done",
-                "label_review_done": "Review · Done",
-                "label_qa_done": "QA · Done",
-                "label_done": "Done",
-                "required_label_ids": ["c5e36b96-ec44-4cf3-8ce7-d9005498c9ca"],
-                "required_assignee_id": "05c9bc20-97f0-44dd-935d-a112cd32f66c",
-            },
+            "task_source": {},
+            "states": {},
             "runtime": {
                 "type": "python",
                 "working_dir": ".",
@@ -352,7 +331,7 @@ class ControlPlane:
         task_source = dict(task_source)
         if "task_source" in payload and isinstance(payload["task_source"], dict):
             task_source.update(payload["task_source"])
-        ttype = str(task_source.get("type", "linear")).lower()
+        ttype = str(task_source.get("type", "local")).lower()
         if ttype not in SUPPORTED_TASK_SOURCES:
             raise ValueError(f"task_source.type must be one of {sorted(SUPPORTED_TASK_SOURCES)}")
         task_source["type"] = ttype

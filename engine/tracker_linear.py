@@ -59,16 +59,11 @@ class LinearTrackerAdapter(TrackerAdapter):
         self.team_name = team_name
         self.states = states
         self.timeout_seconds = timeout_seconds
-        self.trigger_states = states.trigger or [
-            self.states.backlog,
-            self.states.todo,
-            self.states.analysis_todo,
-            self.states.analysis_in_progress,
-        ]
-        self.in_progress_state = states.in_progress_state or self.states.analysis_in_progress
-        self.in_progress_label = states.in_progress_label or self.states.label_analysis_in_progress
-        self.next_state = states.next_state or self.states.dev_in_progress
-        self.done_label = states.done_label or self.states.label_analysis_done
+        self.trigger_states = list(states.trigger or [])
+        self.in_progress_state = states.in_progress_state or ""
+        self.in_progress_label = states.in_progress_label or ""
+        self.next_state = states.next_state or ""
+        self.done_label = states.done_label or ""
         self.required_label_ids = states.required_label_ids or []
         self.required_assignee_id = states.required_assignee_id or None
         self._workflow_labels = {
@@ -83,35 +78,62 @@ class LinearTrackerAdapter(TrackerAdapter):
         self._label_ids = self._load_label_ids()
 
     def fetch_ready_tasks(self, limit: int = 20) -> list[Task]:
-        query = """
-        query FetchIssues($teamName: String!, $first: Int!, $states: [String!]) {
-          issues(
-            first: $first,
-            filter: {
-              team: { name: { eq: $teamName } }
-              state: { name: { in: $states } }
+        if self.trigger_states:
+            query = """
+            query FetchIssues($teamName: String!, $first: Int!, $states: [String!]) {
+              issues(
+                first: $first,
+                filter: {
+                  team: { name: { eq: $teamName } }
+                  state: { name: { in: $states } }
+                }
+              ) {
+                nodes {
+                  id
+                  identifier
+                  title
+                  description
+                  priority
+                  url
+                  updatedAt
+                  state { name }
+                  labels { nodes { id name } }
+                }
+              }
             }
-          ) {
-            nodes {
-              id
-              identifier
-              title
-              description
-              priority
-              url
-              updatedAt
-              state { name }
-              labels { nodes { id name } }
+            """
+            variables = {
+                "teamName": self.team_name,
+                "first": limit,
+                "states": self.trigger_states,
             }
-          }
-        }
-        """
-        variables = {
-            "teamName": self.team_name,
-            "first": limit,
-            # PO AGENT handles Backlog to Analysis stages
-            "states": self.trigger_states,
-        }
+        else:
+            query = """
+            query FetchIssues($teamName: String!, $first: Int!) {
+              issues(
+                first: $first,
+                filter: {
+                  team: { name: { eq: $teamName } }
+                }
+              ) {
+                nodes {
+                  id
+                  identifier
+                  title
+                  description
+                  priority
+                  url
+                  updatedAt
+                  state { name }
+                  labels { nodes { id name } }
+                }
+              }
+            }
+            """
+            variables = {
+                "teamName": self.team_name,
+                "first": limit,
+            }
         data = self._graphql(query, variables)
         nodes = data.get("issues", {}).get("nodes", [])
 
@@ -184,7 +206,9 @@ class LinearTrackerAdapter(TrackerAdapter):
         elif result.status == "blocked":
             pass
         else:
-            self._update_issue(task.id, state_id=self._state_ids[self.states.backlog])
+            back_state = self.states.backlog
+            if back_state and back_state in self._state_ids:
+                self._update_issue(task.id, state_id=self._state_ids[back_state])
 
     def _handle_success_transition(self, task: Task) -> None:
         current_state = task.state_name

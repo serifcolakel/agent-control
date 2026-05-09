@@ -15,6 +15,7 @@ import argparse
 import logging
 import os
 import json
+import re
 import signal
 import sqlite3
 import subprocess
@@ -40,6 +41,12 @@ from engine.tracker_local import LocalTrackerAdapter
 
 
 _SHUTTING_DOWN = False
+RUNNER_DEFAULTS = {
+    "provider_model": "haiku",
+    "tracker_source": "local",
+    "target_repo_dir": ".",
+    "tasks_dir_template": "data/agents/{agent_id}/tasks",
+}
 
 
 def signal_handler(sig, frame):
@@ -63,7 +70,12 @@ def build_provider(cfg: AgentConfig):
     t = cfg.provider
     if t == "claude":
         from engine.provider_claude import ClaudeProviderAdapter
-        claude_model = (cfg.model or os.getenv("PROVIDER_MODEL") or os.getenv("AGENT_MODEL") or "haiku").strip()
+        claude_model = (
+            cfg.model
+            or os.getenv("PROVIDER_MODEL")
+            or os.getenv("AGENT_MODEL")
+            or RUNNER_DEFAULTS["provider_model"]
+        ).strip()
         return ClaudeProviderAdapter(
             model=claude_model,
             timeout_seconds=cfg.timeout_seconds,
@@ -75,7 +87,6 @@ def build_provider(cfg: AgentConfig):
         return CliProviderAdapter(
             command_template=os.getenv("AGENT_CLI_COMMAND", ""),
             timeout_seconds=cfg.timeout_seconds,
-            fast_execution_mode=cfg.fast_execution_mode,
             target_repo_dir=cfg.target_repo_dir,
         )
     if t == "openai":
@@ -87,14 +98,19 @@ def build_provider(cfg: AgentConfig):
 # ── Tracker factory ──────────────────────────────────────────────────────────
 
 def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
-    source = (cfg.task_source or {}).get("type", "linear")
+    source_cfg = cfg.task_source or {}
+    source = source_cfg.get("type", RUNNER_DEFAULTS["tracker_source"])
     source = str(source).strip().lower()
+    merged_states = dict(cfg.states or {})
+    source_states = source_cfg.get("states")
+    if isinstance(source_states, dict):
+        merged_states.update(source_states)
 
     if source == "local":
         tasks_dir = (
-            (cfg.task_source or {}).get("path")
+            source_cfg.get("path")
             or ((cfg.runtime or {}).get("env") or {}).get("TASKS_DIR")
-            or f"data/agents/{cfg.id}/tasks"
+            or RUNNER_DEFAULTS["tasks_dir_template"].format(agent_id=cfg.id)
         )
         tasks_path = Path(str(tasks_dir)).expanduser()
         if not tasks_path.is_absolute():
@@ -103,38 +119,47 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
 
     if source == "github":
         repo = (
-            (cfg.task_source or {}).get("repo")
+            source_cfg.get("repo")
             or ((cfg.runtime or {}).get("env") or {}).get("GITHUB_REPO")
-            or os.getenv("AGENT_CTRL_GITHUB_REPO")
             or os.getenv("AGENT_CTRL_GITHUB_REPO")
             or os.getenv("GITHUB_REPO")
         )
         token = (
-            (cfg.task_source or {}).get("token")
+            source_cfg.get("token")
             or ((cfg.runtime or {}).get("env") or {}).get("GITHUB_TOKEN")
             or os.getenv("GITHUB_TOKEN")
         )
-        return GitHubTrackerAdapter(repo=repo or "", token=token or "", states=cfg.states)
+        return GitHubTrackerAdapter(repo=repo or "", token=token or "", states=merged_states)
 
-    s = cfg.states
+    s = merged_states
+    linear_api_key = (
+        source_cfg.get("api_key")
+        or ((cfg.runtime or {}).get("env") or {}).get("LINEAR_API_KEY")
+        or cfg.linear_api_key
+    )
+    linear_team_name = (
+        source_cfg.get("team")
+        or ((cfg.runtime or {}).get("env") or {}).get("LINEAR_TEAM_NAME")
+        or cfg.linear_team_name
+    )
     return LinearTrackerAdapter(
-        api_key=cfg.linear_api_key,
-        team_name=cfg.linear_team_name,
+        api_key=linear_api_key,
+        team_name=linear_team_name,
         states=LinearStates(
-            backlog=s.get("backlog", "Backlog"),
-            todo=s.get("todo", "Todo"),
-            analysis_todo=s.get("analysis_todo", "Analysis · Todo"),
-            analysis_in_progress=s.get("analysis_in_progress", "Analysis · In Progress"),
-            dev_in_progress=s.get("dev_in_progress", "Dev · In Progress"),
-            review_in_progress=s.get("review_in_progress", "Review · In Review"),
-            qa_in_testing=s.get("qa_in_testing", "QA · In Testing"),
-            done=s.get("done", "Done"),
-            label_analysis_in_progress=s.get("label_analysis_in_progress", "Analysis - PO · In Progress"),
-            label_analysis_done=s.get("label_analysis_done", "Analysis · Done"),
-            label_dev_done=s.get("label_dev_done", "Dev · Done"),
-            label_review_done=s.get("label_review_done", "Review · Done"),
-            label_qa_done=s.get("label_qa_done", "QA · Done"),
-            label_done=s.get("label_done", "Done"),
+            backlog=s.get("backlog", ""),
+            todo=s.get("todo", ""),
+            analysis_todo=s.get("analysis_todo", ""),
+            analysis_in_progress=s.get("analysis_in_progress", ""),
+            dev_in_progress=s.get("dev_in_progress", ""),
+            review_in_progress=s.get("review_in_progress", ""),
+            qa_in_testing=s.get("qa_in_testing", ""),
+            done=s.get("done", ""),
+            label_analysis_in_progress=s.get("label_analysis_in_progress", ""),
+            label_analysis_done=s.get("label_analysis_done", ""),
+            label_dev_done=s.get("label_dev_done", ""),
+            label_review_done=s.get("label_review_done", ""),
+            label_qa_done=s.get("label_qa_done", ""),
+            label_done=s.get("label_done", ""),
             trigger=s.get("trigger"),
             in_progress_state=s.get("in_progress"),
             in_progress_label=s.get("in_progress_label"),
@@ -193,6 +218,7 @@ def run_agent(cfg: AgentConfig, discovery: bool = False) -> None:
         _load_env_file(str(env_file))
 
     _load_control_plane_env(cfg.id)
+    _apply_prompt_runtime_config(cfg)
     _apply_runtime_env(cfg)
     if "TARGET_REPO_DIR" not in os.environ:
         os.environ["TARGET_REPO_DIR"] = cfg.working_dir
@@ -257,6 +283,7 @@ def run_agent_once(cfg: AgentConfig, discovery: bool = False) -> int:
         _load_env_file(str(env_file))
 
     _load_control_plane_env(cfg.id)
+    _apply_prompt_runtime_config(cfg)
     _apply_runtime_env(cfg)
     if "TARGET_REPO_DIR" not in os.environ:
         os.environ["TARGET_REPO_DIR"] = cfg.working_dir
@@ -302,9 +329,13 @@ def validate_provider_once(cfg: AgentConfig, cli_tool: str = "") -> int:
         _load_env_file(str(env_file))
 
     _load_control_plane_env(cfg.id)
+    _apply_prompt_runtime_config(cfg)
     _apply_runtime_env(cfg)
 
-    cfg.target_repo_dir = os.getenv("TARGET_REPO_DIR", cfg.target_repo_dir or cfg.working_dir or ".")
+    cfg.target_repo_dir = os.getenv(
+        "TARGET_REPO_DIR",
+        cfg.target_repo_dir or cfg.working_dir or RUNNER_DEFAULTS["target_repo_dir"],
+    )
     os.environ["TARGET_REPO_DIR"] = cfg.target_repo_dir
 
     # Keep validation runs non-interactive like production loops.
@@ -370,8 +401,81 @@ def _apply_runtime_env(cfg: AgentConfig) -> None:
             os.environ[str(key)] = str(value)
 
 
+def _extract_prompt_config(raw_prompt: str) -> tuple[str, dict]:
+    if not raw_prompt:
+        return "", {}
+    pattern = re.compile(
+        r"```agentctrl-config\s*(\{.*?\})\s*```",
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    match = pattern.search(raw_prompt)
+    if not match:
+        return raw_prompt, {}
+    try:
+        cfg_blob = json.loads(match.group(1))
+        if not isinstance(cfg_blob, dict):
+            cfg_blob = {}
+    except Exception:
+        cfg_blob = {}
+    cleaned = (raw_prompt[: match.start()] + raw_prompt[match.end() :]).strip()
+    return cleaned, cfg_blob
+
+
+def _deep_merge_dict(dst: dict, src: dict) -> dict:
+    out = dict(dst)
+    for k, v in src.items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = _deep_merge_dict(out[k], v)
+        else:
+            out[k] = v
+    return out
+
+
+def _apply_prompt_runtime_config(cfg: AgentConfig) -> None:
+    raw_prompt = os.getenv("AGENT_PROMPT_OVERRIDE", "")
+    cleaned_prompt, prompt_cfg = _extract_prompt_config(raw_prompt)
+    if cleaned_prompt:
+        os.environ["AGENT_PROMPT_OVERRIDE"] = cleaned_prompt
+        cfg.instruction = cleaned_prompt
+    if not prompt_cfg:
+        return
+
+    scalar_fields = (
+        "provider",
+        "model",
+        "instruction",
+        "target_repo_dir",
+        "linear_api_key",
+        "linear_team_name",
+    )
+    int_fields = ("timeout_seconds", "max_tasks_per_cycle", "cooldown_minutes_on_failure", "start_interval_seconds")
+    bool_fields = ("enabled", "agent_skip_permissions")
+    dict_fields = ("task_source", "states", "runtime", "rooms", "launchd")
+    list_fields = ("skills",)
+
+    for field in scalar_fields:
+        if field in prompt_cfg:
+            setattr(cfg, field, str(prompt_cfg[field]))
+    for field in int_fields:
+        if field in prompt_cfg:
+            try:
+                setattr(cfg, field, int(prompt_cfg[field]))
+            except Exception:
+                pass
+    for field in bool_fields:
+        if field in prompt_cfg:
+            setattr(cfg, field, bool(prompt_cfg[field]))
+    for field in list_fields:
+        if field in prompt_cfg and isinstance(prompt_cfg[field], list):
+            setattr(cfg, field, prompt_cfg[field])
+    for field in dict_fields:
+        if field in prompt_cfg and isinstance(prompt_cfg[field], dict):
+            current = getattr(cfg, field, {}) or {}
+            setattr(cfg, field, _deep_merge_dict(current, prompt_cfg[field]))
+
+
 def _load_control_plane_env(agent_id: str) -> None:
-    db_path = AGENT_CTRL_ROOT / "data" / "agentctrl.db"
+    db_path = AGENT_CTRL_ROOT / "engine" / "data" / "agentctrl.db"
     if not db_path.exists():
         return
     try:

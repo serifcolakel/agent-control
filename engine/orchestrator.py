@@ -41,6 +41,13 @@ class Orchestrator:
 
         if not candidates:
             logging.info("[%s] No eligible tasks found.", self.agent_id)
+            if self._should_run_without_tasks():
+                logging.info("[%s] Running prompt-only cycle (no tasks).", self.agent_id)
+                synthetic_task = self._build_prompt_only_task()
+                if self._process_task(synthetic_task):
+                    self._git_commit_metadata(synthetic_task)
+                    self._send_startup_message_if_needed()
+                    return 1
             self.memory.record_event(self.agent_id, "idle")
             self._send_startup_message_if_needed()
             return 0
@@ -61,6 +68,33 @@ class Orchestrator:
 
         self._send_startup_message_if_needed()
         return processed
+
+    def _should_run_without_tasks(self) -> bool:
+        runtime = self.agent_config.get("runtime") if isinstance(self.agent_config.get("runtime"), dict) else {}
+        runtime_flag = runtime.get("run_without_tasks")
+        if isinstance(runtime_flag, bool):
+            return runtime_flag
+
+        # Prompt-driven mode: if prompt/instruction exists, allow autonomous cycles
+        # even when tracker returns no tasks.
+        instruction = str(self.agent_config.get("instruction") or "").strip()
+        return bool(instruction)
+
+    def _build_prompt_only_task(self) -> Task:
+        return Task(
+            id=f"prompt-only-{self.agent_id}",
+            identifier=f"PROMPT-ONLY-{self.agent_id.upper()}",
+            title="Prompt-only autonomous cycle",
+            description=(
+                "No external task was provided by tracker.\n"
+                "Continue autonomous work according to current system/developer prompt, "
+                "project context, and recent memory."
+            ),
+            priority=5,
+            state_name="PromptOnly",
+            url="",
+            metadata={"synthetic": True},
+        )
 
     def _sync_repo(self, task: Task) -> None:
         repo_sync = self.agent_config.get("repo_sync") or {}
@@ -88,7 +122,9 @@ class Orchestrator:
         self.memory.record_event(self.agent_id, "task_start", task.identifier, task.title)
 
         try:
-            self.tracker.move_to_in_progress(task)
+            synthetic = bool((task.metadata or {}).get("synthetic"))
+            if not synthetic:
+                self.tracker.move_to_in_progress(task)
             task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
             send_telegram_message(f"🏗 *{self.agent_id} Çalışmaya Başladı*\n\n{task_link} - {task.title}")
 
@@ -152,8 +188,10 @@ class Orchestrator:
             agent_id=self.agent_id,
         )
         self.memory.save_handoff(task, result)
-        self.tracker.publish_handoff(task, result)
-        self.tracker.move_after_result(task, result)
+        synthetic = bool((task.metadata or {}).get("synthetic"))
+        if not synthetic:
+            self.tracker.publish_handoff(task, result)
+            self.tracker.move_after_result(task, result)
 
         # Blocked tasks should also cool down to avoid immediate retry loops.
         if result.status in {"failed", "blocked"}:

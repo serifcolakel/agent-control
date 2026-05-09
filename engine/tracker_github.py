@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -36,17 +39,17 @@ class GitHubTrackerAdapter(TrackerAdapter):
     ) -> None:
         if not repo:
             raise ValueError("GitHub repo is required (owner/repo)")
-        if not token:
-            raise ValueError("GITHUB_TOKEN is required")
         self.repo = repo
         self.token = token
         self.timeout_seconds = timeout_seconds
         self.states = states or {}
+        self._gh_bin = shutil.which("gh")
 
-        self.trigger_states = list(self.states.get("trigger") or ["Backlog", "Todo", "Analysis · Todo", "Analysis · In Progress"])
-        self.in_progress_state = str(self.states.get("in_progress") or "Analysis · In Progress")
-        self.next_state = str(self.states.get("next_state") or "Dev · In Progress")
-        self.done_label = str(self.states.get("done_label") or "Analysis · Done")
+        self.trigger_states = list(self.states.get("trigger") or [])
+        self.in_progress_state = str(self.states.get("in_progress") or "")
+        self.next_state = str(self.states.get("next_state") or "")
+        self.done_label = str(self.states.get("done_label") or "")
+        self.requeue_state = str(self.states.get("requeue_state") or "")
 
     def fetch_ready_tasks(self, limit: int = 20) -> list[Task]:
         qs = urllib.parse.urlencode({"state": "open", "per_page": str(limit), "sort": "updated", "direction": "desc"})
@@ -121,14 +124,18 @@ class GitHubTrackerAdapter(TrackerAdapter):
                     labels.append(label)
         else:
             # Requeue by placing one trigger label back.
-            back = self.trigger_states[0] if self.trigger_states else "Backlog"
-            if back not in labels:
+            back = self.requeue_state or (self.trigger_states[0] if self.trigger_states else "")
+            if back and back not in labels:
                 labels.append(back)
 
         self._update_issue_labels(int(task.id), labels)
         task.labels = labels
 
     def _pick_state(self, labels: list[str]) -> str | None:
+        if not self.trigger_states:
+            if self.in_progress_state and self.in_progress_state in labels:
+                return self.in_progress_state
+            return labels[0] if labels else "open"
         for state in self.trigger_states:
             if state in labels:
                 return state
@@ -141,6 +148,11 @@ class GitHubTrackerAdapter(TrackerAdapter):
         self._request("PATCH", url, {"labels": labels})
 
     def _request(self, method: str, url: str, body: dict[str, Any] | None = None) -> Any:
+        if not self.token:
+            if self._gh_bin:
+                return self._request_via_gh(method, url, body)
+            raise ValueError("GITHUB_TOKEN is required or GitHub CLI (gh) must be installed/authenticated")
+
         data = None
         if body is not None:
             data = json.dumps(body).encode("utf-8")
@@ -163,8 +175,41 @@ class GitHubTrackerAdapter(TrackerAdapter):
                 raw = resp.read().decode("utf-8")
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
+            if exc.code == 401 and self._gh_bin:
+                # Token invalid/expired; fallback to gh auth session if available.
+                return self._request_via_gh(method, url, body)
             raise RuntimeError(f"GitHub API HTTP {exc.code}: {detail}") from exc
 
         if not raw.strip():
+            return {}
+        return json.loads(raw)
+
+    def _request_via_gh(self, method: str, url: str, body: dict[str, Any] | None = None) -> Any:
+        if not self._gh_bin:
+            raise RuntimeError("GitHub CLI (gh) is not installed")
+        endpoint = url.replace("https://api.github.com", "", 1)
+        cmd = [self._gh_bin, "api", "-X", method.upper(), endpoint]
+        if body is not None:
+            cmd += ["--input", "-"]
+        env = os.environ.copy()
+        env.setdefault("CI", "1")
+        env.setdefault("GH_PROMPT_DISABLED", "1")
+        payload = json.dumps(body).encode("utf-8") if body is not None else None
+        try:
+            cp = subprocess.run(
+                cmd,
+                input=payload,
+                capture_output=True,
+                timeout=self.timeout_seconds,
+                check=False,
+                env=env,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(f"gh api timeout after {self.timeout_seconds}s: {endpoint}") from exc
+        if cp.returncode != 0:
+            err = (cp.stderr or cp.stdout or b"").decode("utf-8", errors="replace")
+            raise RuntimeError(f"gh api failed ({cp.returncode}): {err}")
+        raw = (cp.stdout or b"").decode("utf-8", errors="replace").strip()
+        if not raw:
             return {}
         return json.loads(raw)
