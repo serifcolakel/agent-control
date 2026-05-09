@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
-import type { StateItem } from "@/types/api";
 import { useRuntimeInspector } from "@/api/settings.queries";
 import { Footer } from "@/features/shell/Footer";
 import { Header } from "@/features/shell/Header";
-import { SystemMonitor } from "@/features/dashboard/SystemMonitor";
+import { DeskScene } from "@/features/dashboard/DeskScene";
+import { SystemMonitor } from "@/features/dashboard/left/SystemMonitor";
+import { AgentProcesses } from "@/features/dashboard/left/AgentProcesses";
+import { NativeServices } from "@/features/dashboard/left/NativeServices";
 import { Sessions } from "@/features/dashboard/left/Sessions";
 import { GitStatus } from "@/features/dashboard/left/GitStatus";
 import { AgentStateList } from "@/features/dashboard/right/AgentStateList";
-import { EventLog } from "@/features/dashboard/center/EventLog";
+import { EventLog } from "@/features/dashboard/EventLog";
 import { MusicWidget } from "@/features/dashboard/center/MusicWidget";
 import { RuntimeInspectorView } from "@/features/runtime-inspector/RuntimeInspectorView";
 import { useUiStore } from "@/stores/ui.store";
@@ -24,7 +26,6 @@ type AppShellProps = {
 	status: "probing" | "ready" | "error";
 	connectionState: "connecting" | "connected" | "disconnected";
 	agentCount: number;
-	liveStates: StateItem[];
 	errorText: string | null;
 };
 
@@ -103,12 +104,15 @@ export function AppShell(props: AppShellProps) {
 						</>
 					)}
 
-					<Panel minSize="30%" className="min-w-0">
-						<section className="relative flex h-full min-h-0 flex-col overflow-hidden bg-surface">
-							<div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(187_100%_75%_/_0.06),_transparent_55%)]" />
-							<div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,_hsl(187_100%_75%_/_0.35),transparent)] animate-scanline" />
-							<div className="relative flex min-h-0 flex-1 flex-col gap-3 p-4">
-								<section className="flex min-h-0 flex-[1.2] flex-col rounded-lg border border-border bg-surface-low/80 p-4">
+				<Panel minSize="30%" className="min-w-0">
+					<section className="relative flex h-full min-h-0 flex-col overflow-hidden bg-surface">
+						<div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_hsl(187_100%_75%_/_0.06),_transparent_55%)]" />
+						<div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,_hsl(187_100%_75%_/_0.35),transparent)] animate-scanline" />
+						<div className="relative flex min-h-0 flex-1 flex-col gap-3 p-4">
+							<div className="grid min-h-0 flex-[1.15] gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+								<DeskScene onOpenDossier={setDossierAgentId} />
+
+								<section className="flex min-h-0 flex-col rounded-lg border border-border bg-surface-low/80 p-4 shadow-[0_14px_45px_hsl(212_50%_2%_/_0.24)]">
 									<div className="mb-3 flex items-center justify-between gap-3">
 										<div>
 											<h2 className="font-mono text-[10px] uppercase tracking-[0.24em] text-on-surface-muted">
@@ -133,14 +137,15 @@ export function AppShell(props: AppShellProps) {
 										/>
 									</div>
 								</section>
-
-								<div className="min-h-0 flex flex-1 flex-col gap-3">
-									<MusicWidget />
-									<EventLog liveStates={props.liveStates} />
-								</div>
 							</div>
-						</section>
-					</Panel>
+
+							<div className="grid min-h-0 flex-[0.95] gap-3 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+								<MusicWidget />
+								<EventLog />
+							</div>
+						</div>
+					</section>
+				</Panel>
 
 					{rightOpen && (
 						<>
@@ -152,8 +157,7 @@ export function AppShell(props: AppShellProps) {
 								onResize={(panelSize) => setRight(panelSize.asPercentage)}
 							>
 								<aside className="h-full min-h-0 overflow-hidden border-l border-border bg-surface-low p-4">
-									<AgentStateList
-										liveStates={props.liveStates}
+							<AgentStateList
 										onOpenDossier={setDossierAgentId}
 									/>
 								</aside>

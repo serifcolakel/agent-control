@@ -11,6 +11,7 @@ export const useAgentsStore = create<AgentsStore>((set) => ({
   internal_setItems: (items) => set({ items }),
 }));
 
+export const selectAgentItems = (s: AgentsStore) => s.items;
 export const selectActiveCount = (s: AgentsStore) => s.items.filter((item) => item.active).length;
 export const selectWorkingCount = (s: AgentsStore) => s.items.filter((item) => item.status === 'Working').length;
 export const selectBlockedCount = (s: AgentsStore) => s.items.filter((item) => item.status === 'Blocked').length;
