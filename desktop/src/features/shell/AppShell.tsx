@@ -96,8 +96,6 @@ export function AppShell(props: AppShellProps) {
 							>
 								<aside className="flex h-full min-h-0 flex-col gap-3 overflow-auto border-r border-border bg-surface-low p-4">
 									<SystemMonitor />
-									<AgentProcesses />
-									<NativeServices />
 									<Sessions />
 									<GitStatus />
 								</aside>

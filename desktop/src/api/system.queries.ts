@@ -5,7 +5,9 @@ import {
   gitStatusResponseSchema,
   metricResponseSchema,
   nativeServicesResponseSchema,
+  systemInfoResponseSchema,
   type MetricResponse,
+  type SystemInfoResponse,
 } from '@/types/system';
 
 async function invokeMetric(command: 'sys_cpu' | 'sys_mem' | 'sys_battery'): Promise<MetricResponse> {
@@ -54,6 +56,17 @@ export function useNativeServices() {
     queryFn: async () => {
       const value = await invoke<unknown>('native_services');
       return nativeServicesResponseSchema.parse(value);
+    },
+    refetchInterval: 5_000,
+  });
+}
+
+export function useSystemInfo() {
+  return useQuery<SystemInfoResponse>({
+    queryKey: qk.systemInfo(),
+    queryFn: async () => {
+      const value = await invoke<unknown>('get_system_info');
+      return systemInfoResponseSchema.parse(value);
     },
     refetchInterval: 5_000,
   });
