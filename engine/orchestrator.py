@@ -180,8 +180,14 @@ class Orchestrator:
         self.memory.save_handoff(task, result)
         synthetic = bool((task.metadata or {}).get("synthetic"))
         if not synthetic:
-            self.tracker.publish_handoff(task, result)
-            self.tracker.move_after_result(task, result)
+            try:
+                self.tracker.publish_handoff(task, result)
+            except Exception as exc:
+                logging.warning("[%s] Tracker handoff publish failed for %s: %s", self.agent_id, task.identifier, exc)
+            try:
+                self.tracker.move_after_result(task, result)
+            except Exception as exc:
+                logging.warning("[%s] Tracker state update failed for %s: %s", self.agent_id, task.identifier, exc)
 
         if result.status != "completed":
             self.memory.set_cooldown(task.id, self.cooldown_minutes_on_failure, result.summary)

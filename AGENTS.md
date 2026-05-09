@@ -195,13 +195,13 @@ List of skills to implement:
 <claude-mem-context>
 # Memory Context
 
-# [agent-ctrl] recent context, 2026-05-09 6:53pm GMT+3
+# [agent-ctrl] recent context, 2026-05-09 7:02pm GMT+3
 
 Legend: 🎯session 🔴bugfix 🟣feature 🔄refactor ✅change 🔵discovery ⚖️decision 🚨security_alert 🔐security_note
 Format: ID TIME TYPE TITLE
 Fetch details: get_observations([IDs]) | Search: mem-search skill
 
-Stats: 50 obs (20,230t read) | 413,833t work | 95% savings
+Stats: 50 obs (22,141t read) | 509,816t work | 96% savings
 
 ### May 4, 2026
 S15 List assigned Linear tasks for user serifcolakel0@gmail.com — retrieved and parsed 50 FON project tasks (May 4 at 1:13 AM)
@@ -214,28 +214,6 @@ S25 Biome init + Footer.tsx CSS class alignment with office.py HTML structure in
 ### May 9, 2026
 S26 Biome init + Footer.tsx/index.css aligned to office.py visual style in agent-ctrl/desktop (May 9 at 4:48 PM)
 S27 Engine logic extraction from Python to prompt-driven management — remove business logic from engine/ Python files, convert office.py legacy UI to desktop/, enable full management via desktop/ and stored prompts (May 9 at 4:51 PM)
-338 5:04p 🔵 DeskTooltip Clipped by Overflow Hidden Ancestor
-339 5:05p 🔴 DeskScene overflow-hidden → overflow-visible Fixes Tooltip Clipping
-340 5:13p 🟣 App Icon Configuration with assets/logo.ico
-341 " 🔵 agent-ctrl Tauri Icon Structure Mapped
-342 " ✅ agent-ctrl App Icon Switched to logo.ico
-343 5:14p ⚖️ Centralize engine config/prompts in office.py for agent-ctrl
-344 " 🟣 Tauri app icons generated from logo.ico for all platforms
-345 6:25p ✅ Tauri bundle config: removed externalBin sidecar, kept python resources
-346 " 🔴 DMG bundling fails; workaround is --bundles app flag
-347 " 🟣 Three-tier Python sidecar spawn fallback chain in release mode
-348 6:33p ⚖️ Engine Layer Logic Extraction & Desktop Migration Architecture Decision
-349 " 🔵 engine/ Python File Inventory — Logic Distribution Across 20 Modules
-350 " 🔵 desktop/ TypeScript UI — Full Structure Mapped After office.py Migration
-351 6:34p 🔵 strategies.py Contains Hardcoded Turkish Prompt Templates — Primary Extraction Target
-352 " 🔵 runner.py Implements Prompt-Driven Config Override via agentctrl-config Code Blocks
-353 " 🔵 Orchestrator Business Logic — Task Lifecycle, Telegram Notifications, Git Commits All In Python
-354 " 🔵 engine/config.py AgentConfig — Runtime Infrastructure Worth Keeping, But Contains Logic
-355 " 🔵 TrackerAdapter Interface and GitHubTrackerAdapter — Runtime Infrastructure to Be Retained
-356 6:35p 🔵 CLI Command Generation Logic Duplicated Between Python engine/ and TypeScript desktop/
-357 " 🔵 desktop/ Agent Form is the Primary Prompt Management Interface Connecting to DB
-358 6:37p 🔄 strategies.py PromptManager — Hardcoded Turkish Template Replaced with Language-Neutral Context Appender
-359 " 🔄 orchestrator.py Telegram Notification — Turkish "Çalışmaya Başladı" Replaced with English "started"
 360 6:38p 🔄 orchestrator.py Telegram Notifications — Remaining Turkish Strings Replaced with English
 361 " 🔄 orchestrator.py run_discovery() — Hardcoded Turkish Task Description Replaced with agent_config["instruction"]
 362 " 🔄 runner.py GitHub Tracker Factory — Hardcoded Default Label States Removed
@@ -266,6 +244,28 @@ S29 Complete engine logic extraction from Python to prompt-driven architecture �
 385 " 🔄 OpenAI and CLI Providers Migrated to ProviderResult.payload Pattern
 386 " 🔄 Full Refactor Completed: runner.py, tracker_github.py, and office.py Final Updates
 387 6:52p 🔵 Zero Remaining blockers/next_action References — Full Compile Passes Clean
+388 6:53p 🔵 Final Architecture Verification: Prompt-Driven Pipeline Fully Wired
+389 " ⚖️ Provider Status Now Derived from Exit Code, Not Payload JSON
+390 6:54p ⚖️ PromptManager Policy Methods Removed from Orchestrator; Binary "completed"/"failed" Adopted as Canonical Status
+391 " 🔄 Four PromptManager Policy Methods Removed from strategies.py; Final State Verified Clean
+392 " 🔵 Python Sidecar Removal Scope Analysis — Issue #13 Blocked
+393 " ⚖️ Python Sidecar Removal Must Be Decomposed Into Sub-Issues
+394 6:55p 🔵 Full Sidecar.rs Implementation — Python Spawn, Port Detection, TCP Health Probe
+395 " 🔵 office_api.rs Fully Coupled to Sidecar Port via sidecar_base_url()
+396 " 🔵 lib.rs AppState Structure — Sidecar Mutex Is the Central State Coupling Point
+397 " 🔵 SQLite Usage Spans Python Layer Only — Rust Side Has No Direct DB Access
+398 " 🔵 8 Open po-ready Issues — Issue #13 Also Labeled in-progress; Issue #12 Is Direct Prerequisite
+399 6:56p 🔵 GitHub Auth — GITHUB_TOKEN PAT Blocks Write Operations; Keyring OAuth Token Has repo Scope
+400 " 🔵 Cargo.toml — reqwest Already Present; No rusqlite/sqlx; tauri-plugin-shell Required for Sidecar
+401 " 🔵 blocked Label Does Not Exist in agent-control Repository
+402 " 🔵 Confirmed Python API Surface — office.py HTTP Routes That Must Be Migrated to Rust
+403 6:57p ✅ blocked Label Created and Applied to Issue #13 — Session Concluded Without Code Changes
+404 " 🔵 Python Sidecar Removal Blocked — Scope Too Wide for Single PR
+405 " ⚖️ Python Sidecar Removal Must Be Split Into Sub-Issues
+406 6:58p 🔵 GitHub PAT Blocks GraphQL Label Mutations — Read-Only Token Active
+407 " 🔵 Complete office_api.rs API Surface Mapped — Five Python HTTP Endpoints Consumed
+408 " 🔵 Cargo.toml Dependency Map for desktop/src-tauri
+409 " 🔵 tauri-v2 and rust-async-patterns Skills Not Installed Locally
 
-Access 414k tokens of past work via get_observations([IDs]) or mem-search skill.
+Access 510k tokens of past work via get_observations([IDs]) or mem-search skill.
 </claude-mem-context>

@@ -95,7 +95,10 @@ class GitHubTrackerAdapter(TrackerAdapter):
         if not body:
             return
         url = f"https://api.github.com/repos/{self.repo}/issues/{int(task.id)}/comments"
-        self._request("POST", url, {"body": body})
+        try:
+            self._request("POST", url, {"body": body})
+        except Exception:
+            self._comment_via_gh_issue(int(task.id), body)
 
     def move_after_result(self, task: Task, result: ProviderResult) -> None:
         labels = [l for l in task.labels if l and l != self.in_progress_state]
@@ -103,7 +106,12 @@ class GitHubTrackerAdapter(TrackerAdapter):
             if label and label not in labels:
                 labels.append(label)
 
-        self._update_issue_labels(int(task.id), labels)
+        issue_number = int(task.id)
+        previous_labels = list(task.labels)
+        try:
+            self._update_issue_labels(issue_number, labels)
+        except Exception:
+            self._edit_labels_via_gh_issue(issue_number, labels, previous_labels)
         task.labels = labels
 
     def _pick_state(self, labels: list[str]) -> str | None:
@@ -196,3 +204,45 @@ class GitHubTrackerAdapter(TrackerAdapter):
         if not raw:
             return {}
         return json.loads(raw)
+
+    def _comment_via_gh_issue(self, issue_number: int, body: str) -> None:
+        if not self._gh_bin:
+            raise RuntimeError("GitHub CLI (gh) is not installed")
+        cmd = [self._gh_bin, "issue", "comment", str(issue_number), "--repo", self.repo, "--body", body]
+        self._run_gh_command(cmd, f"issue comment #{issue_number}")
+
+    def _edit_labels_via_gh_issue(self, issue_number: int, labels: list[str], previous_labels: list[str]) -> None:
+        if not self._gh_bin:
+            raise RuntimeError("GitHub CLI (gh) is not installed")
+        cmd = [self._gh_bin, "issue", "edit", str(issue_number), "--repo", self.repo]
+        for label in labels:
+            cmd.extend(["--add-label", label])
+        for label in previous_labels:
+            if label and label not in labels:
+                cmd.extend(["--remove-label", label])
+        self._run_gh_command(cmd, f"issue edit #{issue_number}")
+
+    def _run_gh_command(self, cmd: list[str], context: str) -> None:
+        env = os.environ.copy()
+        env.setdefault("CI", "1")
+        env.setdefault("GH_PROMPT_DISABLED", "1")
+        for key in (
+            "GITHUB_TOKEN",
+            "GH_TOKEN",
+            "GH_ENTERPRISE_TOKEN",
+            "GITHUB_ENTERPRISE_TOKEN",
+        ):
+            env.pop(key, None)
+        try:
+            cp = subprocess.run(
+                cmd,
+                capture_output=True,
+                timeout=self.timeout_seconds,
+                check=False,
+                env=env,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(f"gh {context} timeout after {self.timeout_seconds}s") from exc
+        if cp.returncode != 0:
+            err = (cp.stderr or cp.stdout or b"").decode("utf-8", errors="replace")
+            raise RuntimeError(f"gh {context} failed ({cp.returncode}): {err}")
