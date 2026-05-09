@@ -134,7 +134,7 @@ export function DossierModal({ open, agentId, onOpenChange }: DossierModalProps)
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-on-surface-muted">
-              {feedback || runtimeInspector.data?.error || snapshot.errorText || 'Actions are routed through the agent action endpoint.'}
+              {feedback || runtimeInspector.data?.error || snapshot.errorText || 'Actions are routed through the desktop command layer.'}
             </div>
 
             <DossierFooter

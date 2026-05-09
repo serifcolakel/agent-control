@@ -1,11 +1,18 @@
 mod agent_stream;
+mod agent_lifecycle;
+mod control_plane;
 mod office_api;
 mod sidecar;
 mod dashboard;
 
 use agent_stream::stream_agent_states;
 use dashboard::{get_system_info, git_status, native_services, sys_battery, sys_cpu, sys_mem};
-use office_api::{improve_prompt, import_legacy, test_notification};
+use agent_lifecycle::agent_action;
+use control_plane::{
+    delete_agent, get_agent_prompt, get_secrets, get_settings, import_legacy, list_agents,
+    list_directories, list_tasks, set_agent_prompt, set_secrets, set_settings, upsert_agent,
+};
+use office_api::{improve_prompt, prompt_library, runtime_inspector, test_notification};
 use sidecar::SidecarHandle;
 use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
@@ -87,6 +94,20 @@ pub fn run() {
             sys_cpu,
             git_status,
             native_services,
+            agent_action,
+            list_agents,
+            get_agent_prompt,
+            set_agent_prompt,
+            upsert_agent,
+            delete_agent,
+            get_settings,
+            set_settings,
+            get_secrets,
+            set_secrets,
+            list_tasks,
+            list_directories,
+            prompt_library,
+            runtime_inspector,
             import_legacy,
             improve_prompt,
             test_notification,

@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiGet } from '@/api/client';
+import { invoke } from '@tauri-apps/api/core';
 import { qk } from '@/api/keys';
 import { agentsResponseSchema, promptResponseSchema, tasksResponseSchema } from '@/types/api';
 
 export function agentsQueryOptions() {
   return {
     queryKey: qk.agents(),
-    queryFn: () => apiGet('/api/agents', agentsResponseSchema),
+    queryFn: async () => agentsResponseSchema.parse(await invoke('list_agents')),
   };
 }
 
@@ -18,7 +18,7 @@ export function agentQueryOptions(id: string) {
   return {
     queryKey: qk.agent(id),
     queryFn: async () => {
-      const res = await apiGet('/api/agents', agentsResponseSchema);
+      const res = agentsResponseSchema.parse(await invoke('list_agents'));
       const agent = res.items.find((item) => item.id === id);
       if (!agent) {
         throw new Error(`agent not found: ${id}`);
@@ -36,7 +36,7 @@ export function useAgent(id: string) {
 export function agentPromptQueryOptions(id: string) {
   return {
     queryKey: qk.agentPrompt(id),
-    queryFn: () => apiGet(`/api/agents/${id}/prompt`, promptResponseSchema),
+    queryFn: async () => promptResponseSchema.parse(await invoke('get_agent_prompt', { id })),
     enabled: id.length > 0,
   };
 }
@@ -46,10 +46,9 @@ export function useAgentPrompt(id: string) {
 }
 
 export function agentTasksQueryOptions(id: string, source?: string) {
-  const suffix = source ? `?source=${encodeURIComponent(source)}` : '';
   return {
     queryKey: qk.agentTasks(id, source),
-    queryFn: () => apiGet(`/api/agents/${id}/tasks${suffix}`, tasksResponseSchema),
+    queryFn: async () => tasksResponseSchema.parse(await invoke('list_tasks', { id, source })),
     enabled: id.length > 0,
   };
 }
