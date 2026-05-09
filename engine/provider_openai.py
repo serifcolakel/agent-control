@@ -23,48 +23,27 @@ class OpenAIProviderAdapter(ProviderAdapter):
             return ProviderResult(
                 status="blocked",
                 summary="OPENAI_API_KEY missing; provider cannot run.",
-                blockers=["OPENAI_API_KEY is not configured"],
-                next_action="Set OPENAI_API_KEY and rerun cycle.",
             )
 
         payload = {
             "model": self.model,
             "input": prompt,
-            "text": {
-                "format": {
-                    "type": "json_schema",
-                    "name": "supervisor_result",
-                    "schema": {
-                        "type": "object",
-                        "additionalProperties": False,
-                        "properties": {
-                            "status": {"type": "string", "enum": ["success", "blocked", "failed"]},
-                            "summary": {"type": "string"},
-                            "blockers": {"type": "array", "items": {"type": "string"}},
-                            "next_action": {"type": "string"},
-                        },
-                        "required": ["status", "summary", "blockers", "next_action"],
-                    },
-                }
-            },
         }
 
         try:
             raw = self._request(payload)
             parsed = self._parse_response(raw)
             return ProviderResult(
-                status=parsed.get("status", "failed"),
-                summary=parsed.get("summary", "Provider returned empty summary."),
-                blockers=parsed.get("blockers", []),
-                next_action=parsed.get("next_action", ""),
+                status="completed",
+                summary=str(parsed.get("summary") or parsed.get("message") or "Provider returned empty summary."),
                 raw_output=raw,
+                payload=parsed,
             )
         except Exception as exc:  # noqa: BLE001
             return ProviderResult(
                 status="failed",
                 summary=f"Provider call failed: {exc}",
-                blockers=["Provider transport or parse error"],
-                next_action="Inspect agent log and retry.",
+                raw_output=str(exc),
             )
 
     def _request(self, payload: dict[str, Any]) -> str:
@@ -99,7 +78,7 @@ class OpenAIProviderAdapter(ProviderAdapter):
         for candidate in re.findall(r"\{.*\}", raw, flags=re.DOTALL):
             try:
                 parsed = json.loads(candidate)
-                if isinstance(parsed, dict) and "status" in parsed:
+                if isinstance(parsed, dict):
                     return parsed
             except json.JSONDecodeError:
                 continue

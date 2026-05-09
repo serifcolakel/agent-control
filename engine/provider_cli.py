@@ -51,11 +51,6 @@ class CliProviderAdapter(ProviderAdapter):
             return ProviderResult(
                 status="blocked",
                 summary="CLI provider selected but SUPERVISOR_CLI_COMMAND is empty.",
-                blockers=["No CLI command template configured"],
-                next_action=(
-                    "Set SUPERVISOR_CLI_COMMAND with {prompt_file} placeholder, "
-                    "then rerun the cycle."
-                ),
             )
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False, encoding="utf-8") as tmp:
@@ -156,45 +151,17 @@ class CliProviderAdapter(ProviderAdapter):
             parsed = self._try_parse_json(output)
             if parsed is not None:
                 return ProviderResult(
-                    status=parsed.get("status", "failed"),
-                    summary=parsed.get("summary", "CLI provider returned empty summary."),
-                    blockers=parsed.get("blockers", []),
-                    next_action=parsed.get("next_action", ""),
+                    status="completed" if proc.returncode == 0 else "failed",
+                    summary=str(parsed.get("summary") or parsed.get("message") or "CLI provider returned empty summary."),
                     raw_output=output,
                     run_meta=run_meta,
+                    payload=parsed,
                 )
 
-            status = "success" if proc.returncode == 0 else "failed"
-            lowered = output.lower()
-            blocked_markers = [
-                "operation not permitted",
-                "unable to create '.git/index.lock'",
-                "unable to create .git/index.lock",
-                "git/ pr workflow",
-                "git/pr workflow",
-                "zorunlu git",
-                "workflow adımları ortam kısıtları nedeniyle tamamlanamadı",
-                "workflow adımları yürütülemedi",
-            ]
-            if any(marker in lowered for marker in blocked_markers):
-                status = "blocked"
+            status = "completed" if proc.returncode == 0 else "failed"
             return ProviderResult(
                 status=status,
                 summary=output[:700] or "CLI command finished with no output.",
-                blockers=(
-                    []
-                    if status == "success"
-                    else (
-                        ["Git/PR workflow blocked by environment permissions"]
-                        if status == "blocked"
-                        else ["CLI command failed and non-JSON output returned"]
-                    )
-                ),
-                next_action=(
-                    "Fix repository write/lock permissions in the target working directory, then rerun."
-                    if status == "blocked"
-                    else "Return structured JSON from CLI for stronger handoff quality."
-                ),
                 raw_output=output,
                 run_meta=run_meta,
             )
@@ -202,8 +169,6 @@ class CliProviderAdapter(ProviderAdapter):
             return ProviderResult(
                 status="failed",
                 summary=f"CLI provider timed out after {self.timeout_seconds}s.",
-                blockers=["CLI timeout"],
-                next_action="Optimize command runtime or increase timeout.",
             )
         finally:
             try:
@@ -222,7 +187,7 @@ class CliProviderAdapter(ProviderAdapter):
 
         try:
             parsed = json.loads(output)
-            if isinstance(parsed, dict) and "status" in parsed:
+            if isinstance(parsed, dict):
                 return parsed
         except json.JSONDecodeError:
             pass
@@ -233,7 +198,7 @@ class CliProviderAdapter(ProviderAdapter):
 
         try:
             parsed = json.loads(match.group(0))
-            if isinstance(parsed, dict) and "status" in parsed:
+            if isinstance(parsed, dict):
                 return parsed
         except json.JSONDecodeError:
             return None

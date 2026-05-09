@@ -145,9 +145,9 @@ class MemoryStore:
         payload = {
             "status": result.status,
             "summary": result.summary,
-            "blockers": result.blockers,
-            "next_action": result.next_action,
+            "raw_output": result.raw_output,
             "run_meta": result.run_meta or {},
+            "payload": result.payload or {},
         }
         self.conn.execute(
             """

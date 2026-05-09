@@ -1,54 +1,90 @@
-"""Generic Prompt Manager for v2 architecture.
-Moves logic from hardcoded classes to config-driven templates.
-"""
 from __future__ import annotations
 
 import json
 import os
 from .models import MemoryContext, Task
 
+
 class PromptManager:
     @staticmethod
-    def build_prompt(task: Task, memory: MemoryContext, agent_config: dict) -> str:
-        role = agent_config.get("role", "Agent")
-        instruction = os.getenv("AGENT_PROMPT_OVERRIDE") or agent_config.get("instruction", "")
-        skills = agent_config.get("skills", [])
-        
-        # Skill hints from semantic IDs
-        skills_hint = "\n".join(f"- {s}" for s in skills) if skills else "Gerekli yetenekler dinamik olarak atanacak."
-        
-        # Format recent history
-        history_json = json.dumps(memory.recent_events[:5], ensure_ascii=False, indent=2)
-        handoffs_json = json.dumps(memory.recent_handoffs, ensure_ascii=False, indent=2)
+    def _runtime(agent_config: dict) -> dict:
+        runtime = agent_config.get("runtime")
+        return runtime if isinstance(runtime, dict) else {}
 
+    @classmethod
+    def response_contract(cls, agent_config: dict) -> str:
+        runtime = cls._runtime(agent_config)
+        contract = runtime.get("response_contract")
+        if isinstance(contract, str):
+            return contract.strip()
+        if isinstance(contract, (dict, list)):
+            return json.dumps(contract, ensure_ascii=False, indent=2)
+        return ""
+
+    @classmethod
+    def prompt_only_description(cls, agent_config: dict) -> str:
+        runtime = cls._runtime(agent_config)
+        description = runtime.get("prompt_only_description")
+        if isinstance(description, str) and description.strip():
+            return description.strip()
         return (
-            f"Sen Agent'in {role} rolündeki yapay zeka asistanısın.\n\n"
-            f"## TALİMATLARIN\n"
-            f"{instruction}\n\n"
-            f"## KULLANMAN GEREKEN YETENEKLER (SKILLS)\n"
-            f"{skills_hint}\n\n"
-            f"## MEVCUT GÖREV\n"
-            f"**ID**: {task.identifier}\n"
-            f"**Başlık**: {task.title}\n"
-            f"**URL**: {task.url}\n"
-            f"**Durum**: {task.state_name}\n"
-            f"**Öncelik**: {task.priority}\n\n"
-            f"### Açıklama\n"
-            f"{task.description or '(Açıklama belirtilmemiş)'}\n\n"
-            f"## GEÇMİŞ VE BAĞLAM (EVENT STREAM)\n"
-            f"```json\n{history_json}\n```\n\n"
-            f"### Önceki Agent'tan Gelen Bilgiler\n"
-            f"```json\n{handoffs_json}\n```\n\n"
-            f"## ÖNEMLİ KURALLAR\n"
-            f"1. Çıktı formatına kesinlikle uy.\n"
-            f"2. Teknik kararlarını Agent Control mimarisine uygun ver.\n"
-            f"3. SADECE şu anahtarları içeren bir JSON döndür:\n"
-            f"- `status`: 'success', 'blocked' veya 'failed'\n"
-            f"- `summary`: Yapılan işin kısa özeti (Türkçe)\n"
-            f"- `blockers`: Varsa engelleyici durumlar listesi\n"
-            f"- `next_action`: Bir sonraki agent veya adım için talimat\n"
+            "No external task was provided by tracker.\n"
+            "Continue autonomous work according to the active prompt, "
+            "project context, and recent memory."
         )
 
+    @classmethod
+    def validation_description(cls, agent_config: dict, provider_name: str) -> str:
+        runtime = cls._runtime(agent_config)
+        description = runtime.get("validation_description")
+        if isinstance(description, str) and description.strip():
+            return description.strip()
+        return f"Validate provider execution path for {provider_name}."
+
+    @classmethod
+    def validation_prompt(cls, agent_config: dict) -> str:
+        runtime = cls._runtime(agent_config)
+        prompt = runtime.get("validation_prompt")
+        if isinstance(prompt, str) and prompt.strip():
+            return prompt.strip()
+        return cls.response_contract(agent_config)
+
+    @staticmethod
+    def build_prompt(task: Task, memory: MemoryContext, agent_config: dict) -> str:
+        instruction = os.getenv("AGENT_PROMPT_OVERRIDE") or agent_config.get("instruction", "")
+
+        task_block = (
+            f"\n\n## Task\n"
+            f"**{task.identifier}** — {task.title}\n"
+            f"State: {task.state_name} | Priority: {task.priority}"
+            + (f" | URL: {task.url}" if task.url else "")
+            + f"\n\n{task.description or '(no description)'}"
+        )
+
+        history_block = ""
+        if memory.recent_events:
+            history_block = (
+                "\n\n## Recent events\n"
+                f"```json\n{json.dumps(memory.recent_events[:5], ensure_ascii=False)}\n```"
+            )
+
+        handoff_block = ""
+        if memory.recent_handoffs:
+            handoff_block = (
+                "\n\n## Previous handoffs\n"
+                f"```json\n{json.dumps(memory.recent_handoffs, ensure_ascii=False)}\n```"
+            )
+
+        skills = agent_config.get("skills", [])
+        skills_block = ""
+        if skills:
+            skills_block = "\n\n## Skills\n" + "\n".join(f"- {s}" for s in skills)
+
+        contract = PromptManager.response_contract(agent_config)
+        contract_block = f"\n\n## Response Contract\n{contract}" if contract else ""
+
+        return f"{instruction}{task_block}{history_block}{handoff_block}{skills_block}{contract_block}".strip()
+
+
 def get_strategy(agent_type: str):
-    # Backward compatibility for orchestrator
     return PromptManager()

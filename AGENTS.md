@@ -195,18 +195,15 @@ List of skills to implement:
 <claude-mem-context>
 # Memory Context
 
-# [agent-ctrl] recent context, 2026-05-09 5:14pm GMT+3
+# [agent-ctrl] recent context, 2026-05-09 6:53pm GMT+3
 
 Legend: 🎯session 🔴bugfix 🟣feature 🔄refactor ✅change 🔵discovery ⚖️decision 🚨security_alert 🔐security_note
 Format: ID TIME TYPE TITLE
 Fetch details: get_observations([IDs]) | Search: mem-search skill
 
-Stats: 50 obs (15,465t read) | 483,353t work | 97% savings
+Stats: 50 obs (20,230t read) | 413,833t work | 95% savings
 
 ### May 4, 2026
-S12 Configuration modal extracted from Agent Control + complete button iconification across all modals (May 4 at 1:02 AM)
-S13 Info-tip tooltip badges: circular style with hover glow, "?" symbol, Turkish tooltips on all major labels (May 4 at 1:07 AM)
-S14 New SVG brand mark asset for navbar logo replacing logo.ico (May 4 at 1:12 AM)
 S15 List assigned Linear tasks for user serifcolakel0@gmail.com — retrieved and parsed 50 FON project tasks (May 4 at 1:13 AM)
 S19 Debugging and fixing FON-158 failure caused by Gemini CLI crashing with Node.js ESM SyntaxError in the rust-dev agent polling loop (May 4 at 2:43 PM)
 S22 find-skills: Discover and install skills for agent-ctrl Tauri v2 migration stack (shadcn, Tailwind v4, TanStack Query, Zustand, TypeScript, Tauri IPC) (May 4 at 3:24 PM)
@@ -215,57 +212,60 @@ S23 find-skills: Full skill stack installation for agent-ctrl Tauri v2 + Rust mi
 S24 Migrate office.py Python tool to Tauri cross-platform desktop app with React 19, shadcn, Tailwind v4, Zustand, TanStack Query, RxJS — Phase 0 scaffold complete (May 8 at 9:56 PM)
 S25 Biome init + Footer.tsx CSS class alignment with office.py HTML structure in agent-ctrl/desktop (May 8 at 10:23 PM)
 ### May 9, 2026
-293 5:23a 🔴 Task-02 Board File Moved and Checklist Corrected
-294 " 🔵 Task-02 Done File Already Staged in Git Index from Prior Commit
-295 " ✅ tasks/in-progress Directory Removed; Task Board Now Has Three States
-296 11:26a 🔵 tracker_github.py Has Hardcoded trigger_states, Linear Has LinearStates Class
-297 11:27a 🔵 office.py Agent Control UI Already Has States Fields Wired to Backend
-298 " 🔴 runner.py: Fixed DB Path and Improved Tracker State Resolution
-299 " 🟣 office.py Agent Control Modal: Added Per-Source Credentials and States JSON Fields
-300 " 🟣 office.py JS Fully Wired for New Credential and States Fields; Python Compilation Clean
-301 11:30a 🟣 Complete State Management Refactor: office.py + runner.py Shipped
-302 11:31a 🟣 GitHubTrackerAdapter: Added Configurable requeue_state for Failed Task Requeueing
-303 11:33a 🟣 Prompt-Only Autonomous Agent Mode When No Tracker Tasks Exist
-304 11:43a 🔵 Stale Context-Mode Cache Causes Infinite Patch Re-Application Loop
-305 11:44a 🔵 runner.py `_load_control_plane_env` Has Graceful Missing-Table Handling
-306 4:34p 🔵 DeskTooltip Positioning Bug in 3D Desk Scene
-307 " 🔴 DeskTooltip Position-Aware Placement in 3D Desk Scene
-308 4:35p 🔵 DeskTooltip Fix Passes Lint and Full Test Suite
-309 4:37p 🔵 Agent Form Task Source Schema: local / github / linear
-310 4:38p 🔵 office.py Contains Legacy Embedded HTML/JS Agent Control Plane
-311 " 🔵 office.py Agent State Engine Architecture
-312 " 🔵 office.py Legacy UI Has Same Tooltip Positioning Gap and Missing Task Source
-313 4:39p 🟣 office.py Legacy UI Gets Task Source Fields (Parity with Desktop App)
-314 " 🔴 office.py task_source Patch Applied and Python Compile Verified
-315 4:44p ✅ Biome Init Added to Project
-316 " 🔵 agent-ctrl/desktop Has No Linter — TypeScript Only
-317 " 🔵 pnpm ERR_PNPM_UNEXPECTED_STORE Blocks Biome Install
-318 4:45p 🔵 pnpm Store Conflict Root Cause: No Global store-dir Configured
-319 " 🔵 pnpm Install Blocked by DNS/Network Failure on registry.npmjs.org
-320 " 🟣 @biomejs/biome 2.4.14 Installed in desktop/
-321 4:46p ✅ office.py Footer Simplified — Removed THREAT/CONTACT Sections
-322 " ✅ Footer.tsx Health Label Humanized + Layout Refactored
-323 4:47p 🔵 desktop lint + tests pass after Footer changes
-324 4:48p 🔄 Footer.tsx Restyled to Match office.py CSS Class Structure
-325 " ✅ Footer.tsx Right Side Restored: THREAT + CONTACT + UTC
-326 4:49p 🔵 Footer CSS Classes Defined Only in office.py — Not in desktop/src/index.css
-327 " 🔵 index.css Patch Failed — @layer base Has More Content Than Expected
-328 " 🟣 Footer CSS Classes Added to desktop/src/index.css
-S26 Biome init + Footer.tsx/index.css aligned to office.py visual style in agent-ctrl/desktop (May 9 at 4:51 PM)
-329 4:51p 🔵 Desktop System Monitoring Architecture — Two SystemMonitor Components, Tauri Invoke Commands
-330 4:52p 🟣 left/SystemMonitor.tsx Enhanced with ProcessList + NativeServices
-331 " 🔄 ProcessList Compacted for Left Panel Fit
-332 " 🔄 NativeServices Compacted to Match ProcessList Density
-333 4:53p 🔄 Left Panel Density Pass — Sessions.tsx Compacted
-334 " 🔵 DeskScene.tsx — CSS 3D Agent Desk Cluster with Fallback States
-335 " 🔵 Two Parallel 3D Rendering Implementations — CSS 3D (DeskScene) and WebGL (Office/R3F)
-336 4:54p 🟣 Workstation Monitor Upgraded to 4-Line Display with Rich Agent Context
-337 " 🟣 DeskTooltip Enhanced with ROOM, Last Log Entry, and Wider Panel
+S26 Biome init + Footer.tsx/index.css aligned to office.py visual style in agent-ctrl/desktop (May 9 at 4:48 PM)
+S27 Engine logic extraction from Python to prompt-driven management — remove business logic from engine/ Python files, convert office.py legacy UI to desktop/, enable full management via desktop/ and stored prompts (May 9 at 4:51 PM)
 338 5:04p 🔵 DeskTooltip Clipped by Overflow Hidden Ancestor
 339 5:05p 🔴 DeskScene overflow-hidden → overflow-visible Fixes Tooltip Clipping
 340 5:13p 🟣 App Icon Configuration with assets/logo.ico
 341 " 🔵 agent-ctrl Tauri Icon Structure Mapped
 342 " ✅ agent-ctrl App Icon Switched to logo.ico
+343 5:14p ⚖️ Centralize engine config/prompts in office.py for agent-ctrl
+344 " 🟣 Tauri app icons generated from logo.ico for all platforms
+345 6:25p ✅ Tauri bundle config: removed externalBin sidecar, kept python resources
+346 " 🔴 DMG bundling fails; workaround is --bundles app flag
+347 " 🟣 Three-tier Python sidecar spawn fallback chain in release mode
+348 6:33p ⚖️ Engine Layer Logic Extraction & Desktop Migration Architecture Decision
+349 " 🔵 engine/ Python File Inventory — Logic Distribution Across 20 Modules
+350 " 🔵 desktop/ TypeScript UI — Full Structure Mapped After office.py Migration
+351 6:34p 🔵 strategies.py Contains Hardcoded Turkish Prompt Templates — Primary Extraction Target
+352 " 🔵 runner.py Implements Prompt-Driven Config Override via agentctrl-config Code Blocks
+353 " 🔵 Orchestrator Business Logic — Task Lifecycle, Telegram Notifications, Git Commits All In Python
+354 " 🔵 engine/config.py AgentConfig — Runtime Infrastructure Worth Keeping, But Contains Logic
+355 " 🔵 TrackerAdapter Interface and GitHubTrackerAdapter — Runtime Infrastructure to Be Retained
+356 6:35p 🔵 CLI Command Generation Logic Duplicated Between Python engine/ and TypeScript desktop/
+357 " 🔵 desktop/ Agent Form is the Primary Prompt Management Interface Connecting to DB
+358 6:37p 🔄 strategies.py PromptManager — Hardcoded Turkish Template Replaced with Language-Neutral Context Appender
+359 " 🔄 orchestrator.py Telegram Notification — Turkish "Çalışmaya Başladı" Replaced with English "started"
+360 6:38p 🔄 orchestrator.py Telegram Notifications — Remaining Turkish Strings Replaced with English
+361 " 🔄 orchestrator.py run_discovery() — Hardcoded Turkish Task Description Replaced with agent_config["instruction"]
+362 " 🔄 runner.py GitHub Tracker Factory — Hardcoded Default Label States Removed
+363 6:39p 🟣 desktop/ AgentForm Schema — GitHub State Labels and Token Fields Added for Explicit Configuration
+364 " 🟣 buildAgentPayload() Rewritten — GitHub States, Token, and Linear API Key Now User-Configured via Form
+365 " 🟣 AgentForm.tsx — GitHub State Labels and Linear API Key Round-Trip Hydration Completed
+366 6:40p 🟣 TaskSourceSelect.tsx — GitHub Label Workflow UI and Linear API Key Input Rendered in Desktop Form
+367 " 🔵 Post-Refactor Validation — TypeScript and Python Both Pass Clean After Logic Extraction
+S28 Engine logic extraction complete — CLAUDE.md architecture documentation written to codify the prompt-driven design principles for all future development (May 9 at 6:40 PM)
+S29 Complete engine logic extraction from Python to prompt-driven architecture — full changelog documented in Turkish for the team (May 9 at 6:43 PM)
+368 6:44p 🔵 agent-ctrl Hard-coded Values Investigation Before Prompt-Driven Refactor
+369 " 🔵 Prompt-Config Injection Mechanism Already Exists in runner.py
+370 6:45p 🟣 PromptManager Extended with Config-Driven Runtime Helpers
+371 " 🔄 Orchestrator Hard-coded Strings Replaced with PromptManager Calls
+372 " 🔄 runner.py validate_provider_once() Hard-coded Prompt and Exit Logic Replaced
+373 6:46p 🔄 ClaudeProviderAdapter Removes Hard-coded JSON Schema and Status Constraints
+374 " 🔄 OpenAI and CLI Providers Stripped of Hard-coded Schemas and Status Strings
+375 " 🔄 NoopProvider Cleared and Full Refactor Verified with Zero Compile Errors
+376 6:47p 🔵 LocalTrackerAdapter move_after_result() Still Has Hard-coded Status Comparisons
+377 " 🔵 Both Tracker Adapters Still Use Hard-coded "success"/"blocked"/"failed" Status Comparisons
+378 " 🔄 LocalTrackerAdapter Routing and Handoff Made Config-Driven via States Dict
+379 6:48p 🔄 LinearTrackerAdapter Simplified: Status-based Routing and Hard-coded Handoff Template Removed
+380 " 🔵 Post-Refactor Scan Finds Two Remaining Hard-coded Status Checks
+381 " 🔴 tracker_github.py move_after_result() Confirmed as Last Remaining Hard-coded Status Check
+382 6:51p 🔄 ProviderResult Dataclass Restructured: blockers/next_action Removed, payload Dict Added
+383 " 🔄 Cascade Updates to memory.py and orchestrator.py After ProviderResult Model Change
+384 " 🔄 Provider Adapters Updated to Use ProviderResult.payload Instead of blockers/next_action
+385 " 🔄 OpenAI and CLI Providers Migrated to ProviderResult.payload Pattern
+386 " 🔄 Full Refactor Completed: runner.py, tracker_github.py, and office.py Final Updates
+387 6:52p 🔵 Zero Remaining blockers/next_action References — Full Compile Passes Clean
 
-Access 483k tokens of past work via get_observations([IDs]) or mem-search skill.
+Access 414k tokens of past work via get_observations([IDs]) or mem-search skill.
 </claude-mem-context>

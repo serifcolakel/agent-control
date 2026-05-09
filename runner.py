@@ -34,6 +34,7 @@ from engine.memory import MemoryStore
 from engine.models import MemoryContext, Task
 from engine.notifications import send_telegram_message
 from engine.orchestrator import Orchestrator
+from engine.strategies import PromptManager
 from engine.tracker_base import TrackerAdapter
 from engine.tracker_github import GitHubTrackerAdapter
 from engine.tracker_linear import LinearStates, LinearTrackerAdapter
@@ -103,6 +104,7 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
     source = str(source).strip().lower()
 
     if source == "local":
+        states: dict[str, object] = dict(source_cfg.get("states") or {})
         tasks_dir = (
             source_cfg.get("path")
             or ((cfg.runtime or {}).get("env") or {}).get("TASKS_DIR")
@@ -111,21 +113,10 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
         tasks_path = Path(str(tasks_dir)).expanduser()
         if not tasks_path.is_absolute():
             tasks_path = AGENT_CTRL_ROOT / tasks_path
-        return LocalTrackerAdapter(tasks_dir=str(tasks_path))
+        return LocalTrackerAdapter(tasks_dir=str(tasks_path), states=states)
 
     if source == "github":
-        merged_states: dict[str, object] = {
-            "trigger": ["po-ready"],
-            "in_progress": "dev-in-progress",
-            "next_state": "dev-done",
-            "done_label": "dev-done",
-            "requeue_state": "po-ready",
-        }
-        source_states = source_cfg.get("states")
-        if isinstance(source_states, dict):
-            merged_states.update(source_states)
-        # Preserve explicit source-level overrides, but do not leak Linear defaults
-        # into GitHub issue workflows.
+        states: dict[str, object] = dict(source_cfg.get("states") or {})
         repo = (
             source_cfg.get("repo")
             or ((cfg.runtime or {}).get("env") or {}).get("GITHUB_REPO")
@@ -137,7 +128,7 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
             or ((cfg.runtime or {}).get("env") or {}).get("GITHUB_TOKEN")
             or os.getenv("GITHUB_TOKEN")
         )
-        return GitHubTrackerAdapter(repo=repo or "", token=token or "", states=merged_states)
+        return GitHubTrackerAdapter(repo=repo or "", token=token or "", states=states)
 
     merged_states = dict(cfg.states or {})
     source_states = source_cfg.get("states")
@@ -364,26 +355,18 @@ def validate_provider_once(cfg: AgentConfig, cli_tool: str = "") -> int:
 
     setup_logging(cfg.log_path)
     provider = build_provider(cfg)
+    prompt_manager = PromptManager()
     task = Task(
         id="provider-validation",
         identifier="PROVIDER-VALIDATION",
         title=f"Provider validation ({cfg.provider})",
-        description=(
-            "Validate provider execution path only. Return compact structured result.\n"
-            "If command/session works, indicate success and include runtime metadata "
-            "(session id, model, provider, sandbox, workdir) when available."
-        ),
+        description=prompt_manager.validation_description(cfg.__dict__, cfg.provider),
         priority=1,
         state_name="Validation",
         url="",
     )
     context = MemoryContext(task_id=task.id, recent_events=[], recent_handoffs=[])
-    prompt = (
-        "You are running provider validation.\n"
-        "Reply with JSON object: "
-        '{"status":"success|blocked|failed","summary":"...","blockers":[],"next_action":"..."}.\n'
-        "Set status=blocked for environment/auth/permission blockers.\n"
-    )
+    prompt = prompt_manager.validation_prompt(cfg.__dict__) or prompt_manager.build_prompt(task, context, cfg.__dict__)
     result = provider.run(task, context, prompt)
     print(
         json.dumps(
@@ -393,15 +376,15 @@ def validate_provider_once(cfg: AgentConfig, cli_tool: str = "") -> int:
                 "cli_tool": os.getenv("AGENT_CLI_TOOL", ""),
                 "status": result.status,
                 "summary": result.summary,
-                "blockers": result.blockers,
-                "next_action": result.next_action,
+                "payload": result.payload,
+                "raw_output": result.raw_output,
                 "run_meta": result.run_meta,
             },
             ensure_ascii=False,
             indent=2,
         )
     )
-    return 0 if result.status == "success" else 2
+    return 0 if result.status == "completed" else 2
 
 
 def _apply_runtime_env(cfg: AgentConfig) -> None:

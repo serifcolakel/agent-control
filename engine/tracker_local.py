@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from .models import ProviderResult, Task
 from .tracker_base import TrackerAdapter
 
 
 class LocalTrackerAdapter(TrackerAdapter):
-    def __init__(self, tasks_dir: str) -> None:
+    def __init__(self, tasks_dir: str, states: dict[str, Any] | None = None) -> None:
         self.tasks_dir = Path(tasks_dir)
+        self.states = states or {}
         self.todo_dir = self.tasks_dir / "todo"
         self.in_progress_dir = self.tasks_dir / "in-progress"
         self.done_dir = self.tasks_dir / "done"
@@ -54,21 +56,10 @@ class LocalTrackerAdapter(TrackerAdapter):
         if not p.exists():
             return
 
-        handoff = [
-            "\n\n---\n",
-            "### Supervisor Handoff\n",
-            f"- Status: {result.status}\n",
-            f"- Summary: {result.summary}\n",
-            "\n#### Blockers\n",
-        ]
-        if result.blockers:
-            handoff.extend([f"- {b}\n" for b in result.blockers])
-        else:
-            handoff.append("- None\n")
-        handoff.extend([
-            "\n#### Next Action\n",
-            f"- {result.next_action or 'Continue from latest context.'}\n",
-        ])
+        body = (result.raw_output or result.summary or "").strip()
+        if not body:
+            return
+        handoff = ["\n\n---\n", f"{body}\n"]
 
         with p.open("a", encoding="utf-8") as f:
             f.writelines(handoff)
@@ -78,18 +69,15 @@ class LocalTrackerAdapter(TrackerAdapter):
         if not p.exists():
             return
 
-        if result.status == "success":
-            dest = self.done_dir / p.name
-            p.rename(dest)
-            task.id = str(dest)
-            task.state_name = "Done"
-        elif result.status == "blocked":
-            dest = self.blocked_dir / p.name
-            p.rename(dest)
-            task.id = str(dest)
-            task.state_name = "Blocked"
-        elif result.status == "failed":
-            dest = self.todo_dir / p.name
-            p.rename(dest)
-            task.id = str(dest)
-            task.state_name = "Todo"
+        target_name = str(self.states.get("next_state") or "done").strip().lower()
+        directory_map = {
+            "todo": self.todo_dir,
+            "in-progress": self.in_progress_dir,
+            "done": self.done_dir,
+            "blocked": self.blocked_dir,
+        }
+        dest_dir = directory_map.get(target_name, self.done_dir)
+        dest = dest_dir / p.name
+        p.rename(dest)
+        task.id = str(dest)
+        task.state_name = target_name

@@ -22,10 +22,9 @@ class Task:
 class ProviderResult:
     status: str
     summary: str
-    blockers: list[str] = field(default_factory=list)
-    next_action: str = ""
     raw_output: str = ""
     run_meta: dict[str, Any] = field(default_factory=dict)
+    payload: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

@@ -9,23 +9,6 @@ from typing import Any
 from .models import ProviderResult, Task
 from .tracker_base import TrackerAdapter
 
-
-def _stringify_blockers(blockers: list[Any] | None) -> list[str]:
-    items = blockers or []
-    if not items:
-        return ["None"]
-    out: list[str] = []
-    for item in items:
-        if isinstance(item, str):
-            out.append(item)
-        else:
-            try:
-                out.append(json.dumps(item, ensure_ascii=False))
-            except Exception:
-                out.append(str(item))
-    return out
-
-
 @dataclass
 class LinearStates:
     backlog: str
@@ -190,7 +173,9 @@ class LinearTrackerAdapter(TrackerAdapter):
             self._update_issue(task.id, add_label_ids=add_label_ids, assignee_id=self.required_assignee_id)
 
     def publish_handoff(self, task: Task, result: ProviderResult) -> None:
-        body = self._build_handoff_body(task, result)
+        body = (result.raw_output or result.summary or "").strip()
+        if not body:
+            return
         mutation = """
         mutation CreateComment($issueId: String!, $body: String!) {
           commentCreate(input: { issueId: $issueId, body: $body }) {
@@ -201,58 +186,22 @@ class LinearTrackerAdapter(TrackerAdapter):
         self._graphql(mutation, {"issueId": task.id, "body": body})
 
     def move_after_result(self, task: Task, result: ProviderResult) -> None:
-        if result.status == "success":
-            self._handle_success_transition(task)
-        elif result.status == "blocked":
-            pass
-        else:
-            back_state = self.states.backlog
-            if back_state and back_state in self._state_ids:
-                self._update_issue(task.id, state_id=self._state_ids[back_state])
-
-    def _handle_success_transition(self, task: Task) -> None:
-        current_state = task.state_name
+        add_label_ids: list[str] = []
+        remove_label_names: list[str] = []
         if self.next_state in self._state_ids:
+            state_id = self._state_ids[self.next_state]
+        else:
+            state_id = None
+        if self.done_label:
+            add_label_ids.append(self._get_label_id(self.done_label))
+        if self.in_progress_label:
+            remove_label_names.append(self.in_progress_label)
+        if state_id or add_label_ids or remove_label_names:
             self._update_issue(
                 task.id,
-                state_id=self._state_ids[self.next_state],
-                add_label_ids=[self._get_label_id(self.done_label)] if self.done_label else [],
-                remove_label_names=[self.in_progress_label] if self.in_progress_label else [],
-            )
-            return
-        
-        if current_state == self.states.analysis_in_progress:
-            self._update_issue(
-                task.id,
-                state_id=self._state_ids[self.states.dev_in_progress],
-                add_label_ids=[self._get_label_id(self.states.label_analysis_done)],
-                remove_label_names=[self.states.label_analysis_in_progress]
-            )
-        elif current_state == self.states.dev_in_progress:
-            self._update_issue(
-                task.id,
-                state_id=self._state_ids[self.states.review_in_progress],
-                add_label_ids=[self._get_label_id(self.states.label_dev_done)],
-                remove_label_names=[self.states.label_analysis_done]
-            )
-        elif current_state == self.states.review_in_progress:
-            self._update_issue(
-                task.id,
-                state_id=self._state_ids[self.states.qa_in_testing],
-                add_label_ids=[self._get_label_id(self.states.label_review_done)],
-                remove_label_names=[self.states.label_dev_done]
-            )
-        elif current_state == self.states.qa_in_testing:
-            self._update_issue(
-                task.id,
-                state_id=self._state_ids[self.states.done],
-                add_label_ids=[self._get_label_id(self.states.label_qa_done)],
-                remove_label_names=[self.states.label_review_done]
-            )
-            self._update_issue(
-                task.id,
-                add_label_ids=[self._get_label_id(self.states.label_done)],
-                remove_label_names=[self.states.label_qa_done]
+                state_id=state_id,
+                add_label_ids=add_label_ids,
+                remove_label_names=remove_label_names,
             )
 
     def _update_issue(
@@ -403,35 +352,3 @@ class LinearTrackerAdapter(TrackerAdapter):
         if blob.get("errors"):
             raise RuntimeError(f"Linear GraphQL error: {blob['errors']}")
         return blob.get("data", {})
-
-    def _build_handoff_body(self, task: Task, result: ProviderResult) -> str:
-        blocker_items = _stringify_blockers(result.blockers)
-        blockers = "\n".join(f"- {item}" for item in blocker_items)
-        meta = result.run_meta or {}
-        run_meta_line = ""
-        if meta:
-            meta_parts = []
-            for k in ("session_id", "model", "provider", "sandbox", "workdir"):
-                v = meta.get(k)
-                if v:
-                    meta_parts.append(f"{k}={v}")
-            if meta_parts:
-                run_meta_line = f"- Runtime: {', '.join(meta_parts)}\n"
-        return (
-            "### Supervisor Handoff\n"
-            f"- Task: {task.identifier} - {task.title}\n"
-            f"- Status: {result.status}\n"
-            f"- Summary: {result.summary}\n"
-            f"{run_meta_line}"
-            "\n"
-            "#### Impact Analysis\n"
-            f"- Changes made: {result.summary}\n"
-            f"- Risks identified: {', '.join(blocker_items)}\n"
-            f"- Test results/scenarios: {result.next_action or 'Provider did not report test results.'}\n"
-            "\n"
-            "#### Blockers\n"
-            f"{blockers}\n"
-            "\n"
-            "#### Next Action\n"
-            f"- {result.next_action or 'Continue from latest context.'}\n"
-        )

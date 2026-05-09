@@ -57,6 +57,7 @@ export function AgentForm({
         env?: Record<string, unknown>;
       } | undefined;
       const taskSource = selectedAgent.task_source as Record<string, unknown> | undefined;
+      const taskSourceStates = (taskSource?.states as Record<string, unknown>) ?? {};
       const launchd = selectedAgent.launchd as Record<string, unknown> | undefined;
       const cliTool = (runtime?.env?.AGENT_CLI_TOOL as AgentFormValues['cliTool']) ?? 'codex';
       const cliCommand = (runtime?.env?.AGENT_CLI_COMMAND as string) ?? defaultCliCommand(cliTool, selectedAgent.model ?? '');
@@ -72,7 +73,14 @@ export function AgentForm({
         taskSourceType: (taskSource?.type as AgentFormValues['taskSourceType']) ?? 'local',
         taskSourceLocal: (taskSource?.path as string) ?? '',
         taskSourceGithub: (taskSource?.repo as string) ?? '',
+        githubToken: (taskSource?.token as string) ?? '',
+        githubTrigger: Array.isArray(taskSourceStates.trigger) ? (taskSourceStates.trigger as string[]).join(', ') : '',
+        githubInProgress: (taskSourceStates.in_progress as string) ?? '',
+        githubNextState: (taskSourceStates.next_state as string) ?? '',
+        githubDoneLabel: (taskSourceStates.done_label as string) ?? '',
+        githubRequeueState: (taskSourceStates.requeue_state as string) ?? '',
         taskSourceLinear: (taskSource?.team as string) ?? '',
+        linearApiKey: (taskSource?.api_key as string) ?? '',
         workingDir: runtime?.working_dir ?? '.',
         pythonBin: runtime?.python_bin ?? '/usr/bin/python3',
         runnerPath: runtime?.runner_path ?? '',

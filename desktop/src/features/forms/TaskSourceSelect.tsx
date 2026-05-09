@@ -90,17 +90,49 @@ export function TaskSourceSelect({ form, onOpenFolderPicker, className }: TaskSo
         </div>
 
         {taskSourceType === 'github' && (
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">GitHub Repo</label>
-            <Input {...form.register('taskSourceGithub')} />
-          </div>
+          <>
+            <div>
+              <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">GitHub Repo</label>
+              <Input placeholder="owner/repo" {...form.register('taskSourceGithub')} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">GitHub Token</label>
+              <Input type="password" placeholder="ghp_..." {...form.register('githubToken')} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Trigger Labels</label>
+              <Input placeholder="po-ready, todo" {...form.register('githubTrigger')} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">In-Progress Label</label>
+              <Input placeholder="in-progress" {...form.register('githubInProgress')} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Next State Label</label>
+              <Input placeholder="done" {...form.register('githubNextState')} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Done Label</label>
+              <Input placeholder="done" {...form.register('githubDoneLabel')} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Requeue Label</label>
+              <Input placeholder="todo" {...form.register('githubRequeueState')} />
+            </div>
+          </>
         )}
 
         {taskSourceType === 'linear' && (
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Linear Team</label>
-            <Input {...form.register('taskSourceLinear')} />
-          </div>
+          <>
+            <div>
+              <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Linear Team</label>
+              <Input {...form.register('taskSourceLinear')} />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Linear API Key</label>
+              <Input type="password" placeholder="lin_api_..." {...form.register('linearApiKey')} />
+            </div>
+          </>
         )}
       </div>
     </section>

@@ -85,11 +85,7 @@ class Orchestrator:
             id=f"prompt-only-{self.agent_id}",
             identifier=f"PROMPT-ONLY-{self.agent_id.upper()}",
             title="Prompt-only autonomous cycle",
-            description=(
-                "No external task was provided by tracker.\n"
-                "Continue autonomous work according to current system/developer prompt, "
-                "project context, and recent memory."
-            ),
+            description=self.prompt_manager.prompt_only_description(self.agent_config),
             priority=5,
             state_name="PromptOnly",
             url="",
@@ -126,7 +122,7 @@ class Orchestrator:
             if not synthetic:
                 self.tracker.move_to_in_progress(task)
             task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
-            send_telegram_message(f"🏗 *{self.agent_id} Çalışmaya Başladı*\n\n{task_link} - {task.title}")
+            send_telegram_message(f"🏗 *{self.agent_id} started*\n\n{task_link} - {task.title}")
 
             context = self.memory.build_context(task)
             prompt = self.prompt_manager.build_prompt(task, context, self.agent_config)
@@ -137,8 +133,7 @@ class Orchestrator:
             result = ProviderResult(
                 status="failed",
                 summary=f"Orchestrator exception: {exc}",
-                blockers=["Internal pipeline exception"],
-                next_action="Inspect logs and rerun.",
+                raw_output=str(exc),
             )
             self._finalize_task(task, result, started_at, finished_at, error_text=str(exc))
             self.memory.record_event(self.agent_id, "task_failed", task.identifier, task.title)
@@ -151,16 +146,11 @@ class Orchestrator:
         finished_at = datetime.now(timezone.utc)
         self._finalize_task(task, result, started_at, finished_at)
 
-        if result.status == "success":
-            event_type = "task_done"
-        elif result.status == "blocked":
-            event_type = "task_blocked"
-        else:
-            event_type = "task_failed"
+        event_type = "task_done" if result.status == "completed" else "task_failed"
         self.memory.record_event(self.agent_id, event_type, task.identifier, task.title)
 
-        status_emoji = "✅" if result.status == "success" else ("⚠️" if result.status == "blocked" else "❌")
-        status_text = "Tamamlandı" if result.status == "success" else ("Bloklandı" if result.status == "blocked" else "Hata")
+        status_emoji = "✅" if result.status == "completed" else "❌"
+        status_text = result.status
         task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
         send_telegram_message(
             f"{status_emoji} *{self.agent_id} {status_text}*\n\n{task_link} - {result.summary}"
@@ -193,8 +183,7 @@ class Orchestrator:
             self.tracker.publish_handoff(task, result)
             self.tracker.move_after_result(task, result)
 
-        # Blocked tasks should also cool down to avoid immediate retry loops.
-        if result.status in {"failed", "blocked"}:
+        if result.status != "completed":
             self.memory.set_cooldown(task.id, self.cooldown_minutes_on_failure, result.summary)
         else:
             self.memory.clear_cooldown(task.id)
@@ -207,9 +196,7 @@ class Orchestrator:
 
         role = self.agent_config.get("role", self.agent_id)
         emoji = self.agent_config.get("emoji", "🤖")
-        send_telegram_message(
-            f"{emoji} *{role} Hazır*\n\nSistem servisleriyle bağlantı kuruldu. Görev bekleniyor. 🚀"
-        )
+        send_telegram_message(f"{emoji} *{role} ready* 🚀")
         self.memory.set_kv(key, today)
 
     def _git_commit_metadata(self, task: Task) -> None:
@@ -250,11 +237,8 @@ class Orchestrator:
         task = Task(
             id="discovery-agent",
             identifier="PO-AGENT",
-            title="Codebase Analysis & Backlog Management",
-            description=(
-                "Sen Agent Control'in Baş Ürün Sahibi ve Mimarısın.\n"
-                "Sistem genelindeki teknik borcu analiz et ve backlog'u güncelle."
-            ),
+            title="Discovery cycle",
+            description=self.agent_config.get("instruction", "Run a discovery cycle based on current context."),
             priority=1,
             state_name="Discovery",
             url="",
@@ -263,6 +247,6 @@ class Orchestrator:
         prompt = self.prompt_manager.build_prompt(task, context, self.agent_config)
         result = self.provider.run(task, context, prompt)
         logging.info("[%s] Discovery finished: %s", self.agent_id, result.summary)
-        send_telegram_message(f"🔍 *Analiz Döngüsü Tamamlandı*\n\n{result.summary}")
+        send_telegram_message(f"🔍 *{self.agent_id} discovery done*\n\n{result.summary}")
         self._git_commit_metadata(task)
         return 1

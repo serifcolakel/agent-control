@@ -2075,7 +2075,7 @@ TEMPLATE = r"""<!DOCTYPE html>
       "Keep intent unchanged, make it clearer, more testable, and robust for non-interactive execution. " +
       "Return only improved prompt text.";
     const DEFAULT_PROMPT_SUGGESTIONS = [
-      { name: 'Dev - Strict Workflow', text: 'Return JSON only with keys: status, summary, blockers, next_action. Follow mandatory git workflow and include concrete commands run.' },
+      { name: 'Dev - Strict Workflow', text: 'Follow mandatory git workflow and include concrete commands run. If structured output is needed, define it explicitly in the prompt.' },
       { name: 'Dev - Lint Fix', text: 'Fix only lint errors for the task scope. Avoid formatter noise. Run lint command and report result with exact command and exit code.' },
       { name: 'Dev - Bugfix Minimal', text: 'Apply minimal fix with smallest safe diff. Keep existing architecture/patterns. Add focused tests only where behavior changed.' },
       { name: 'Dev - Refactor Safe', text: 'Refactor for duplication reduction without behavior change. Preserve public contracts and add regression checks.' },

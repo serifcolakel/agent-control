@@ -91,22 +91,17 @@ class GitHubTrackerAdapter(TrackerAdapter):
         task.labels = labels
 
     def publish_handoff(self, task: Task, result: ProviderResult) -> None:
-        body = (result.summary or "").strip()
+        body = (result.raw_output or result.summary or "").strip()
+        if not body:
+            return
         url = f"https://api.github.com/repos/{self.repo}/issues/{int(task.id)}/comments"
         self._request("POST", url, {"body": body})
 
     def move_after_result(self, task: Task, result: ProviderResult) -> None:
         labels = [l for l in task.labels if l and l != self.in_progress_state]
-
-        if result.status == "success":
-            for label in (self.next_state, self.done_label):
-                if label and label not in labels:
-                    labels.append(label)
-        else:
-            # Requeue by placing one trigger label back.
-            back = self.requeue_state or (self.trigger_states[0] if self.trigger_states else "")
-            if back and back not in labels:
-                labels.append(back)
+        for label in (self.next_state, self.done_label):
+            if label and label not in labels:
+                labels.append(label)
 
         self._update_issue_labels(int(task.id), labels)
         task.labels = labels

@@ -12,22 +12,9 @@ from dataclasses import asdict
 from .models import MemoryContext, ProviderResult, Task
 from .provider_base import ProviderAdapter
 
-_RESULT_SCHEMA = json.dumps({
-    "type": "object",
-    "additionalProperties": False,
-    "properties": {
-        "status": {"type": "string", "enum": ["success", "blocked", "failed"]},
-        "summary": {"type": "string"},
-        "blockers": {"type": "array", "items": {"type": "string"}},
-        "next_action": {"type": "string"},
-    },
-    "required": ["status", "summary", "blockers", "next_action"],
-})
-
-
 
 class ClaudeProviderAdapter(ProviderAdapter):
-    """Runs Claude Code CLI (`claude -p`) with structured JSON output."""
+    """Runs Claude Code CLI and forwards prompt-defined output."""
 
     def __init__(
         self,
@@ -87,20 +74,16 @@ class ClaudeProviderAdapter(ProviderAdapter):
             parsed = self._parse_output(output)
             if parsed:
                 return ProviderResult(
-                    status=parsed.get("status", "failed"),
-                    summary=parsed.get("summary", ""),
-                    blockers=parsed.get("blockers", []),
-                    next_action=parsed.get("next_action", ""),
+                    status="completed" if completed.returncode == 0 else "failed",
+                    summary=str(parsed.get("summary") or parsed.get("message") or output[:700]),
                     raw_output=output,
+                    payload=parsed,
                 )
 
-            # Fallback: non-zero exit or no JSON
-            status = "success" if completed.returncode == 0 else "failed"
+            status = "completed" if completed.returncode == 0 else "failed"
             return ProviderResult(
                 status=status,
                 summary=output[:700] or stderr[:700] or "Claude returned no output.",
-                blockers=[] if status == "success" else ["Claude exited with non-zero code and no JSON"],
-                next_action="Inspect supervisor log for raw Claude output.",
                 raw_output=output or stderr,
             )
 
@@ -108,15 +91,11 @@ class ClaudeProviderAdapter(ProviderAdapter):
             return ProviderResult(
                 status="failed",
                 summary=f"Claude CLI timed out after {self.timeout_seconds}s.",
-                blockers=["Claude CLI timeout"],
-                next_action="Increase SUPERVISOR_CLI_TIMEOUT_SECONDS or simplify the task.",
             )
         except FileNotFoundError:
             return ProviderResult(
                 status="blocked",
                 summary=f"Claude binary not found at '{self._claude_bin}'. Set CLAUDE_BIN env var.",
-                blockers=["claude binary not found"],
-                next_action="Install Claude Code CLI or set CLAUDE_BIN to the correct path.",
             )
         finally:
             try:
@@ -129,7 +108,6 @@ class ClaudeProviderAdapter(ProviderAdapter):
             self._claude_bin,
             "--print",
             "--output-format", "json",
-            "--json-schema", _RESULT_SCHEMA,
             "--model", self.model,
         ]
         if self.dangerously_skip_permissions:
@@ -158,29 +136,24 @@ class ClaudeProviderAdapter(ProviderAdapter):
         if not output:
             return None
 
-        # Claude --output-format json wraps result in {"result": "...", ...}
         try:
             wrapper = json.loads(output)
             if isinstance(wrapper, dict):
-                # Structured output: result field may already be parsed dict
                 result = wrapper.get("result") or wrapper.get("output_text")
-                if isinstance(result, dict) and "status" in result:
+                if isinstance(result, dict):
                     return result
                 if isinstance(result, str) and result.strip():
                     inner = json.loads(result)
-                    if isinstance(inner, dict) and "status" in inner:
+                    if isinstance(inner, dict):
                         return inner
-                # Maybe the wrapper itself is the result
-                if "status" in wrapper:
-                    return wrapper
+                return wrapper
         except (json.JSONDecodeError, ValueError):
             pass
 
-        # Regex fallback: find first {...} containing "status"
         for match in re.finditer(r"\{[\s\S]*?\}", output):
             try:
                 candidate = json.loads(match.group(0))
-                if isinstance(candidate, dict) and "status" in candidate:
+                if isinstance(candidate, dict):
                     return candidate
             except json.JSONDecodeError:
                 continue

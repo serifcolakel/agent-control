@@ -12,7 +12,14 @@ export const agentFormSchema = z.object({
   taskSourceType: z.enum(['local', 'github', 'linear']).default('local'),
   taskSourceLocal: z.string().optional(),
   taskSourceGithub: z.string().optional(),
+  githubToken: z.string().optional(),
+  githubTrigger: z.string().optional(),
+  githubInProgress: z.string().optional(),
+  githubNextState: z.string().optional(),
+  githubDoneLabel: z.string().optional(),
+  githubRequeueState: z.string().optional(),
   taskSourceLinear: z.string().optional(),
+  linearApiKey: z.string().optional(),
   workingDir: z.string().min(1),
   pythonBin: z.string().min(1),
   runnerPath: z.string().optional(),
@@ -34,7 +41,14 @@ export const DEFAULT_AGENT_FORM_VALUES: AgentFormValues = {
   taskSourceType: 'local',
   taskSourceLocal: '',
   taskSourceGithub: '',
+  githubToken: '',
+  githubTrigger: '',
+  githubInProgress: '',
+  githubNextState: '',
+  githubDoneLabel: '',
+  githubRequeueState: '',
   taskSourceLinear: '',
+  linearApiKey: '',
   workingDir: '.',
   pythonBin: '/usr/bin/python3',
   runnerPath: '',
@@ -68,19 +82,30 @@ export function defaultCliCommand(tool: AgentFormValues['cliTool'], model: strin
 
 export function buildAgentPayload(values: AgentFormValues): Agent {
   const taskSource: Record<string, unknown> = { type: values.taskSourceType };
-  if (values.taskSourceType === 'local' && values.taskSourceLocal) taskSource.path = values.taskSourceLocal;
-  if (values.taskSourceType === 'github' && values.taskSourceGithub) taskSource.repo = values.taskSourceGithub;
-  if (values.taskSourceType === 'linear' && values.taskSourceLinear) taskSource.team = values.taskSourceLinear;
-  const states: Record<string, unknown> =
-    values.taskSourceType === 'github'
-      ? {
-          trigger: ['po-ready'],
-          in_progress: 'dev-in-progress',
-          next_state: 'dev-done',
-          done_label: 'dev-done',
-          requeue_state: 'po-ready',
-        }
-      : {};
+
+  if (values.taskSourceType === 'local' && values.taskSourceLocal) {
+    taskSource.path = values.taskSourceLocal;
+  }
+
+  if (values.taskSourceType === 'github') {
+    if (values.taskSourceGithub) taskSource.repo = values.taskSourceGithub;
+    if (values.githubToken) taskSource.token = values.githubToken;
+    const trigger = values.githubTrigger?.split(',').map((s) => s.trim()).filter(Boolean);
+    const ghStates: Record<string, unknown> = {};
+    if (trigger?.length) ghStates.trigger = trigger;
+    if (values.githubInProgress) ghStates.in_progress = values.githubInProgress;
+    if (values.githubNextState) ghStates.next_state = values.githubNextState;
+    if (values.githubDoneLabel) ghStates.done_label = values.githubDoneLabel;
+    if (values.githubRequeueState) ghStates.requeue_state = values.githubRequeueState;
+    if (Object.keys(ghStates).length) taskSource.states = ghStates;
+  }
+
+  if (values.taskSourceType === 'linear') {
+    if (values.taskSourceLinear) taskSource.team = values.taskSourceLinear;
+    if (values.linearApiKey) taskSource.api_key = values.linearApiKey;
+  }
+
+  const states: Record<string, unknown> = {};
 
   return {
     id: values.id,
