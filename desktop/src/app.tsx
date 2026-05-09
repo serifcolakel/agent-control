@@ -11,7 +11,6 @@ export function App() {
       status={stream.status}
       connectionState={stream.connection}
       agentCount={liveStates.length}
-      liveStates={liveStates}
       errorText={stream.errorText}
     />
   );
