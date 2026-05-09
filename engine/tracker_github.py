@@ -7,6 +7,7 @@ import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 from .models import ProviderResult, Task
@@ -29,6 +30,23 @@ def _stringify_blockers(blockers: list[Any] | None) -> list[str]:
     return out
 
 
+def _resolve_gh_bin() -> str | None:
+    override = os.getenv("GH_BIN", "").strip()
+    if override:
+        return override
+    found = shutil.which("gh")
+    if found:
+        return found
+    for candidate in (
+        "/opt/homebrew/bin/gh",
+        "/usr/local/bin/gh",
+        "/usr/bin/gh",
+    ):
+        if Path(candidate).exists():
+            return candidate
+    return None
+
+
 class GitHubTrackerAdapter(TrackerAdapter):
     def __init__(
         self,
@@ -43,7 +61,7 @@ class GitHubTrackerAdapter(TrackerAdapter):
         self.token = token
         self.timeout_seconds = timeout_seconds
         self.states = states or {}
-        self._gh_bin = shutil.which("gh")
+        self._gh_bin = _resolve_gh_bin()
 
         self.trigger_states = [str(x).strip() for x in (self.states.get("trigger") or []) if str(x).strip()]
         self.in_progress_state = str(self.states.get("in_progress") or "in-progress").strip()
@@ -194,6 +212,14 @@ class GitHubTrackerAdapter(TrackerAdapter):
         env = os.environ.copy()
         env.setdefault("CI", "1")
         env.setdefault("GH_PROMPT_DISABLED", "1")
+        # Force gh to use its own authenticated account instead of inherited PAT env vars.
+        for key in (
+            "GITHUB_TOKEN",
+            "GH_TOKEN",
+            "GH_ENTERPRISE_TOKEN",
+            "GITHUB_ENTERPRISE_TOKEN",
+        ):
+            env.pop(key, None)
         payload = json.dumps(body).encode("utf-8") if body is not None else None
         try:
             cp = subprocess.run(
