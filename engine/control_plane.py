@@ -71,11 +71,16 @@ def _resolve_cli_binary(cli_tool: str) -> str:
 def _default_cli_command(cli_tool: str, model: str = "") -> str:
     binary = _resolve_cli_binary(cli_tool)
     if cli_tool == "opencode":
-        return f'"{binary}" run "$(/bin/cat "{{prompt_file}}")" --pure --dangerously-skip-permissions'
+        # Use -f to pass the prompt as a file attachment; avoids "Argument list too long"
+        # when the prompt content is large (shell $() substitution hits the OS exec limit).
+        return f'"{binary}" run -f "{{prompt_file}}" --pure --dangerously-skip-permissions'
     if cli_tool == "claude":
-        return f'"{binary}" --print {{model_arg}} --dangerously-skip-permissions "$(/bin/cat "{{prompt_file}}")"'
+        # Pipe via stdin to avoid arg-length limits on large prompts.
+        return f'/bin/cat "{{prompt_file}}" | "{binary}" --print {{model_arg}} --dangerously-skip-permissions'
     if cli_tool == "gemini":
-        return f'"{binary}" {{model_arg}} -p "$(cat {{prompt_file}})"'
+        # Gemini reads stdin as the prompt (-p is appended to stdin input).
+        # Pipe via stdin to avoid "Argument list too long" on large prompts.
+        return f'/bin/cat "{{prompt_file}}" | "{binary}" {{model_arg}}'
     return (
         f'/bin/cat "{{prompt_file}}" | "{binary}" exec {{model_arg}} '
         f'--sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox '
