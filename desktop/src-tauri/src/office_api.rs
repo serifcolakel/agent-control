@@ -69,6 +69,14 @@ pub struct ImprovePromptResponse {
     pub model: String,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct ApiRequestInput {
+    pub path: String,
+    pub method: String,
+    pub body: Option<Value>,
+    pub timeout_ms: Option<u64>,
+}
+
 fn project_root(app: &AppHandle) -> Result<PathBuf, String> {
     if let Ok(cwd) = std::env::current_dir() {
         let mut current = Some(cwd.as_path());
@@ -337,6 +345,43 @@ async fn send_action_notification(app: &AppHandle, message: &str) {
     if let Err(error) = send_telegram_message(&token, &chat_id, message, Duration::from_secs(8)).await {
         log::warn!("action notification failed: {error}");
     }
+}
+
+#[tauri::command]
+pub async fn api_request(
+    app: AppHandle,
+    request: ApiRequestInput,
+) -> Result<Value, String> {
+    let base = sidecar_base_url(&app)?;
+    let method = request
+        .method
+        .trim()
+        .parse::<reqwest::Method>()
+        .map_err(|e| format!("invalid method: {e}"))?;
+    let timeout = Duration::from_millis(request.timeout_ms.unwrap_or(15_000));
+    let client = Client::builder()
+        .timeout(timeout)
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let mut req = client.request(method, format!("{base}{}", request.path));
+    if let Some(body) = request.body {
+        req = req.json(&body);
+    }
+
+    let response = req.send().await.map_err(|e| e.to_string())?;
+    let status = response.status();
+    let text = response.text().await.map_err(|e| e.to_string())?;
+
+    if !status.is_success() {
+        return Err(format!("http {status}: {text}"));
+    }
+
+    if text.trim().is_empty() {
+        return Ok(json!({}));
+    }
+
+    serde_json::from_str(&text).map_err(|e| format!("invalid json response: {e}: {text}"))
 }
 
 #[tauri::command]

@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { z } from 'zod';
+import { officeApiRequestSchema, type OfficeApiRequest } from '@/types/office-api';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
@@ -36,6 +37,18 @@ export async function apiRequest<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const { method = 'GET', body, signal, timeoutMs = 15_000 } = options;
+
+  if (import.meta.env.VITE_E2E !== '1') {
+    const request: OfficeApiRequest = officeApiRequestSchema.parse({
+      path,
+      method,
+      body,
+      timeoutMs,
+    });
+    const value = await invoke<unknown>('api_request', request);
+    return schema.parse(value);
+  }
+
   const baseUrl = await resolveBaseUrl();
 
   const controller = new AbortController();

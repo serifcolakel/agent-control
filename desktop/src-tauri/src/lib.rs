@@ -5,7 +5,7 @@ mod dashboard;
 
 use agent_stream::stream_agent_states;
 use dashboard::{get_system_info, git_status, native_services, sys_battery, sys_cpu, sys_mem};
-use office_api::{improve_prompt, import_legacy, test_notification};
+use office_api::{api_request, improve_prompt, import_legacy, test_notification};
 use sidecar::SidecarHandle;
 use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
@@ -80,6 +80,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_sidecar_port,
             get_version,
+            api_request,
             stream_agent_states,
             get_system_info,
             sys_battery,
