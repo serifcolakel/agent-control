@@ -55,6 +55,43 @@ pub struct OkResponse {
     pub ok: bool,
 }
 
+#[derive(Debug, Serialize)]
+pub struct TaskItem {
+    pub id: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub status: Option<String>,
+    pub state: Option<String>,
+    pub priority: Option<i64>,
+    pub url: Option<String>,
+    pub assignee: Option<String>,
+    pub labels: Vec<String>,
+    pub path: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TasksResponse {
+    pub source: String,
+    pub items: Vec<TaskItem>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FsDirEntry {
+    pub name: String,
+    pub path: String,
+    pub is_dir: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FsDirsResponse {
+    pub path: String,
+    pub root: String,
+    pub parent: Option<String>,
+    pub items: Vec<FsDirEntry>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct LegacyImportItem {
     pub folder: String,
@@ -92,6 +129,48 @@ fn project_root(app: &AppHandle) -> Result<PathBuf> {
         .or_else(|_| Err(anyhow!("could not resolve project root")))
 }
 
+fn db_path(project_root: &Path) -> PathBuf {
+    project_root.join("engine").join("data").join("agentctrl.db")
+}
+
+fn prompt_path(project_root: &Path, agent_id: &str) -> PathBuf {
+    project_root
+        .join("engine")
+        .join("prompts")
+        .join(format!("{agent_id}.md"))
+}
+
+fn ensure_parent(path: &Path) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    Ok(())
+}
+
+fn expand_path(project_root: &Path, raw: &str) -> PathBuf {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return project_root.to_path_buf();
+    }
+
+    if let Some(rest) = trimmed.strip_prefix("~/") {
+        if let Ok(home) = std::env::var("HOME") {
+            return Path::new(&home).join(rest);
+        }
+    } else if trimmed == "~" {
+        if let Ok(home) = std::env::var("HOME") {
+            return PathBuf::from(home);
+        }
+    }
+
+    let path = Path::new(trimmed);
+    if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        project_root.join(path)
+    }
+}
+
 fn slug(value: &str) -> String {
     let mut out = String::new();
     let mut dash = false;
@@ -109,7 +188,12 @@ fn slug(value: &str) -> String {
         }
     }
 
-    out.trim_matches('-').to_string().if_empty_then("agent")
+    let out = out.trim_matches('-').to_string();
+    if out.trim().is_empty() {
+        "agent".to_string()
+    } else {
+        out
+    }
 }
 
 trait IfEmptyThen {
@@ -126,24 +210,6 @@ impl IfEmptyThen for String {
     }
 }
 
-fn prompt_path(project_root: &Path, agent_id: &str) -> PathBuf {
-    project_root
-        .join("engine")
-        .join("prompts")
-        .join(format!("{agent_id}.md"))
-}
-
-fn db_path(project_root: &Path) -> PathBuf {
-    project_root.join("engine").join("data").join("agentctrl.db")
-}
-
-fn ensure_parent(path: &Path) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    Ok(())
-}
-
 fn default_cli_command(cli_tool: &str, model: &str) -> String {
     let model_arg = if model.trim().is_empty() {
         String::new()
@@ -152,23 +218,17 @@ fn default_cli_command(cli_tool: &str, model: &str) -> String {
     };
 
     match cli_tool {
-        "opencode" => {
-            r#""opencode" run "$(/bin/cat "{prompt_file}")" --pure --dangerously-skip-permissions"#.to_string()
-        }
-        "claude" => {
-            format!(
-                r#""claude" --print {model_arg} --dangerously-skip-permissions "$(/bin/cat "{{prompt_file}}")""#
-            )
+        "opencode" => r#""opencode" run "$(/bin/cat "{prompt_file}")" --pure --dangerously-skip-permissions"#.to_string(),
+        "claude" => format!(
+            r#""claude" --print {model_arg} --dangerously-skip-permissions "$(/bin/cat "{{prompt_file}}")""#
+        )
+        .replace("  ", " ")
+        .trim()
+        .to_string(),
+        "gemini" => format!(r#""gemini" {model_arg} -p "$(cat {{prompt_file}})""#)
             .replace("  ", " ")
             .trim()
-            .to_string()
-        }
-        "gemini" => {
-            format!(r#""gemini" {model_arg} -p "$(cat {{prompt_file}})""#)
-                .replace("  ", " ")
-                .trim()
-                .to_string()
-        }
+            .to_string(),
         _ => {
             let fallback_model = if model_arg.is_empty() {
                 "-m {model}".to_string()
@@ -180,6 +240,22 @@ fn default_cli_command(cli_tool: &str, model: &str) -> String {
             )
         }
     }
+}
+
+fn cli_tool_from_command(cmd: &str) -> (String, String) {
+    let low = cmd.trim().to_lowercase();
+    if low.is_empty() {
+        return ("codex".to_string(), "codex".to_string());
+    }
+
+    let tokens: Vec<&str> = low.split_whitespace().collect();
+    for candidate in ["codex", "claude", "opencode", "gemini"] {
+        if tokens.contains(&candidate) || low.starts_with(&format!("{candidate} ")) || low == candidate {
+            return (candidate.to_string(), cmd.to_string());
+        }
+    }
+
+    ("codex".to_string(), cmd.to_string())
 }
 
 fn object_mut(value: &mut Value) -> &mut Map<String, Value> {
@@ -278,7 +354,9 @@ impl ControlPlaneStore {
     }
 
     fn sync_registry_from_db(&self) -> Result<()> {
-        let mut data = self.load_registry().unwrap_or_else(|_| json!({"version": "1.0", "shared": {}, "agents": []}));
+        let mut data = self
+            .load_registry()
+            .unwrap_or_else(|_| json!({"version": "1.0", "shared": {}, "agents": []}));
         data["agents"] = Value::Array(self.list_agents()?);
         if !data.get("shared").is_some_and(Value::is_object) {
             data["shared"] = json!({});
@@ -725,155 +803,121 @@ impl ControlPlaneStore {
         Ok(Value::Object(current_obj.clone()))
     }
 
-    fn parse_env_file(path: &Path) -> HashMap<String, String> {
-        let mut out = HashMap::new();
-        let Ok(content) = fs::read_to_string(path) else {
-            return out;
-        };
+    pub fn list_tasks(&self, agent_id: &str, source: Option<&str>) -> Result<TasksResponse> {
+        let aid = slug(agent_id);
+        let agent = self
+            .find_agent_value(&aid)?
+            .ok_or_else(|| anyhow!("Agent not found"))?;
+        let task_source = source
+            .map(|value| value.trim().to_lowercase())
+            .filter(|value| !value.is_empty())
+            .or_else(|| {
+                agent
+                    .get("task_source")
+                    .and_then(Value::as_object)
+                    .and_then(|task_source| task_source.get("type"))
+                    .and_then(Value::as_str)
+                    .map(|value| value.trim().to_lowercase())
+            })
+            .unwrap_or_else(|| "local".to_string());
 
-        for raw in content.lines() {
-            let line = raw.trim();
-            if line.is_empty() || line.starts_with('#') || !line.contains('=') {
+        if task_source != "local" {
+            return Ok(TasksResponse {
+                source: task_source,
+                items: Vec::new(),
+                error: None,
+            });
+        }
+
+        let tasks_dir = agent
+            .get("task_source")
+            .and_then(Value::as_object)
+            .and_then(|task_source| task_source.get("path"))
+            .and_then(Value::as_str)
+            .map(|value| value.to_string())
+            .unwrap_or_else(|| format!("data/agents/{aid}/tasks"));
+        let base = expand_path(&self.project_root, &tasks_dir);
+        fs::create_dir_all(&base)?;
+
+        let mut paths = Vec::new();
+        for entry in fs::read_dir(&base)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.extension().and_then(|ext| ext.to_str()) != Some("md") {
                 continue;
             }
-            let mut parts = line.splitn(2, '=');
-            let key = parts.next().unwrap_or("").trim();
-            let value = parts
-                .next()
-                .unwrap_or("")
-                .trim()
-                .trim_matches('"')
-                .trim_matches('\'');
-            if !key.is_empty() {
-                out.insert(key.to_string(), value.to_string());
-            }
+            paths.push(path);
+        }
+        paths.sort_by(|left, right| left.file_name().cmp(&right.file_name()));
+
+        let mut items = Vec::new();
+        for path in paths {
+            let Some(stem) = path.file_stem().and_then(|value| value.to_str()) else {
+                continue;
+            };
+            items.push(TaskItem {
+                id: stem.to_string(),
+                title: stem.replace('-', " "),
+                description: None,
+                status: None,
+                state: Some("local".to_string()),
+                priority: None,
+                url: None,
+                assignee: None,
+                labels: Vec::new(),
+                path: Some(path.to_string_lossy().to_string()),
+            });
         }
 
-        out
+        Ok(TasksResponse {
+            source: "local".to_string(),
+            items,
+            error: None,
+        })
     }
 
-    fn cli_tool_from_command(cmd: &str) -> (String, String) {
-        let low = cmd.trim().to_lowercase();
-        if low.is_empty() {
-            return ("codex".to_string(), "codex".to_string());
+    pub fn list_directories(&self, req_path: Option<&str>) -> Result<FsDirsResponse> {
+        let path = req_path
+            .map(|value| expand_path(&self.project_root, value))
+            .unwrap_or_else(|| self.project_root.clone());
+        let path = path.canonicalize().unwrap_or(path);
+        if !path.exists() || !path.is_dir() {
+            return Err(anyhow!("Directory not found"));
         }
 
-        let tokens: Vec<&str> = low.split_whitespace().collect();
-        for candidate in ["codex", "claude", "opencode", "gemini"] {
-            if tokens.contains(&candidate) || low.starts_with(&format!("{candidate} ")) || low == candidate {
-                return (candidate.to_string(), cmd.to_string());
+        let mut items = Vec::new();
+        for entry in fs::read_dir(&path)? {
+            let entry = entry?;
+            let name = entry.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') {
+                continue;
             }
+            let entry_path = entry.path();
+            items.push(FsDirEntry {
+                name,
+                path: entry_path.to_string_lossy().to_string(),
+                is_dir: entry_path.is_dir(),
+            });
         }
-
-        ("codex".to_string(), cmd.to_string())
-    }
-
-    fn build_legacy_payload(&self, folder: &str, env: &HashMap<String, String>) -> Value {
-        let aid = folder.to_string();
-        let role = aid
-            .split('-')
-            .map(|part| {
-                let mut chars = part.chars();
-                match chars.next() {
-                    Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
-                    None => String::new(),
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
-
-        let provider = env
-            .get("PROVIDER_TYPE")
-            .cloned()
-            .unwrap_or_else(|| "cli".to_string())
-            .trim()
-            .to_lowercase();
-        let model = env.get("PROVIDER_MODEL").cloned().unwrap_or_default();
-        let timeout = env
-            .get("SUPERVISOR_CLI_TIMEOUT_SECONDS")
-            .and_then(|value| value.trim().parse::<u64>().ok())
-            .unwrap_or(1200);
-        let cmd = env
-            .get("SUPERVISOR_CLI_COMMAND")
-            .or_else(|| env.get("AGENT_CLI_COMMAND"))
-            .cloned()
-            .unwrap_or_default();
-        let (cli_tool, cli_command) = Self::cli_tool_from_command(&cmd);
-
-        let task_source_type = match env.get("TRACKER_TYPE").map(|value| value.trim().to_lowercase()) {
-            Some(value) if value == "file" => "local".to_string(),
-            Some(value) if ["linear", "local", "github"].contains(&value.as_str()) => value,
-            _ => "linear".to_string(),
-        };
-
-        let mut payload = json!({
-            "id": aid,
-            "role": role,
-            "provider": provider.clone(),
-            "model": model.clone(),
-            "timeout_seconds": timeout,
-            "max_tasks_per_cycle": env.get("MAX_TASKS_PER_CYCLE").and_then(|value| value.trim().parse::<u64>().ok()).unwrap_or(1),
-            "cooldown_minutes_on_failure": env.get("COOLDOWN_MINUTES_ON_FAILURE").and_then(|value| value.trim().parse::<u64>().ok()).unwrap_or(20),
-            "task_source": {
-                "type": task_source_type.clone(),
-            },
-            "runtime": {
-                "working_dir": ".",
-                "lock": format!("data/agents/{folder}/.run.lock"),
-                "log": format!("data/agents/{folder}/{folder}.log"),
-                "db": format!("data/agents/{folder}/state.db"),
-                "runner_path": "runner.py",
-                "python_bin": "/usr/bin/python3",
-                "env": {
-                    "LINEAR_TEAM_NAME": env.get("LINEAR_TEAM_NAME").cloned().unwrap_or_else(|| "Fonyx".to_string()),
-                    "TARGET_REPO_DIR": env.get("TARGET_REPO_DIR").cloned().unwrap_or_else(|| ".".to_string()),
-                },
-            },
-            "states": {
-                "backlog": env.get("LINEAR_STATE_BACKLOG").cloned().unwrap_or_else(|| "Backlog".to_string()),
-                "todo": env.get("LINEAR_STATE_TODO").cloned().unwrap_or_else(|| "Todo".to_string()),
-                "analysis_todo": env.get("LINEAR_STATE_ANALYSIS_TODO").cloned().unwrap_or_else(|| "Analysis · Todo".to_string()),
-                "analysis_in_progress": env.get("LINEAR_STATE_ANALYSIS_IN_PROGRESS").cloned().unwrap_or_else(|| "Analysis · In Progress".to_string()),
-                "dev_in_progress": env.get("LINEAR_STATE_DEV_IN_PROGRESS").cloned().unwrap_or_else(|| "Dev · In Progress".to_string()),
-                "review_in_progress": env.get("LINEAR_STATE_REVIEW_IN_PROGRESS").cloned().unwrap_or_else(|| "Review · In Review".to_string()),
-                "qa_in_testing": env.get("LINEAR_STATE_QA_IN_PROGRESS").cloned().unwrap_or_else(|| "QA · In Testing".to_string()),
-                "done": env.get("LINEAR_STATE_DONE").cloned().unwrap_or_else(|| "Done".to_string()),
-            },
-            "launchd": {
-                "label_prefix": "com.agentctrl",
-                "mode": "daemon",
-                "keep_alive": true,
-            }
+        items.sort_by(|left, right| {
+            right
+                .is_dir
+                .cmp(&left.is_dir)
+                .then_with(|| left.name.to_lowercase().cmp(&right.name.to_lowercase()))
         });
 
-        if provider == "cli" {
-            if let Some(obj) = payload.as_object_mut() {
-                obj.insert("cli_tool".to_string(), Value::String(cli_tool));
-                obj.insert("cli_command".to_string(), Value::String(cli_command));
-            }
-        }
+        let root = path.to_string_lossy().to_string();
+        let parent = path
+            .parent()
+            .map(|value| value.to_string_lossy().to_string())
+            .filter(|value| value != &root);
 
-        if let Some(obj) = payload.as_object_mut() {
-            if let Some(task_source) = obj.get_mut("task_source").and_then(Value::as_object_mut) {
-                if task_source_type == "linear" {
-                    task_source.insert(
-                        "team".to_string(),
-                        Value::String(env.get("LINEAR_TEAM_NAME").cloned().unwrap_or_else(|| "Fonyx".to_string())),
-                    );
-                } else if task_source_type == "local" {
-                    task_source.insert(
-                        "path".to_string(),
-                        Value::String(
-                            env.get("TASKS_DIR")
-                                .cloned()
-                                .unwrap_or_else(|| format!("data/agents/{folder}/tasks")),
-                        ),
-                    );
-                }
-            }
-        }
-
-        payload
+        Ok(FsDirsResponse {
+            path: root.clone(),
+            root,
+            parent,
+            items,
+        })
     }
 
     pub fn legacy_import(&self, include: Option<Vec<String>>) -> Result<LegacyImportResponse> {
@@ -894,8 +938,8 @@ impl ControlPlaneStore {
                 continue;
             }
 
-            let env = Self::parse_env_file(&folder_path.join(".env"));
-            let payload = self.build_legacy_payload(&folder, &env);
+            let env = parse_env_file(&folder_path.join(".env"));
+            let payload = build_legacy_payload(&folder, &env);
             let agent = self.upsert_agent(&payload)?;
             let agent_id = agent
                 .get("id")
@@ -913,6 +957,174 @@ impl ControlPlaneStore {
             count: imported.len(),
         })
     }
+}
+
+fn parse_env_file(path: &Path) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    let Ok(content) = fs::read_to_string(path) else {
+        return out;
+    };
+
+    for raw in content.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') || !line.contains('=') {
+            continue;
+        }
+        let mut parts = line.splitn(2, '=');
+        let key = parts.next().unwrap_or("").trim();
+        let value = parts
+            .next()
+            .unwrap_or("")
+            .trim()
+            .trim_matches('"')
+            .trim_matches('\'');
+        if !key.is_empty() {
+            out.insert(key.to_string(), value.to_string());
+        }
+    }
+
+    out
+}
+
+fn build_legacy_payload(folder: &str, env: &HashMap<String, String>) -> Value {
+    let aid = folder.to_string();
+    let role = aid
+        .split('-')
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    let provider = env
+        .get("PROVIDER_TYPE")
+        .cloned()
+        .unwrap_or_else(|| "cli".to_string())
+        .trim()
+        .to_lowercase();
+    let provider_is_cli = provider == "cli";
+    let model = env.get("PROVIDER_MODEL").cloned().unwrap_or_default();
+    let timeout = env
+        .get("SUPERVISOR_CLI_TIMEOUT_SECONDS")
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .unwrap_or(1200);
+    let cmd = env
+        .get("SUPERVISOR_CLI_COMMAND")
+        .or_else(|| env.get("AGENT_CLI_COMMAND"))
+        .cloned()
+        .unwrap_or_default();
+    let (cli_tool, cli_command) = cli_tool_from_command(&cmd);
+
+    let task_source_type = match env.get("TRACKER_TYPE").map(|value| value.trim().to_lowercase()) {
+        Some(value) if value == "file" => "local".to_string(),
+        Some(value) if ["linear", "local", "github"].contains(&value.as_str()) => value,
+        _ => "linear".to_string(),
+    };
+    let task_source_is_linear = task_source_type == "linear";
+    let task_source_is_local = task_source_type == "local";
+
+    let mut payload = json!({
+        "id": aid,
+        "role": role,
+        "provider": provider.clone(),
+        "model": model.clone(),
+        "timeout_seconds": timeout,
+        "max_tasks_per_cycle": env.get("MAX_TASKS_PER_CYCLE").and_then(|value| value.trim().parse::<u64>().ok()).unwrap_or(1),
+        "cooldown_minutes_on_failure": env.get("COOLDOWN_MINUTES_ON_FAILURE").and_then(|value| value.trim().parse::<u64>().ok()).unwrap_or(20),
+        "task_source": {
+            "type": task_source_type.clone(),
+        },
+        "runtime": {
+            "working_dir": ".",
+            "lock": format!("data/agents/{folder}/.run.lock"),
+            "log": format!("data/agents/{folder}/{folder}.log"),
+            "db": format!("data/agents/{folder}/state.db"),
+            "runner_path": "runner.py",
+            "python_bin": "/usr/bin/python3",
+            "env": {
+                "LINEAR_TEAM_NAME": env.get("LINEAR_TEAM_NAME").cloned().unwrap_or_else(|| "Fonyx".to_string()),
+                "TARGET_REPO_DIR": env.get("TARGET_REPO_DIR").cloned().unwrap_or_else(|| ".".to_string()),
+            },
+        },
+        "states": {
+            "backlog": env.get("LINEAR_STATE_BACKLOG").cloned().unwrap_or_else(|| "Backlog".to_string()),
+            "todo": env.get("LINEAR_STATE_TODO").cloned().unwrap_or_else(|| "Todo".to_string()),
+            "analysis_todo": env.get("LINEAR_STATE_ANALYSIS_TODO").cloned().unwrap_or_else(|| "Analysis · Todo".to_string()),
+            "analysis_in_progress": env.get("LINEAR_STATE_ANALYSIS_IN_PROGRESS").cloned().unwrap_or_else(|| "Analysis · In Progress".to_string()),
+            "dev_in_progress": env.get("LINEAR_STATE_DEV_IN_PROGRESS").cloned().unwrap_or_else(|| "Dev · In Progress".to_string()),
+            "review_in_progress": env.get("LINEAR_STATE_REVIEW_IN_PROGRESS").cloned().unwrap_or_else(|| "Review · In Review".to_string()),
+            "qa_in_testing": env.get("LINEAR_STATE_QA_IN_PROGRESS").cloned().unwrap_or_else(|| "QA · In Testing".to_string()),
+            "done": env.get("LINEAR_STATE_DONE").cloned().unwrap_or_else(|| "Done".to_string()),
+        },
+        "launchd": {
+            "label_prefix": "com.agentctrl",
+            "mode": "daemon",
+            "keep_alive": true,
+        }
+    });
+
+    if provider_is_cli {
+        if let Some(obj) = payload.as_object_mut() {
+            obj.insert("cli_tool".to_string(), Value::String(cli_tool));
+            obj.insert("cli_command".to_string(), Value::String(cli_command));
+        }
+    }
+
+    if let Some(obj) = payload.as_object_mut() {
+        if let Some(task_source) = obj.get_mut("task_source").and_then(Value::as_object_mut) {
+            if task_source_is_linear {
+                task_source.insert(
+                    "team".to_string(),
+                    Value::String(env.get("LINEAR_TEAM_NAME").cloned().unwrap_or_else(|| "Fonyx".to_string())),
+                );
+            } else if task_source_is_local {
+                task_source.insert(
+                    "path".to_string(),
+                    Value::String(
+                        env.get("TASKS_DIR")
+                            .cloned()
+                            .unwrap_or_else(|| format!("data/agents/{folder}/tasks")),
+                    ),
+                );
+            }
+        }
+    }
+
+    payload
+}
+
+pub fn prompt_files(app: &AppHandle) -> Result<Vec<Value>> {
+    let root = project_root(app)?;
+    let mut items = Vec::new();
+    for base in [root.join("engine").join("prompts"), root.join("reference")] {
+        if !base.exists() {
+            continue;
+        }
+        for entry in fs::read_dir(base)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.extension().and_then(|ext| ext.to_str()) != Some("md") {
+                continue;
+            }
+            let content = fs::read_to_string(&path).unwrap_or_default();
+            items.push(json!({
+                "name": path.file_name().and_then(|s| s.to_str()).unwrap_or(""),
+                "path": path.to_string_lossy().to_string(),
+                "content": content,
+            }));
+        }
+    }
+    items.sort_by(|left, right| {
+        left.get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .cmp(right.get("name").and_then(Value::as_str).unwrap_or(""))
+    });
+    Ok(items)
 }
 
 #[tauri::command]
@@ -998,6 +1210,22 @@ pub fn delete_agent(app: AppHandle, id: String) -> Result<AgentDeleteResponse, S
         ok: true,
         agent: store.delete_agent(&id).map_err(|e| e.to_string())?,
     })
+}
+
+#[tauri::command]
+pub fn list_tasks(app: AppHandle, id: String, source: Option<String>) -> Result<TasksResponse, String> {
+    let store = ControlPlaneStore::new(&app).map_err(|e| e.to_string())?;
+    store
+        .list_tasks(&id, source.as_deref())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn list_directories(app: AppHandle, path: Option<String>) -> Result<FsDirsResponse, String> {
+    let store = ControlPlaneStore::new(&app).map_err(|e| e.to_string())?;
+    store
+        .list_directories(path.as_deref())
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
-import { apiGet } from '@/api/client';
 import { qk } from '@/api/keys';
 import {
   runtimeInspectorResponseSchema,
@@ -30,7 +29,7 @@ type RuntimeInspectorQueryOptions = {
 export function runtimeInspectorQueryOptions(enabled = true): RuntimeInspectorQueryOptions {
   return {
     queryKey: qk.runtimeInspector(),
-    queryFn: () => apiGet('/api/runtime-inspector', runtimeInspectorResponseSchema),
+    queryFn: async () => runtimeInspectorResponseSchema.parse(await invoke('runtime_inspector')),
     enabled,
     refetchInterval: enabled ? 2_000 : false,
   };

@@ -1,5 +1,5 @@
-use crate::AppState;
 use crate::control_plane::ControlPlaneStore;
+use crate::AppState;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -8,15 +8,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
-
-const DEFAULT_LEGACY_FOLDERS: &[&str] = &[
-    "po-analysis",
-    "dev",
-    "agent-office",
-    "review",
-    "reviewer-agent",
-    "tester-agent",
-];
 
 #[derive(Debug, Deserialize)]
 struct ItemsResponse {
@@ -44,30 +35,61 @@ struct OpenRouterMessage {
 }
 
 #[derive(Debug, Serialize)]
-pub struct LegacyImportItem {
-    pub folder: String,
-    pub agent_id: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct LegacyImportSkipped {
-    pub folder: String,
-    pub reason: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct LegacyImportResponse {
-    pub ok: bool,
-    pub imported: Vec<LegacyImportItem>,
-    pub skipped: Vec<LegacyImportSkipped>,
-    pub count: usize,
-}
-
-#[derive(Debug, Serialize)]
 pub struct ImprovePromptResponse {
     pub ok: bool,
     pub improved_prompt: String,
     pub model: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PromptLibraryItem {
+    pub name: String,
+    pub path: String,
+    pub content: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PromptLibraryResponse {
+    pub items: Vec<PromptLibraryItem>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RuntimeInspectorEvent {
+    pub event_type: Option<String>,
+    pub task_identifier: Option<String>,
+    pub task_title: Option<String>,
+    pub created_at: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RuntimeInspectorDb {
+    pub exists: bool,
+    pub tables: HashMap<String, Option<u64>>,
+    pub last_events: Vec<RuntimeInspectorEvent>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RuntimeInspectorLock {
+    pub exists: bool,
+    pub content: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RuntimeInspectorItem {
+    pub id: Option<String>,
+    pub db_path: Option<String>,
+    pub lock_path: Option<String>,
+    pub db: RuntimeInspectorDb,
+    pub lock: RuntimeInspectorLock,
+}
+
+#[derive(Debug, Serialize)]
+pub struct RuntimeInspectorResponse {
+    pub items: Vec<RuntimeInspectorItem>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 fn project_root(app: &AppHandle) -> Result<PathBuf, String> {
@@ -324,21 +346,154 @@ async fn send_action_notification(app: &AppHandle, message: &str) {
     }
 }
 
-pub async fn import_legacy(
-    app: AppHandle,
-    include: Option<Vec<String>>,
-) -> Result<crate::control_plane::LegacyImportResponse, String> {
-    let store = ControlPlaneStore::new(&app).map_err(|e| e.to_string())?;
-    let response = store.legacy_import(include).map_err(|e| e.to_string())?;
+fn read_text_file(path: &Path) -> String {
+    fs::read_to_string(path).unwrap_or_default()
+}
 
-    let notification = format!(
-        "Legacy import completed: {} imported, {} skipped",
-        response.count,
-        response.skipped.len()
-    );
-    send_action_notification(&app, &notification).await;
+fn prompt_files(app: &AppHandle) -> Result<Vec<PromptLibraryItem>, String> {
+    let root = project_root(app)?;
+    let mut items = Vec::new();
+    for base in [root.join("engine").join("prompts"), root.join("reference")] {
+        if !base.exists() {
+            continue;
+        }
+        for entry in fs::read_dir(base).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+            if path.extension().and_then(|ext| ext.to_str()) != Some("md") {
+                continue;
+            }
+            items.push(PromptLibraryItem {
+                name: path.file_name().and_then(|value| value.to_str()).unwrap_or("").to_string(),
+                path: path.to_string_lossy().to_string(),
+                content: read_text_file(&path),
+            });
+        }
+    }
+    items.sort_by(|left, right| left.name.cmp(&right.name));
+    Ok(items)
+}
 
-    Ok(response)
+#[tauri::command]
+pub fn prompt_library(app: AppHandle) -> Result<PromptLibraryResponse, String> {
+    Ok(PromptLibraryResponse {
+        items: prompt_files(&app)?,
+    })
+}
+
+fn read_runtime_inspector(app: &AppHandle) -> Result<Vec<RuntimeInspectorItem>, String> {
+    let store = ControlPlaneStore::new(app).map_err(|e| e.to_string())?;
+    let project_root = project_root(app).map_err(|e| e.to_string())?;
+    let agents = store.list_agents().map_err(|e| e.to_string())?;
+    let mut items = Vec::new();
+
+    for agent in agents {
+        let id = agent.get("id").and_then(Value::as_str).map(|value| value.to_string());
+        let runtime = agent.get("runtime").and_then(Value::as_object);
+        let db_path = runtime
+            .and_then(|runtime| runtime.get("db"))
+            .and_then(Value::as_str)
+            .map(|value| value.to_string());
+        let lock_path = runtime
+            .and_then(|runtime| runtime.get("lock"))
+            .and_then(Value::as_str)
+            .map(|value| value.to_string());
+
+        let db_path_resolved = db_path.as_ref().map(|path| {
+            let path = Path::new(path);
+            if path.is_absolute() {
+                path.to_path_buf()
+            } else {
+                project_root.join(path)
+            }
+        });
+        let lock_path_resolved = lock_path.as_ref().map(|path| {
+            let path = Path::new(path);
+            if path.is_absolute() {
+                path.to_path_buf()
+            } else {
+                project_root.join(path)
+            }
+        });
+
+        let mut db = RuntimeInspectorDb {
+            exists: false,
+            tables: HashMap::new(),
+            last_events: Vec::new(),
+            error: None,
+        };
+
+        if let Some(path) = db_path_resolved.as_ref() {
+            if path.exists() {
+                db.exists = true;
+                match rusqlite::Connection::open(path) {
+                    Ok(conn) => {
+                        for table in ["runs", "handoffs", "cooldowns", "agent_events", "kv_store"] {
+                            let count = conn
+                                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| row.get::<_, i64>(0))
+                                .ok()
+                                .and_then(|value| u64::try_from(value).ok());
+                            db.tables.insert(table.to_string(), count);
+                        }
+                        match conn.prepare(
+                            "SELECT event_type, task_identifier, task_title, created_at FROM agent_events ORDER BY id DESC LIMIT 8",
+                        ) {
+                            Ok(mut stmt) => {
+                                let rows = stmt.query_map([], |row| {
+                                    Ok(RuntimeInspectorEvent {
+                                        event_type: row.get::<_, Option<String>>(0).unwrap_or(None),
+                                        task_identifier: row.get::<_, Option<String>>(1).unwrap_or(None),
+                                        task_title: row.get::<_, Option<String>>(2).unwrap_or(None),
+                                        created_at: row.get::<_, Option<String>>(3).unwrap_or(None),
+                                    })
+                                });
+                                if let Ok(rows) = rows {
+                                    for row in rows.flatten() {
+                                        db.last_events.push(row);
+                                    }
+                                }
+                            }
+                            Err(err) => {
+                                db.error = Some(err.to_string());
+                            }
+                        }
+                    }
+                    Err(err) => {
+                        db.error = Some(err.to_string());
+                    }
+                }
+            }
+        }
+
+        let lock = RuntimeInspectorLock {
+            exists: lock_path_resolved.as_ref().map(|path| path.exists()).unwrap_or(false),
+            content: lock_path_resolved.as_ref().and_then(|path| {
+                if path.exists() {
+                    Some(read_text_file(path).chars().take(2000).collect())
+                } else {
+                    None
+                }
+            }),
+        };
+
+        items.push(RuntimeInspectorItem {
+            id,
+            db_path,
+            lock_path,
+            db,
+            lock,
+        });
+    }
+
+    Ok(items)
+}
+
+#[tauri::command]
+pub fn runtime_inspector(app: AppHandle) -> Result<RuntimeInspectorResponse, String> {
+    Ok(RuntimeInspectorResponse {
+        items: read_runtime_inspector(&app)?,
+        error: None,
+    })
 }
 
 #[tauri::command]

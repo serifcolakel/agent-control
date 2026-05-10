@@ -11,13 +11,9 @@ const updateSettingsMutate = vi.fn(async (items: Record<string, string>) => ({ o
 const updateSecretsMutate = vi.fn(async (items: Record<string, string>) => ({ ok: true }));
 const testNotificationMutate = vi.fn(async () => ({ ok: true }));
 const openInspector = vi.fn();
-const settingsData = {
-  items: { TARGET_REPO_DIR: '/workspace/agent-ctrl', CUSTOM_SETTING: 'value' },
-};
-const revealedSecretsData = {
-  items: { OPENAI_API_KEY: 'sk-test', TELEGRAM_CHAT_ID: '12345' },
-};
-const inspectorData = { items: [] };
+const settingsData = { items: { TARGET_REPO_DIR: '/workspace/agent-ctrl', CUSTOM_SETTING: 'value' } };
+const revealedSecretsData = { items: { OPENAI_API_KEY: 'sk-test', TELEGRAM_CHAT_ID: '12345' } };
+const runtimeInspectorData = { items: [] };
 
 vi.mock('@/api/settings.queries', () => ({
   useSettings: () => ({
@@ -26,7 +22,7 @@ vi.mock('@/api/settings.queries', () => ({
     isFetching: false,
   }),
   useRuntimeInspector: () => ({
-    data: inspectorData,
+    data: runtimeInspectorData,
     isFetching: false,
   }),
 }));

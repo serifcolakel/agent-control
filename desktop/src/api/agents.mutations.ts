@@ -77,14 +77,28 @@ type AgentActionInput = {
   payload?: Record<string, unknown>;
 };
 
+const LIFECYCLE_ACTIONS = new Set(['start', 'stop', 'restart', 'install', 'uninstall']);
+
+export function agentActionMutationOptions() {
+  return {
+    mutationFn: async ({ id, action, payload }: AgentActionInput) => {
+      if (LIFECYCLE_ACTIONS.has(action)) {
+        const body = payload ? { id, action, payload } : { id, action };
+        return actionResponseSchema.parse(await invoke('agent_action', body));
+      }
+
+      return apiPost(`/api/agent/${id}/action`, actionResponseSchema, {
+        action,
+        ...(payload ?? {}),
+      });
+    },
+  };
+}
+
 export function useAgentAction() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, action, payload }: AgentActionInput) =>
-      apiPost(`/api/agent/${id}/action`, actionResponseSchema, {
-        action,
-        ...(payload ?? {}),
-      }),
+    ...agentActionMutationOptions(),
     onSuccess: async (_result, variables) => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: qk.agent(variables.id) }),
