@@ -18,6 +18,43 @@ export const taskSchema = z.object({
   path: z.string().optional(),
 });
 
+export const agentRuntimeEnvSchema = z.record(z.string(), z.string());
+
+export const agentTaskSourceSchema = z
+  .object({
+    type: z.enum(['github', 'linear', 'local']),
+    path: z.string().optional(),
+    repo: z.string().optional(),
+    token: z.string().optional(),
+    team: z.string().optional(),
+    api_key: z.string().optional(),
+    states: z.record(z.string(), z.unknown()).optional(),
+  })
+  .catchall(z.unknown());
+
+export const agentRuntimeSchema = z
+  .object({
+    type: z.string().optional(),
+    working_dir: z.string(),
+    lock: z.string(),
+    log: z.string(),
+    db: z.string(),
+    runner_path: z.string(),
+    python_bin: z.string(),
+    plist: z.string().optional(),
+    env: agentRuntimeEnvSchema.optional(),
+  })
+  .catchall(z.unknown());
+
+export const agentLaunchdSchema = z
+  .object({
+    label_prefix: z.string(),
+    mode: z.enum(['daemon', 'job']),
+    keep_alive: z.boolean(),
+    start_interval: z.number().optional(),
+  })
+  .catchall(z.unknown());
+
 export const promptResponseSchema = z.object({
   id: z.string(),
   prompt: z.string(),
@@ -102,11 +139,11 @@ export const agentSchema = z.object({
   max_tasks_per_cycle: z.number().optional(),
   cooldown_minutes_on_failure: z.number().optional(),
   skills: z.array(z.string()).optional(),
-  task_source: z.record(z.string(), z.unknown()).optional(),
+  task_source: agentTaskSourceSchema.optional(),
   states: z.record(z.string(), z.unknown()).optional(),
-  runtime: z.record(z.string(), z.unknown()).optional(),
+  runtime: agentRuntimeSchema.optional(),
   rooms: z.record(z.string(), z.string()).optional(),
-  launchd: z.record(z.string(), z.unknown()).optional(),
+  launchd: agentLaunchdSchema.optional(),
 });
 
 export const agentsResponseSchema = z.object({

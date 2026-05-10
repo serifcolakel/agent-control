@@ -1,17 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
 import { actionResponseSchema } from '@/types/api';
-
-export type TestNotificationInput = {
-  message?: string;
-  telegram_bot_token?: string;
-  telegram_chat_id?: string;
-};
+import { testNotificationInputSchema, type TestNotificationInput } from '@/types/office-api';
 
 export function testNotificationMutationOptions() {
   return {
     mutationFn: async (body: TestNotificationInput = {}) => {
-      const value = await invoke<unknown>('test_notification', body);
+      const value = await invoke<unknown>('test_notification', testNotificationInputSchema.parse(body));
       return actionResponseSchema.parse(value);
     },
   };

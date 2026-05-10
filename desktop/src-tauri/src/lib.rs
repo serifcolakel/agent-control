@@ -13,14 +13,15 @@ use control_plane::{
     delete_agent, get_agent_prompt, get_secrets, get_settings, import_legacy, list_agents,
     list_directories, list_tasks, set_agent_prompt, set_secrets, set_settings, upsert_agent,
 };
-use office_api::{improve_prompt, prompt_library, runtime_inspector, test_notification};
+use office_api::{api_request, improve_prompt, prompt_library, runtime_inspector, test_notification};
 use sidecar::SidecarHandle;
 use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
-use tauri::{AppHandle, Manager};
+use tauri::{async_runtime::JoinHandle, AppHandle, Manager};
 
 pub struct AppState {
     pub sidecar: Mutex<Option<SidecarHandle>>,
+    pub agent_stream: Mutex<Option<JoinHandle<()>>>,
 }
 
 #[tauri::command]
@@ -53,6 +54,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .manage(AppState {
             sidecar: Mutex::new(None),
+            agent_stream: Mutex::new(None),
         })
         .setup(|app| {
             let handle = app.handle().clone();
@@ -83,6 +85,17 @@ pub fn run() {
                 if let Some(h) = taken {
                     h.shutdown();
                 }
+                let taken_stream = {
+                    let state = app_handle.state::<AppState>();
+                    let mut guard = match state.agent_stream.lock() {
+                        Ok(g) => g,
+                        Err(_) => return,
+                    };
+                    guard.take()
+                };
+                if let Some(handle) = taken_stream {
+                    handle.abort();
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -97,6 +110,7 @@ pub fn run() {
             set_agent_prompt,
             upsert_agent,
             delete_agent,
+            api_request,
             stream_agent_states,
             get_system_info,
             sys_battery,

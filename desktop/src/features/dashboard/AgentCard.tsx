@@ -29,7 +29,12 @@ function statusLabel(item: StateItem) {
 
   if (!item.active || normalized === 'offline') return 'OFFLINE';
   if (normalized === 'working' || normalized === 'executing') return 'WORKING';
-  return 'STANDBY';
+  if (normalized === 'ready') return 'READY';
+  if (normalized === 'blocked') return 'BLOCKED';
+  if (normalized === 'error') return 'ERROR';
+  if (normalized === 'idle') return 'IDLE';
+  if (normalized === 'standby') return 'STANDBY';
+  return item.status.trim().toUpperCase();
 }
 
 export function AgentCard({ item, index, onOpenDossier }: AgentCardProps) {
@@ -77,10 +82,19 @@ export function AgentCard({ item, index, onOpenDossier }: AgentCardProps) {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2 text-[10px] uppercase tracking-[0.16em] text-on-surface-muted">
-        <div className="rounded border border-border bg-surface-low px-2 py-1">history {item.history.length}</div>
-        <div className="rounded border border-border bg-surface-low px-2 py-1">logs {item.logs.length}</div>
-        <div className="rounded border border-border bg-surface-low px-2 py-1">{item.task_id ?? 'no task'}</div>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-[10px] uppercase tracking-[0.16em] text-on-surface-muted">
+        <div className="rounded border border-border bg-surface-low px-2 py-1">
+          <span className="text-on-surface-soft">room</span> {item.room}
+        </div>
+        <div className="rounded border border-border bg-surface-low px-2 py-1">
+          <span className="text-on-surface-soft">task id</span> {item.task_id ?? 'none'}
+        </div>
+        <div className="rounded border border-border bg-surface-low px-2 py-1">
+          <span className="text-on-surface-soft">history</span> {item.history.length}
+        </div>
+        <div className="rounded border border-border bg-surface-low px-2 py-1">
+          <span className="text-on-surface-soft">logs</span> {item.logs.length}
+        </div>
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2">
