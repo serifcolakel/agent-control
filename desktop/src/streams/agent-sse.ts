@@ -1,4 +1,5 @@
-import { Channel, invoke } from '@tauri-apps/api/core';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { defer, Observable, scan, shareReplay, timer } from 'rxjs';
 import { retry } from 'rxjs/operators';
 import { z } from 'zod';
@@ -26,6 +27,7 @@ export type AgentStatesSnapshot = {
 export type AgentStateTransitionSound = 'taskStart' | 'taskDone' | 'statusChange';
 
 const backoffMs = [500, 1_000, 2_000, 4_000, 8_000];
+const STREAM_EVENT_NAME = 'agent-stream';
 
 const agentStreamMessageSchema = z.union([
   z.object({
@@ -96,25 +98,36 @@ function createAgentStreamObservable() {
   return defer(
     () =>
       new Observable<AgentStreamMessage>((subscriber) => {
-        let closed = false;
-        const channel = new Channel((rawMessage: unknown) => {
-          try {
-            const parsed = agentStreamMessageSchema.parse(rawMessage) as AgentStreamMessage;
-            subscriber.next(parsed);
-          } catch (error) {
-            subscriber.error(error);
-          }
-        });
+        let disposed = false;
+        let unlisten: (() => void) | null = null;
 
-        void invoke('stream_agent_states', { channel }).catch((error: unknown) => {
-          if (!closed) {
-            subscriber.error(error);
+        void (async () => {
+          try {
+            unlisten = await listen<unknown>(STREAM_EVENT_NAME, (event) => {
+              try {
+                const parsed = agentStreamMessageSchema.parse(event.payload) as AgentStreamMessage;
+                subscriber.next(parsed);
+              } catch (error) {
+                subscriber.error(error);
+              }
+            });
+
+            if (disposed) {
+              unlisten();
+              return;
+            }
+
+            await invoke('stream_agent_states');
+          } catch (error) {
+            if (!disposed) {
+              subscriber.error(error);
+            }
           }
-        });
+        })();
 
         return () => {
-          closed = true;
-          channel.onmessage = () => void 0;
+          disposed = true;
+          unlisten?.();
         };
       }),
   );
