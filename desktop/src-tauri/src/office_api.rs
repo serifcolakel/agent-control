@@ -9,6 +9,15 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
+const DEFAULT_LEGACY_FOLDERS: &[&str] = &[
+    "po-analysis",
+    "dev",
+    "agent-office",
+    "review",
+    "reviewer-agent",
+    "tester-agent",
+];
+
 #[derive(Debug, Deserialize)]
 struct ItemsResponse {
     items: HashMap<String, String>,
@@ -35,10 +44,38 @@ struct OpenRouterMessage {
 }
 
 #[derive(Debug, Serialize)]
+pub struct LegacyImportItem {
+    pub folder: String,
+    pub agent_id: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LegacyImportSkipped {
+    pub folder: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LegacyImportResponse {
+    pub ok: bool,
+    pub imported: Vec<LegacyImportItem>,
+    pub skipped: Vec<LegacyImportSkipped>,
+    pub count: usize,
+}
+
+#[derive(Debug, Serialize)]
 pub struct ImprovePromptResponse {
     pub ok: bool,
     pub improved_prompt: String,
     pub model: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ApiRequestInput {
+    pub path: String,
+    pub method: String,
+    pub body: Option<Value>,
+    pub timeout_ms: Option<u64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -372,6 +409,43 @@ fn prompt_files(app: &AppHandle) -> Result<Vec<PromptLibraryItem>, String> {
     }
     items.sort_by(|left, right| left.name.cmp(&right.name));
     Ok(items)
+}
+
+#[tauri::command]
+pub async fn api_request(
+    app: AppHandle,
+    request: ApiRequestInput,
+) -> Result<Value, String> {
+    let base = sidecar_base_url(&app)?;
+    let method = request
+        .method
+        .trim()
+        .parse::<reqwest::Method>()
+        .map_err(|e| format!("invalid method: {e}"))?;
+    let timeout = Duration::from_millis(request.timeout_ms.unwrap_or(15_000));
+    let client = Client::builder()
+        .timeout(timeout)
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let mut req = client.request(method, format!("{base}{}", request.path));
+    if let Some(body) = request.body {
+        req = req.json(&body);
+    }
+
+    let response = req.send().await.map_err(|e| e.to_string())?;
+    let status = response.status();
+    let text = response.text().await.map_err(|e| e.to_string())?;
+
+    if !status.is_success() {
+        return Err(format!("http {status}: {text}"));
+    }
+
+    if text.trim().is_empty() {
+        return Ok(json!({}));
+    }
+
+    serde_json::from_str(&text).map_err(|e| format!("invalid json response: {e}: {text}"))
 }
 
 #[tauri::command]

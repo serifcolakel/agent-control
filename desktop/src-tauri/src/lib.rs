@@ -13,7 +13,7 @@ use control_plane::{
     delete_agent, get_agent_prompt, get_secrets, get_settings, import_legacy, list_agents,
     list_directories, list_tasks, set_agent_prompt, set_secrets, set_settings, upsert_agent,
 };
-use office_api::{improve_prompt, prompt_library, runtime_inspector, test_notification};
+use office_api::{api_request, improve_prompt, prompt_library, runtime_inspector, test_notification};
 use sidecar::SidecarHandle;
 use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
@@ -101,6 +101,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_sidecar_port,
             get_version,
+            api_request,
             stream_agent_states,
             get_system_info,
             sys_battery,

@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { z } from 'zod';
+import { officeApiRequestSchema, type OfficeApiRequest } from '@/types/office-api';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
@@ -12,13 +13,19 @@ type RequestOptions = {
 
 let baseUrlPromise: Promise<string> | null = null;
 
+function hasTauriRuntime() {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
 async function resolveBaseUrl(): Promise<string> {
   if (!baseUrlPromise) {
     if (import.meta.env.VITE_E2E === '1') {
       const baseUrl = import.meta.env.VITE_E2E_BASE_URL || window.location.origin;
       baseUrlPromise = Promise.resolve(baseUrl);
-    } else {
+    } else if (hasTauriRuntime()) {
       baseUrlPromise = invoke<number>('get_sidecar_port').then((port) => `http://127.0.0.1:${port}`);
+    } else {
+      baseUrlPromise = Promise.resolve(window.location.origin);
     }
   }
   return baseUrlPromise;
@@ -36,6 +43,23 @@ export async function apiRequest<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const { method = 'GET', body, signal, timeoutMs = 15_000 } = options;
+
+  if (import.meta.env.VITE_E2E !== '1' && hasTauriRuntime()) {
+    const request: OfficeApiRequest = officeApiRequestSchema.parse({
+      path,
+      method,
+      body,
+      timeoutMs,
+    });
+    const value = await invoke<unknown>('api_request', {
+      request: {
+        ...request,
+        timeout_ms: request.timeoutMs,
+      },
+    });
+    return schema.parse(value);
+  }
+
   const baseUrl = await resolveBaseUrl();
 
   const controller = new AbortController();
