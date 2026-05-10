@@ -4,14 +4,9 @@ import { invoke } from '@tauri-apps/api/core';
 import { apiRequest } from '@/api/client';
 import { qk } from '@/api/keys';
 import { updateSettingsResponseSchema, improvePromptResponseSchema, updateAgentPromptResponseSchema, type PromptResponse, type SettingsResponse } from '@/types/api';
+import { improvePromptInputSchema, type ImprovePromptInput } from '@/types/office-api';
 import { PROMPT_SUGGESTIONS_SETTINGS_KEY, serializePromptSuggestions } from '@/features/prompt-editor/prompt-suggestions';
 import type { PromptSuggestion } from '@/stores/prompt.store';
-
-type ImprovePromptInput = {
-  prompt: string;
-  model?: string;
-  improve_instruction?: string;
-};
 
 type UpdateAgentPromptInput = {
   id: string;
@@ -39,7 +34,7 @@ export function useImprovePrompt() {
   const mutation = useMutation({
     mutationFn: async (payload: ImprovePromptInput) => {
       const requestId = ++requestSeq.current;
-      const value = await invoke<unknown>('improve_prompt', payload);
+      const value = await invoke<unknown>('improve_prompt', improvePromptInputSchema.parse(payload));
 
       if (requestId !== requestSeq.current) {
         const error = new Error('Aborted');
