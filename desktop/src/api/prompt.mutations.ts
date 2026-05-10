@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
-import { apiRequest } from '@/api/client';
 import { qk } from '@/api/keys';
 import { updateSettingsResponseSchema, improvePromptResponseSchema, updateAgentPromptResponseSchema, type PromptResponse, type SettingsResponse } from '@/types/api';
 import { improvePromptInputSchema, type ImprovePromptInput } from '@/types/office-api';
@@ -57,14 +56,13 @@ export function useSavePrompt() {
 
   return useMutation({
     mutationFn: async ({ suggestions }: SavePromptInput) =>
-      apiRequest('/api/settings', updateSettingsResponseSchema, {
-        method: 'POST',
-        body: {
+      updateSettingsResponseSchema.parse(
+        await invoke('set_settings', {
           items: {
             [PROMPT_SUGGESTIONS_SETTINGS_KEY]: serializePromptSuggestions(suggestions),
           },
-        },
-      }),
+        }),
+      ),
     onMutate: async ({ suggestions }) => {
       await qc.cancelQueries({ queryKey: qk.settings() });
       const previous = qc.getQueryData<SettingsResponse>(qk.settings());
@@ -95,10 +93,7 @@ export function useUpdateAgentPrompt() {
 
   return useMutation({
     mutationFn: async ({ id, prompt }: UpdateAgentPromptInput) =>
-      apiRequest(`/api/agents/${id}/prompt`, updateAgentPromptResponseSchema, {
-        method: 'POST',
-        body: { prompt },
-      }),
+      updateAgentPromptResponseSchema.parse(await invoke('set_agent_prompt', { id, prompt })),
     onMutate: async ({ id, prompt }) => {
       await qc.cancelQueries({ queryKey: qk.agentPrompt(id) });
       const previous = qc.getQueryData<PromptResponse>(qk.agentPrompt(id));

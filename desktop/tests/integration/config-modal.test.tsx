@@ -15,39 +15,28 @@ const updateSecretsMutate = vi.fn(async (items: Record<string, string>) => ({
 }));
 const testNotificationMutate = vi.fn(async () => ({ ok: true }));
 const openInspector = vi.fn();
+const settingsData = { items: { TARGET_REPO_DIR: "/workspace/agent-ctrl", CUSTOM_SETTING: "value" } };
+const revealedSecretsData = { items: { OPENAI_API_KEY: "sk-test", TELEGRAM_CHAT_ID: "12345" } };
+const runtimeInspectorData = { items: [] };
 
-vi.mock("@/api/settings.queries", () => ({
-	useSettings: () => ({
-		data: {
-			items: {
-				TARGET_REPO_DIR: "/workspace/agent-ctrl",
-				CUSTOM_SETTING: "value",
-			},
-		},
-		refetch: settingsRefetch,
-		isFetching: false,
-	}),
-	useSecrets: (reveal: boolean) => ({
-		data: reveal
-			? { items: { OPENAI_API_KEY: "sk-test", TELEGRAM_CHAT_ID: "12345" } }
-			: undefined,
-		refetch: secretsRefetch,
-		isFetching: false,
-	}),
-	useRuntimeInspector: () => ({
-		data: { items: [] },
-		isFetching: false,
-	}),
+vi.mock('@/api/settings.queries', () => ({
+  useSettings: () => ({
+    data: settingsData,
+    refetch: settingsRefetch,
+    isFetching: false,
+  }),
+  useRuntimeInspector: () => ({
+    data: runtimeInspectorData,
+    isFetching: false,
+  }),
 }));
 
-vi.mock("@/api/secrets.queries", () => ({
-	useSecrets: (reveal: boolean) => ({
-		data: reveal
-			? { items: { OPENAI_API_KEY: "sk-test", TELEGRAM_CHAT_ID: "12345" } }
-			: undefined,
-		refetch: secretsRefetch,
-		isFetching: false,
-	}),
+vi.mock('@/api/secrets.queries', () => ({
+  useSecrets: (reveal: boolean) => ({
+    data: reveal ? revealedSecretsData : undefined,
+    refetch: secretsRefetch,
+    isFetching: false,
+  }),
 }));
 
 vi.mock("@/api/settings.mutations", () => ({
@@ -164,15 +153,21 @@ describe("ConfigModal integration", () => {
 		expect(testNotificationMutate).toHaveBeenCalledWith({});
 		expect(container.textContent).toContain("Notification sent");
 
-		await clickButton("Save");
-		expect(updateSettingsMutate).toHaveBeenCalledWith({
-			CUSTOM_SETTING: "value",
-			TARGET_REPO_DIR: "/workspace/agent-ctrl",
-		});
-		expect(updateSecretsMutate).toHaveBeenCalledWith({
-			OPENAI_API_KEY: "sk-test",
-			TELEGRAM_CHAT_ID: "12345",
-		});
-		expect(openInspector).not.toHaveBeenCalled();
-	});
+    await clickButton('Save');
+    expect(updateSettingsMutate).toHaveBeenCalledWith({
+      AGENT_CTRL_GITHUB_REPO: '',
+      AGENT_SKIP_PERMISSIONS: 'true',
+      CUSTOM_SETTING: 'value',
+      TARGET_REPO_DIR: '/workspace/agent-ctrl',
+    });
+    expect(updateSecretsMutate).toHaveBeenCalledWith({
+      ANTHROPIC_API_KEY: '',
+      GITHUB_TOKEN: '',
+      LINEAR_API_KEY: '',
+      OPENAI_API_KEY: 'sk-test',
+      TELEGRAM_BOT_TOKEN: '',
+      TELEGRAM_CHAT_ID: '12345',
+    });
+    expect(openInspector).not.toHaveBeenCalled();
+  });
 });
