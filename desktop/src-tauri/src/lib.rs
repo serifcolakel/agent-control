@@ -1,10 +1,13 @@
 mod agent_stream;
 mod agent_lifecycle;
 mod control_plane;
-mod office_api;
 mod task_clients;
+mod agent_runner;
+mod memory_store;
+mod office_api;
 mod sidecar;
 mod dashboard;
+mod task_runner;
 
 use agent_stream::stream_agent_states;
 use dashboard::{get_system_info, git_status, native_services, sys_battery, sys_cpu, sys_mem};

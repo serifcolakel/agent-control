@@ -10,6 +10,12 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::Mutex;
 
+pub enum TaskClient {
+    Linear(LinearClient),
+    GitHub(GitHubClient),
+    Local(LocalTrackerClient),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaskRecord {
     pub id: String,
@@ -768,6 +774,25 @@ pub fn unique_test_dir(prefix: &str) -> PathBuf {
         .map(|duration| duration.as_nanos())
         .unwrap_or_default();
     std::env::temp_dir().join(format!("{prefix}-{nanos}"))
+}
+
+pub fn create_task_client(source_type: &str, api_key: Option<&str>, team: Option<&str>, repo: Option<&str>, token: Option<&str>, path: Option<&PathBuf>) -> Result<TaskClient> {
+    match source_type {
+        "local" => {
+            let path = path.context("local task path required")?;
+            Ok(TaskClient::Local(LocalTrackerClient::new(path)?))
+        }
+        "github" => {
+            let repo = repo.context("GitHub repo required")?;
+            let token = token.context("GitHub token required")?;
+            Ok(TaskClient::GitHub(GitHubClient::new(repo, token)?))
+        }
+        _ => {
+            let api_key = api_key.context("Linear API key required")?;
+            let team = team.context("Linear team required")?;
+            Ok(TaskClient::Linear(LinearClient::new(api_key, team)?))
+        }
+    }
 }
 
 #[cfg(test)]
