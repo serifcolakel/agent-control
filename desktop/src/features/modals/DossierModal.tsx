@@ -56,6 +56,12 @@ export function DossierModal({ open, agentId, onOpenChange }: DossierModalProps)
 
   const handleAction = async (action: DossierAction) => {
     if (!agentId || actionMutation.isPending) return;
+    if (action === 'clear_agent_runtime') {
+      const confirmed = window.confirm(
+        `Clear runtime files under data/agents/${agentId}? This removes state DB, logs, locks, and task cache for that agent.`,
+      );
+      if (!confirmed) return;
+    }
     const payload =
       action === 'clear_cooldown' && agent?.task_id
         ? { task_id: agent.task_id }

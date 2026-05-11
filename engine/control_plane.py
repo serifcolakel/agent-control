@@ -235,6 +235,7 @@ class ControlPlane:
             "runtime": {
                 "type": "python",
                 "working_dir": ".",
+                "run_without_tasks": False,
                 "lock": f"data/agents/{aid}/.run.lock",
                 "log": f"data/agents/{aid}/{aid}.log",
                 "db": f"data/agents/{aid}/state.db",

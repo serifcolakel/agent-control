@@ -7,6 +7,7 @@ export const agentFormSchema = z.object({
   provider: z.enum(['cli', 'noop', 'claude', 'openai']).default('cli'),
   model: z.string().optional(),
   instruction: z.string().optional(),
+  runWithoutTasks: z.boolean().default(false),
   cliTool: z.enum(['codex', 'claude', 'gemini', 'opencode']).default('codex'),
   cliCommand: z.string().min(1, 'CLI command is required'),
   taskSourceType: z.enum(['local', 'github', 'linear']).default('local'),
@@ -36,6 +37,7 @@ export const DEFAULT_AGENT_FORM_VALUES: AgentFormValues = {
   provider: 'cli',
   model: '',
   instruction: '',
+  runWithoutTasks: false,
   cliTool: 'codex',
   cliCommand: '',
   taskSourceType: 'local',
@@ -117,6 +119,7 @@ export function buildAgentPayload(values: AgentFormValues): Agent {
     runtime: {
       working_dir: values.workingDir,
       python_bin: values.pythonBin,
+      run_without_tasks: values.runWithoutTasks,
       ...(values.runnerPath ? { runner_path: values.runnerPath } : {}),
       db: `data/agents/${values.id || 'agent'}/state.db`,
       lock: `data/agents/${values.id || 'agent'}/.run.lock`,

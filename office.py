@@ -71,7 +71,11 @@ class OfficeEngine:
             return state
 
         if recent:
-            state["history"] = [r["task_identifier"] for r in recent if r["status"] == "success"][:10]
+            state["history"] = [
+                r["task_identifier"]
+                for r in recent
+                if (r["status"] or "").strip().lower() in {"completed", "success"}
+            ][:10]
             state["logs"] = [f'{r["task_identifier"]} {r["status"]}: {r["summary"]}' for r in recent][:20]
         if events:
             ev_logs = []
@@ -130,8 +134,8 @@ class OfficeEngine:
             return state
         lines = content.splitlines()
         state["logs"] = [l.strip() for l in lines[-40:] if l.strip()]
-        completed = re.findall(r"Task ([\w.-]+) completed with status=success", content)
-        completed += re.findall(r"Task ([\w.-]+)\s+→\s+status=success", content)
+        completed = re.findall(r"Task ([\w.-]+) completed with status=(?:completed|success)", content)
+        completed += re.findall(r"Task ([\w.-]+)\s+→\s+status=(?:completed|success)", content)
         state["history"] = list(dict.fromkeys(completed).keys())[-10:]
 
         # Detect latest in-progress marker from standardized runner/orchestrator logs.
@@ -280,6 +284,26 @@ class AgentManager:
             name = s.get("name", "")
             running[name] = (s.get("pid") != "-")
         return running
+
+    @staticmethod
+    def _clear_agent_runtime_dir(agent_id):
+        agent_slug = str(agent_id or "").strip()
+        if not agent_slug:
+            raise ValueError("agent_id is required")
+        runtime_dir = (PROJECT_ROOT / "data" / "agents" / agent_slug).resolve()
+        runtime_root = (PROJECT_ROOT / "data" / "agents").resolve()
+        if runtime_dir.parent != runtime_root:
+            raise ValueError("Refusing to clear unexpected runtime path")
+        runtime_dir.mkdir(parents=True, exist_ok=True)
+        removed = 0
+        for child in runtime_dir.iterdir():
+            if child.is_dir():
+                import shutil
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+            removed += 1
+        return {"ok": True, "removed": removed, "path": str(runtime_dir)}
 
     def get_all_states(self):
         results = []
@@ -458,6 +482,16 @@ class AgentManager:
                         conn.execute("DELETE FROM cooldowns")
                     conn.commit()
                 return {"ok": True, "task_id": task_id or None}
+            elif action == "clear_agent_runtime":
+                if plist:
+                    cfg = load_agent_config(agent_id, str(self.config_path))
+                    with suppress(Exception):
+                        bootout(cfg.launchd_label)
+                if lock and Path(lock).exists():
+                    Path(lock).unlink()
+                cleared = self._clear_agent_runtime_dir(agent_id)
+                send_telegram_message(f"🧹 *{role}* runtime dosyaları temizlendi.")
+                return cleared
         except Exception as e:
             print(f"ERROR performing {action}: {e}")
             return {"error": str(e)}
@@ -1296,7 +1330,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     /* ══ MODALS ════════════════════════════════════ */
     .modal-backdrop { position:fixed; inset:0; background:rgba(2,5,8,0.85); backdrop-filter:blur(12px); z-index:500; display:none; align-items:center; justify-content:center; }
     .modal-backdrop.open { display:flex; }
-    .dossier-modal { background:rgba(8,15,24,0.94); backdrop-filter:blur(20px); border:1px solid rgba(129,236,255,0.22); box-shadow:0 0 60px rgba(129,236,255,0.07),0 40px 80px rgba(0,0,0,0.5); width:92%; max-width:980px; max-height:88vh; display:flex; flex-direction:column; animation:fade-in 0.25s ease; }
+    .dossier-modal { width:min(1200px,96vw); height:min(780px,92vh); background:rgba(8,15,24,0.94); backdrop-filter:blur(20px); border:1px solid rgba(129,236,255,0.22); box-shadow:0 0 60px rgba(129,236,255,0.07),0 40px 80px rgba(0,0,0,0.5); display:flex; flex-direction:column; animation:fade-in 0.25s ease; }
     .modal-neon-top { height:2px; background:var(--primary); box-shadow:0 0 20px var(--primary-glow); }
     .modal-header { padding:24px 32px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(129,236,255,0.07); }
     .modal-agent-info { display:flex; align-items:center; gap:16px; }
@@ -1894,7 +1928,7 @@ TEMPLATE = r"""<!DOCTYPE html>
           <div class="ctrl-row">
             <div class="ctrl-label">
               Run Without Tasks
-              <span class="info-tip-wrap" tabindex="0" data-tip="Aktifse tracker task bulamasa bile agent prompt-only cycle çalıştırır. Agent bazlıdır."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span>
+              <span class="info-tip-wrap" tabindex="0" data-tip="Aktifse tracker task bulamasa bile agent prompt-only cycle çalıştırır. Bunun çalışması için agent prompt/instruction alanı dolu olmalıdır. Agent bazlıdır."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span>
             </div>
             <label style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.7rem;color:var(--on-surface-muted);">
               <input id="c-run-without-tasks" type="checkbox"/>
@@ -2527,7 +2561,9 @@ TEMPLATE = r"""<!DOCTYPE html>
       ) return { tagClass: 'pre', tagText: '[TASK START]' };
       if (
         low.includes('[task_done]') ||
+        low.includes(' status=completed') ||
         low.includes(' status=success') ||
+        low.includes('completed with status=completed') ||
         low.includes('completed with status=success')
       ) return { tagClass: 'post', tagText: '[TASK DONE]' };
       if (
@@ -2704,6 +2740,7 @@ TEMPLATE = r"""<!DOCTYPE html>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','run_once')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>RUN ONCE</button>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','clear_cooldown','${a.task_id || ''}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>CLEAR COOLDOWN</button>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','stop')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/></svg>HALT NODE</button>
+        <button class="btn btn-secondary" onclick="clearAgentRuntime('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','uninstall')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>UNINSTALL</button>
         <button class="btn btn-primary" onclick="agentAction('${a.id}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
@@ -2711,6 +2748,12 @@ TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('dossier-backdrop').classList.add('open');
     }
     function closeDossier() { document.getElementById('dossier-backdrop').classList.remove('open'); }
+
+    function clearAgentRuntime(agentId) {
+      const ok = confirm(`Clear runtime files under data/agents/${agentId}? This removes state DB, logs, locks, and task cache for that agent.`);
+      if (!ok) return;
+      agentAction(agentId, 'clear_agent_runtime');
+    }
 
     // ── TASK MODAL ────────────────────────────────────
     async function openTask(id) {

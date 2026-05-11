@@ -9,6 +9,7 @@ describe('log filter pipeline', () => {
     expect(normalizeLogLine('  [task_start] processing  ')).toBe('[task_start] processing');
 
     expect(classifyLogRow('[TASK_START] processing task')).toEqual({ category: 'pre', label: '[TASK START]' });
+    expect(classifyLogRow('completed with status=completed')).toEqual({ category: 'post', label: '[TASK DONE]' });
     expect(classifyLogRow('completed with status=success')).toEqual({ category: 'post', label: '[TASK DONE]' });
     expect(classifyLogRow(' status=blocked while waiting on token')).toEqual({ category: 'post', label: '[TASK BLOCKED]' });
     expect(classifyLogRow('error while polling')).toEqual({ category: 'post', label: '[TASK ERROR]' });

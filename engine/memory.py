@@ -249,7 +249,7 @@ class MemoryStore:
             """
             SELECT
                 COUNT(*) as total,
-                SUM(CASE WHEN status='success' THEN 1 ELSE 0 END) as success_count,
+                SUM(CASE WHEN status IN ('success', 'completed') THEN 1 ELSE 0 END) as success_count,
                 SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) as failed_count,
                 AVG(
                     (julianday(finished_at) - julianday(started_at)) * 86400

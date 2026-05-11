@@ -54,6 +54,7 @@ export function AgentForm({
         working_dir?: string;
         python_bin?: string;
         runner_path?: string;
+        run_without_tasks?: boolean;
         env?: Record<string, unknown>;
       } | undefined;
       const taskSource = selectedAgent.task_source as Record<string, unknown> | undefined;
@@ -68,6 +69,7 @@ export function AgentForm({
         provider: (selectedAgent.provider as AgentFormValues['provider']) ?? 'cli',
         model: selectedAgent.model ?? '',
         instruction: selectedAgent.instruction ?? promptDraft ?? '',
+        runWithoutTasks: Boolean(runtime?.run_without_tasks),
         cliTool,
         cliCommand,
         taskSourceType: (taskSource?.type as AgentFormValues['taskSourceType']) ?? 'local',

@@ -454,17 +454,50 @@ fn do_uninstall(app: &AppHandle, id: &str) -> Result<()> {
     Ok(())
 }
 
+fn clear_agent_runtime_dir(app: &AppHandle, id: &str) -> Result<()> {
+    let root = project_root(app)?;
+    let agent_id = slug(id);
+    let runtime_root = root.join("data").join("agents");
+    let runtime_dir = runtime_root.join(&agent_id);
+    if runtime_dir.parent() != Some(runtime_root.as_path()) {
+        return Err(anyhow!("refusing to clear unexpected runtime path"));
+    }
+    fs::create_dir_all(&runtime_dir)?;
+    for entry in fs::read_dir(&runtime_dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.is_dir() {
+            fs::remove_dir_all(&path)?;
+        } else {
+            fs::remove_file(&path)?;
+        }
+    }
+    Ok(())
+}
+
+fn do_clear_agent_runtime(app: &AppHandle, id: &str) -> Result<()> {
+    if cfg!(target_os = "macos") {
+        if let Ok(cfg) = agent_runtime(app, id) {
+            let _ = bootout(&cfg.label);
+            unlink_lock(&cfg.lock_path);
+        }
+    }
+    clear_agent_runtime_dir(app, id)
+}
+
 fn perform_action(app: &AppHandle, id: &str, action: &str) -> Result<ActionResponse> {
-    if !cfg!(target_os = "macos") {
+    let normalized = action.trim().to_lowercase();
+    if normalized != "clear_agent_runtime" && !cfg!(target_os = "macos") {
         return Err(anyhow!("launchd lifecycle is only supported on macOS"));
     }
 
-    match action.trim().to_lowercase().as_str() {
+    match normalized.as_str() {
         "start" => do_start(app, id)?,
         "stop" => do_stop(app, id)?,
         "restart" => do_restart(app, id)?,
         "install" => do_install(app, id)?,
         "uninstall" => do_uninstall(app, id)?,
+        "clear_agent_runtime" => do_clear_agent_runtime(app, id)?,
         other => return Err(anyhow!("unsupported agent lifecycle action: {other}")),
     }
 

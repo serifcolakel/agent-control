@@ -161,7 +161,12 @@ fn parse_completed_task_id(line: &str) -> Option<String> {
     if let Some(rest) = line.split_once("Task ") {
         let candidate = rest.1.split_whitespace().next().unwrap_or("").trim();
         if !candidate.is_empty()
-            && (line.contains("completed with status=success") || line.contains("→ status=success"))
+            && (
+                line.contains("completed with status=completed")
+                    || line.contains("completed with status=success")
+                    || line.contains("→ status=completed")
+                    || line.contains("→ status=success")
+            )
         {
             return Some(candidate.to_string());
         }
@@ -436,6 +441,21 @@ fn parse_db_state(
         })
         .collect::<Vec<_>>();
 
+    let recent_history = recent_runs
+        .iter()
+        .filter_map(|(task_identifier, status, _summary, _finished_at)| {
+            let normalized = status.as_deref().unwrap_or_default().trim().to_lowercase();
+            if normalized == "completed" || normalized == "success" {
+                task_identifier.clone()
+            } else {
+                None
+            }
+        })
+        .fold(Vec::<String>::new(), |mut history, task_identifier| {
+            push_completed_history(&mut history, Some(&task_identifier));
+            history
+        });
+
     let mut logs = Vec::new();
     logs.extend(event_logs.iter().cloned());
     logs.extend(recent_run_logs);
@@ -444,6 +464,11 @@ fn parse_db_state(
         &mut state,
         "logs",
         Value::Array(logs.into_iter().map(Value::String).collect()),
+    );
+    set_state_field(
+        &mut state,
+        "history",
+        Value::Array(recent_history.into_iter().map(Value::String).collect()),
     );
 
     if let Some((event_type, task_identifier, task_title, created_at)) = latest_event {

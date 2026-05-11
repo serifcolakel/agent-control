@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Power, Plug, Play, RefreshCcw, Square, Unplug } from 'lucide-react';
+import { Power, Plug, Play, RefreshCcw, Square, Trash2, Unplug } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export type DossierAction = 'run_once' | 'clear_cooldown' | 'stop' | 'install' | 'uninstall' | 'restart';
+export type DossierAction = 'run_once' | 'clear_cooldown' | 'clear_agent_runtime' | 'stop' | 'install' | 'uninstall' | 'restart';
 
 type FooterButton = {
   action: DossierAction;
@@ -22,6 +22,7 @@ type DossierFooterProps = {
 const buttons: FooterButton[] = [
   { action: 'run_once', label: 'Run Once', icon: <Play size={12} />, variant: 'secondary' },
   { action: 'clear_cooldown', label: 'Clear Cooldown', icon: <RefreshCcw size={12} />, variant: 'outline' },
+  { action: 'clear_agent_runtime', label: 'Clear Runtime', icon: <Trash2 size={12} />, variant: 'outline' },
   { action: 'stop', label: 'Halt Node', icon: <Square size={12} />, variant: 'outline' },
   { action: 'install', label: 'Install', icon: <Plug size={12} />, variant: 'outline' },
   { action: 'uninstall', label: 'Uninstall', icon: <Unplug size={12} />, variant: 'outline' },

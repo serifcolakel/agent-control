@@ -77,7 +77,7 @@ type AgentActionInput = {
   payload?: Record<string, unknown>;
 };
 
-const LIFECYCLE_ACTIONS = new Set(['start', 'stop', 'restart', 'install', 'uninstall']);
+const LIFECYCLE_ACTIONS = new Set(['start', 'stop', 'restart', 'install', 'uninstall', 'clear_agent_runtime']);
 
 export function agentActionMutationOptions() {
   return {

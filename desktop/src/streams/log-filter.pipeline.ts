@@ -34,7 +34,9 @@ export function classifyLogRow(message: string): Pick<LogRow, 'category' | 'labe
 
   if (
     lower.includes('[task_done]') ||
+    lower.includes(' status=completed') ||
     lower.includes(' status=success') ||
+    lower.includes('completed with status=completed') ||
     lower.includes('completed with status=success')
   ) {
     return { category: 'post', label: '[TASK DONE]' };
