@@ -610,6 +610,14 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             body = self._read_json()
             self._send_json(manager.perform_action(aid, body.get("action"), body))
             return
+        if self.path.startswith("/api/agents/") and self.path.endswith("/duplicate"):
+            try:
+                aid = self.path.split("/")[-2]
+                self._send_json(control_plane.duplicate_agent(aid))
+                manager.reload_config()
+            except Exception as e:
+                self._send_json({"error": str(e)})
+            return
         if self.path == "/api/agents":
             try:
                 body = self._read_json()
@@ -1330,7 +1338,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     /* ══ MODALS ════════════════════════════════════ */
     .modal-backdrop { position:fixed; inset:0; background:rgba(2,5,8,0.85); backdrop-filter:blur(12px); z-index:500; display:none; align-items:center; justify-content:center; }
     .modal-backdrop.open { display:flex; }
-    .dossier-modal { width:min(1200px,96vw); height:min(780px,92vh); background:rgba(8,15,24,0.94); backdrop-filter:blur(20px); border:1px solid rgba(129,236,255,0.22); box-shadow:0 0 60px rgba(129,236,255,0.07),0 40px 80px rgba(0,0,0,0.5); display:flex; flex-direction:column; animation:fade-in 0.25s ease; }
+    .dossier-modal { width:min(1600px,96vw); height:min(900px,94vh); background:rgba(8,15,24,0.94); backdrop-filter:blur(20px); border:1px solid rgba(129,236,255,0.22); box-shadow:0 0 60px rgba(129,236,255,0.07),0 40px 80px rgba(0,0,0,0.5); display:flex; flex-direction:column; animation:fade-in 0.25s ease; }
     .modal-neon-top { height:2px; background:var(--primary); box-shadow:0 0 20px var(--primary-glow); }
     .modal-header { padding:24px 32px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(129,236,255,0.07); }
     .modal-agent-info { display:flex; align-items:center; gap:16px; }
@@ -1411,7 +1419,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     /* Task modal */
     .task-backdrop { position:fixed; inset:0; background:rgba(2,5,8,0.9); backdrop-filter:blur(20px); z-index:600; display:none; align-items:center; justify-content:center; }
     .task-backdrop.open { display:flex; }
-    .task-modal { background:rgba(8,15,24,0.96); border:1px solid rgba(255,215,9,0.28); box-shadow:0 0 60px rgba(255,215,9,0.07),0 40px 80px rgba(0,0,0,0.6); width:90%; max-width:660px; max-height:85vh; display:flex; flex-direction:column; animation:fade-in 0.2s ease; }
+    .task-modal { background:rgba(8,15,24,0.96); border:1px solid rgba(255,215,9,0.28); box-shadow:0 0 60px rgba(255,215,9,0.07),0 40px 80px rgba(0,0,0,0.6); width:94%; max-width:1000px; max-height:92vh; display:flex; flex-direction:column; animation:fade-in 0.2s ease; }
     .task-neon-top { height:2px; background:var(--secondary); box-shadow:0 0 20px var(--secondary-glow); }
     .task-modal-header { padding:20px 28px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,215,9,0.08); }
     .task-modal-tag { font-family:var(--font-mono); font-size:0.65rem; color:var(--secondary); letter-spacing:0.15em; text-transform:uppercase; font-weight:700; }
@@ -1429,7 +1437,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     /* Agent Control modal */
     .ctrl-backdrop { position:fixed; inset:0; background:rgba(2,8,14,0.86); backdrop-filter:blur(14px); z-index:700; display:none; align-items:center; justify-content:center; }
     .ctrl-backdrop.open { display:flex; }
-    .ctrl-modal { width:min(1200px,96vw); height:min(780px,92vh); background:rgba(8,15,24,0.98); border:1px solid rgba(129,236,255,0.22); display:flex; flex-direction:column; }
+    .ctrl-modal { width:min(1600px,96vw); height:min(900px,94vh); background:rgba(8,15,24,0.98); border:1px solid rgba(129,236,255,0.22); display:flex; flex-direction:column; }
     .ctrl-head { padding:14px 18px; border-bottom:1px solid rgba(129,236,255,0.12); display:flex; justify-content:space-between; align-items:center; }
     .ctrl-grid { flex:1; display:grid; grid-template-columns:260px 1fr 1fr; min-height:0; }
     .ctrl-col { min-height:0; overflow:auto; padding:14px; border-right:1px solid rgba(255,255,255,0.05); }
@@ -1447,7 +1455,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     .prompt-quick { min-height:64px; max-height:110px; overflow:auto; }
     .prompt-backdrop { position:fixed; inset:0; background:rgba(2,8,14,0.86); backdrop-filter:blur(14px); z-index:760; display:none; align-items:center; justify-content:center; }
     .prompt-backdrop.open { display:flex; }
-    .prompt-modal { width:min(1280px,97vw); height:min(860px,94vh); background:rgba(8,15,24,0.985); border:1px solid rgba(129,236,255,0.28); display:flex; flex-direction:column; }
+    .prompt-modal { width:min(1800px,98vw); height:min(940px,96vh); background:rgba(8,15,24,0.985); border:1px solid rgba(129,236,255,0.28); display:flex; flex-direction:column; }
     .prompt-head { padding:12px 14px; border-bottom:1px solid rgba(129,236,255,0.12); display:flex; justify-content:space-between; align-items:center; }
     .prompt-grid { flex:1; min-height:0; display:grid; grid-template-columns:260px 1fr 320px; }
     .prompt-col { min-height:0; overflow:auto; padding:12px; border-right:1px solid rgba(255,255,255,0.06); }
@@ -1944,6 +1952,7 @@ TEMPLATE = r"""<!DOCTYPE html>
           </div>
           <div class="ctrl-actions">
             <button class="btn btn-primary" onclick="saveAgent()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>SAVE</button>
+            <button class="btn btn-secondary" onclick="duplicateAgent()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>DUPLICATE</button>
             <button class="btn btn-secondary" onclick="deleteAgent()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>DELETE</button>
           </div>
           <div id="ctrl-status" class="ctrl-mini" style="margin-top:10px"></div>
@@ -2737,6 +2746,7 @@ TEMPLATE = r"""<!DOCTYPE html>
       term.scrollTop = term.scrollHeight;
       document.getElementById('d-footer').innerHTML = `
         <button class="btn btn-ghost" onclick="closeDossier()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>CLOSE DOSSIER</button>
+        <button class="btn btn-primary" onclick="editAgentFromDossier('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>EDIT AGENT</button>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','run_once')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>RUN ONCE</button>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','clear_cooldown','${a.task_id || ''}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>CLEAR COOLDOWN</button>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','stop')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/></svg>HALT NODE</button>
@@ -2753,6 +2763,13 @@ TEMPLATE = r"""<!DOCTYPE html>
       const ok = confirm(`Clear runtime files under data/agents/${agentId}? This removes state DB, logs, locks, and task cache for that agent.`);
       if (!ok) return;
       agentAction(agentId, 'clear_agent_runtime');
+    }
+    async function editAgentFromDossier(id) {
+      closeDossier();
+      document.getElementById('ctrl-backdrop').classList.add('open');
+      await loadCtrlAgents();
+      await loadRuntimeConfig();
+      await selectAgent(id);
     }
 
     // ── TASK MODAL ────────────────────────────────────
@@ -3515,6 +3532,19 @@ TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('ctrl-status').textContent = 'Deleted: ' + selectedAgentId;
       newAgentForm();
       await loadCtrlAgents();
+    }
+    async function duplicateAgent() {
+      if (!selectedAgentId) return;
+      if (!confirm('Duplicate agent ' + selectedAgentId + '?')) return;
+      const res = await fetch('/api/agents/' + selectedAgentId + '/duplicate', { method:'POST' });
+      const data = await res.json();
+      if (data.error) {
+        document.getElementById('ctrl-status').textContent = 'Error: ' + data.error;
+        return;
+      }
+      document.getElementById('ctrl-status').textContent = 'Duplicated: ' + (data.id || '');
+      await loadCtrlAgents();
+      if (data.id) await selectAgent(data.id);
     }
 
     async function loadRuntimeConfig() {

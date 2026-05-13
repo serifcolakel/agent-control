@@ -389,6 +389,56 @@ class ControlPlane:
         self._sync_registry_from_db()
         return {"ok": True, "id": aid}
 
+    def duplicate_agent(self, agent_id: str) -> dict[str, Any]:
+        aid = self._slug(agent_id)
+        current = self._find(aid)
+        if not current:
+            raise ValueError("Agent not found")
+        
+        # Generate new ID
+        new_aid = f"{aid}-copy"
+        counter = 1
+        while self._find(new_aid):
+            new_aid = f"{aid}-copy-{counter}"
+            counter += 1
+        
+        # Clone config
+        new_config = json.loads(json.dumps(current))
+        new_config["id"] = new_aid
+        new_config["role"] = f"{new_config.get('role', aid)} (Copy)"
+        
+        # Update runtime paths if they follow the default pattern
+        if "runtime" in new_config:
+            rt = new_config["runtime"]
+            for key in ("lock", "log", "db"):
+                if key in rt and aid in str(rt[key]):
+                    rt[key] = str(rt[key]).replace(aid, new_aid)
+            if "plist" in rt and aid in str(rt["plist"]):
+                rt["plist"] = str(rt["plist"]).replace(aid, new_aid)
+
+        # Get prompt
+        prompt_data = self.get_prompt(aid)
+        new_config["prompt"] = prompt_data.get("prompt", "")
+        
+        # Save new agent
+        self.upsert_agent(new_config)
+        
+        # Copy data directory if exists
+        old_data_dir = self.project_root / "data" / "agents" / aid
+        new_data_dir = self.project_root / "data" / "agents" / new_aid
+        if old_data_dir.exists() and old_data_dir.is_dir():
+            new_data_dir.mkdir(parents=True, exist_ok=True)
+            for item in old_data_dir.iterdir():
+                if item.is_file():
+                    # Skip lock file
+                    if item.name == ".run.lock" or item.suffix == ".lock":
+                        continue
+                    shutil.copy2(item, new_data_dir / item.name.replace(aid, new_aid))
+                elif item.is_dir():
+                    shutil.copytree(item, new_data_dir / item.name, dirs_exist_ok=True)
+                    
+        return {"ok": True, "id": new_aid, "agent": self._find(new_aid)}
+
     def get_prompt(self, agent_id: str) -> dict[str, Any]:
         aid = self._slug(agent_id)
         with self._conn() as conn:
