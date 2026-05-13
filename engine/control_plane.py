@@ -330,8 +330,15 @@ class ControlPlane:
         if not isinstance(runtime_env, dict):
             runtime_env = {}
             current["runtime"]["env"] = runtime_env
-        if not str(runtime_env.get("TARGET_REPO_DIR", "")).strip():
-            runtime_env["TARGET_REPO_DIR"] = str(current["runtime"].get("working_dir") or ".")
+        # Ensure TARGET_REPO_DIR stays in sync with working_dir unless explicitly overridden in payload
+        working_dir = str(current["runtime"].get("working_dir") or ".").strip()
+        payload_runtime = payload.get("runtime", {}) if isinstance(payload.get("runtime"), dict) else {}
+        payload_env = payload_runtime.get("env", {}) if isinstance(payload_runtime, dict) else {}
+        
+        if "TARGET_REPO_DIR" not in payload_env:
+            runtime_env["TARGET_REPO_DIR"] = working_dir
+        elif not str(runtime_env.get("TARGET_REPO_DIR", "")).strip():
+            runtime_env["TARGET_REPO_DIR"] = working_dir
 
         task_source = current.get("task_source") if isinstance(current.get("task_source"), dict) else {}
         task_source = dict(task_source)
@@ -389,18 +396,23 @@ class ControlPlane:
         self._sync_registry_from_db()
         return {"ok": True, "id": aid}
 
-    def duplicate_agent(self, agent_id: str) -> dict[str, Any]:
+    def duplicate_agent(self, agent_id: str, new_id: str = None) -> dict[str, Any]:
         aid = self._slug(agent_id)
         current = self._find(aid)
         if not current:
             raise ValueError("Agent not found")
         
-        # Generate new ID
-        new_aid = f"{aid}-copy"
-        counter = 1
-        while self._find(new_aid):
-            new_aid = f"{aid}-copy-{counter}"
-            counter += 1
+        if new_id:
+            new_aid = self._slug(new_id)
+            if self._find(new_aid):
+                raise ValueError(f"Agent ID '{new_aid}' already exists")
+        else:
+            # Generate new ID
+            new_aid = f"{aid}-copy"
+            counter = 1
+            while self._find(new_aid):
+                new_aid = f"{aid}-copy-{counter}"
+                counter += 1
         
         # Clone config
         new_config = json.loads(json.dumps(current))
@@ -410,11 +422,17 @@ class ControlPlane:
         # Update runtime paths if they follow the default pattern
         if "runtime" in new_config:
             rt = new_config["runtime"]
-            for key in ("lock", "log", "db"):
+            for key in ("lock", "log", "db", "working_dir"):
                 if key in rt and aid in str(rt[key]):
                     rt[key] = str(rt[key]).replace(aid, new_aid)
             if "plist" in rt and aid in str(rt["plist"]):
                 rt["plist"] = str(rt["plist"]).replace(aid, new_aid)
+            
+            # Update env vars if they contain the old agent ID (e.g. TARGET_REPO_DIR)
+            if "env" in rt and isinstance(rt["env"], dict):
+                for k, v in rt["env"].items():
+                    if isinstance(v, str) and aid in v:
+                        rt["env"][k] = v.replace(aid, new_aid)
 
         # Get prompt
         prompt_data = self.get_prompt(aid)
@@ -438,6 +456,27 @@ class ControlPlane:
                     shutil.copytree(item, new_data_dir / item.name, dirs_exist_ok=True)
                     
         return {"ok": True, "id": new_aid, "agent": self._find(new_aid)}
+
+    def rename_agent(self, old_id: str, new_id: str) -> dict[str, Any]:
+        old_aid = self._slug(old_id)
+        new_aid = self._slug(new_id)
+        if old_aid == new_aid:
+            return {"ok": True, "id": old_aid}
+        
+        if self._find(new_aid):
+            raise ValueError(f"Target Agent ID '{new_aid}' already exists")
+            
+        current = self._find(old_aid)
+        if not current:
+            raise ValueError("Agent not found")
+
+        # 1. Duplicate to new ID (handles directory copy and config update)
+        res = self.duplicate_agent(old_aid, new_id=new_aid)
+        
+        # 2. Delete old agent
+        self.delete_agent(old_aid)
+        
+        return res
 
     def get_prompt(self, agent_id: str) -> dict[str, Any]:
         aid = self._slug(agent_id)

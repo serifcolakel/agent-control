@@ -613,7 +613,9 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
         if self.path.startswith("/api/agents/") and self.path.endswith("/duplicate"):
             try:
                 aid = self.path.split("/")[-2]
-                self._send_json(control_plane.duplicate_agent(aid))
+                body = self._read_json() if self.headers.get("Content-Length") else {}
+                new_id = body.get("new_id")
+                self._send_json(control_plane.duplicate_agent(aid, new_id=new_id))
                 manager.reload_config()
             except Exception as e:
                 self._send_json({"error": str(e)})
@@ -749,8 +751,13 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             try:
                 aid = self.path.split("/")[-1]
                 body = self._read_json()
-                body["id"] = aid
-                agent = control_plane.upsert_agent(body)
+                new_id = body.get("id")
+                if new_id and new_id != aid:
+                    control_plane.rename_agent(aid, new_id)
+                    agent = control_plane.upsert_agent(body)
+                else:
+                    body["id"] = aid
+                    agent = control_plane.upsert_agent(body)
                 manager.reload_config()
                 self._send_json({"ok": True, "agent": agent})
             except Exception as e:
@@ -3535,11 +3542,16 @@ TEMPLATE = r"""<!DOCTYPE html>
     }
     async function duplicateAgent() {
       if (!selectedAgentId) return;
-      if (!confirm('Duplicate agent ' + selectedAgentId + '?')) return;
-      const res = await fetch('/api/agents/' + selectedAgentId + '/duplicate', { method:'POST' });
+      const newId = prompt('Enter new ID for duplicate:', selectedAgentId + '-copy');
+      if (!newId) return;
+      const res = await fetch('/api/agents/' + selectedAgentId + '/duplicate', { 
+        method:'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ new_id: newId })
+      });
       const data = await res.json();
       if (data.error) {
-        document.getElementById('ctrl-status').textContent = 'Error: ' + data.error;
+        alert('Error: ' + data.error);
         return;
       }
       document.getElementById('ctrl-status').textContent = 'Duplicated: ' + (data.id || '');

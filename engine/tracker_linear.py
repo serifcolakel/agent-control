@@ -304,29 +304,33 @@ class LinearTrackerAdapter(TrackerAdapter):
         state_nodes = teams[0].get("states", {}).get("nodes", [])
         by_name = {node["name"]: node["id"] for node in state_nodes}
 
-        # todo is optional now to support custom workflows that skip it
-        required_keys = [
+        # Critical states that must exist for basic operation
+        critical_keys = [self.states.done]
+        
+        # Optional/Workflow states
+        workflow_keys = [
             self.states.backlog,
-            # self.states.todo,  <-- made optional
             self.states.analysis_todo,
             self.states.analysis_in_progress,
             self.states.dev_in_progress,
             self.states.review_in_progress,
             self.states.qa_in_testing,
-            self.states.done,
         ]
-        for state in [self.in_progress_state, self.next_state, *self.trigger_states]:
-            if state and state not in required_keys:
-                required_keys.append(state)
-
-        # Check for todo specifically but don't crash if it's missing from the team
-        # as long as we have others.
-        if self.states.todo in by_name:
-            pass # todo exists, all good
         
-        for required in required_keys:
-            if required not in by_name:
-                raise ValueError(f"Required Linear state missing for team {self.team_name}: {required}")
+        for state in [self.in_progress_state, self.next_state, *self.trigger_states]:
+            if state and state not in critical_keys and state not in workflow_keys:
+                workflow_keys.append(state)
+
+        for critical in critical_keys:
+            if critical not in by_name:
+                raise ValueError(f"Critical Linear state missing for team {self.team_name}: {critical}")
+        
+        for optional in workflow_keys:
+            if optional and optional not in by_name:
+                # Log warning but don't crash
+                import logging
+                logging.warning(f"Optional Linear state missing for team {self.team_name}: {optional}")
+                
         return by_name
 
     def _graphql(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
