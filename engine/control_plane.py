@@ -385,14 +385,47 @@ class ControlPlane:
             self.set_prompt(aid, str(prompt_value or ""))
         return current
 
+    def _prompt_path(self, agent_id: str) -> Path:
+        aid = self._slug(agent_id)
+        return self.prompts_dir / f"{aid}.md"
+
+    def _docs_path(self, agent_id: str) -> Path:
+        aid = self._slug(agent_id)
+        agent = self._find(aid)
+        if agent:
+            rt = agent.get("runtime", {})
+            working_dir = rt.get("working_dir")
+            if working_dir:
+                base = Path(working_dir)
+                if not base.is_absolute():
+                    base = self.project_root / base
+                return base / "AGENTS.md"
+        
+        # Fallback to internal data dir
+        return self.project_root / "data" / "agents" / aid / "AGENTS.md"
+
     def delete_agent(self, agent_id: str) -> dict[str, Any]:
         aid = self._slug(agent_id)
+        
+        # Determine paths before deletion
+        docs_p = self._docs_path(aid)
+        
         with self._conn() as conn:
             conn.execute("DELETE FROM agents WHERE id=?", (aid,))
             conn.commit()
+        
+        # Only delete docs if it's in the internal data/agents directory
+        internal_data = self.project_root / "data" / "agents"
+        if str(docs_p).startswith(str(internal_data)):
+            if docs_p.exists():
+                docs_p.unlink()
+            if docs_p.parent.exists() and not any(docs_p.parent.iterdir()):
+                docs_p.parent.rmdir()
+        
         p = self._prompt_path(aid)
         if p.exists():
             p.unlink()
+
         self._sync_registry_from_db()
         return {"ok": True, "id": aid}
 
@@ -486,9 +519,12 @@ class ControlPlane:
             raise ValueError("Agent not found")
         p = self._prompt_path(aid)
         content = row["prompt"] or ""
-        if not content and p.exists():
+        exists = p.exists()
+        if not content and exists:
             content = p.read_text(encoding="utf-8")
-        return {"id": aid, "prompt": content}
+        
+        rel_path = str(p.relative_to(self.project_root)) if exists else ""
+        return {"id": aid, "prompt": content, "path": rel_path}
 
     def set_prompt(self, agent_id: str, prompt: str) -> dict[str, Any]:
         aid = self._slug(agent_id)
@@ -505,6 +541,21 @@ class ControlPlane:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(prompt, encoding="utf-8")
         return {"ok": True, "id": aid}
+
+    def get_agent_docs(self, agent_id: str) -> dict[str, Any]:
+        aid = self._slug(agent_id)
+        p = self._docs_path(aid)
+        content = ""
+        if p.exists():
+            content = p.read_text(encoding="utf-8")
+        return {"id": aid, "docs": content, "path": str(p)}
+
+    def set_agent_docs(self, agent_id: str, docs: str) -> dict[str, Any]:
+        aid = self._slug(agent_id)
+        p = self._docs_path(aid)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(docs, encoding="utf-8")
+        return {"ok": True, "id": aid, "path": str(p)}
 
     def list_tasks(self, agent_id: str, source: str | None = None) -> dict[str, Any]:
         aid = self._slug(agent_id)

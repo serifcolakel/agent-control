@@ -561,6 +561,12 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
                 self._send_json(control_plane.get_prompt(aid))
             except Exception as e:
                 self._send_json({"error": str(e)})
+        elif path.startswith("/api/agents/") and path.endswith("/docs"):
+            try:
+                aid = path.split("/")[-2]
+                self._send_json(control_plane.get_agent_docs(aid))
+            except Exception as e:
+                self._send_json({"error": str(e)})
         elif path.startswith("/api/agents/") and path.endswith("/tasks"):
             try:
                 aid = path.split("/")[-2]
@@ -635,6 +641,14 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
                 body = self._read_json()
                 updated = control_plane.set_prompt(aid, body.get("prompt", ""))
                 self._send_json({"ok": True, **updated})
+            except Exception as e:
+                self._send_json({"error": str(e)})
+            return
+        if self.path.startswith("/api/agents/") and self.path.endswith("/docs"):
+            try:
+                aid = self.path.split("/")[-2]
+                body = self._read_json()
+                self._send_json(control_plane.set_agent_docs(aid, body.get("docs", "")))
             except Exception as e:
                 self._send_json({"error": str(e)})
             return
@@ -1915,6 +1929,8 @@ TEMPLATE = r"""<!DOCTYPE html>
               <button class="btn btn-ghost" onclick="pickWorkingDir()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z"/></svg>BROWSE</button>
             </div>
           </div>
+        </div>
+        <div class="ctrl-col">
           <div class="ctrl-row">
             <div class="ctrl-label">Task Source</div>
             <select id="c-task-source-type" class="ctrl-select" onchange="onTaskSourceTypeChange()">
@@ -1947,26 +1963,34 @@ TEMPLATE = r"""<!DOCTYPE html>
             </div>
             <label style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.7rem;color:var(--on-surface-muted);">
               <input id="c-run-without-tasks" type="checkbox"/>
-              Enable autonomous prompt cycle on empty queue
+              Autonomous prompt cycle
             </label>
           </div>
           <div class="ctrl-row">
+            <div class="ctrl-label">Prompt File <span class="info-tip-wrap" tabindex="0" data-tip="Seçili agent için prompt dosyası yolu."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span></div>
+            <div id="ctrl-prompt-path" class="ctrl-mini" style="margin-bottom:8px; word-break:break-all; color:var(--primary)">-</div>
+          </div>
+          <div class="ctrl-row">
             <div class="prompt-row-head">
-              <div class="ctrl-label" style="margin:0">Prompt</div>
-              <button class="btn btn-ghost" onclick="openPromptEditor()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4z"/></svg>OPEN EDITOR</button>
+              <div class="ctrl-label" style="margin:0">Agent Docs (AGENTS.md)</div>
+              <button class="btn btn-ghost" onclick="openPromptEditor('docs')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4z"/></svg>EDITOR</button>
+            </div>
+            <div id="ctrl-docs-path" class="ctrl-mini" style="margin-bottom:8px; word-break:break-all; color:var(--primary)">-</div>
+            <textarea id="c-docs" class="ctrl-text prompt-quick" placeholder="AGENTS.md içeriği..."></textarea>
+          </div>
+          <div class="ctrl-row">
+            <div class="prompt-row-head">
+              <div class="ctrl-label" style="margin:0">Prompt Instruction</div>
+              <button class="btn btn-ghost" onclick="openPromptEditor()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4z"/></svg>EDITOR</button>
             </div>
             <textarea id="c-prompt" class="ctrl-text prompt-quick" placeholder="Prompt özeti..."></textarea>
           </div>
-          <div class="ctrl-actions">
+          <div class="ctrl-actions" style="margin-top:15px">
             <button class="btn btn-primary" onclick="saveAgent()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>SAVE</button>
             <button class="btn btn-secondary" onclick="duplicateAgent()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>DUPLICATE</button>
             <button class="btn btn-secondary" onclick="deleteAgent()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>DELETE</button>
           </div>
           <div id="ctrl-status" class="ctrl-mini" style="margin-top:10px"></div>
-        </div>
-        <div class="ctrl-col">
-          <div class="ctrl-label">Prompt File <span class="info-tip-wrap" tabindex="0" data-tip="Seçili agent için prompt dosyası yolu."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span></div>
-          <div id="ctrl-prompt-path" class="ctrl-mini" style="margin-bottom:8px">-</div>
         </div>
       </div>
     </div>
@@ -3061,8 +3085,11 @@ TEMPLATE = r"""<!DOCTYPE html>
     function closeConfigModal() {
       document.getElementById('cfg-backdrop').classList.remove('open');
     }
-    function openPromptEditor() {
-      const src = document.getElementById('c-prompt').value || '';
+    let currentEditorTarget = 'prompt';
+    function openPromptEditor(target = 'prompt') {
+      currentEditorTarget = target;
+      const targetId = (target === 'docs') ? 'c-docs' : 'c-prompt';
+      const src = document.getElementById(targetId).value || '';
       document.getElementById('prompt-editor-text').value = src;
       const improveInput = document.getElementById('prompt-improve-instruction');
       if (improveInput) {
@@ -3084,7 +3111,9 @@ TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('ins-backdrop').classList.remove('open');
     }
     function applyPromptEditor() {
-      document.getElementById('c-prompt').value = document.getElementById('prompt-editor-text').value || '';
+      const txt = document.getElementById('prompt-editor-text').value || '';
+      const targetId = (currentEditorTarget === 'docs') ? 'c-docs' : 'c-prompt';
+      document.getElementById(targetId).value = txt;
       closePromptEditor();
     }
     function initPromptSuggestions() {
@@ -3407,6 +3436,9 @@ TEMPLATE = r"""<!DOCTYPE html>
       const p = await fetch('/api/agents/' + id + '/prompt').then(r => r.json());
       document.getElementById('c-prompt').value = p.prompt || '';
       document.getElementById('ctrl-prompt-path').textContent = p.path || '-';
+      const d = await fetch('/api/agents/' + id + '/docs').then(r => r.json()).catch(() => ({docs:'', path:'-'}));
+      document.getElementById('c-docs').value = d.docs || '';
+      document.getElementById('ctrl-docs-path').textContent = d.path || '-';
       document.getElementById('ctrl-status').textContent = 'Selected: ' + id;
       loadCtrlAgents();
     }
@@ -3433,7 +3465,9 @@ TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('c-run-without-tasks').checked = false;
       onLaunchdModeChange();
       document.getElementById('c-prompt').value = '';
+      document.getElementById('c-docs').value = '';
       document.getElementById('ctrl-prompt-path').textContent = '-';
+      document.getElementById('ctrl-docs-path').textContent = '-';
       document.getElementById('ctrl-status').textContent = 'New agent form';
     }
 
@@ -3521,6 +3555,12 @@ TEMPLATE = r"""<!DOCTYPE html>
           body: JSON.stringify({ prompt: payload.prompt }),
         });
       }
+      const docs = document.getElementById('c-docs').value;
+      await fetch('/api/agents/' + (selectedAgentId || payload.id) + '/docs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ docs }),
+      });
       selectedAgentId = (data.agent||{}).id || payload.id;
       document.getElementById('ctrl-status').textContent = 'Saved: ' + selectedAgentId;
       await loadCtrlAgents();
