@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
-import { apiPost } from '@/api/client';
 import { qk } from '@/api/keys';
 import { actionResponseSchema, agentsResponseSchema, deleteAgentResponseSchema, upsertAgentResponseSchema, type Agent, type AgentsResponse } from '@/types/api';
 
@@ -77,20 +76,11 @@ type AgentActionInput = {
   payload?: Record<string, unknown>;
 };
 
-const LIFECYCLE_ACTIONS = new Set(['start', 'stop', 'restart', 'install', 'uninstall', 'clear_agent_runtime']);
-
 export function agentActionMutationOptions() {
   return {
     mutationFn: async ({ id, action, payload }: AgentActionInput) => {
-      if (LIFECYCLE_ACTIONS.has(action)) {
-        const body = payload ? { id, action, payload } : { id, action };
-        return actionResponseSchema.parse(await invoke('agent_action', body));
-      }
-
-      return apiPost(`/api/agent/${id}/action`, actionResponseSchema, {
-        action,
-        ...(payload ?? {}),
-      });
+      const body = payload ? { id, action, payload } : { id, action };
+      return actionResponseSchema.parse(await invoke('agent_action', body));
     },
   };
 }

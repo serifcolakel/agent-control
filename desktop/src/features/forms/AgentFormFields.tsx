@@ -115,14 +115,6 @@ export function AgentFormFields({ form, promptDraft, onSaveDraft, onLoadDraft, o
           <Input type="number" min="0" {...form.register('startIntervalSeconds')} />
         </div>
         <div>
-          <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Python Bin</label>
-          <Input {...form.register('pythonBin')} />
-        </div>
-        <div>
-          <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Runner Path</label>
-          <Input {...form.register('runnerPath')} />
-        </div>
-        <div>
           <label className="mb-1 block text-[10px] uppercase tracking-[0.18em] text-on-surface-muted">Label Prefix</label>
           <Input {...form.register('labelPrefix')} />
         </div>

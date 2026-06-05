@@ -1,8 +1,7 @@
 use serde::Serialize;
-use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 use sysinfo::System;
 
@@ -62,23 +61,6 @@ fn native_services_adapter() -> &'static str {
     } else {
         "systemd-user"
     }
-}
-
-fn project_root(app: &AppHandle) -> Result<PathBuf, String> {
-    if let Ok(cwd) = std::env::current_dir() {
-        let mut current = Some(cwd.as_path());
-        while let Some(dir) = current {
-            if dir.join("office.py").exists() || dir.join("desktop").join("package.json").exists() {
-                return Ok(dir.to_path_buf());
-            }
-            current = dir.parent();
-        }
-    }
-
-    app.path()
-        .resource_dir()
-        .map_err(|e| e.to_string())
-        .or_else(|_| Err("could not resolve project root".to_string()))
 }
 
 fn system_state() -> &'static Mutex<System> {
@@ -266,7 +248,8 @@ pub fn sys_battery() -> Result<MetricResponse, String> {
 
 #[tauri::command]
 pub fn git_status(app: AppHandle) -> Result<GitStatusResponse, String> {
-    let root = project_root(&app)?;
+    let _ = app;
+    let root = crate::resolve_project_root()?;
     let status = Command::new("git")
         .arg("-C")
         .arg(&root)

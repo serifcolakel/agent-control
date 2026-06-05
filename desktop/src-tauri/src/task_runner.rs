@@ -1,13 +1,12 @@
-use crate::agent_runner::{git_current_branch, git_staged_files, now_utc, run_git_command, RunnerConfig, ProviderResult};
+use crate::agent_runner::{now_utc, RunnerConfig, ProviderResult};
 use crate::memory_store::MemoryStore;
 use crate::task_clients::{GitHubClient, LinearClient, LocalTrackerClient, GitHubSyncPlan, LinearSyncPlan, TaskRecord};
 use anyhow::{Context, Result};
 use serde_json::Value;
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 pub struct TaskRunner {
     agent_id: String,
@@ -204,7 +203,25 @@ pub struct CliProvider {
 
 impl CliProvider {
     pub fn new(command: String, timeout_seconds: u64) -> Self {
-        Self { command, timeout_seconds }
+        Self {
+            command,
+            timeout_seconds,
+        }
+    }
+}
+
+fn shell_command(command: &str) -> Command {
+    #[cfg(target_os = "windows")]
+    {
+        let mut cmd = Command::new("cmd");
+        cmd.arg("/C").arg(command);
+        cmd
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let mut cmd = Command::new("/bin/sh");
+        cmd.arg("-lc").arg(command);
+        cmd
     }
 }
 
@@ -235,28 +252,39 @@ impl TaskProvider for CliProvider {
         cmd = cmd.replace("{TARGET_REPO_DIR}", &cfg.target_repo_dir.to_string_lossy());
         cmd = cmd.replace("{AGENT_ID}", &cfg.agent_id);
 
-        std::env::set_var("CI", "1");
-        std::env::set_var("GIT_TERMINAL_PROMPT", "0");
-        std::env::set_var("GH_PROMPT_DISABLED", "1");
-        std::env::set_var("TARGET_REPO_DIR", cfg.target_repo_dir.to_string_lossy().to_string());
-
-        let parts: Vec<&str> = cmd.split_whitespace().collect();
-        let (prog, args) = if let Some((first, rest)) = parts.split_first() {
-            (*first, rest.to_vec())
-        } else {
+        if cmd.trim().is_empty() {
             return Ok(ProviderResult {
                 status: "failed".to_string(),
                 summary: "empty CLI command".to_string(),
                 ..Default::default()
             });
-        };
+        }
 
-        let output = Command::new(prog)
-            .args(&args)
+        let target_repo_dir = cfg.target_repo_dir.to_string_lossy().to_string();
+        let mut shell = shell_command(&cmd);
+        let mut child_env = cfg.runtime_env.clone();
+        child_env.insert("CI".to_string(), "1".to_string());
+        child_env.insert("GIT_TERMINAL_PROMPT".to_string(), "0".to_string());
+        child_env.insert("GH_PROMPT_DISABLED".to_string(), "1".to_string());
+        child_env.insert("TARGET_REPO_DIR".to_string(), target_repo_dir);
+        shell
             .current_dir(&cfg.target_repo_dir)
+            .envs(child_env)
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .output();
+            .stderr(Stdio::piped());
+        let output = shell.spawn().and_then(|mut child| {
+            let timeout = Duration::from_secs(self.timeout_seconds.max(1));
+            loop {
+                if child.try_wait()?.is_some() {
+                    return child.wait_with_output();
+                }
+                if started_at.elapsed() >= timeout {
+                    let _ = child.kill();
+                    return child.wait_with_output();
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        });
 
         let _ = std::fs::remove_file(&context_path);
         let _ = std::fs::remove_file(&prompt_path);
@@ -268,17 +296,31 @@ impl TaskProvider for CliProvider {
                     String::from_utf8_lossy(&out.stdout),
                     String::from_utf8_lossy(&out.stderr)
                 );
-                let status = if out.status.success() { "completed" } else { "failed" };
+                let timed_out = started_at.elapsed() >= Duration::from_secs(self.timeout_seconds.max(1));
+                let status = if !timed_out && out.status.success() { "completed" } else { "failed" };
                 let summary = extract_summary(&raw).unwrap_or_else(|| status.to_string());
                 let duration = started_at.elapsed().as_secs().to_string();
+                let timeout_text = if timed_out {
+                    format!("process timeout after {}s", self.timeout_seconds.max(1))
+                } else {
+                    String::new()
+                };
+                let effective_summary = if timeout_text.is_empty() {
+                    summary
+                } else if summary.is_empty() {
+                    timeout_text
+                } else {
+                    format!("{timeout_text}: {summary}")
+                };
 
                 Ok(ProviderResult {
                     status: status.to_string(),
-                    summary,
+                    summary: effective_summary,
                     raw_output: raw.chars().take(2000).collect(),
                     run_meta: HashMap::from([
                         ("duration_seconds".to_string(), duration),
                         ("exit_code".to_string(), out.status.code().map(|c| c.to_string()).unwrap_or_default()),
+                        ("timed_out".to_string(), timed_out.to_string()),
                     ]),
                     payload: HashMap::new(),
                 })
@@ -334,6 +376,33 @@ impl TaskProvider for NoopProvider {
     }
 }
 
+pub struct UnsupportedProvider {
+    provider_type: String,
+}
+
+impl UnsupportedProvider {
+    pub fn new(provider_type: impl Into<String>) -> Self {
+        Self {
+            provider_type: provider_type.into(),
+        }
+    }
+}
+
+impl TaskProvider for UnsupportedProvider {
+    fn run(&self, _task: &TaskRecord, _context: &Value, _prompt: &str, _cfg: &RunnerConfig) -> Result<ProviderResult> {
+        Ok(ProviderResult {
+            status: "failed".to_string(),
+            summary: format!(
+                "unsupported provider '{}' in Rust runtime; use 'cli' or 'noop'",
+                self.provider_type
+            ),
+            raw_output: String::new(),
+            run_meta: HashMap::new(),
+            payload: HashMap::new(),
+        })
+    }
+}
+
 impl TaskRunner {
     pub fn new(
         agent_id: String,
@@ -360,6 +429,11 @@ impl TaskRunner {
         let candidates = self.tracker.fetch_ready_tasks(20)?;
 
         if candidates.is_empty() {
+            if self.cfg.run_without_tasks {
+                log::info!("[{}] No tasks; running autonomous cycle.", self.agent_id);
+                self.run_autonomous_cycle()?;
+                return Ok(1);
+            }
             log::info!("[{}] No eligible tasks found.", self.agent_id);
             let _ = self.memory.record_event(&self.agent_id, "idle", None, None, None);
             return Ok(0);
@@ -380,6 +454,52 @@ impl TaskRunner {
         }
 
         Ok(processed)
+    }
+
+    fn run_autonomous_cycle(&self) -> Result<()> {
+        let synthetic_task = TaskRecord {
+            id: "__autonomous__".to_string(),
+            identifier: Some("autonomous".to_string()),
+            title: "Autonomous Cycle".to_string(),
+            description: "Run provider without tracker task.".to_string(),
+            priority: 0,
+            state_name: "autonomous".to_string(),
+            url: String::new(),
+            labels: Vec::new(),
+            metadata: HashMap::new(),
+        };
+
+        let started_at = now_utc();
+        let _ = self.memory.record_event(
+            &self.agent_id,
+            "autonomous_start",
+            Some("autonomous"),
+            Some("Autonomous Cycle"),
+            None,
+        );
+        let context = self.memory.build_context(&synthetic_task);
+        let prompt = self.build_prompt(&synthetic_task, &context);
+        let result = self.provider.run(&synthetic_task, &context, &prompt, &self.cfg)?;
+        let finished_at = now_utc();
+        self.memory.save_run(
+            &self.agent_id,
+            &synthetic_task,
+            "CliProvider",
+            &result,
+            &started_at,
+            &finished_at,
+            None,
+        )?;
+        self.memory.save_handoff(&synthetic_task, &result)?;
+        let event_type = if result.status == "completed" {
+            "autonomous_done"
+        } else {
+            "autonomous_failed"
+        };
+        let _ = self
+            .memory
+            .record_event(&self.agent_id, event_type, Some("autonomous"), Some("Autonomous Cycle"), None);
+        Ok(())
     }
 
     fn process_task(&self, task: &TaskRecord) -> Result<()> {
@@ -467,17 +587,6 @@ impl TaskRunner {
             self.cfg.target_repo_dir.to_string_lossy()
         )
     }
-
-    pub fn commit_metadata(&self, task: &TaskRecord) -> Result<()> {
-        let staged = git_staged_files(&self.cfg);
-        if staged.is_empty() {
-            return Ok(());
-        }
-        let branch = git_current_branch(&self.cfg).unwrap_or_else(|| "unknown".to_string());
-        let msg = format!("chore(supervisor): update state for {} on {}", task.identifier.clone().unwrap_or_default(), branch);
-        let _ = run_git_command(&self.cfg, &["commit", "-m", &msg], "metadata.commit");
-        Ok(())
-    }
 }
 
 pub fn create_tracker(
@@ -525,8 +634,9 @@ pub fn create_provider(provider_type: &str, cli_command: Option<&str>, _timeout_
     match provider_type {
         "cli" => {
             let cmd = cli_command.unwrap_or("{prompt_file}").to_string();
-            Box::new(CliProvider::new(cmd, 1200)) as Box<dyn TaskProvider>
+            Box::new(CliProvider::new(cmd, _timeout_seconds)) as Box<dyn TaskProvider>
         }
-        _ => Box::new(NoopProvider) as Box<dyn TaskProvider>,
+        "noop" => Box::new(NoopProvider) as Box<dyn TaskProvider>,
+        other => Box::new(UnsupportedProvider::new(other.to_string())) as Box<dyn TaskProvider>,
     }
 }

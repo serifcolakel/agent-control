@@ -12,6 +12,7 @@ pub struct MemoryStore {
     conn: Mutex<Connection>,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentEvent {
     pub event_type: String,
@@ -20,6 +21,7 @@ pub struct AgentEvent {
     pub created_at: String,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RunRecord {
     pub agent_id: String,
@@ -124,6 +126,7 @@ impl MemoryStore {
         Ok(())
     }
 
+    #[allow(dead_code)]
     pub fn get_agent_latest_event(&self, agent_id: &str) -> anyhow::Result<Option<AgentEvent>> {
         let conn = self.conn.lock().unwrap();
         let row = conn
@@ -233,6 +236,7 @@ impl MemoryStore {
         }
     }
 
+    #[allow(dead_code)]
     pub fn get_kv(&self, key: &str) -> anyhow::Result<Option<String>> {
         let conn = self.conn.lock().unwrap();
         let row: Option<(String,)> = conn
@@ -245,6 +249,7 @@ impl MemoryStore {
         Ok(row.map(|(v,)| v))
     }
 
+    #[allow(dead_code)]
     pub fn set_kv(&self, key: &str, value: &str) -> anyhow::Result<()> {
         let conn = self.conn.lock().unwrap();
         conn.execute(
@@ -254,6 +259,7 @@ impl MemoryStore {
         Ok(())
     }
 
+    #[allow(dead_code)]
     pub fn get_recent_runs(&self, limit: usize) -> anyhow::Result<Vec<RunRecord>> {
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn.prepare(

@@ -8,7 +8,7 @@ use anyhow::{anyhow, Context, Result};
 use rusqlite::{params, Connection};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
-use tauri::{async_runtime::JoinHandle, AppHandle, Emitter, Manager, State};
+use tauri::{async_runtime::JoinHandle, AppHandle, Emitter, State};
 
 use crate::control_plane::ControlPlaneStore;
 use crate::dashboard::native_services;
@@ -22,7 +22,6 @@ const LOG_TAIL_BYTES: usize = 20_000;
 #[serde(rename_all = "lowercase")]
 enum ConnectionState {
     Connecting,
-    Connected,
     Disconnected,
 }
 
@@ -56,23 +55,6 @@ fn status_message(connection: ConnectionState, error: Option<String>) -> StreamM
 
 fn snapshot_message(items: Vec<Value>) -> StreamMessage {
     StreamMessage::Snapshot { items }
-}
-
-fn project_root(app: &AppHandle) -> Result<PathBuf> {
-    if let Ok(cwd) = std::env::current_dir() {
-        let mut current = Some(cwd.as_path());
-        while let Some(dir) = current {
-            if dir.join("office.py").exists() || dir.join("desktop").join("package.json").exists() {
-                return Ok(dir.to_path_buf());
-            }
-            current = dir.parent();
-        }
-    }
-
-    app.path()
-        .resource_dir()
-        .map_err(|error| anyhow!(error.to_string()))
-        .or_else(|_| Err(anyhow!("could not resolve project root")))
 }
 
 fn expand_path(project_root: &Path, raw: &str) -> PathBuf {
@@ -599,7 +581,7 @@ fn parse_db_state(
 }
 
 fn build_snapshot(app: &AppHandle) -> Result<Vec<Value>> {
-    let root = project_root(app)?;
+    let root = crate::resolve_project_root().map_err(|error| anyhow!(error))?;
     let store = ControlPlaneStore::new(app).context("open control plane store")?;
     let agents = store.list_agents().context("list agents")?;
     let service_lookup = native_services()

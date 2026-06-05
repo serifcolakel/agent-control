@@ -27,14 +27,32 @@ cd desktop
 pnpm tauri dev
 ```
 
-The frontend resolves the embedded Python sidecar through the Tauri command `get_sidecar_port`, then talks to the shared HTTP API on `127.0.0.1`.
+The frontend talks directly to Rust Tauri commands (`invoke`) for control-plane, runtime, and system APIs.
 
-### Sidecar lifecycle
+### Runtime lifecycle
 
-- The Rust backend launches the embedded Python sidecar.
-- The frontend caches the sidecar base URL once it resolves the port.
-- API requests, queries, and folder browsing all go through that shared base URL.
-- When the desktop shell is not available, the legacy `office.py` browser server remains runnable as a fallback.
+- Agent actions (`start`, `stop`, `restart`, `install`, `uninstall`, `run_once`) are handled in Rust.
+- `run_once` executes the Rust task pipeline (task client + tracker + provider + memory store).
+- launchd service mode runs the desktop binary with:
+  - `--agent-service <agent_id>`
+  - `--agent-service=<agent_id>`
+  - optional `--once` for one-cycle execution
+  - `--once` returns non-zero exit code when the cycle fails
+- In daemon mode, service interval is reloaded from agent config on each loop:
+  - `launchd.start_interval` (first priority)
+  - `start_interval_seconds` (fallback)
+  - default `10s`
+- Service logs include interval value and source when it changes.
+- Service root discovery supports `AGENT_CTRL_ROOT` and executable/cwd ancestor scanning.
+- Optional explicit root override:
+  - `AGENT_CTRL_ROOT=/absolute/path/to/agent-ctrl`
+  - useful when launchd/system environment has an unexpected working directory
+
+### Python compatibility boundary
+
+- Desktop command handling and service lifecycle are Rust-first.
+- Legacy Python flows (`office.py`, `runner.py`, `engine/`) remain supported for compatibility and fallback.
+- Desktop migration changes should not modify Python runtime behavior unless explicitly scoped for Python.
 
 ## Verification
 
@@ -67,7 +85,7 @@ pnpm test:e2e
 ## Troubleshooting
 
 - Blank screen on startup: confirm `pnpm tauri dev` is running and the Vite port is free.
-- API failures: verify the sidecar process started and `get_sidecar_port` resolves to a live HTTP server.
+- API failures: verify Tauri command wiring in `src-tauri/src/lib.rs` and frontend `invoke` call names.
 - Folder picker errors: check `api/fs/dirs` responses and the selected working directory path.
 - Rust build failures: run `cargo check` inside `desktop/` to isolate backend compile errors.
 - Capability or plugin failures: inspect `src-tauri/capabilities/default.json` and the plugin registration in `src-tauri/src/lib.rs`.

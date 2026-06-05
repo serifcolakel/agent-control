@@ -73,7 +73,7 @@ cd desktop
 pnpm tauri dev
 ```
 
-The desktop shell connects to the shared Python sidecar and exposes the same control surfaces as the legacy browser UI:
+The desktop shell uses Rust Tauri commands (`invoke`) for control-plane, runtime, and system APIs while preserving the same control surfaces as the legacy browser UI:
 
 - agent control plane
 - configuration modal for runtime settings and secrets
@@ -82,6 +82,18 @@ The desktop shell connects to the shared Python sidecar and exposes the same con
 - live event stream
 - agent dossier modals
 - service lifecycle actions
+
+Service lifecycle is handled in Rust. launchd uses the desktop binary with:
+
+- `--agent-service <agent_id>`
+- `--agent-service=<agent_id>`
+- optional `--once` for one-cycle execution
+- `--once` returns non-zero exit code when the cycle fails
+- daemon interval is resolved per loop from:
+  - `launchd.start_interval`
+  - `start_interval_seconds`
+  - default `10s`
+- optional explicit root override: `AGENT_CTRL_ROOT=/absolute/path/to/agent-ctrl`
 
 For the legacy browser server fallback during the migration, keep using:
 
@@ -101,7 +113,25 @@ http://localhost:8080
 AGENT_CTRL_AUTO_RELOAD=0 python3 office.py
 ```
 
-## Running Agents
+## Running Agents (Rust-first)
+
+Run one cycle via desktop binary service mode:
+
+```bash
+cd desktop
+cargo run --manifest-path src-tauri/Cargo.toml -- --agent-service dev --once
+```
+
+Run continuously:
+
+```bash
+cd desktop
+cargo run --manifest-path src-tauri/Cargo.toml -- --agent-service dev
+```
+
+Install a macOS `launchd` service from the desktop UI (`Install` action) or via Rust command wiring used by the UI.
+
+## Running Agents (Legacy Python)
 
 List configured agents:
 
@@ -194,7 +224,7 @@ The Runtime Inspector in the Office UI reads this data directly, so you can insp
 
 ## Task Flow
 
-At a high level, `runner.py` performs this cycle:
+At a high level, the Rust task pipeline performs this cycle:
 
 1. Load agent config.
 2. Build the tracker adapter.
@@ -245,4 +275,4 @@ The project intentionally keeps the runtime consolidated under `engine/`. Avoid 
 
 ## Current Status
 
-Agent Control is an early `v0.1` local operations console. The current implementation is Python-first with a browser UI served by `office.py`, while the architecture is being consolidated around a single shared `engine/` runtime.
+Agent Control is an early `v0.1` local operations console. The browser server (`office.py`) and Python runtime remain available, while the desktop shell is now Rust-first for UI command handling and service execution.

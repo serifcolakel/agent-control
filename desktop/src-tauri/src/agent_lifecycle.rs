@@ -1,5 +1,10 @@
 use crate::control_plane::ControlPlaneStore;
+use crate::memory_store::MemoryStore;
+use crate::task_clients::create_task_client;
+use crate::task_runner::{create_provider, create_tracker, TaskRunner};
+use crate::agent_runner::RunnerConfig;
 use anyhow::{anyhow, Context, Result};
+use rusqlite::Connection;
 use serde::Serialize;
 use serde_json::Value;
 use std::convert::TryFrom;
@@ -7,7 +12,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use tauri::{AppHandle, Manager};
+use std::sync::Arc;
+use tauri::AppHandle;
 
 #[derive(Debug, Serialize)]
 pub struct ActionResponse {
@@ -22,33 +28,16 @@ pub struct ActionResponse {
 struct LifecycleConfig {
     id: String,
     label: String,
+    executable_path: PathBuf,
     plist_path: PathBuf,
+    db_path: PathBuf,
     lock_path: PathBuf,
     log_path: PathBuf,
     working_dir: PathBuf,
-    python_bin: String,
-    runner_path: PathBuf,
     launchd_mode: String,
     start_interval: u64,
     keep_alive: bool,
     env: HashMap<String, String>,
-}
-
-fn project_root(app: &AppHandle) -> Result<PathBuf> {
-    if let Ok(cwd) = std::env::current_dir() {
-        let mut current = Some(cwd.as_path());
-        while let Some(dir) = current {
-            if dir.join("office.py").exists() || dir.join("desktop").join("package.json").exists() {
-                return Ok(dir.to_path_buf());
-            }
-            current = dir.parent();
-        }
-    }
-
-    app.path()
-        .resource_dir()
-        .map_err(|e| anyhow!(e.to_string()))
-        .or_else(|_| Err(anyhow!("could not resolve project root")))
 }
 
 fn slug(value: &str) -> String {
@@ -109,10 +98,6 @@ fn expand_path(project_root: &Path, raw: &str) -> PathBuf {
     }
 }
 
-fn as_string(value: Option<&Value>) -> Option<String> {
-    value.and_then(Value::as_str).map(|value| value.to_string())
-}
-
 fn agent_config(app: &AppHandle, id: &str) -> Result<Value> {
     let store = ControlPlaneStore::new(app).context("open control plane store")?;
     let wanted = slug(id);
@@ -131,7 +116,7 @@ fn agent_config(app: &AppHandle, id: &str) -> Result<Value> {
 }
 
 fn agent_runtime(app: &AppHandle, id: &str) -> Result<LifecycleConfig> {
-    let root = project_root(app)?;
+    let root = crate::resolve_project_root().map_err(|e| anyhow!(e))?;
     let agent = agent_config(app, id)?;
     let agent_id = agent
         .get("id")
@@ -163,6 +148,13 @@ fn agent_runtime(app: &AppHandle, id: &str) -> Result<LifecycleConfig> {
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| format!("data/agents/{agent_id}/.run.lock"));
     let lock_path = expand_path(&root, &lock_path_raw);
+    let db_path_raw = runtime
+        .get("db")
+        .and_then(Value::as_str)
+        .map(|value| value.to_string())
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| format!("data/agents/{agent_id}/state.db"));
+    let db_path = expand_path(&root, &db_path_raw);
 
     let log_path_raw = runtime
         .get("log")
@@ -172,17 +164,7 @@ fn agent_runtime(app: &AppHandle, id: &str) -> Result<LifecycleConfig> {
         .unwrap_or_else(|| format!("data/agents/{agent_id}/{agent_id}.log"));
     let log_path = expand_path(&root, &log_path_raw);
 
-    let runner_path_raw = runtime
-        .get("runner_path")
-        .and_then(Value::as_str)
-        .unwrap_or("runner.py");
-    let runner_path = expand_path(&root, runner_path_raw);
-
-    let python_bin = runtime
-        .get("python_bin")
-        .and_then(Value::as_str)
-        .unwrap_or("/usr/bin/python3")
-        .to_string();
+    let executable_path = std::env::current_exe().context("resolve current executable path")?;
 
     let label_prefix = launchd
         .get("label_prefix")
@@ -230,6 +212,7 @@ fn agent_runtime(app: &AppHandle, id: &str) -> Result<LifecycleConfig> {
     let mut env = HashMap::new();
     env.insert("PYTHONUNBUFFERED".to_string(), "1".to_string());
     env.insert("AGENT_ID".to_string(), agent_id.clone());
+    env.insert("AGENT_CTRL_ROOT".to_string(), root.to_string_lossy().to_string());
     if let Some(runtime_env) = runtime.get("env").and_then(Value::as_object) {
         for (key, value) in runtime_env {
             env.insert(
@@ -245,12 +228,12 @@ fn agent_runtime(app: &AppHandle, id: &str) -> Result<LifecycleConfig> {
     Ok(LifecycleConfig {
         id: agent_id,
         label,
+        executable_path,
         plist_path,
+        db_path,
         lock_path,
         log_path,
         working_dir,
-        python_bin,
-        runner_path,
         launchd_mode,
         start_interval,
         keep_alive,
@@ -297,6 +280,11 @@ fn render_plist(cfg: &LifecycleConfig) -> Result<String> {
             if cfg.start_interval > 0 { cfg.start_interval } else { 60 }
         )
     };
+    let once_arg = if cfg.launchd_mode == "job" {
+        "\n        <string>--once</string>"
+    } else {
+        ""
+    };
 
     if let Some(parent) = cfg.plist_path.parent() {
         fs::create_dir_all(parent)?;
@@ -319,10 +307,10 @@ fn render_plist(cfg: &LifecycleConfig) -> Result<String> {
 
     <key>ProgramArguments</key>
     <array>
-        <string>{python_bin}</string>
-        <string>{runner_path}</string>
-        <string>--agent</string>
+        <string>{executable_path}</string>
+        <string>--agent-service</string>
         <string>{agent_id}</string>
+{once_arg}
     </array>
 
     <key>WorkingDirectory</key>
@@ -351,9 +339,9 @@ fn render_plist(cfg: &LifecycleConfig) -> Result<String> {
 </plist>
 "#,
         label = xml_escape(&cfg.label),
-        python_bin = xml_escape(&cfg.python_bin),
-        runner_path = xml_escape(&cfg.runner_path.to_string_lossy()),
+        executable_path = xml_escape(&cfg.executable_path.to_string_lossy()),
         agent_id = xml_escape(&cfg.id),
+        once_arg = once_arg,
         working_dir = xml_escape(&cfg.working_dir.to_string_lossy()),
         schedule_block = schedule_block,
         env_rows = render_env(&cfg.env),
@@ -454,8 +442,8 @@ fn do_uninstall(app: &AppHandle, id: &str) -> Result<()> {
     Ok(())
 }
 
-fn clear_agent_runtime_dir(app: &AppHandle, id: &str) -> Result<()> {
-    let root = project_root(app)?;
+fn clear_agent_runtime_dir(_app: &AppHandle, id: &str) -> Result<()> {
+    let root = crate::resolve_project_root().map_err(|e| anyhow!(e))?;
     let agent_id = slug(id);
     let runtime_root = root.join("data").join("agents");
     let runtime_dir = runtime_root.join(&agent_id);
@@ -485,22 +473,95 @@ fn do_clear_agent_runtime(app: &AppHandle, id: &str) -> Result<()> {
     clear_agent_runtime_dir(app, id)
 }
 
-fn perform_action(app: &AppHandle, id: &str, action: &str) -> Result<ActionResponse> {
+fn do_run_once(app: &AppHandle, id: &str) -> Result<()> {
+    let root = crate::resolve_project_root().map_err(|e| anyhow!(e))?;
+    let agent = agent_config(app, id)?;
+    let cfg = RunnerConfig::from_agent_config(&agent, &root).context("build runner config")?;
+    let client = create_task_client(
+        &cfg.task_source.source_type,
+        cfg.task_source.api_key.as_deref(),
+        cfg.task_source.team.as_deref(),
+        cfg.task_source.repo.as_deref(),
+        cfg.task_source.token.as_deref(),
+        cfg.task_source.path.as_ref(),
+    )
+    .context("create task client")?;
+    let tracker = create_tracker(&cfg.task_source.source_type, client, cfg.states.clone())
+        .context("create task tracker")?;
+    let provider = create_provider(&cfg.provider, cfg.cli_command.as_deref(), cfg.timeout_seconds);
+    let memory = Arc::new(MemoryStore::new(&cfg.db_path).context("open memory store")?);
+
+    let runner = TaskRunner::new(
+        cfg.agent_id.clone(),
+        tracker,
+        provider,
+        memory,
+        cfg.max_tasks_per_cycle,
+        cfg.cooldown_minutes_on_failure,
+        Arc::new(cfg.clone()),
+    );
+    let processed = runner.run_cycle().context("run cycle")?;
+    log::info!("run_once completed for {} processed={}", cfg.agent_id, processed);
+    Ok(())
+}
+
+fn do_clear_cooldown(app: &AppHandle, id: &str, task_id: Option<&str>) -> Result<ActionResponse> {
+    let cfg = agent_runtime(app, id)?;
+    if let Some(parent) = cfg.db_path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
+    let conn = Connection::open(&cfg.db_path).context("open runtime db for cooldown clear")?;
+    let trimmed = task_id.map(str::trim).filter(|value| !value.is_empty());
+    match trimmed {
+        Some(task_identifier) => {
+            conn.execute(
+                "DELETE FROM cooldowns WHERE task_id = ?1",
+                [task_identifier],
+            )
+            .context("delete cooldown by task_id")?;
+        }
+        None => {
+            conn.execute("DELETE FROM cooldowns", [])
+                .context("delete all cooldowns")?;
+        }
+    }
+
+    Ok(ActionResponse {
+        ok: true,
+        error: None,
+        task_id: trimmed.map(ToString::to_string),
+    })
+}
+
+fn perform_action(app: &AppHandle, id: &str, action: &str, payload: Option<&Value>) -> Result<ActionResponse> {
     let normalized = action.trim().to_lowercase();
-    if normalized != "clear_agent_runtime" && !cfg!(target_os = "macos") {
+    if !matches!(
+        normalized.as_str(),
+        "run_once" | "clear_cooldown" | "clear_agent_runtime"
+    ) && !cfg!(target_os = "macos")
+    {
         return Err(anyhow!("launchd lifecycle is only supported on macOS"));
     }
 
-    match normalized.as_str() {
+    let response = match normalized.as_str() {
         "start" => do_start(app, id)?,
         "stop" => do_stop(app, id)?,
         "restart" => do_restart(app, id)?,
         "install" => do_install(app, id)?,
         "uninstall" => do_uninstall(app, id)?,
+        "run_once" => do_run_once(app, id)?,
+        "clear_cooldown" => {
+            let task_id = payload
+                .and_then(|value| value.get("task_id"))
+                .and_then(Value::as_str);
+            return do_clear_cooldown(app, id, task_id);
+        }
         "clear_agent_runtime" => do_clear_agent_runtime(app, id)?,
         other => return Err(anyhow!("unsupported agent lifecycle action: {other}")),
-    }
+    };
 
+    let _ = response;
     Ok(ActionResponse {
         ok: true,
         error: None,
@@ -516,8 +577,7 @@ pub async fn agent_action(
     payload: Option<Value>,
 ) -> Result<ActionResponse, String> {
     let app_handle = app.clone();
-    let _ = payload;
-    tokio::task::spawn_blocking(move || perform_action(&app_handle, &id, &action))
+    tokio::task::spawn_blocking(move || perform_action(&app_handle, &id, &action, payload.as_ref()))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())

@@ -1,5 +1,4 @@
 use crate::control_plane::ControlPlaneStore;
-use crate::AppState;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -7,26 +6,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-use tauri::{AppHandle, Manager};
-
-const DEFAULT_LEGACY_FOLDERS: &[&str] = &[
-    "po-analysis",
-    "dev",
-    "agent-office",
-    "review",
-    "reviewer-agent",
-    "tester-agent",
-];
-
-#[derive(Debug, Deserialize)]
-struct ItemsResponse {
-    items: HashMap<String, String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct AgentUpsertResponse {
-    agent: Option<Value>,
-}
+use tauri::AppHandle;
 
 #[derive(Debug, Deserialize)]
 struct OpenRouterResponse {
@@ -44,38 +24,26 @@ struct OpenRouterMessage {
 }
 
 #[derive(Debug, Serialize)]
-pub struct LegacyImportItem {
-    pub folder: String,
-    pub agent_id: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct LegacyImportSkipped {
-    pub folder: String,
-    pub reason: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct LegacyImportResponse {
-    pub ok: bool,
-    pub imported: Vec<LegacyImportItem>,
-    pub skipped: Vec<LegacyImportSkipped>,
-    pub count: usize,
-}
-
-#[derive(Debug, Serialize)]
 pub struct ImprovePromptResponse {
     pub ok: bool,
     pub improved_prompt: String,
     pub model: String,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct ApiRequestInput {
-    pub path: String,
-    pub method: String,
-    pub body: Option<Value>,
-    pub timeout_ms: Option<u64>,
+#[derive(Debug, Serialize)]
+pub struct LinearIssueState {
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LinearIssueResponse {
+    pub id: Option<String>,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub state: Option<LinearIssueState>,
+    pub priority: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -127,186 +95,6 @@ pub struct RuntimeInspectorResponse {
     pub items: Vec<RuntimeInspectorItem>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
-}
-
-fn project_root(app: &AppHandle) -> Result<PathBuf, String> {
-    if let Ok(cwd) = std::env::current_dir() {
-        let mut current = Some(cwd.as_path());
-        while let Some(dir) = current {
-            if dir.join("office.py").exists() || dir.join("desktop").join("package.json").exists() {
-                return Ok(dir.to_path_buf());
-            }
-            current = dir.parent();
-        }
-    }
-
-    app.path()
-        .resource_dir()
-        .map_err(|e| e.to_string())
-        .or_else(|_| Err("could not resolve project root".to_string()))
-}
-
-fn sidecar_base_url(app: &AppHandle) -> Result<String, String> {
-    let state = app.state::<AppState>();
-    let guard = state.sidecar.lock().map_err(|e| e.to_string())?;
-    let handle = guard.as_ref().ok_or_else(|| "sidecar not started".to_string())?;
-    Ok(format!("http://127.0.0.1:{}", handle.port))
-}
-
-fn parse_env_file(path: &Path) -> HashMap<String, String> {
-    let mut out = HashMap::new();
-
-    let Ok(content) = fs::read_to_string(path) else {
-        return out;
-    };
-
-    for raw in content.lines() {
-        let line = raw.trim();
-        if line.is_empty() || line.starts_with('#') || !line.contains('=') {
-            continue;
-        }
-
-        let mut parts = line.splitn(2, '=');
-        let key = parts.next().unwrap_or("").trim();
-        let value = parts
-            .next()
-            .unwrap_or("")
-            .trim()
-            .trim_matches('"')
-            .trim_matches('\'');
-        if !key.is_empty() {
-            out.insert(key.to_string(), value.to_string());
-        }
-    }
-
-    out
-}
-
-fn cli_tool_from_command(cmd: &str) -> (String, String) {
-    let low = cmd.trim().to_lowercase();
-    if low.is_empty() {
-        return ("codex".to_string(), "codex".to_string());
-    }
-
-    let tokens: Vec<&str> = low.split_whitespace().collect();
-    for candidate in ["codex", "claude", "opencode", "gemini"] {
-        if tokens.contains(&candidate) || low.starts_with(&format!("{candidate} ")) || low == candidate {
-            return (candidate.to_string(), cmd.to_string());
-        }
-    }
-
-    ("codex".to_string(), cmd.to_string())
-}
-
-fn build_legacy_payload(folder: &str, env: &HashMap<String, String>) -> Value {
-    let aid = folder.to_string();
-    let role = aid
-        .split('-')
-        .map(|part| {
-            let mut chars = part.chars();
-            match chars.next() {
-                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
-                None => String::new(),
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ");
-
-    let provider = env
-        .get("PROVIDER_TYPE")
-        .cloned()
-        .unwrap_or_else(|| "cli".to_string())
-        .trim()
-        .to_lowercase();
-    let provider_is_cli = provider == "cli";
-    let model = env.get("PROVIDER_MODEL").cloned().unwrap_or_default();
-    let timeout = env
-        .get("SUPERVISOR_CLI_TIMEOUT_SECONDS")
-        .and_then(|value| value.trim().parse::<u64>().ok())
-        .unwrap_or(1200);
-    let cmd = env
-        .get("SUPERVISOR_CLI_COMMAND")
-        .or_else(|| env.get("AGENT_CLI_COMMAND"))
-        .cloned()
-        .unwrap_or_default();
-    let (cli_tool, cli_command) = cli_tool_from_command(&cmd);
-
-    let task_source_type = match env.get("TRACKER_TYPE").map(|value| value.trim().to_lowercase()) {
-        Some(value) if value == "file" => "local".to_string(),
-        Some(value) if ["linear", "local", "github"].contains(&value.as_str()) => value,
-        _ => "linear".to_string(),
-    };
-    let task_source_is_linear = task_source_type == "linear";
-    let task_source_is_local = task_source_type == "local";
-
-    let mut payload = json!({
-        "id": aid,
-        "role": role,
-        "provider": provider.clone(),
-        "model": model.clone(),
-        "timeout_seconds": timeout,
-        "max_tasks_per_cycle": env.get("MAX_TASKS_PER_CYCLE").and_then(|value| value.trim().parse::<u64>().ok()).unwrap_or(1),
-        "cooldown_minutes_on_failure": env.get("COOLDOWN_MINUTES_ON_FAILURE").and_then(|value| value.trim().parse::<u64>().ok()).unwrap_or(20),
-        "task_source": {
-            "type": task_source_type.clone(),
-        },
-        "runtime": {
-            "working_dir": ".",
-            "lock": format!("data/agents/{folder}/.run.lock"),
-            "log": format!("data/agents/{folder}/{folder}.log"),
-            "db": format!("data/agents/{folder}/state.db"),
-            "runner_path": "runner.py",
-            "python_bin": "/usr/bin/python3",
-            "env": {
-                "LINEAR_TEAM_NAME": env.get("LINEAR_TEAM_NAME").cloned().unwrap_or_else(|| "Fonyx".to_string()),
-                "TARGET_REPO_DIR": env.get("TARGET_REPO_DIR").cloned().unwrap_or_else(|| ".".to_string()),
-            },
-        },
-        "states": {
-            "backlog": env.get("LINEAR_STATE_BACKLOG").cloned().unwrap_or_else(|| "Backlog".to_string()),
-            "todo": env.get("LINEAR_STATE_TODO").cloned().unwrap_or_else(|| "Todo".to_string()),
-            "analysis_todo": env.get("LINEAR_STATE_ANALYSIS_TODO").cloned().unwrap_or_else(|| "Analysis · Todo".to_string()),
-            "analysis_in_progress": env.get("LINEAR_STATE_ANALYSIS_IN_PROGRESS").cloned().unwrap_or_else(|| "Analysis · In Progress".to_string()),
-            "dev_in_progress": env.get("LINEAR_STATE_DEV_IN_PROGRESS").cloned().unwrap_or_else(|| "Dev · In Progress".to_string()),
-            "review_in_progress": env.get("LINEAR_STATE_REVIEW_IN_PROGRESS").cloned().unwrap_or_else(|| "Review · In Review".to_string()),
-            "qa_in_testing": env.get("LINEAR_STATE_QA_IN_PROGRESS").cloned().unwrap_or_else(|| "QA · In Testing".to_string()),
-            "done": env.get("LINEAR_STATE_DONE").cloned().unwrap_or_else(|| "Done".to_string()),
-        },
-        "launchd": {
-            "label_prefix": "com.agentctrl",
-            "mode": "daemon",
-            "keep_alive": true,
-        }
-    });
-
-    if provider_is_cli {
-        if let Some(obj) = payload.as_object_mut() {
-            obj.insert("cli_tool".to_string(), Value::String(cli_tool));
-            obj.insert("cli_command".to_string(), Value::String(cli_command));
-        }
-    }
-
-    if let Some(obj) = payload.as_object_mut() {
-        if let Some(task_source) = obj.get_mut("task_source").and_then(Value::as_object_mut) {
-            if task_source_is_linear {
-                task_source.insert(
-                    "team".to_string(),
-                    Value::String(env.get("LINEAR_TEAM_NAME").cloned().unwrap_or_else(|| "Fonyx".to_string())),
-                );
-            } else if task_source_is_local {
-                task_source.insert(
-                    "path".to_string(),
-                    Value::String(
-                        env.get("TASKS_DIR")
-                            .cloned()
-                            .unwrap_or_else(|| format!("data/agents/{folder}/tasks")),
-                    ),
-                );
-            }
-        }
-    }
-
-    payload
 }
 
 fn resolve_runtime_maps(app: &AppHandle) -> Result<(HashMap<String, String>, HashMap<String, String>), String> {
@@ -387,10 +175,15 @@ fn read_text_file(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_default()
 }
 
+fn prompt_search_roots(root: &Path) -> [PathBuf; 2] {
+    [root.join("engine").join("prompts"), root.join("references")]
+}
+
 fn prompt_files(app: &AppHandle) -> Result<Vec<PromptLibraryItem>, String> {
-    let root = project_root(app)?;
+    let _ = app;
+    let root = crate::resolve_project_root()?;
     let mut items = Vec::new();
-    for base in [root.join("engine").join("prompts"), root.join("reference")] {
+    for base in prompt_search_roots(&root) {
         if !base.exists() {
             continue;
         }
@@ -412,43 +205,6 @@ fn prompt_files(app: &AppHandle) -> Result<Vec<PromptLibraryItem>, String> {
 }
 
 #[tauri::command]
-pub async fn api_request(
-    app: AppHandle,
-    request: ApiRequestInput,
-) -> Result<Value, String> {
-    let base = sidecar_base_url(&app)?;
-    let method = request
-        .method
-        .trim()
-        .parse::<reqwest::Method>()
-        .map_err(|e| format!("invalid method: {e}"))?;
-    let timeout = Duration::from_millis(request.timeout_ms.unwrap_or(15_000));
-    let client = Client::builder()
-        .timeout(timeout)
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    let mut req = client.request(method, format!("{base}{}", request.path));
-    if let Some(body) = request.body {
-        req = req.json(&body);
-    }
-
-    let response = req.send().await.map_err(|e| e.to_string())?;
-    let status = response.status();
-    let text = response.text().await.map_err(|e| e.to_string())?;
-
-    if !status.is_success() {
-        return Err(format!("http {status}: {text}"));
-    }
-
-    if text.trim().is_empty() {
-        return Ok(json!({}));
-    }
-
-    serde_json::from_str(&text).map_err(|e| format!("invalid json response: {e}: {text}"))
-}
-
-#[tauri::command]
 pub fn prompt_library(app: AppHandle) -> Result<PromptLibraryResponse, String> {
     Ok(PromptLibraryResponse {
         items: prompt_files(&app)?,
@@ -457,7 +213,7 @@ pub fn prompt_library(app: AppHandle) -> Result<PromptLibraryResponse, String> {
 
 fn read_runtime_inspector(app: &AppHandle) -> Result<Vec<RuntimeInspectorItem>, String> {
     let store = ControlPlaneStore::new(app).map_err(|e| e.to_string())?;
-    let project_root = project_root(app).map_err(|e| e.to_string())?;
+    let project_root = crate::resolve_project_root()?;
     let agents = store.list_agents().map_err(|e| e.to_string())?;
     let mut items = Vec::new();
 
@@ -566,6 +322,114 @@ fn read_runtime_inspector(app: &AppHandle) -> Result<Vec<RuntimeInspectorItem>, 
 pub fn runtime_inspector(app: AppHandle) -> Result<RuntimeInspectorResponse, String> {
     Ok(RuntimeInspectorResponse {
         items: read_runtime_inspector(&app)?,
+        error: None,
+    })
+}
+
+#[tauri::command]
+pub async fn linear_issue(app: AppHandle, id: String) -> Result<LinearIssueResponse, String> {
+    let issue_id = id.trim();
+    if issue_id.is_empty() {
+        return Ok(LinearIssueResponse {
+            id: None,
+            title: None,
+            description: None,
+            state: None,
+            priority: None,
+            error: Some("NotFound".to_string()),
+        });
+    }
+
+    let issue_number = issue_id
+        .chars()
+        .filter(char::is_ascii_digit)
+        .collect::<String>()
+        .parse::<u64>()
+        .unwrap_or(0);
+    if issue_number == 0 {
+        return Ok(LinearIssueResponse {
+            id: None,
+            title: None,
+            description: None,
+            state: None,
+            priority: None,
+            error: Some("NotFound".to_string()),
+        });
+    }
+
+    let (settings, secrets) = resolve_runtime_maps(&app)?;
+    let api_key = pick_value(None, &secrets, &settings, "LINEAR_API_KEY", "");
+    if api_key.trim().is_empty() {
+        return Ok(LinearIssueResponse {
+            id: None,
+            title: None,
+            description: None,
+            state: None,
+            priority: None,
+            error: Some("NoKey".to_string()),
+        });
+    }
+
+    let client = Client::builder()
+        .timeout(Duration::from_secs(12))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let response = client
+        .post("https://api.linear.app/graphql")
+        .header("Authorization", api_key)
+        .json(&json!({
+            "query": format!("{{ issues(filter: {{ number: {{ eq: {issue_number} }} }}) {{ nodes {{ id title description state {{ name }} priority }} }} }}")
+        }))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    if !response.status().is_success() {
+        return Ok(LinearIssueResponse {
+            id: None,
+            title: None,
+            description: None,
+            state: None,
+            priority: None,
+            error: Some(format!("HTTP {}", response.status())),
+        });
+    }
+
+    let payload: Value = response.json().await.map_err(|e| e.to_string())?;
+    let node = payload
+        .get("data")
+        .and_then(|value| value.get("issues"))
+        .and_then(|value| value.get("nodes"))
+        .and_then(Value::as_array)
+        .and_then(|nodes| nodes.first());
+
+    let Some(node) = node else {
+        return Ok(LinearIssueResponse {
+            id: None,
+            title: None,
+            description: None,
+            state: None,
+            priority: None,
+            error: Some("NotFound".to_string()),
+        });
+    };
+
+    Ok(LinearIssueResponse {
+        id: node.get("id").and_then(Value::as_str).map(ToString::to_string),
+        title: node.get("title").and_then(Value::as_str).map(ToString::to_string),
+        description: node
+            .get("description")
+            .and_then(Value::as_str)
+            .map(ToString::to_string),
+        state: Some(LinearIssueState {
+            name: node
+                .get("state")
+                .and_then(|value| value.get("name"))
+                .and_then(Value::as_str)
+                .map(ToString::to_string),
+        }),
+        priority: node.get("priority").and_then(Value::as_i64),
         error: None,
     })
 }
@@ -689,22 +553,7 @@ pub async fn test_notification(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn picks_cli_tool_from_known_command() {
-        assert_eq!(
-            cli_tool_from_command("claude --version"),
-            ("claude".to_string(), "claude --version".to_string())
-        );
-        assert_eq!(
-            cli_tool_from_command("gemini"),
-            ("gemini".to_string(), "gemini".to_string())
-        );
-        assert_eq!(
-            cli_tool_from_command("custom-command --flag"),
-            ("codex".to_string(), "custom-command --flag".to_string())
-        );
-    }
+    use std::path::Path;
 
     #[test]
     fn picks_config_values_in_precedence_order() {
@@ -733,49 +582,9 @@ mod tests {
     }
 
     #[test]
-    fn builds_legacy_payload_with_cli_and_local_task_source_contract() {
-        let mut env = HashMap::new();
-        env.insert("PROVIDER_TYPE".to_string(), "cli".to_string());
-        env.insert("PROVIDER_MODEL".to_string(), "gpt-5.5".to_string());
-        env.insert("SUPERVISOR_CLI_COMMAND".to_string(), "claude --print".to_string());
-        env.insert("TRACKER_TYPE".to_string(), "file".to_string());
-        env.insert("TASKS_DIR".to_string(), "data/tasks".to_string());
-        env.insert("LINEAR_TEAM_NAME".to_string(), "Fonyx".to_string());
-        env.insert("TARGET_REPO_DIR".to_string(), "/workspace/agent-ctrl".to_string());
-        env.insert("LINEAR_STATE_BACKLOG".to_string(), "Backlog".to_string());
-        env.insert("LINEAR_STATE_TODO".to_string(), "Todo".to_string());
-        env.insert(
-            "LINEAR_STATE_ANALYSIS_TODO".to_string(),
-            "Analysis · Todo".to_string(),
-        );
-        env.insert(
-            "LINEAR_STATE_ANALYSIS_IN_PROGRESS".to_string(),
-            "Analysis · In Progress".to_string(),
-        );
-        env.insert(
-            "LINEAR_STATE_DEV_IN_PROGRESS".to_string(),
-            "Dev · In Progress".to_string(),
-        );
-        env.insert(
-            "LINEAR_STATE_REVIEW_IN_PROGRESS".to_string(),
-            "Review · In Review".to_string(),
-        );
-        env.insert(
-            "LINEAR_STATE_QA_IN_PROGRESS".to_string(),
-            "QA · In Testing".to_string(),
-        );
-        env.insert("LINEAR_STATE_DONE".to_string(), "Done".to_string());
-
-        let payload = build_legacy_payload("alpha-agent", &env);
-
-        assert_eq!(payload["id"], "alpha-agent");
-        assert_eq!(payload["provider"], "cli");
-        assert_eq!(payload["model"], "gpt-5.5");
-        assert_eq!(payload["cli_tool"], "claude");
-        assert_eq!(payload["cli_command"], "claude --print");
-        assert_eq!(payload["task_source"]["type"], "local");
-        assert_eq!(payload["task_source"]["path"], "data/tasks");
-        assert_eq!(payload["runtime"]["env"]["TARGET_REPO_DIR"], "/workspace/agent-ctrl");
-        assert_eq!(payload["states"]["qa_in_testing"], "QA · In Testing");
+    fn prompt_search_roots_include_references_folder() {
+        let roots = prompt_search_roots(Path::new("/tmp/agent-ctrl"));
+        assert_eq!(roots[0], Path::new("/tmp/agent-ctrl/engine/prompts"));
+        assert_eq!(roots[1], Path::new("/tmp/agent-ctrl/references"));
     }
 }

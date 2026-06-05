@@ -1,24 +1,9 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
-use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TaskRecord {
-    pub id: String,
-    pub identifier: Option<String>,
-    pub title: String,
-    pub description: String,
-    pub priority: u32,
-    pub state_name: String,
-    pub url: String,
-    pub labels: Vec<String>,
-    pub metadata: HashMap<String, String>,
-}
+use std::time::UNIX_EPOCH;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProviderResult {
@@ -41,6 +26,7 @@ impl Default for ProviderResult {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct RunnerConfig {
     pub agent_id: String,
@@ -55,17 +41,20 @@ pub struct RunnerConfig {
     pub lock_path: PathBuf,
     pub working_dir: PathBuf,
     pub instruction: Option<String>,
+    pub run_without_tasks: bool,
     pub task_source: TaskSourceConfig,
     pub states: HashMap<String, String>,
     pub linear_api_key: Option<String>,
     pub linear_team_name: Option<String>,
     pub cli_command: Option<String>,
+    pub runtime_env: HashMap<String, String>,
     pub agent_type: String,
     pub role: String,
     pub emoji: String,
     pub repo_sync: RepoSyncConfig,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct TaskSourceConfig {
     pub source_type: String,
@@ -91,6 +80,7 @@ impl Default for TaskSourceConfig {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct RepoSyncConfig {
     pub enabled: bool,
@@ -159,14 +149,17 @@ impl RunnerConfig {
             .and_then(Value::as_u64)
             .unwrap_or(20);
 
-        let instruction = agent.get("instruction").and_then(Value::as_str).map(|v| v.to_string());
-
         let runtime = agent.get("runtime").and_then(Value::as_object).cloned().unwrap_or_default();
+        let instruction = agent.get("instruction").and_then(Value::as_str).map(|v| v.to_string());
+        let run_without_tasks = runtime
+            .get("run_without_tasks")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         let working_dir = resolve_path(
             runtime.get("working_dir").and_then(Value::as_str),
             project_root,
         )
-        .unwrap_or_else(|| project_root.clone().to_path_buf());
+        .unwrap_or_else(|| project_root.to_path_buf());
         let db_path = resolve_path(runtime.get("db").and_then(Value::as_str), project_root)
             .unwrap_or_else(|| project_root.join("data/agents").join(&agent_id).join("state.db"));
         let log_path = resolve_path(runtime.get("log").and_then(Value::as_str), project_root)
@@ -174,12 +167,32 @@ impl RunnerConfig {
         let lock_path = resolve_path(runtime.get("lock").and_then(Value::as_str), project_root)
             .unwrap_or_else(|| project_root.join("data/agents").join(&agent_id).join(".run.lock"));
 
-        let task_source = parse_task_source(agent.get("task_source"), &runtime);
-        let states = parse_states(agent.get("states"));
+        let task_source = parse_task_source(agent.get("task_source"), &runtime, project_root);
+        let states = parse_states(
+            agent.get("states"),
+            agent
+                .get("task_source")
+                .and_then(Value::as_object)
+                .and_then(|obj| obj.get("states")),
+        );
 
         let linear_api_key = resolve_string(agent.get("linear_api_key").and_then(Value::as_str), &runtime, "LINEAR_API_KEY");
         let linear_team_name = resolve_string(agent.get("linear_team_name").and_then(Value::as_str), &runtime, "LINEAR_TEAM_NAME");
-        let cli_command = std::env::var("AGENT_CLI_COMMAND").ok();
+        let cli_command = agent
+            .get("cli_command")
+            .and_then(Value::as_str)
+            .map(|v| v.to_string())
+            .or_else(|| std::env::var("AGENT_CLI_COMMAND").ok());
+        let provider = normalize_provider_for_rust_runtime(&provider, cli_command.as_deref());
+        let runtime_env = runtime
+            .get("env")
+            .and_then(Value::as_object)
+            .map(|obj| {
+                obj.iter()
+                    .filter_map(|(key, value)| value.as_str().map(|val| (key.clone(), val.to_string())))
+                    .collect::<HashMap<String, String>>()
+            })
+            .unwrap_or_default();
 
         let repo_sync_obj = agent.get("repo_sync").and_then(Value::as_object).cloned().unwrap_or_default();
         let repo_sync = RepoSyncConfig {
@@ -205,11 +218,13 @@ impl RunnerConfig {
             lock_path,
             working_dir,
             instruction,
+            run_without_tasks,
             task_source,
             states,
             linear_api_key,
             linear_team_name,
             cli_command,
+            runtime_env,
             agent_type,
             role,
             emoji,
@@ -246,7 +261,11 @@ fn resolve_string(agent_val: Option<&str>, runtime: &serde_json::Map<String, Val
         .or_else(|| std::env::var(env_key).ok())
 }
 
-fn parse_task_source(ts: Option<&Value>, runtime: &serde_json::Map<String, Value>) -> TaskSourceConfig {
+fn parse_task_source(
+    ts: Option<&Value>,
+    runtime: &serde_json::Map<String, Value>,
+    project_root: &Path,
+) -> TaskSourceConfig {
     let obj = ts.and_then(Value::as_object).cloned().unwrap_or_default();
     let source_type = obj
         .get("type")
@@ -265,14 +284,14 @@ fn parse_task_source(ts: Option<&Value>, runtime: &serde_json::Map<String, Value
     let path: Option<PathBuf> = obj
         .get("path")
         .and_then(Value::as_str)
-        .and_then(|v| resolve_path(Some(v), &PathBuf::from(".")))
+        .and_then(|v| resolve_path(Some(v), project_root))
         .or_else(|| {
             runtime
                 .get("env")
                 .and_then(Value::as_object)
                 .and_then(|o| o.get("TASKS_DIR"))
                 .and_then(Value::as_str)
-                .map(|v| PathBuf::from(v))
+                .and_then(|v| resolve_path(Some(v), project_root))
         });
 
     let repo = obj
@@ -332,7 +351,7 @@ fn parse_task_source(ts: Option<&Value>, runtime: &serde_json::Map<String, Value
     }
 }
 
-fn parse_states(states_val: Option<&Value>) -> HashMap<String, String> {
+fn parse_states(states_val: Option<&Value>, task_source_states_val: Option<&Value>) -> HashMap<String, String> {
     let mut states = HashMap::new();
     if let Some(obj) = states_val.and_then(Value::as_object) {
         for (k, v) in obj {
@@ -341,82 +360,59 @@ fn parse_states(states_val: Option<&Value>) -> HashMap<String, String> {
             }
         }
     }
+
+    if let Some(obj) = task_source_states_val.and_then(Value::as_object) {
+        if !states.contains_key("trigger") {
+            if let Some(trigger) = obj.get("trigger") {
+                if let Some(trigger_list) = trigger.as_array() {
+                    let joined = trigger_list
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::trim)
+                        .filter(|item| !item.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    if !joined.is_empty() {
+                        states.insert("trigger".to_string(), joined);
+                    }
+                } else if let Some(trigger_str) = trigger.as_str() {
+                    let trimmed = trigger_str.trim();
+                    if !trimmed.is_empty() {
+                        states.insert("trigger".to_string(), trimmed.to_string());
+                    }
+                }
+            }
+        }
+
+        if !states.contains_key("in_progress_label") {
+            if let Some(value) = obj.get("in_progress").and_then(Value::as_str) {
+                let trimmed = value.trim();
+                if !trimmed.is_empty() {
+                    states.insert("in_progress_label".to_string(), trimmed.to_string());
+                }
+            }
+        }
+
+        if !states.contains_key("next_label") {
+            if let Some(value) = obj.get("next_state").and_then(Value::as_str) {
+                let trimmed = value.trim();
+                if !trimmed.is_empty() {
+                    states.insert("next_label".to_string(), trimmed.to_string());
+                }
+            }
+        }
+
+        if !states.contains_key("done_label") {
+            if let Some(value) = obj.get("done_label").and_then(Value::as_str) {
+                let trimmed = value.trim();
+                if !trimmed.is_empty() {
+                    states.insert("done_label".to_string(), trimmed.to_string());
+                }
+            }
+        }
+    }
+
     states
-}
-
-pub fn project_root() -> Result<PathBuf> {
-    let cwd = std::env::current_dir()?;
-    let mut current = Some(cwd.as_path());
-    while let Some(dir) = current {
-        if dir.join("office.py").exists() || dir.join("desktop").join("package.json").exists() {
-            return Ok(dir.to_path_buf());
-        }
-        current = dir.parent();
-    }
-    Err(anyhow!("could not resolve project root"))
-}
-
-pub fn run_git_command(cfg: &RunnerConfig, args: &[&str], context: &str) -> std::process::Output {
-    let cmd = std::iter::once("git".to_string())
-        .chain(args.iter().map(|s| s.to_string()))
-        .collect::<Vec<_>>();
-    let output = match Command::new(&cmd[0])
-        .args(&cmd[1..])
-        .current_dir(&cfg.target_repo_dir)
-        .output()
-    {
-        Ok(output) => output,
-        Err(e) => {
-            log::warn!(
-                "[{}] git {} failed (cmd error): {}",
-                cfg.agent_id,
-                context,
-                e
-            );
-            return std::process::Output {
-                status: std::process::ExitStatus::default(),
-                stdout: Vec::new(),
-                stderr: e.to_string().into_bytes(),
-            };
-        }
-    };
-
-    if output.status.code() != Some(0) {
-        log::warn!(
-            "[{}] git {} failed (rc={:?}): {}",
-            cfg.agent_id,
-            context,
-            output.status.code(),
-            String::from_utf8_lossy(&output.stderr).chars().take(200).collect::<String>()
-        );
-    }
-    output
-}
-
-pub fn git_staged_files(cfg: &RunnerConfig) -> Vec<PathBuf> {
-    let output = run_git_command(cfg, &["diff", "--cached", "--name-only"], "staged");
-    if output.status.code() != Some(0) {
-        return Vec::new();
-    }
-    output
-        .stdout
-        .split(|&b| b == b'\n')
-        .filter(|line| !line.is_empty())
-        .map(|line| PathBuf::from(String::from_utf8_lossy(line).trim().to_string()))
-        .collect()
-}
-
-pub fn git_current_branch(cfg: &RunnerConfig) -> Option<String> {
-    let output = run_git_command(cfg, &["rev-parse", "--abbrev-ref", "HEAD"], "branch");
-    if output.status.code() != Some(0) {
-        return None;
-    }
-    let branch = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if branch.is_empty() {
-        None
-    } else {
-        Some(branch)
-    }
 }
 
 pub fn now_utc() -> String {
@@ -426,6 +422,17 @@ pub fn now_utc() -> String {
         .unwrap_or_default()
 }
 
+fn normalize_provider_for_rust_runtime(provider: &str, cli_command: Option<&str>) -> String {
+    let normalized = provider.trim().to_lowercase();
+    if normalized == "cli" || normalized == "noop" {
+        return normalized;
+    }
+    if cli_command.map(str::trim).is_some_and(|cmd| !cmd.is_empty()) {
+        return "cli".to_string();
+    }
+    normalized
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -433,19 +440,19 @@ mod tests {
     #[test]
     fn test_resolve_path_absolute() {
         let result = resolve_path(Some("/tmp/test"), Path::new("/home/user"));
-        assert_eq!(result, PathBuf::from("/tmp/test"));
+        assert_eq!(result, Some(PathBuf::from("/tmp/test")));
     }
 
     #[test]
     fn test_resolve_path_relative() {
         let result = resolve_path(Some("data/agents/test"), Path::new("/home/user"));
-        assert_eq!(result, PathBuf::from("/home/user/data/agents/test"));
+        assert_eq!(result, Some(PathBuf::from("/home/user/data/agents/test")));
     }
 
     #[test]
     fn test_resolve_path_empty() {
         let result = resolve_path(None, Path::new("/home/user"));
-        assert_eq!(result, PathBuf::from("/home/user"));
+        assert_eq!(result, None);
     }
 
     #[test]
@@ -455,9 +462,109 @@ mod tests {
             "todo": "Todo",
             "in_progress": "In Progress"
         });
-        let states = parse_states(Some(&json));
+        let states = parse_states(Some(&json), None);
         assert_eq!(states.get("done"), Some(&"Done".to_string()));
         assert_eq!(states.get("todo"), Some(&"Todo".to_string()));
         assert_eq!(states.get("in_progress"), Some(&"In Progress".to_string()));
+    }
+
+    #[test]
+    fn test_parse_states_merges_task_source_states_for_github() {
+        let task_source_states = serde_json::json!({
+            "trigger": ["po-ready", "analysis"],
+            "in_progress": "in-progress",
+            "next_state": "next",
+            "done_label": "done"
+        });
+        let states = parse_states(None, Some(&task_source_states));
+        assert_eq!(states.get("trigger"), Some(&"po-ready,analysis".to_string()));
+        assert_eq!(states.get("in_progress_label"), Some(&"in-progress".to_string()));
+        assert_eq!(states.get("next_label"), Some(&"next".to_string()));
+        assert_eq!(states.get("done_label"), Some(&"done".to_string()));
+    }
+
+    #[test]
+    fn test_runner_config_parses_run_without_tasks() {
+        let agent = serde_json::json!({
+            "id": "dev",
+            "provider": "cli",
+            "runtime": {
+                "working_dir": ".",
+                "db": "data/agents/dev/state.db",
+                "log": "data/agents/dev/dev.log",
+                "lock": "data/agents/dev/.run.lock",
+                "run_without_tasks": true
+            }
+        });
+        let cfg = RunnerConfig::from_agent_config(&agent, Path::new("/tmp/agent-ctrl"))
+            .expect("runner config");
+        assert!(cfg.run_without_tasks);
+    }
+
+    #[test]
+    fn test_provider_is_normalized_to_cli_when_cli_command_exists() {
+        let agent = serde_json::json!({
+            "id": "dev",
+            "provider": "claude",
+            "cli_command": "claude --print \"$(cat {prompt_file})\"",
+            "runtime": {
+                "working_dir": ".",
+                "db": "data/agents/dev/state.db",
+                "log": "data/agents/dev/dev.log",
+                "lock": "data/agents/dev/.run.lock"
+            }
+        });
+        let cfg = RunnerConfig::from_agent_config(&agent, Path::new("/tmp/agent-ctrl"))
+            .expect("runner config");
+        assert_eq!(cfg.provider, "cli");
+    }
+
+    #[test]
+    fn test_runner_config_parses_runtime_env_map() {
+        let agent = serde_json::json!({
+            "id": "dev",
+            "provider": "cli",
+            "runtime": {
+                "working_dir": ".",
+                "db": "data/agents/dev/state.db",
+                "log": "data/agents/dev/dev.log",
+                "lock": "data/agents/dev/.run.lock",
+                "env": {
+                    "FOO": "bar",
+                    "TARGET_REPO_DIR": "/tmp/repo"
+                }
+            }
+        });
+        let cfg = RunnerConfig::from_agent_config(&agent, Path::new("/tmp/agent-ctrl"))
+            .expect("runner config");
+        assert_eq!(cfg.runtime_env.get("FOO"), Some(&"bar".to_string()));
+        assert_eq!(cfg.runtime_env.get("TARGET_REPO_DIR"), Some(&"/tmp/repo".to_string()));
+    }
+
+    #[test]
+    fn test_parse_task_source_resolves_relative_path_from_project_root() {
+        let ts = serde_json::json!({
+            "type": "local",
+            "path": "data/tasks"
+        });
+        let runtime = serde_json::Map::new();
+        let parsed = parse_task_source(Some(&ts), &runtime, Path::new("/tmp/agent-ctrl"));
+        assert_eq!(parsed.path, Some(PathBuf::from("/tmp/agent-ctrl/data/tasks")));
+    }
+
+    #[test]
+    fn test_parse_task_source_resolves_runtime_tasks_dir_from_project_root() {
+        let ts = serde_json::json!({
+            "type": "local"
+        });
+        let mut runtime = serde_json::Map::new();
+        runtime.insert(
+            "env".to_string(),
+            serde_json::json!({
+                "TASKS_DIR": "queue/inbox"
+            }),
+        );
+        let parsed = parse_task_source(Some(&ts), &runtime, Path::new("/tmp/agent-ctrl"));
+        assert_eq!(parsed.path, Some(PathBuf::from("/tmp/agent-ctrl/queue/inbox")));
     }
 }

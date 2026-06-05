@@ -1,11 +1,12 @@
 use anyhow::{anyhow, Context, Result};
+use crate::task_clients::create_task_client;
 use rusqlite::{params, Connection};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 const DEFAULT_LEGACY_FOLDERS: &[&str] = &[
     "po-analysis",
@@ -112,23 +113,6 @@ pub struct LegacyImportResponse {
     pub count: usize,
 }
 
-fn project_root(app: &AppHandle) -> Result<PathBuf> {
-    if let Ok(cwd) = std::env::current_dir() {
-        let mut current = Some(cwd.as_path());
-        while let Some(dir) = current {
-            if dir.join("office.py").exists() || dir.join("desktop").join("package.json").exists() {
-                return Ok(dir.to_path_buf());
-            }
-            current = dir.parent();
-        }
-    }
-
-    app.path()
-        .resource_dir()
-        .map_err(|e| anyhow!(e.to_string()))
-        .or_else(|_| Err(anyhow!("could not resolve project root")))
-}
-
 fn db_path(project_root: &Path) -> PathBuf {
     project_root.join("engine").join("data").join("agentctrl.db")
 }
@@ -196,20 +180,6 @@ fn slug(value: &str) -> String {
     }
 }
 
-trait IfEmptyThen {
-    fn if_empty_then(self, fallback: &str) -> String;
-}
-
-impl IfEmptyThen for String {
-    fn if_empty_then(self, fallback: &str) -> String {
-        if self.trim().is_empty() {
-            fallback.to_string()
-        } else {
-            self
-        }
-    }
-}
-
 fn default_cli_command(cli_tool: &str, model: &str) -> String {
     let model_arg = if model.trim().is_empty() {
         String::new()
@@ -258,6 +228,89 @@ fn cli_tool_from_command(cmd: &str) -> (String, String) {
     ("codex".to_string(), cmd.to_string())
 }
 
+fn resolve_cli_fields(cli_tool: &str, command: &str) -> (String, String) {
+    let (detected_cli_tool, normalized_cli_command) = cli_tool_from_command(command);
+    let effective_cli_tool = if cli_tool.trim().is_empty() {
+        detected_cli_tool
+    } else {
+        cli_tool.trim().to_lowercase()
+    };
+    (effective_cli_tool, normalized_cli_command)
+}
+
+fn merged_tracker_states(agent: &Value) -> HashMap<String, String> {
+    let mut states = HashMap::new();
+    if let Some(obj) = agent.get("states").and_then(Value::as_object) {
+        for (k, v) in obj {
+            if let Some(s) = v.as_str() {
+                let trimmed = s.trim();
+                if !trimmed.is_empty() {
+                    states.insert(k.clone(), trimmed.to_string());
+                }
+            }
+        }
+    }
+
+    let task_states = agent
+        .get("task_source")
+        .and_then(Value::as_object)
+        .and_then(|obj| obj.get("states"))
+        .and_then(Value::as_object);
+
+    if let Some(task_states) = task_states {
+        if !states.contains_key("trigger") {
+            if let Some(trigger) = task_states.get("trigger") {
+                if let Some(items) = trigger.as_array() {
+                    let joined = items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::trim)
+                        .filter(|item| !item.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    if !joined.is_empty() {
+                        states.insert("trigger".to_string(), joined);
+                    }
+                } else if let Some(value) = trigger.as_str() {
+                    let trimmed = value.trim();
+                    if !trimmed.is_empty() {
+                        states.insert("trigger".to_string(), trimmed.to_string());
+                    }
+                }
+            }
+        }
+
+        if !states.contains_key("in_progress_label") {
+            if let Some(value) = task_states.get("in_progress").and_then(Value::as_str) {
+                let trimmed = value.trim();
+                if !trimmed.is_empty() {
+                    states.insert("in_progress_label".to_string(), trimmed.to_string());
+                }
+            }
+        }
+
+        if !states.contains_key("next_label") {
+            if let Some(value) = task_states.get("next_state").and_then(Value::as_str) {
+                let trimmed = value.trim();
+                if !trimmed.is_empty() {
+                    states.insert("next_label".to_string(), trimmed.to_string());
+                }
+            }
+        }
+
+        if !states.contains_key("done_label") {
+            if let Some(value) = task_states.get("done_label").and_then(Value::as_str) {
+                let trimmed = value.trim();
+                if !trimmed.is_empty() {
+                    states.insert("done_label".to_string(), trimmed.to_string());
+                }
+            }
+        }
+    }
+
+    states
+}
+
 fn object_mut(value: &mut Value) -> &mut Map<String, Value> {
     if !value.is_object() {
         *value = Value::Object(Map::new());
@@ -288,8 +341,8 @@ pub struct ControlPlaneStore {
 }
 
 impl ControlPlaneStore {
-    pub fn new(app: &AppHandle) -> Result<Self> {
-        let project_root = project_root(app)?;
+    pub fn new(_app: &AppHandle) -> Result<Self> {
+        let project_root = crate::resolve_project_root().map_err(|e| anyhow!(e))?;
         let db_path = db_path(&project_root);
         ensure_parent(&db_path)?;
         ensure_parent(&prompt_path(&project_root, "placeholder"))?;
@@ -299,6 +352,7 @@ impl ControlPlaneStore {
         };
         store.init_db()?;
         store.migrate_from_registry_if_needed()?;
+        store.normalize_runtime_shape()?;
         Ok(store)
     }
 
@@ -408,6 +462,63 @@ impl ControlPlaneStore {
         Ok(())
     }
 
+    fn normalize_runtime_shape(&self) -> Result<()> {
+        let conn = self.conn()?;
+        let mut stmt = conn.prepare("SELECT id, config_json, prompt FROM agents")?;
+        let rows = stmt.query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })?;
+
+        let mut updates: Vec<(String, String, String)> = Vec::new();
+        for row in rows {
+            let (agent_id, raw, prompt) = row?;
+            let mut parsed = match serde_json::from_str::<Value>(&raw) {
+                Ok(value) => value,
+                Err(_) => continue,
+            };
+            let Some(obj) = parsed.as_object_mut() else {
+                continue;
+            };
+            let runtime_obj = object_mut(obj.entry("runtime".to_string()).or_insert(json!({})));
+            let mut changed = false;
+            if runtime_obj
+                .get("type")
+                .and_then(Value::as_str)
+                .map(|value| value != "rust")
+                .unwrap_or(true)
+            {
+                runtime_obj.insert("type".to_string(), Value::String("rust".to_string()));
+                changed = true;
+            }
+            if runtime_obj.remove("python_bin").is_some() {
+                changed = true;
+            }
+            if runtime_obj.remove("runner_path").is_some() {
+                changed = true;
+            }
+            if changed {
+                updates.push((agent_id, serde_json::to_string(&parsed)?, prompt));
+            }
+        }
+
+        if updates.is_empty() {
+            return Ok(());
+        }
+
+        for (agent_id, config_json, prompt) in updates {
+            conn.execute(
+                "UPDATE agents SET config_json = ?, prompt = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                params![config_json, prompt, agent_id],
+            )?;
+        }
+        self.sync_registry_from_db()?;
+        Ok(())
+    }
+
     fn default_agent(&self, agent_id: &str) -> Value {
         let aid = slug(agent_id);
         json!({
@@ -427,13 +538,11 @@ impl ControlPlaneStore {
             "task_source": {},
             "states": {},
             "runtime": {
-                "type": "python",
+                "type": "rust",
                 "working_dir": ".",
                 "lock": format!("data/agents/{aid}/.run.lock"),
                 "log": format!("data/agents/{aid}/{aid}.log"),
                 "db": format!("data/agents/{aid}/state.db"),
-                "runner_path": "runner.py",
-                "python_bin": "/usr/bin/python3",
                 "plist": format!("~/Library/LaunchAgents/com.agentctrl.{aid}.plist"),
             },
             "rooms": {
@@ -647,6 +756,9 @@ impl ControlPlaneStore {
                 runtime_obj.insert(key.clone(), value.clone());
             }
         }
+        runtime_obj.insert("type".to_string(), Value::String("rust".to_string()));
+        runtime_obj.remove("python_bin");
+        runtime_obj.remove("runner_path");
         let working_dir = as_string(runtime_obj.get("working_dir")).unwrap_or_else(|| ".".to_string());
         let env_value = runtime_obj
             .entry("env".to_string())
@@ -750,15 +862,22 @@ impl ControlPlaneStore {
                 if !command.contains("{prompt_file}") {
                     return Err(anyhow!("cli_command must include {{prompt_file}}"));
                 }
+                let (effective_cli_tool, normalized_cli_command) =
+                    resolve_cli_fields(&cli_tool, &command);
                 if let Some(model) = model_value.clone() {
                     current_obj.insert("model".to_string(), Value::String(model));
                 }
                 current_obj.insert("provider".to_string(), Value::String("cli".to_string()));
+                current_obj.insert("cli_tool".to_string(), Value::String(effective_cli_tool.clone()));
+                current_obj.insert(
+                    "cli_command".to_string(),
+                    Value::String(normalized_cli_command.clone()),
+                );
                 let runtime_obj = object_mut(current_obj.entry("runtime".to_string()).or_insert(json!({})));
                 let env_obj = object_mut(runtime_obj.entry("env".to_string()).or_insert(json!({})));
                 env_obj.insert(
                     "AGENT_CLI_COMMAND".to_string(),
-                    Value::String(command.clone()),
+                    Value::String(normalized_cli_command),
                 );
                 env_obj.insert("PROVIDER_TYPE".to_string(), Value::String("cli".to_string()));
                 env_obj.insert("CI".to_string(), Value::String("1".to_string()));
@@ -770,9 +889,7 @@ impl ControlPlaneStore {
                     "GH_PROMPT_DISABLED".to_string(),
                     Value::String("1".to_string()),
                 );
-                if !cli_tool.is_empty() {
-                    env_obj.insert("AGENT_CLI_TOOL".to_string(), Value::String(cli_tool));
-                }
+                env_obj.insert("AGENT_CLI_TOOL".to_string(), Value::String(effective_cli_tool));
                 if let Some(model) = model_value.clone() {
                     env_obj.insert("AGENT_MODEL".to_string(), Value::String(model.clone()));
                     env_obj.insert("PROVIDER_MODEL".to_string(), Value::String(model));
@@ -780,14 +897,21 @@ impl ControlPlaneStore {
             }
             "claude" | "openai" | "noop" => {
                 current_obj.insert("provider".to_string(), Value::String(provider.clone()));
+                current_obj.remove("cli_tool");
+                current_obj.remove("cli_command");
                 if let Some(model) = model_value.clone() {
                     current_obj.insert("model".to_string(), Value::String(model.clone()));
                 }
                 let runtime_obj = object_mut(current_obj.entry("runtime".to_string()).or_insert(json!({})));
                 let env_obj = object_mut(runtime_obj.entry("env".to_string()).or_insert(json!({})));
+                env_obj.remove("AGENT_CLI_COMMAND");
+                env_obj.remove("AGENT_CLI_TOOL");
+                env_obj.remove("AGENT_MODEL");
                 env_obj.insert("PROVIDER_TYPE".to_string(), Value::String(provider.clone()));
                 if let Some(model) = model_value {
                     env_obj.insert("PROVIDER_MODEL".to_string(), Value::String(model));
+                } else {
+                    env_obj.remove("PROVIDER_MODEL");
                 }
             }
             _ => return Err(anyhow!("provider must be one of ['claude', 'cli', 'noop', 'openai']")),
@@ -808,66 +932,205 @@ impl ControlPlaneStore {
         let agent = self
             .find_agent_value(&aid)?
             .ok_or_else(|| anyhow!("Agent not found"))?;
+        let states = merged_tracker_states(&agent);
+        let task_source_obj = agent
+            .get("task_source")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        let runtime_env = agent
+            .get("runtime")
+            .and_then(Value::as_object)
+            .and_then(|runtime| runtime.get("env"))
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
         let task_source = source
             .map(|value| value.trim().to_lowercase())
             .filter(|value| !value.is_empty())
             .or_else(|| {
-                agent
-                    .get("task_source")
-                    .and_then(Value::as_object)
-                    .and_then(|task_source| task_source.get("type"))
+                task_source_obj
+                    .get("type")
                     .and_then(Value::as_str)
                     .map(|value| value.trim().to_lowercase())
             })
             .unwrap_or_else(|| "local".to_string());
 
+        let pick_value = |task_source_key: &str, env_key: &str| -> Option<String> {
+            task_source_obj
+                .get(task_source_key)
+                .and_then(Value::as_str)
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+                .or_else(|| {
+                    runtime_env
+                        .get(env_key)
+                        .and_then(Value::as_str)
+                        .map(|value| value.trim().to_string())
+                        .filter(|value| !value.is_empty())
+                })
+                .or_else(|| self.get_secrets(true).ok().and_then(|items| items.get(env_key).cloned()))
+                .or_else(|| self.get_settings().ok().and_then(|items| items.get(env_key).cloned()))
+                .or_else(|| std::env::var(env_key).ok())
+        };
+
+        if task_source == "linear" {
+            let trigger_states = states
+                .get("trigger")
+                .map(|value| {
+                    value
+                        .split(',')
+                        .map(|item| item.trim().to_string())
+                        .filter(|item| !item.is_empty())
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+
+            let api_key = pick_value("api_key", "LINEAR_API_KEY");
+            let team = pick_value("team", "LINEAR_TEAM_NAME").or_else(|| Some("Fonyx".to_string()));
+            let client = match create_task_client("linear", api_key.as_deref(), team.as_deref(), None, None, None) {
+                Ok(client) => client,
+                Err(error) => {
+                    return Ok(TasksResponse {
+                        source: "linear".to_string(),
+                        items: Vec::new(),
+                        error: Some(error.to_string()),
+                    })
+                }
+            };
+
+            if let crate::task_clients::TaskClient::Linear(linear) = client {
+                let rt = tokio::runtime::Runtime::new().map_err(|e| anyhow!(e.to_string()))?;
+                let tasks = rt.block_on(linear.fetch_ready_tasks(50, &trigger_states));
+                return Ok(match tasks {
+                    Ok(tasks) => TasksResponse {
+                        source: "linear".to_string(),
+                        items: tasks
+                            .into_iter()
+                            .map(|task| TaskItem {
+                                id: task.identifier.clone().unwrap_or(task.id.clone()),
+                                title: task.title,
+                                description: Some(task.description),
+                                status: None,
+                                state: Some(task.state_name),
+                                priority: Some(task.priority as i64),
+                                url: Some(task.url),
+                                assignee: None,
+                                labels: task.labels,
+                                path: None,
+                            })
+                            .collect(),
+                        error: None,
+                    },
+                    Err(error) => TasksResponse {
+                        source: "linear".to_string(),
+                        items: Vec::new(),
+                        error: Some(error.to_string()),
+                    },
+                });
+            }
+        }
+
+        if task_source == "github" {
+            let trigger_labels = states
+                .get("trigger")
+                .map(|value| {
+                    value
+                        .split(',')
+                        .map(|item| item.trim().to_string())
+                        .filter(|item| !item.is_empty())
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_else(|| vec!["po-ready".to_string()]);
+            let repo = pick_value("repo", "AGENT_CTRL_GITHUB_REPO").or_else(|| pick_value("repo", "GITHUB_REPO"));
+            let token = pick_value("token", "GITHUB_TOKEN");
+            let client = match create_task_client("github", None, None, repo.as_deref(), token.as_deref(), None) {
+                Ok(client) => client,
+                Err(error) => {
+                    return Ok(TasksResponse {
+                        source: "github".to_string(),
+                        items: Vec::new(),
+                        error: Some(error.to_string()),
+                    })
+                }
+            };
+
+            if let crate::task_clients::TaskClient::GitHub(github) = client {
+                let rt = tokio::runtime::Runtime::new().map_err(|e| anyhow!(e.to_string()))?;
+                let tasks = rt.block_on(github.fetch_ready_tasks(50, &trigger_labels));
+                return Ok(match tasks {
+                    Ok(tasks) => TasksResponse {
+                        source: "github".to_string(),
+                        items: tasks
+                            .into_iter()
+                            .map(|task| TaskItem {
+                                id: format!("#{}", task.number),
+                                title: task.title,
+                                description: Some(task.body),
+                                status: None,
+                                state: Some(task.state_name),
+                                priority: None,
+                                url: Some(task.url),
+                                assignee: None,
+                                labels: task.labels,
+                                path: None,
+                            })
+                            .collect(),
+                        error: None,
+                    },
+                    Err(error) => TasksResponse {
+                        source: "github".to_string(),
+                        items: Vec::new(),
+                        error: Some(error.to_string()),
+                    },
+                });
+            }
+
+            return Ok(TasksResponse {
+                source: "github".to_string(),
+                items: Vec::new(),
+                error: Some("GitHub client unavailable".to_string()),
+            });
+        }
+
         if task_source != "local" {
             return Ok(TasksResponse {
                 source: task_source,
                 items: Vec::new(),
-                error: None,
+                error: Some("Unsupported task source".to_string()),
             });
         }
 
-        let tasks_dir = agent
-            .get("task_source")
-            .and_then(Value::as_object)
-            .and_then(|task_source| task_source.get("path"))
+        let tasks_dir = task_source_obj
+            .get("path")
             .and_then(Value::as_str)
             .map(|value| value.to_string())
             .unwrap_or_else(|| format!("data/agents/{aid}/tasks"));
         let base = expand_path(&self.project_root, &tasks_dir);
         fs::create_dir_all(&base)?;
-
-        let mut paths = Vec::new();
-        for entry in fs::read_dir(&base)? {
-            let entry = entry?;
-            let path = entry.path();
-            if path.extension().and_then(|ext| ext.to_str()) != Some("md") {
-                continue;
-            }
-            paths.push(path);
-        }
-        paths.sort_by(|left, right| left.file_name().cmp(&right.file_name()));
-
-        let mut items = Vec::new();
-        for path in paths {
-            let Some(stem) = path.file_stem().and_then(|value| value.to_str()) else {
-                continue;
-            };
-            items.push(TaskItem {
-                id: stem.to_string(),
-                title: stem.replace('-', " "),
-                description: None,
-                status: None,
-                state: Some("local".to_string()),
-                priority: None,
-                url: None,
-                assignee: None,
-                labels: Vec::new(),
-                path: Some(path.to_string_lossy().to_string()),
-            });
-        }
+        let base_path = base.clone();
+        let client = create_task_client("local", None, None, None, None, Some(&base_path))?;
+        let items = if let crate::task_clients::TaskClient::Local(local) = client {
+            local
+                .fetch_ready_tasks(100)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|task| TaskItem {
+                    id: task.identifier.clone().unwrap_or(task.id.clone()),
+                    title: task.title,
+                    description: Some(task.description),
+                    status: None,
+                    state: Some(task.state_name),
+                    priority: Some(task.priority as i64),
+                    url: Some(task.url),
+                    assignee: None,
+                    labels: task.labels,
+                    path: Some(task.id),
+                })
+                .collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
 
         Ok(TasksResponse {
             source: "local".to_string(),
@@ -1017,6 +1280,11 @@ fn build_legacy_payload(folder: &str, env: &HashMap<String, String>) -> Value {
         .or_else(|| env.get("AGENT_CLI_COMMAND"))
         .cloned()
         .unwrap_or_default();
+    let cmd = if cmd.trim().is_empty() {
+        default_cli_command("codex", &model)
+    } else {
+        cmd
+    };
     let (cli_tool, cli_command) = cli_tool_from_command(&cmd);
 
     let task_source_type = match env.get("TRACKER_TYPE").map(|value| value.trim().to_lowercase()) {
@@ -1039,12 +1307,11 @@ fn build_legacy_payload(folder: &str, env: &HashMap<String, String>) -> Value {
             "type": task_source_type.clone(),
         },
         "runtime": {
+            "type": "rust",
             "working_dir": ".",
             "lock": format!("data/agents/{folder}/.run.lock"),
             "log": format!("data/agents/{folder}/{folder}.log"),
             "db": format!("data/agents/{folder}/state.db"),
-            "runner_path": "runner.py",
-            "python_bin": "/usr/bin/python3",
             "env": {
                 "LINEAR_TEAM_NAME": env.get("LINEAR_TEAM_NAME").cloned().unwrap_or_else(|| "Fonyx".to_string()),
                 "TARGET_REPO_DIR": env.get("TARGET_REPO_DIR").cloned().unwrap_or_else(|| ".".to_string()),
@@ -1095,36 +1362,6 @@ fn build_legacy_payload(folder: &str, env: &HashMap<String, String>) -> Value {
     }
 
     payload
-}
-
-pub fn prompt_files(app: &AppHandle) -> Result<Vec<Value>> {
-    let root = project_root(app)?;
-    let mut items = Vec::new();
-    for base in [root.join("engine").join("prompts"), root.join("reference")] {
-        if !base.exists() {
-            continue;
-        }
-        for entry in fs::read_dir(base)? {
-            let entry = entry?;
-            let path = entry.path();
-            if path.extension().and_then(|ext| ext.to_str()) != Some("md") {
-                continue;
-            }
-            let content = fs::read_to_string(&path).unwrap_or_default();
-            items.push(json!({
-                "name": path.file_name().and_then(|s| s.to_str()).unwrap_or(""),
-                "path": path.to_string_lossy().to_string(),
-                "content": content,
-            }));
-        }
-    }
-    items.sort_by(|left, right| {
-        left.get("name")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .cmp(right.get("name").and_then(Value::as_str).unwrap_or(""))
-    });
-    Ok(items)
 }
 
 #[tauri::command]
@@ -1232,4 +1469,35 @@ pub fn list_directories(app: AppHandle, path: Option<String>) -> Result<FsDirsRe
 pub fn import_legacy(app: AppHandle, include: Option<Vec<String>>) -> Result<LegacyImportResponse, String> {
     let store = ControlPlaneStore::new(&app).map_err(|e| e.to_string())?;
     store.legacy_import(include).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolve_cli_fields_prefers_explicit_cli_tool() {
+        let (tool, cmd) = resolve_cli_fields("gemini", "codex exec -m gpt-5 {prompt_file}");
+        assert_eq!(tool, "gemini");
+        assert_eq!(cmd, "codex exec -m gpt-5 {prompt_file}");
+    }
+
+    #[test]
+    fn resolve_cli_fields_detects_cli_tool_from_command_when_empty() {
+        let (tool, cmd) = resolve_cli_fields("", "claude --print \"$(cat {prompt_file})\"");
+        assert_eq!(tool, "claude");
+        assert_eq!(cmd, "claude --print \"$(cat {prompt_file})\"");
+    }
+
+    #[test]
+    fn legacy_payload_defaults_cli_command_when_missing() {
+        let mut env = HashMap::new();
+        env.insert("PROVIDER_TYPE".to_string(), "cli".to_string());
+        let payload = build_legacy_payload("dev", &env);
+        let command = payload
+            .get("cli_command")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        assert!(command.contains("{prompt_file}"));
+    }
 }

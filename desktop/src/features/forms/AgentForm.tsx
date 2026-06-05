@@ -52,16 +52,18 @@ export function AgentForm({
     if (selectedAgent) {
       const runtime = selectedAgent.runtime as {
         working_dir?: string;
-        python_bin?: string;
-        runner_path?: string;
         run_without_tasks?: boolean;
         env?: Record<string, unknown>;
       } | undefined;
       const taskSource = selectedAgent.task_source as Record<string, unknown> | undefined;
       const taskSourceStates = (taskSource?.states as Record<string, unknown>) ?? {};
       const launchd = selectedAgent.launchd as Record<string, unknown> | undefined;
-      const cliTool = (runtime?.env?.AGENT_CLI_TOOL as AgentFormValues['cliTool']) ?? 'codex';
-      const cliCommand = (runtime?.env?.AGENT_CLI_COMMAND as string) ?? defaultCliCommand(cliTool, selectedAgent.model ?? '');
+      const cliTool = ((selectedAgent as Agent & { cli_tool?: AgentFormValues['cliTool'] }).cli_tool)
+        ?? (runtime?.env?.AGENT_CLI_TOOL as AgentFormValues['cliTool'])
+        ?? 'codex';
+      const cliCommand = ((selectedAgent as Agent & { cli_command?: string }).cli_command)
+        ?? (runtime?.env?.AGENT_CLI_COMMAND as string)
+        ?? defaultCliCommand(cliTool, selectedAgent.model ?? '');
 
       form.reset({
         id: selectedAgent.id,
@@ -84,8 +86,6 @@ export function AgentForm({
         taskSourceLinear: (taskSource?.team as string) ?? '',
         linearApiKey: (taskSource?.api_key as string) ?? '',
         workingDir: runtime?.working_dir ?? '.',
-        pythonBin: runtime?.python_bin ?? '/usr/bin/python3',
-        runnerPath: runtime?.runner_path ?? '',
         launchdMode: (launchd?.mode as AgentFormValues['launchdMode']) ?? 'daemon',
         startIntervalSeconds: Number(launchd?.start_interval ?? 0),
         labelPrefix: (launchd?.label_prefix as string) ?? 'com.agentctrl',

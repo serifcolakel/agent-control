@@ -39,8 +39,6 @@ export const agentRuntimeSchema = z
     lock: z.string(),
     log: z.string(),
     db: z.string(),
-    runner_path: z.string(),
-    python_bin: z.string(),
     plist: z.string().optional(),
     env: agentRuntimeEnvSchema.optional(),
   })
@@ -144,6 +142,8 @@ export const agentSchema = z.object({
   runtime: agentRuntimeSchema.optional(),
   rooms: z.record(z.string(), z.string()).optional(),
   launchd: agentLaunchdSchema.optional(),
+  cli_tool: z.string().optional(),
+  cli_command: z.string().optional(),
 });
 
 export const agentsResponseSchema = z.object({
