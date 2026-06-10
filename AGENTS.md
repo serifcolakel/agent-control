@@ -82,7 +82,7 @@ The loop never ends — when the catalog is complete, the agent may expand it.
 `office.py` is 3 761 lines. It must be decomposed without breaking the running server.
 Each extraction must leave `office.py` importing from the new module — not duplicating logic.
 
-- [ ] **P0-A** Extract HTML template string to `templates/office.html`
+- [x] **P0-A** Extract HTML template string to `templates/office.html`
   - Target: `TEMPLATE = r"""..."""` block (~2 800 lines, line ~841 onward)
   - New file: `templates/office.html`
   - office.py change: `TEMPLATE = Path("templates/office.html").read_text(encoding="utf-8")`
