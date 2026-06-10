@@ -114,20 +114,20 @@ Each extraction must leave `office.py` importing from the new module — not dup
 
 ### P1 — Type Hints and Code Quality
 
-- [ ] **P1-A** Add full type hints to all public functions in `engine/control_plane.py`
+- [x] **P1-A** Add full type hints to all public functions in `engine/control_plane.py`
   - Use `from __future__ import annotations` at top
   - Add return types and parameter types to all public methods
   - Verify: `python3 -m compileall engine/control_plane.py`
 
-- [ ] **P1-B** Add full type hints to all public functions in `engine/config.py`
+- [x] **P1-B** Add full type hints to all public functions in `engine/config.py`
   - Verify: `python3 -m compileall engine/config.py`
 
-- [ ] **P1-C** Add `/api/health` endpoint to office.py
+- [x] **P1-C** Add `/api/health` endpoint to office.py
   - Returns: `{"ok": true, "agents": <count>, "uptime_seconds": <float>}`
   - Location: `do_GET` in `OfficeHandler`
   - Verify: `curl http://localhost:8080/api/health`
 
-- [ ] **P1-D** Deduplicate `run_agent` and `run_agent_once` in `runner.py`
+- [x] **P1-D** Deduplicate `run_agent` and `run_agent_once` in `runner.py`
   - Both functions share ~80% identical setup code — extract `_setup_agent_env(cfg)` helper
   - Verify: `python3 -m compileall runner.py`
 
