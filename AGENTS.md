@@ -163,12 +163,12 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Run one cycle, confirm task is picked up and state updated
   - Document result or blocker
 
-- [ ] **P3-C** Add unit tests for `OfficeEngine` (after P0-B extracts it)
+- [x] **P3-C** Add unit tests for `OfficeEngine` (after P0-B extracts it)
   - File: `tests/test_office_engine.py`
   - Cover: `parse_db_state` with mock SQLite, `parse_log` with sample log strings
   - Verify: `python3 -m pytest tests/test_office_engine.py -v`
 
-- [ ] **P3-D** Add unit tests for `AgentManager` (after P0-C extracts it)
+- [x] **P3-D** Add unit tests for `AgentManager` (after P0-C extracts it)
   - File: `tests/test_agent_manager.py`
   - Cover: `get_all_states`, `perform_action` with mocked plist/launchd
   - Verify: `python3 -m pytest tests/test_agent_manager.py -v`
