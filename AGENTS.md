@@ -133,20 +133,20 @@ Each extraction must leave `office.py` importing from the new module — not dup
 
 ### P2 — Documentation and Robustness
 
-- [ ] **P2-A** Add docstrings to all public classes and methods in `engine/orchestrator.py`
+- [x] **P2-A** Add docstrings to all public classes and methods in `engine/orchestrator.py`
   - Follow Google-style docstring format
   - Verify: `python3 -m compileall engine/orchestrator.py`
 
-- [ ] **P2-B** Improve error handling in `engine/provider_cli.py`
+- [x] **P2-B** Improve error handling in `engine/provider_cli.py`
   - Ensure timeout kills child process tree (not just parent)
   - Add structured logging for CLI command start, exit code, stdout summary
   - Verify: `python3 -m compileall engine/provider_cli.py`
 
-- [ ] **P2-C** Add structured logging option to `runner.py`
+- [x] **P2-C** Add structured logging option to `runner.py`
   - Add `--log-format json` argument that switches to JSON log output
   - Verify: `python3 runner.py --help` shows the new flag
 
-- [ ] **P2-D** Harden `engine/tracker_local.py` for missing/empty task files
+- [x] **P2-D** Harden `engine/tracker_local.py` for missing/empty task files
   - Add graceful handling when `.md` task file has no frontmatter
   - Add graceful handling when task directory doesn't exist yet
   - Verify: `python3 -m compileall engine/tracker_local.py`
