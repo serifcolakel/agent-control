@@ -1,10 +1,33 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 from .models import ProviderResult, Task
 from .tracker_base import TrackerAdapter
+
+
+def _parse_frontmatter(content: str) -> tuple[dict[str, str], str]:
+    """Extract YAML-like frontmatter and body from a markdown string.
+
+    Returns:
+        (frontmatter dict, body string). Returns empty dict and full content
+        when frontmatter is missing, malformed, or empty.
+    """
+    if not content.startswith("---"):
+        return {}, content
+    end = content.find("---", 3)
+    if end == -1:
+        return {}, content
+    raw = content[3:end].strip()
+    body = content[end + 3:].strip()
+    fm: dict[str, str] = {}
+    for line in raw.splitlines():
+        if ":" in line:
+            k, _, v = line.partition(":")
+            fm[k.strip()] = v.strip()
+    return fm, body
 
 
 class LocalTrackerAdapter(TrackerAdapter):
@@ -19,7 +42,13 @@ class LocalTrackerAdapter(TrackerAdapter):
         for directory in (self.todo_dir, self.in_progress_dir, self.done_dir, self.blocked_dir):
             directory.mkdir(parents=True, exist_ok=True)
 
+    def _ensure_dirs(self) -> None:
+        for directory in (self.todo_dir, self.in_progress_dir, self.done_dir, self.blocked_dir):
+            if not directory.exists():
+                directory.mkdir(parents=True, exist_ok=True)
+
     def fetch_ready_tasks(self, limit: int = 20) -> list[Task]:
+        self._ensure_dirs()
         files = sorted(self.todo_dir.glob("*.md"))[: max(0, limit)]
         tasks: list[Task] = []
         for idx, file in enumerate(files):
@@ -29,12 +58,14 @@ class LocalTrackerAdapter(TrackerAdapter):
                 content = file.read_text(encoding="utf-8")
             except Exception:
                 content = ""
+            fm, description = _parse_frontmatter(content)
+            task_title = fm.get("title") or fm.get("Title") or title
             tasks.append(
                 Task(
                     id=str(file),
-                    identifier=ident,
-                    title=title,
-                    description=content,
+                    identifier=fm.get("id") or fm.get("ID") or ident,
+                    title=task_title,
+                    description=description or content,
                     priority=idx + 1,
                     state_name="Todo",
                     url=str(file),
