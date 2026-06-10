@@ -385,10 +385,6 @@ class ControlPlane:
             self.set_prompt(aid, str(prompt_value or ""))
         return current
 
-    def _prompt_path(self, agent_id: str) -> Path:
-        aid = self._slug(agent_id)
-        return self.prompts_dir / f"{aid}.md"
-
     def _docs_path(self, agent_id: str) -> Path:
         aid = self._slug(agent_id)
         agent = self._find(aid)
