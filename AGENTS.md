@@ -100,7 +100,7 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - office.py change: `from engine.agent_manager import AgentManager`
   - Verify: agent actions (start/stop/restart) still work via API
 
-- [ ] **P0-D** Extract system info functions to `engine/sysinfo.py`
+- [x] **P0-D** Extract system info functions to `engine/sysinfo.py`
   - Target: `get_managed_services()` and `get_system_info()` (~65 lines)
   - New file: `engine/sysinfo.py`
   - office.py change: `from engine.sysinfo import get_system_info, get_managed_services`
