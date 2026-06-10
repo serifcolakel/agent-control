@@ -13,6 +13,13 @@ from .tracker_base import TrackerAdapter
 
 
 class Orchestrator:
+    """Coordinates task lifecycle: fetch, process, finalize.
+
+    Owns the interaction between tracker (where tasks come from), provider
+    (who executes them), and memory (where results are stored). Runs either
+    continuous cycles or one-shot discovery.
+    """
+
     def __init__(
         self,
         agent_id: str,
@@ -36,6 +43,14 @@ class Orchestrator:
         self.prompt_manager = PromptManager()
 
     def run_cycle(self) -> int:
+        """Execute one full task cycle.
+
+        Fetches ready tasks from the tracker, processes up to
+        ``max_tasks_per_cycle``, and returns the number of tasks completed.
+
+        Returns:
+            Number of tasks successfully processed this cycle.
+        """
         self.memory.record_event(self.agent_id, "cycle_start")
         candidates = self.tracker.fetch_ready_tasks(limit=20)
 
@@ -239,7 +254,13 @@ class Orchestrator:
         return completed
 
     def run_discovery(self) -> int:
-        """PO discovery cycle: codebase audit + backlog management."""
+        """Run a single discovery cycle (codebase audit + backlog management).
+
+        Builds a synthetic PO-AGENT task and runs it once through the provider.
+
+        Returns:
+            1 on completion.
+        """
         task = Task(
             id="discovery-agent",
             identifier="PO-AGENT",
