@@ -88,7 +88,7 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - office.py change: `TEMPLATE = Path("templates/office.html").read_text(encoding="utf-8")`
   - Verify: server still serves `/` correctly after extraction
 
-- [ ] **P0-B** Extract `OfficeEngine` class to `engine/office_engine.py`
+- [x] **P0-B** Extract `OfficeEngine` class to `engine/office_engine.py`
   - Target: `class OfficeEngine` with `parse_db_state` and `parse_log` (~190 lines)
   - New file: `engine/office_engine.py`
   - office.py change: `from engine.office_engine import OfficeEngine`
