@@ -1,0 +1,359 @@
+"""HTTP route handlers for the Office server."""
+
+import json
+import logging
+import os
+import re
+import time
+import urllib.request
+import http.client
+from contextlib import suppress
+from pathlib import Path
+from urllib.parse import parse_qs
+
+
+def _fetch_linear(linear_api_key, issue_id):
+    if not linear_api_key:
+        return {"error": "NoKey"}
+    num_match = re.search(r"\d+", issue_id)
+    num = num_match.group() if num_match else "0"
+    q = {"query": f'{{ issues(filter: {{ number: {{ eq: {num} }} }}) {{ nodes {{ title description state {{ name }} priority }} }} }}'}
+    try:
+        conn = http.client.HTTPSConnection("api.linear.app")
+        conn.request("POST", "/graphql", json.dumps(q), {"Authorization": linear_api_key, "Content-Type": "application/json"})
+        res = conn.getresponse()
+        data = json.loads(res.read().decode())
+        nodes = data.get("data", {}).get("issues", {}).get("nodes", [])
+        return nodes[0] if nodes else {"error": "NotFound"}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+# --- GET handlers ---
+
+def handle_get_index(handler, template):
+    handler.send_response(200)
+    handler.send_header("Content-type", "text/html")
+    handler.end_headers()
+    handler.wfile.write(template.encode())
+
+
+def handle_get_stream(handler, manager):
+    handler.send_response(200)
+    handler._write_cors_headers()
+    handler.send_header("Content-Type", "text/event-stream")
+    handler.send_header("Cache-Control", "no-cache")
+    handler.send_header("Connection", "keep-alive")
+    handler.end_headers()
+    try:
+        while True:
+            handler.wfile.write(f"data: {json.dumps(manager.get_all_states())}\n\n".encode())
+            handler.wfile.flush()
+            time.sleep(2)
+    except (ConnectionResetError, BrokenPipeError):
+        logging.debug("Stream connection closed by peer.")
+    except Exception as e:
+        logging.debug(f"Stream exception: {e}")
+
+
+def handle_get_version(handler, project_root):
+    try:
+        office_mtime = int((project_root / "office.py").stat().st_mtime)
+    except Exception:
+        office_mtime = 0
+    handler._send_json({"version": office_mtime})
+
+
+def handle_get_sysinfo(handler, get_system_info_func):
+    handler._send_json(get_system_info_func())
+
+
+def handle_get_asset(handler, project_root, path):
+    asset = (project_root / path.lstrip("/")).resolve()
+    assets_root = (project_root / "assets").resolve()
+    if not str(asset).startswith(str(assets_root)) or not asset.exists() or not asset.is_file():
+        handler.send_error(404)
+        return
+    ctype = "application/octet-stream"
+    if asset.suffix.lower() == ".ico":
+        ctype = "image/x-icon"
+    elif asset.suffix.lower() == ".png":
+        ctype = "image/png"
+    elif asset.suffix.lower() == ".svg":
+        ctype = "image/svg+xml"
+    handler.send_response(200)
+    handler.send_header("Content-Type", ctype)
+    handler.send_header("Cache-Control", "no-cache")
+    handler.end_headers()
+    with suppress(BrokenPipeError, ConnectionResetError):
+        handler.wfile.write(asset.read_bytes())
+
+
+def handle_get_linear_issue(handler, linear_api_key, issue_id):
+    handler._send_json(_fetch_linear(linear_api_key, issue_id))
+
+
+def handle_get_agents(handler, control_plane):
+    handler._send_json({"items": control_plane.list_agents()})
+
+
+def handle_get_agent_prompt(handler, control_plane, agent_id):
+    try:
+        handler._send_json(control_plane.get_prompt(agent_id))
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_get_agent_docs(handler, control_plane, agent_id):
+    try:
+        handler._send_json(control_plane.get_agent_docs(agent_id))
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_get_agent_tasks(handler, control_plane, query_string, agent_id):
+    try:
+        source = parse_qs(query_string).get("source", [None])[0]
+        handler._send_json(control_plane.list_tasks(agent_id, source))
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_get_directories(handler, control_plane, query_string):
+    try:
+        req_path = parse_qs(query_string).get("path", [None])[0]
+        handler._send_json(control_plane.list_directories(req_path))
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_get_settings(handler, control_plane):
+    handler._send_json(control_plane.get_settings())
+
+
+def handle_get_secrets(handler, control_plane, query_string):
+    reveal = parse_qs(query_string).get("reveal", ["false"])[0].lower() == "true"
+    handler._send_json(control_plane.get_secrets(reveal=reveal))
+
+
+def handle_get_prompts(handler, project_root):
+    try:
+        items = []
+        for base in (project_root / "engine" / "prompts", project_root / "reference"):
+            if not base.exists():
+                continue
+            for p in sorted(base.glob("*.md")):
+                try:
+                    content = p.read_text(encoding="utf-8")
+                except Exception:
+                    content = ""
+                items.append({"name": p.name, "path": str(p), "content": content})
+        handler._send_json({"items": items})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_get_runtime_inspector(handler, manager):
+    try:
+        handler._send_json(manager.get_runtime_inspector())
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_get_resolve_cli_path(handler, query_string):
+    try:
+        tool = parse_qs(query_string).get("tool", ["codex"])[0]
+        from engine.control_plane import _resolve_cli_binary, _default_cli_command
+        binary = _resolve_cli_binary(tool)
+        command = _default_cli_command(tool, "")
+        handler._send_json({"tool": tool, "binary": binary, "command": command})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+# --- POST handlers ---
+
+def handle_post_agent_action(handler, manager, path):
+    aid = path.split("/")[-2]
+    body = handler._read_json()
+    handler._send_json(manager.perform_action(aid, body.get("action"), body))
+
+
+def handle_post_duplicate_agent(handler, control_plane, manager, path):
+    try:
+        aid = path.split("/")[-2]
+        body = handler._read_json() if handler.headers.get("Content-Length") else {}
+        new_id = body.get("new_id")
+        handler._send_json(control_plane.duplicate_agent(aid, new_id=new_id))
+        manager.reload_config()
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_post_create_agent(handler, control_plane, manager):
+    try:
+        body = handler._read_json()
+        agent = control_plane.upsert_agent(body)
+        manager.reload_config()
+        handler._send_json({"ok": True, "agent": agent})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_post_set_prompt(handler, control_plane, path):
+    try:
+        aid = path.split("/")[-2]
+        body = handler._read_json()
+        updated = control_plane.set_prompt(aid, body.get("prompt", ""))
+        handler._send_json({"ok": True, **updated})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_post_set_agent_docs(handler, control_plane, path):
+    try:
+        aid = path.split("/")[-2]
+        body = handler._read_json()
+        handler._send_json(control_plane.set_agent_docs(aid, body.get("docs", "")))
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_post_import_legacy(handler, control_plane, manager, project_root):
+    try:
+        body = handler._read_json()
+        include = body.get("include")
+        if include is not None and not isinstance(include, list):
+            raise ValueError("include must be a list of folder names")
+        from engine.legacy_import import import_legacy_folders
+        result = import_legacy_folders(control_plane, project_root, include=include)
+        manager.reload_config()
+        handler._send_json(result)
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_post_settings(handler, control_plane):
+    try:
+        body = handler._read_json()
+        handler._send_json({"ok": True, **control_plane.set_settings(body.get("items", body))})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_post_secrets(handler, control_plane):
+    try:
+        body = handler._read_json()
+        handler._send_json({"ok": True, **control_plane.set_secrets(body.get("items", body))})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_post_test_notification(handler, control_plane):
+    try:
+        body = handler._read_json()
+        settings = control_plane.get_settings().get("items", {})
+        secrets = control_plane.get_secrets(reveal=True).get("items", {})
+        old_token = os.environ.get("TELEGRAM_BOT_TOKEN")
+        old_chat = os.environ.get("TELEGRAM_CHAT_ID")
+        token = body.get("TELEGRAM_BOT_TOKEN") or secrets.get("TELEGRAM_BOT_TOKEN") or settings.get("TELEGRAM_BOT_TOKEN")
+        chat = body.get("TELEGRAM_CHAT_ID") or secrets.get("TELEGRAM_CHAT_ID") or settings.get("TELEGRAM_CHAT_ID")
+        if token:
+            os.environ["TELEGRAM_BOT_TOKEN"] = token
+        if chat:
+            os.environ["TELEGRAM_CHAT_ID"] = chat
+        from engine.notifications import send_telegram_message
+        send_telegram_message(body.get("message") or "Agent Control notification test")
+        if old_token is None:
+            os.environ.pop("TELEGRAM_BOT_TOKEN", None)
+        else:
+            os.environ["TELEGRAM_BOT_TOKEN"] = old_token
+        if old_chat is None:
+            os.environ.pop("TELEGRAM_CHAT_ID", None)
+        else:
+            os.environ["TELEGRAM_CHAT_ID"] = old_chat
+        handler._send_json({"ok": True})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_post_improve_prompt(handler, control_plane):
+    try:
+        body = handler._read_json()
+        prompt_text = str(body.get("prompt") or "").strip()
+        if not prompt_text:
+            raise ValueError("prompt is required")
+        model = str(body.get("model") or "openrouter/auto").strip()
+        settings = control_plane.get_settings().get("items", {})
+        secrets = control_plane.get_secrets(reveal=True).get("items", {})
+        api_key = (
+            body.get("openrouter_api_key")
+            or secrets.get("OPENROUTER_API_KEY")
+            or settings.get("OPENROUTER_API_KEY")
+            or os.getenv("OPENROUTER_API_KEY")
+        )
+        if not api_key:
+            raise ValueError("OPENROUTER_API_KEY not set")
+        site_url = body.get("site_url") or settings.get("OPENROUTER_SITE_URL") or "http://localhost:8080"
+        site_name = body.get("site_name") or settings.get("OPENROUTER_SITE_NAME") or "Agent Control"
+        instruction = str(body.get("improve_instruction") or "").strip() or (
+            "Improve the following system/developer prompt for autonomous coding agents. "
+            "Keep intent unchanged, make it clearer, more testable, and robust for non-interactive execution. "
+            "Return only improved prompt text."
+        )
+        payload = json.dumps({
+            "model": model,
+            "messages": [
+                {"role": "system", "content": instruction},
+                {"role": "user", "content": prompt_text},
+            ],
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "HTTP-Referer": str(site_url),
+                "X-OpenRouter-Title": str(site_name),
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            raw = resp.read().decode("utf-8")
+        data = json.loads(raw)
+        content = ((((data.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
+        handler._send_json({"ok": True, "improved_prompt": content, "model": model})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+# --- PUT handlers ---
+
+def handle_put_update_agent(handler, control_plane, manager, path):
+    try:
+        aid = path.split("/")[-1]
+        body = handler._read_json()
+        new_id = body.get("id")
+        if new_id and new_id != aid:
+            control_plane.rename_agent(aid, new_id)
+            agent = control_plane.upsert_agent(body)
+        else:
+            body["id"] = aid
+            agent = control_plane.upsert_agent(body)
+        manager.reload_config()
+        handler._send_json({"ok": True, "agent": agent})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+# --- DELETE handlers ---
+
+def handle_delete_agent(handler, control_plane, manager, path):
+    try:
+        aid = path.split("/")[-1]
+        removed = control_plane.delete_agent(aid)
+        manager.reload_config()
+        handler._send_json({"ok": True, "agent": removed})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
