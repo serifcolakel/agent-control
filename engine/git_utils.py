@@ -35,7 +35,7 @@ def create_branch(agent_id: str, task_id: str, repo_dir: str = ".") -> str:
 
 def commit_all(message: str, repo_dir: str = ".") -> bool:
     """Stage all changes and commit. Returns True if commit was made."""
-    _run(["git", "add", "-A"], cwd=repo_dir)
+    _run(["git", "add", "--update"], cwd=repo_dir)
     status = _run(["git", "status", "--porcelain"], cwd=repo_dir)
     if not status.stdout.strip():
         return False
