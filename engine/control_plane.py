@@ -429,7 +429,7 @@ class ControlPlane:
         self._sync_registry_from_db()
         return {"ok": True, "id": aid}
 
-    def duplicate_agent(self, agent_id: str, new_id: str = None) -> dict[str, Any]:
+    def duplicate_agent(self, agent_id: str, new_id: str | None = None) -> dict[str, Any]:
         aid = self._slug(agent_id)
         current = self._find(aid)
         if not current:
