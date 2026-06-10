@@ -94,7 +94,7 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - office.py change: `from engine.office_engine import OfficeEngine`
   - Verify: `python3 -m compileall office.py engine/office_engine.py`
 
-- [ ] **P0-C** Extract `AgentManager` class to `engine/agent_manager.py`
+- [x] **P0-C** Extract `AgentManager` class to `engine/agent_manager.py`
   - Target: `class AgentManager` (~240 lines)
   - New file: `engine/agent_manager.py`
   - office.py change: `from engine.agent_manager import AgentManager`

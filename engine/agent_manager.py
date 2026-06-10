@@ -1,0 +1,255 @@
+import os
+import sqlite3
+import subprocess
+from contextlib import suppress
+from pathlib import Path
+
+from engine.config import load_agent_config
+from engine.launchd import bootstrap, bootout, write_plist
+from engine.notifications import send_telegram_message
+from engine.office_engine import OfficeEngine
+from engine.office_registry import dashboard_agents
+from engine.plist import render_plist
+from engine.sysinfo import get_managed_services
+
+
+class AgentManager:
+    def __init__(self, config_path, project_root):
+        self.config_path = config_path
+        self.project_root = project_root
+        self.agents = []
+        self.reload_config()
+
+    def reload_config(self):
+        if self.config_path.exists():
+            self.agents = dashboard_agents(str(self.config_path))
+
+    @staticmethod
+    def _resolve_existing_path(candidates):
+        for c in candidates:
+            if not c:
+                continue
+            p = Path(str(c)).expanduser()
+            if p.exists():
+                return p
+        return None
+
+    @staticmethod
+    def _label_running_map():
+        running = {}
+        for s in get_managed_services():
+            name = s.get("name", "")
+            running[name] = (s.get("pid") != "-")
+        return running
+
+    @staticmethod
+    def _clear_agent_runtime_dir(agent_id, project_root):
+        agent_slug = str(agent_id or "").strip()
+        if not agent_slug:
+            raise ValueError("agent_id is required")
+        runtime_dir = (project_root / "data" / "agents" / agent_slug).resolve()
+        runtime_root = (project_root / "data" / "agents").resolve()
+        if runtime_dir.parent != runtime_root:
+            raise ValueError("Refusing to clear unexpected runtime path")
+        runtime_dir.mkdir(parents=True, exist_ok=True)
+        removed = 0
+        for child in runtime_dir.iterdir():
+            if child.is_dir():
+                import shutil
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+            removed += 1
+        return {"ok": True, "removed": removed, "path": str(runtime_dir)}
+
+    def get_all_states(self):
+        results = []
+        running_labels = self._label_running_map()
+        for a in self.agents:
+            lock_path = self._resolve_existing_path([
+                a.get("lock"),
+                self.project_root / f"data/agents/{a['id']}/.run.lock",
+            ])
+            db_path = self._resolve_existing_path([
+                a.get("db"),
+                self.project_root / f"data/agents/{a['id']}/state.db",
+            ])
+            log_path = self._resolve_existing_path([
+                a.get("log"),
+                self.project_root / f"data/agents/{a['id']}/{a['id']}.log",
+            ])
+            service_active = bool(running_labels.get(a.get("label", ""), False))
+            is_active = (lock_path is not None and lock_path.exists()) or service_active
+            state = OfficeEngine.parse_db_state(str(db_path) if db_path else None, a["id"], is_active, a["rooms"])
+            content = ""
+            if log_path and log_path.exists():
+                try:
+                    with open(log_path, "rb") as f:
+                        f.seek(0, os.SEEK_END)
+                        size = f.tell()
+                        f.seek(max(0, size - 20000), os.SEEK_SET)
+                        content = f.read().decode("utf-8", errors="replace")
+                except Exception:
+                    content = ""
+            if state.get("status") in {"Standby"}:
+                state = OfficeEngine.parse_log(content, is_active, a["rooms"])
+            elif content:
+                tail_lines = [l.strip() for l in content.splitlines()[-20:] if l.strip()]
+                if tail_lines:
+                    state["logs"] = (tail_lines + (state.get("logs") or []))[:40]
+            state.update({"id": a["id"], "role": a["role"], "emoji": a["emoji"], "color": a["color"], "active": is_active})
+            results.append(state)
+        return results
+
+    def get_runtime_inspector(self):
+        out = []
+        for a in self.agents:
+            row = {
+                "id": a.get("id"),
+                "db_path": a.get("db"),
+                "lock_path": a.get("lock"),
+                "db": {"exists": False, "tables": {}, "last_events": []},
+                "lock": {"exists": False, "content": ""},
+            }
+            db_path = Path(str(a.get("db", ""))).expanduser() if a.get("db") else None
+            lock_path = Path(str(a.get("lock", ""))).expanduser() if a.get("lock") else None
+
+            if db_path and db_path.exists():
+                row["db"]["exists"] = True
+                try:
+                    with sqlite3.connect(str(db_path)) as conn:
+                        conn.row_factory = sqlite3.Row
+                        for t in ("runs", "handoffs", "cooldowns", "agent_events", "kv_store"):
+                            try:
+                                c = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+                            except Exception:
+                                c = None
+                            row["db"]["tables"][t] = c
+                        try:
+                            ev = conn.execute(
+                                """
+                                SELECT event_type, task_identifier, task_title, created_at
+                                FROM agent_events ORDER BY id DESC LIMIT 8
+                                """
+                            ).fetchall()
+                            row["db"]["last_events"] = [dict(x) for x in ev]
+                        except Exception:
+                            row["db"]["last_events"] = []
+                except Exception as exc:
+                    row["db"]["error"] = str(exc)
+
+            if lock_path and lock_path.exists():
+                row["lock"]["exists"] = True
+                try:
+                    row["lock"]["content"] = lock_path.read_text(encoding="utf-8", errors="replace")[:2000]
+                except Exception as exc:
+                    row["lock"]["content"] = f"<read error: {exc}>"
+
+            out.append(row)
+        return {"items": out}
+
+    def perform_action(self, agent_id, action, payload=None):
+        agent = next((a for a in self.agents if a["id"] == agent_id), None)
+        if not agent:
+            print(f"FAILED: Agent {agent_id} not found.")
+            return {"error": "NotFound"}
+        payload = payload or {}
+
+        plist = agent.get("plist")
+        lock = agent.get("lock")
+        role = agent.get("role", agent_id)
+
+        print(f"ACTION: {action} on {agent_id} (plist: {plist})")
+
+        try:
+            if action == "stop":
+                if plist:
+                    cfg = load_agent_config(agent_id, str(self.config_path))
+                    bootout(cfg.launchd_label)
+                if lock and Path(lock).exists():
+                    Path(lock).unlink()
+                send_telegram_message(f"⏹ *{role}* durduruldu.")
+                return {"ok": True}
+
+            elif action == "start":
+                if lock and Path(lock).exists():
+                    Path(lock).unlink()
+                if plist:
+                    cfg = load_agent_config(agent_id, str(self.config_path))
+                    write_plist(cfg.plist_path, render_plist(cfg))
+                    bootstrap(cfg.plist_path, cfg.launchd_label)
+                else:
+                    subprocess.Popen(agent["command"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                send_telegram_message(f"▶️ *{role}* başlatıldı.")
+                return {"ok": True}
+
+            elif action == "restart":
+                if plist:
+                    print(f"RESTARTING via plist: {plist}")
+                    cfg = load_agent_config(agent_id, str(self.config_path))
+                    bootout(cfg.launchd_label)
+                    if lock and Path(lock).exists(): Path(lock).unlink()
+                    write_plist(cfg.plist_path, render_plist(cfg))
+                    bootstrap(cfg.plist_path, cfg.launchd_label)
+                else:
+                    print(f"RESTARTING via process: {agent['command']}")
+                    if lock and Path(lock).exists(): Path(lock).unlink()
+                    subprocess.Popen(agent["command"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+                send_telegram_message(f"🔄 *{role}* yeniden başlatıldı.")
+                return {"ok": True}
+            elif action == "install":
+                cfg = load_agent_config(agent_id, str(self.config_path))
+                write_plist(cfg.plist_path, render_plist(cfg))
+                bootstrap(cfg.plist_path, cfg.launchd_label)
+                send_telegram_message(f"▶️ *{role}* servisi kuruldu.")
+                return {"ok": True}
+            elif action == "uninstall":
+                cfg = load_agent_config(agent_id, str(self.config_path))
+                bootout(cfg.launchd_label)
+                plist_path = Path(cfg.plist_path)
+                if plist_path.exists():
+                    plist_path.unlink()
+                if lock and Path(lock).exists():
+                    Path(lock).unlink()
+                send_telegram_message(f"⏹ *{role}* servisi kaldırıldı.")
+                return {"ok": True}
+            elif action == "run_once":
+                cfg = load_agent_config(agent_id, str(self.config_path))
+                runner_path = Path(cfg.runner_path)
+                if not runner_path.exists():
+                    raw_runner = cfg.runtime.get("runner_path", "runner.py")
+                    runner_path = self.project_root / raw_runner
+                subprocess.Popen(
+                    [cfg.python_bin, str(runner_path), "--agent", cfg.id, "--once"],
+                    cwd=str(self.project_root),
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                send_telegram_message(f"▶️ *{role}* tek döngü başlatıldı.")
+                return {"ok": True}
+            elif action == "clear_cooldown":
+                cfg = load_agent_config(agent_id, str(self.config_path))
+                task_id = str(payload.get("task_id") or "").strip()
+                with sqlite3.connect(cfg.db_path) as conn:
+                    if task_id:
+                        conn.execute("DELETE FROM cooldowns WHERE task_id = ?", (task_id,))
+                    else:
+                        conn.execute("DELETE FROM cooldowns")
+                    conn.commit()
+                return {"ok": True, "task_id": task_id or None}
+            elif action == "clear_agent_runtime":
+                if plist:
+                    cfg = load_agent_config(agent_id, str(self.config_path))
+                    with suppress(Exception):
+                        bootout(cfg.launchd_label)
+                if lock and Path(lock).exists():
+                    Path(lock).unlink()
+                cleared = self._clear_agent_runtime_dir(agent_id, self.project_root)
+                send_telegram_message(f"🧹 *{role}* runtime dosyaları temizlendi.")
+                return cleared
+        except Exception as e:
+            print(f"ERROR performing {action}: {e}")
+            return {"error": str(e)}
+
+        return {"error": "Invalid"}
