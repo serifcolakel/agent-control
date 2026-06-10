@@ -609,6 +609,15 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
                 self._send_json(manager.get_runtime_inspector())
             except Exception as e:
                 self._send_json({"error": str(e)})
+        elif path == "/api/resolve-cli-path":
+            try:
+                tool = parse_qs(parsed.query).get("tool", ["codex"])[0]
+                from engine.control_plane import _resolve_cli_binary, _default_cli_command
+                binary = _resolve_cli_binary(tool)
+                command = _default_cli_command(tool, "")
+                self._send_json({"tool": tool, "binary": binary, "command": command})
+            except Exception as e:
+                self._send_json({"error": str(e)})
         else: self.send_error(404)
     def do_POST(self):
         if self.path.startswith("/api/agent/") and self.path.endswith("/action"):
@@ -1308,7 +1317,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     .log-msg { color:var(--on-surface-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
     /* ── RIGHT SIDEBAR ─────────────────────────── */
-    .sidebar-right { width:var(--right-panel-w); background:var(--surface-low); flex-shrink:0; display:flex; flex-direction:column; overflow:hidden; }
+    .sidebar-right { width:var(--right-panel-w); background:var(--surface-low); flex-shrink:0; overflow-y:auto; align-self:stretch; }
     .panel-resizer { width:6px; cursor:col-resize; background:linear-gradient(to right, rgba(129,236,255,0.02), rgba(129,236,255,0.15), rgba(129,236,255,0.02)); flex-shrink:0; }
     .panel-resizer:hover { background:linear-gradient(to right, rgba(129,236,255,0.08), rgba(129,236,255,0.4), rgba(129,236,255,0.08)); }
     body.left-collapsed .sidebar-left, body.left-collapsed #left-resizer { display:none; }
@@ -1317,7 +1326,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     .agent-panel-title { font-size:0.6rem; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:var(--on-surface-muted); display:flex; align-items:center; gap:8px; font-family:var(--font-head); }
     .agent-count { font-family:var(--font-mono); font-size:0.7rem; }
     .agent-count span { color:var(--primary); }
-    .agents-list { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; }
+    .agents-list { padding:12px; display:flex; flex-direction:column; gap:8px; }
 
     /* Agent Card — icon-status version (no CPU/RAM bars) */
     .agent-card { background:var(--surface-high); position:relative; overflow:hidden; cursor:pointer; transition:background 0.2s; border:1px solid rgba(129,236,255,0.05); }
@@ -1334,10 +1343,13 @@ TEMPLATE = r"""<!DOCTYPE html>
     .badge-working { background:rgba(129,236,255,0.1); color:var(--primary); border:1px solid rgba(129,236,255,0.2); }
     .badge-idle    { background:var(--surface-highest); color:var(--on-surface-muted); border:1px solid rgba(255,255,255,0.06); }
     .badge-offline { background:rgba(255,113,108,0.1); color:var(--error); border:1px solid rgba(255,113,108,0.2); }
-    .card-task { font-size:0.68rem; color:var(--on-surface-dim); line-height:1.5; margin-bottom:8px; display:flex; align-items:flex-start; gap:6px; }
+    .card-task { font-size:0.68rem; color:var(--on-surface-dim); line-height:1.5; margin-bottom:8px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .card-task .card-arrow { color:var(--primary); flex-shrink:0; margin-right:4px; display:inline; }
     .card-arrow { color:var(--primary); flex-shrink:0; margin-top:2px; }
     .card-file { font-family:var(--font-mono); font-size:0.6rem; color:rgba(129,236,255,0.6); background:rgba(0,0,0,0.35); padding:4px 10px; display:flex; align-items:center; gap:8px; margin-bottom:10px; }
     .card-file-prompt { opacity:0.35; }
+
+    .card-meta-row { margin-top:10px; font-size:0.55rem; font-family:var(--font-mono); color:var(--on-surface-muted); display:flex; justify-content:space-between; }
 
     /* Icon status row (replaces CPU/RAM bars) */
     .card-icon-row { display:flex; align-items:center; justify-content:space-between; padding-top:8px; margin-top:4px; border-top:1px solid rgba(255,255,255,0.04); }
@@ -1491,7 +1503,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     .ins-backdrop.open { display:flex; }
     .ins-modal { width:min(1100px,95vw); height:min(760px,92vh); background:rgba(8,15,24,0.985); border:1px solid rgba(129,236,255,0.28); display:flex; flex-direction:column; }
     .ins-head { padding:12px 14px; border-bottom:1px solid rgba(129,236,255,0.12); display:flex; justify-content:space-between; align-items:center; }
-    .ins-body { flex:1; min-height:0; padding:12px; }
+    .ins-body { flex:1; min-height:0; padding:12px; overflow:auto; }
     .ins-pre { width:100%; height:100%; background:#07131f; border:1px solid rgba(129,236,255,0.22); color:var(--on-surface); padding:10px; font-family:var(--font-mono); font-size:0.68rem; overflow:auto; white-space:pre-wrap; }
     .ins-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:10px; align-content:start; }
     .ins-card { background:#0a1622; border:1px solid rgba(129,236,255,0.18); padding:8px; }
@@ -1594,9 +1606,14 @@ TEMPLATE = r"""<!DOCTYPE html>
         <span class="info-tip-wrap" tabindex="0" data-tip="Agent tanımı, provider, görev kaynağı ve prompt ayarlarını yönetir."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span>
       </button>
       <button class="btn btn-ghost" onclick="openConfigModal()">
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15.5A3.5 3.5 0 1012 8.5a3.5 3.5 0 000 7z"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 01-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.2a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 01-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.2a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 012.8-2.8l.1.1a1.7 1.7 0 001.9.3h.1A1.7 1.7 0 0010.2 3V3a2 2 0 114 0v.2a1.7 1.7 0 001 1.5h.1a1.7 1.7 0 001.9-.3l.1-.1a2 2 0 012.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9v.1a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.2a1.7 1.7 0 00-1.5 1z"/></svg>
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15.5A3.5 3.5 0 1012 8.5a3.5 3.5 0 000 7z"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 01-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.2a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 01-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.2a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 012.8-2.8l.1.1a1.7 1.7 0 001.9.3h.1A1.7 1.7 0 0010.2 3V3a2 2 0 114 0v.2a1.7 1.7 0 001 1.5h.1a1.7 1.7 0 001.9-.3l.1-.1a2 2 0 012.8 2.8l-.1-.1a1.7 1.7 0 00-.3 1.9v.1a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.2a1.7 1.7 0 00-1.5 1z"/></svg>
         CONFIGURE
         <span class="info-tip-wrap" tabindex="0" data-tip="Runtime settings, secrets ve inspector alanlarını açar."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span>
+      </button>
+      <button class="btn btn-ghost" onclick="openPromptEditor()">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4z"/></svg>
+        PROMPT EDITOR
+        <span class="info-tip-wrap" tabindex="0" data-tip="Prompt dosyalarını, suggestion havuzunu ve AI iyileştirme akışını yönetir."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span>
       </button>
       <button class="btn btn-secondary" onclick="resetDashboard()">
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" stroke-linecap="round"/></svg>
@@ -1629,10 +1646,6 @@ TEMPLATE = r"""<!DOCTYPE html>
         <div class="section-label">
           <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
           System Monitor
-        </div>
-        <div class="monitor-item">
-          <div class="monitor-row"><span class="monitor-key">Battery</span><span class="monitor-val" style="color:var(--primary)">84%</span></div>
-          <div class="bar-track"><div class="bar-fill" style="width:84%;background:var(--primary);box-shadow:0 0 6px rgba(129,236,255,0.4)"></div></div>
         </div>
         <div class="monitor-item">
           <div class="monitor-row"><span class="monitor-key">RAM</span><span class="monitor-val" id="sys-ram" style="color:var(--on-surface)">—</span></div>
@@ -2005,7 +2018,7 @@ TEMPLATE = r"""<!DOCTYPE html>
       </div>
       <div class="ctrl-grid" style="grid-template-columns:1fr 1fr;">
         <div class="ctrl-col">
-          <div class="ctrl-label">Runtime Settings <span class="info-tip-wrap" tabindex="0" data-tip="Tüm agent'lara env olarak enjekte edilen genel ayarlar."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span></div>
+          <div class="ctrl-label">Runtime Settings <span class="info-tip-wrap" tabindex="0" data-tip="Tüm agent'lara env olarak enjekte edilen genel ayarlar."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span><span class="info-tip-wrap" tabindex="0" data-tip="Prompt'larda {{KEY}} formatında kullanılan değişkenler, buradaki settings ve secrets değerleriyle otomatik olarak değiştirilir. Örn: {{TARGET_REPO_DIR}}, {{LINEAR_API_KEY}}"><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span></div>
           <div id="ctrl-settings-list" class="kv-list"></div>
           <div class="ctrl-actions" style="margin-top:6px">
             <button class="btn btn-ghost" onclick="addKvRow('ctrl-settings-list')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>ADD SETTING</button>
@@ -2070,7 +2083,7 @@ TEMPLATE = r"""<!DOCTYPE html>
           <div id="prompt-library-list"></div>
         </div>
         <div class="prompt-col">
-          <div class="ctrl-label">Editor</div>
+          <div class="ctrl-label">Editor <span class="info-tip-wrap" tabindex="0" data-tip="Prompt'larda {{KEY}} formatında kullanılan değişkenler, settings ve secrets değerleriyle otomatik değiştirilir."><img src="/assets/info-badge.svg" class="info-tip" alt=""/></span></div>
           <textarea id="prompt-editor-text" class="prompt-editor"></textarea>
         </div>
         <div class="prompt-col">
@@ -2561,7 +2574,7 @@ TEMPLATE = r"""<!DOCTYPE html>
                 <div class="card-badges">${badgeHtml}</div>
               </div>
             </div>
-            <div class="card-task" style="max-height: 4.5em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;">
+            <div class="card-task">
               <span class="card-arrow">▹</span><span>${a.task}</span>
             </div>
             ${a.active && a.task_id ? `<div class="card-file"><span class="card-file-prompt">&gt;_</span>${a.task_id}</div>` : ''}
@@ -2570,7 +2583,7 @@ TEMPLATE = r"""<!DOCTYPE html>
               <div class="icon-stat ${a.history.length ? 'green' : ''}">${taskIcon} ${a.history.length} done</div>
               <div class="icon-stat ${a.active ? 'gold' : ''}">${lockIcon} ${a.active ? 'LOCK_OK' : 'UNSECURED'}</div>
             </div>
-            <div style="margin-top:10px; font-size:0.55rem; font-family:var(--font-mono); color:var(--on-surface-muted); display:flex; justify-content:space-between;">
+            <div class="card-meta-row">
                 <span>ROOM: ${a.room.toUpperCase()}</span>
                 <span>CMD: ${a.status.toUpperCase()}</span>
             </div>
@@ -2876,7 +2889,20 @@ TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function ytToggle() {
-      if (!ytPlayer) return;
+      if (!ytPlayer) {
+        // Try to re-initialize if API is ready
+        if (typeof YT !== 'undefined' && YT.Player) {
+          onYouTubeIframeAPIReady();
+          setTimeout(() => { if (ytPlayer) ytPlayer.playVideo(); }, 1000);
+        }
+        // Also open the panel
+        const panel = document.getElementById('music-panel');
+        if (panel && !panel.classList.contains('open')) {
+          panel.classList.add('open');
+          document.getElementById('music-chevron').textContent = '▼';
+        }
+        return;
+      }
       ytPlaying ? ytPlayer.pauseVideo() : ytPlayer.playVideo();
     }
 
@@ -2918,10 +2944,7 @@ TEMPLATE = r"""<!DOCTYPE html>
     const DEFAULT_RUNTIME_SECRETS = {
       LINEAR_API_KEY: '',
       GITHUB_TOKEN: '',
-      OPENAI_API_KEY: '',
       ANTHROPIC_API_KEY: '',
-      TELEGRAM_BOT_TOKEN: '',
-      TELEGRAM_CHAT_ID: '',
     };
 
     function ensureOption(select, value, label = value) {
@@ -3293,22 +3316,35 @@ TEMPLATE = r"""<!DOCTYPE html>
       select.value = value || '.';
     }
 
-    function defaultCliCommand(tool, model) {
+    async function defaultCliCommand(tool, model) {
       const m = (model || '').trim();
       const modelArg = m ? `-m ${m}` : '';
-      if (tool === 'opencode') return `/opt/homebrew/bin/opencode run "$(/bin/cat {prompt_file})" --pure --dangerously-skip-permissions`;
+      try {
+        const res = await fetch('/api/resolve-cli-path?tool=' + encodeURIComponent(tool));
+        const data = await res.json();
+        if (data.command) return data.command;
+        if (data.binary) {
+          // Build command from resolved binary
+          if (tool === 'opencode') return `${data.binary} run "$(/bin/cat {prompt_file})" --pure --dangerously-skip-permissions`;
+          if (tool === 'claude') return `${data.binary} --print ${modelArg} --dangerously-skip-permissions "$(cat {prompt_file})"`.replace(/\s{2,}/g, ' ').trim();
+          if (tool === 'gemini') return `${data.binary} ${modelArg} -p "$(cat {prompt_file})"`.replace(/\s{2,}/g, ' ').trim();
+          return `/bin/cat {prompt_file} | ${data.binary} exec ${modelArg || '-m {model}'} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -`;
+        }
+      } catch(e) {}
+      // Fallback: use bare tool name
+      if (tool === 'opencode') return `opencode run "$(/bin/cat {prompt_file})" --pure --dangerously-skip-permissions`;
       if (tool === 'claude') return `claude --print ${modelArg} --dangerously-skip-permissions "$(cat {prompt_file})"`.replace(/\s{2,}/g, ' ').trim();
       if (tool === 'gemini') return `gemini ${modelArg} -p "$(cat {prompt_file})"`.replace(/\s{2,}/g, ' ').trim();
-      return `/bin/cat {prompt_file} | /Users/serifcolakel/.nvm/versions/node/v23.3.0/bin/codex exec ${modelArg || '-m {model}'} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -`;
+      return `/bin/cat {prompt_file} | codex exec ${modelArg || '-m {model}'} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -`;
     }
 
-    function refreshCliCommand(force = false) {
+    async function refreshCliCommand(force = false) {
       const provider = document.getElementById('c-provider').value;
       const tool = document.getElementById('c-cli-tool').value;
       const model = document.getElementById('c-model').value;
       const input = document.getElementById('c-cli-command');
       if (provider !== 'cli') return;
-      const generated = defaultCliCommand(tool, model);
+      const generated = await defaultCliCommand(tool, model);
       if (force || !input.value.trim()) input.value = generated;
     }
 

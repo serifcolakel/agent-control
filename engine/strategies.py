@@ -2,7 +2,26 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from .models import MemoryContext, Task
+
+
+def _resolve_template_vars(text: str, agent_config: dict) -> str:
+    """Replace {{KEY}} template variables with settings/secrets/env values.
+
+    Priority: agent runtime.env > os.environ (which has settings+secrets
+    injected by _load_control_plane_env in runner.py).
+    """
+    def _replace(m: re.Match) -> str:
+        key = m.group(1)
+        runtime = agent_config.get("runtime") if isinstance(agent_config, dict) else None
+        env_dict = runtime.get("env", {}) if isinstance(runtime, dict) else {}
+        value = env_dict.get(key) or os.environ.get(key)
+        if value is not None:
+            return str(value)
+        return m.group(0)  # Leave {{KEY}} as-is if not found
+
+    return re.sub(r"\{\{(\w+)\}\}", _replace, text)
 
 
 class PromptManager:
@@ -46,8 +65,8 @@ class PromptManager:
         runtime = cls._runtime(agent_config)
         prompt = runtime.get("validation_prompt")
         if isinstance(prompt, str) and prompt.strip():
-            return prompt.strip()
-        return cls.response_contract(agent_config)
+            return _resolve_template_vars(prompt.strip(), agent_config)
+        return _resolve_template_vars(cls.response_contract(agent_config), agent_config)
 
     @staticmethod
     def build_prompt(task: Task, memory: MemoryContext, agent_config: dict) -> str:
@@ -83,7 +102,8 @@ class PromptManager:
         contract = PromptManager.response_contract(agent_config)
         contract_block = f"\n\n## Response Contract\n{contract}" if contract else ""
 
-        return f"{instruction}{task_block}{history_block}{handoff_block}{skills_block}{contract_block}".strip()
+        prompt = f"{instruction}{task_block}{history_block}{handoff_block}{skills_block}{contract_block}".strip()
+        return _resolve_template_vars(prompt, agent_config)
 
 
 def get_strategy(agent_type: str):
