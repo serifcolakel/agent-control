@@ -1,5 +1,7 @@
 """HTTP route handlers for the Office server."""
 
+from __future__ import annotations
+
 import json
 import logging
 import os
@@ -9,10 +11,11 @@ import urllib.request
 import http.client
 from contextlib import suppress
 from pathlib import Path
+from typing import Any, Callable
 from urllib.parse import parse_qs
 
 
-def _fetch_linear(linear_api_key, issue_id):
+def _fetch_linear(linear_api_key: str | None, issue_id: str) -> dict[str, Any]:
     if not linear_api_key:
         return {"error": "NoKey"}
     num_match = re.search(r"\d+", issue_id)
@@ -31,14 +34,14 @@ def _fetch_linear(linear_api_key, issue_id):
 
 # --- GET handlers ---
 
-def handle_get_index(handler, template):
+def handle_get_index(handler: Any, template: str) -> None:
     handler.send_response(200)
     handler.send_header("Content-type", "text/html")
     handler.end_headers()
     handler.wfile.write(template.encode())
 
 
-def handle_get_stream(handler, manager):
+def handle_get_stream(handler: Any, manager: Any) -> None:
     handler.send_response(200)
     handler._write_cors_headers()
     handler.send_header("Content-Type", "text/event-stream")
@@ -56,7 +59,7 @@ def handle_get_stream(handler, manager):
         logging.debug(f"Stream exception: {e}")
 
 
-def handle_get_health(handler, server_start_time, control_plane):
+def handle_get_health(handler: Any, server_start_time: float, control_plane: Any) -> None:
     agents = control_plane.list_agents()
     handler._send_json({
         "ok": True,
@@ -65,7 +68,7 @@ def handle_get_health(handler, server_start_time, control_plane):
     })
 
 
-def handle_get_version(handler, project_root):
+def handle_get_version(handler: Any, project_root: Path) -> None:
     try:
         office_mtime = int((project_root / "office.py").stat().st_mtime)
     except Exception:
@@ -73,11 +76,11 @@ def handle_get_version(handler, project_root):
     handler._send_json({"version": office_mtime})
 
 
-def handle_get_sysinfo(handler, get_system_info_func):
+def handle_get_sysinfo(handler: Any, get_system_info_func: Callable[[], dict[str, Any]]) -> None:
     handler._send_json(get_system_info_func())
 
 
-def handle_get_asset(handler, project_root, path):
+def handle_get_asset(handler: Any, project_root: Path, path: str) -> None:
     asset = (project_root / path.lstrip("/")).resolve()
     assets_root = (project_root / "assets").resolve()
     if not str(asset).startswith(str(assets_root)) or not asset.exists() or not asset.is_file():
@@ -98,29 +101,29 @@ def handle_get_asset(handler, project_root, path):
         handler.wfile.write(asset.read_bytes())
 
 
-def handle_get_linear_issue(handler, linear_api_key, issue_id):
+def handle_get_linear_issue(handler: Any, linear_api_key: str | None, issue_id: str) -> None:
     handler._send_json(_fetch_linear(linear_api_key, issue_id))
 
 
-def handle_get_agents(handler, control_plane):
+def handle_get_agents(handler: Any, control_plane: Any) -> None:
     handler._send_json({"items": control_plane.list_agents()})
 
 
-def handle_get_agent_prompt(handler, control_plane, agent_id):
+def handle_get_agent_prompt(handler: Any, control_plane: Any, agent_id: str) -> None:
     try:
         handler._send_json(control_plane.get_prompt(agent_id))
     except Exception as e:
         handler._send_json({"error": str(e)})
 
 
-def handle_get_agent_docs(handler, control_plane, agent_id):
+def handle_get_agent_docs(handler: Any, control_plane: Any, agent_id: str) -> None:
     try:
         handler._send_json(control_plane.get_agent_docs(agent_id))
     except Exception as e:
         handler._send_json({"error": str(e)})
 
 
-def handle_get_agent_tasks(handler, control_plane, query_string, agent_id):
+def handle_get_agent_tasks(handler: Any, control_plane: Any, query_string: str, agent_id: str) -> None:
     try:
         source = parse_qs(query_string).get("source", [None])[0]
         handler._send_json(control_plane.list_tasks(agent_id, source))
@@ -128,7 +131,7 @@ def handle_get_agent_tasks(handler, control_plane, query_string, agent_id):
         handler._send_json({"error": str(e)})
 
 
-def handle_get_directories(handler, control_plane, query_string):
+def handle_get_directories(handler: Any, control_plane: Any, query_string: str) -> None:
     try:
         req_path = parse_qs(query_string).get("path", [None])[0]
         handler._send_json(control_plane.list_directories(req_path))
@@ -136,18 +139,18 @@ def handle_get_directories(handler, control_plane, query_string):
         handler._send_json({"error": str(e)})
 
 
-def handle_get_settings(handler, control_plane):
+def handle_get_settings(handler: Any, control_plane: Any) -> None:
     handler._send_json(control_plane.get_settings())
 
 
-def handle_get_secrets(handler, control_plane, query_string):
+def handle_get_secrets(handler: Any, control_plane: Any, query_string: str) -> None:
     reveal = parse_qs(query_string).get("reveal", ["false"])[0].lower() == "true"
     handler._send_json(control_plane.get_secrets(reveal=reveal))
 
 
-def handle_get_prompts(handler, project_root):
+def handle_get_prompts(handler: Any, project_root: Path) -> None:
     try:
-        items = []
+        items: list[dict[str, Any]] = []
         for base in (project_root / "engine" / "prompts", project_root / "reference"):
             if not base.exists():
                 continue
@@ -162,14 +165,14 @@ def handle_get_prompts(handler, project_root):
         handler._send_json({"error": str(e)})
 
 
-def handle_get_runtime_inspector(handler, manager):
+def handle_get_runtime_inspector(handler: Any, manager: Any) -> None:
     try:
         handler._send_json(manager.get_runtime_inspector())
     except Exception as e:
         handler._send_json({"error": str(e)})
 
 
-def handle_get_resolve_cli_path(handler, query_string):
+def handle_get_resolve_cli_path(handler: Any, query_string: str) -> None:
     try:
         tool = parse_qs(query_string).get("tool", ["codex"])[0]
         from engine.control_plane import _resolve_cli_binary, _default_cli_command
@@ -182,13 +185,13 @@ def handle_get_resolve_cli_path(handler, query_string):
 
 # --- POST handlers ---
 
-def handle_post_agent_action(handler, manager, path):
+def handle_post_agent_action(handler: Any, manager: Any, path: str) -> None:
     aid = path.split("/")[-2]
     body = handler._read_json()
     handler._send_json(manager.perform_action(aid, body.get("action"), body))
 
 
-def handle_post_duplicate_agent(handler, control_plane, manager, path):
+def handle_post_duplicate_agent(handler: Any, control_plane: Any, manager: Any, path: str) -> None:
     try:
         aid = path.split("/")[-2]
         body = handler._read_json() if handler.headers.get("Content-Length") else {}
@@ -199,7 +202,7 @@ def handle_post_duplicate_agent(handler, control_plane, manager, path):
         handler._send_json({"error": str(e)})
 
 
-def handle_post_create_agent(handler, control_plane, manager):
+def handle_post_create_agent(handler: Any, control_plane: Any, manager: Any) -> None:
     try:
         body = handler._read_json()
         agent = control_plane.upsert_agent(body)
@@ -209,7 +212,7 @@ def handle_post_create_agent(handler, control_plane, manager):
         handler._send_json({"error": str(e)})
 
 
-def handle_post_set_prompt(handler, control_plane, path):
+def handle_post_set_prompt(handler: Any, control_plane: Any, path: str) -> None:
     try:
         aid = path.split("/")[-2]
         body = handler._read_json()
@@ -219,7 +222,7 @@ def handle_post_set_prompt(handler, control_plane, path):
         handler._send_json({"error": str(e)})
 
 
-def handle_post_set_agent_docs(handler, control_plane, path):
+def handle_post_set_agent_docs(handler: Any, control_plane: Any, path: str) -> None:
     try:
         aid = path.split("/")[-2]
         body = handler._read_json()
@@ -228,7 +231,7 @@ def handle_post_set_agent_docs(handler, control_plane, path):
         handler._send_json({"error": str(e)})
 
 
-def handle_post_import_legacy(handler, control_plane, manager, project_root):
+def handle_post_import_legacy(handler: Any, control_plane: Any, manager: Any, project_root: Path) -> None:
     try:
         body = handler._read_json()
         include = body.get("include")
@@ -242,7 +245,7 @@ def handle_post_import_legacy(handler, control_plane, manager, project_root):
         handler._send_json({"error": str(e)})
 
 
-def handle_post_settings(handler, control_plane):
+def handle_post_settings(handler: Any, control_plane: Any) -> None:
     try:
         body = handler._read_json()
         handler._send_json({"ok": True, **control_plane.set_settings(body.get("items", body))})
@@ -250,7 +253,7 @@ def handle_post_settings(handler, control_plane):
         handler._send_json({"error": str(e)})
 
 
-def handle_post_secrets(handler, control_plane):
+def handle_post_secrets(handler: Any, control_plane: Any) -> None:
     try:
         body = handler._read_json()
         handler._send_json({"ok": True, **control_plane.set_secrets(body.get("items", body))})
@@ -258,7 +261,7 @@ def handle_post_secrets(handler, control_plane):
         handler._send_json({"error": str(e)})
 
 
-def handle_post_test_notification(handler, control_plane):
+def handle_post_test_notification(handler: Any, control_plane: Any) -> None:
     try:
         body = handler._read_json()
         settings = control_plane.get_settings().get("items", {})
@@ -286,7 +289,7 @@ def handle_post_test_notification(handler, control_plane):
         handler._send_json({"error": str(e)})
 
 
-def handle_post_improve_prompt(handler, control_plane):
+def handle_post_improve_prompt(handler: Any, control_plane: Any) -> None:
     try:
         body = handler._read_json()
         prompt_text = str(body.get("prompt") or "").strip()
@@ -339,7 +342,7 @@ def handle_post_improve_prompt(handler, control_plane):
 
 # --- PUT handlers ---
 
-def handle_put_update_agent(handler, control_plane, manager, path):
+def handle_put_update_agent(handler: Any, control_plane: Any, manager: Any, path: str) -> None:
     try:
         aid = path.split("/")[-1]
         body = handler._read_json()
@@ -352,6 +355,16 @@ def handle_put_update_agent(handler, control_plane, manager, path):
             agent = control_plane.upsert_agent(body)
         manager.reload_config()
         handler._send_json({"ok": True, "agent": agent})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_delete_agent(handler: Any, control_plane: Any, manager: Any, path: str) -> None:
+    try:
+        aid = path.split("/")[-1]
+        removed = control_plane.delete_agent(aid)
+        manager.reload_config()
+        handler._send_json({"ok": True, "agent": removed})
     except Exception as e:
         handler._send_json({"error": str(e)})
 
