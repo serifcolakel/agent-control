@@ -106,7 +106,7 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - office.py change: `from engine.sysinfo import get_system_info, get_managed_services`
   - Verify: `/api/sysinfo` still returns correct data
 
-- [ ] **P0-E** Extract HTTP route handlers to `engine/routes.py`
+- [x] **P0-E** Extract HTTP route handlers to `engine/routes.py`
   - Target: `do_GET`, `do_POST`, `do_PUT`, `do_DELETE` logic blocks (move business logic; keep HTTP dispatch in `OfficeHandler`)
   - New file: `engine/routes.py` with named handler functions
   - office.py change: `OfficeHandler` delegates to route functions
