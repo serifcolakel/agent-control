@@ -180,42 +180,39 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Remove duplicate; all callers already resolve to the same logic
   - Verify: `python3 -m compileall engine/control_plane.py`
 
-- [ ] **P4-B** Fix `git add -A` policy violation in `engine/git_utils.py`
+- [x] **P4-B** Fix `git add -A` policy violation in `engine/git_utils.py`
   - Target: `git_utils.py:38` — `git add -A` is explicitly forbidden by AGENTS.md §6
   - Fix: Change to `git add --update` to stage only tracked files
   - Verify: `python3 -m compileall engine/git_utils.py`
 
-- [ ] **P4-C** Add type annotations to `AgentManager.__init__` and `reload_config`
+- [x] **P4-C** Add type annotations to `AgentManager.__init__` and `reload_config`
   - Target: `engine/agent_manager.py:17-25`
   - Fix: Add `config_path: Path, project_root: Path` and `-> None` return types
   - Verify: `python3 -m compileall engine/agent_manager.py`
 
-- [ ] **P4-D** Fix `NoopProviderAdapter.run()` parameter name mismatch
+- [x] **P4-D** Fix `NoopProviderAdapter.run()` parameter name mismatch
   - Target: `engine/provider_noop.py:8` — third param is `agent_persona` but base class uses `prompt`
   - Fix: Rename to `prompt` to match `ProviderAdapter` base class contract
   - Verify: `python3 -m compileall engine/provider_noop.py`
 
-- [ ] **P4-E** Fix `import_legacy.py` wrong `project_root` resolution
+- [x] **P4-E** Fix `import_legacy.py` wrong `project_root` resolution
   - Target: `import_legacy.py:19` — `.parent.parent` goes one level too far for a root-level script
   - Fix: Change to `.parent`
   - Verify: `python3 -m compileall import_legacy.py`
 
-- [ ] **P4-F** Remove `shell=True` from `get_managed_services` and add return types
+- [x] **P4-F** Remove `shell=True` from `get_managed_services` and add return types
   - Target: `engine/sysinfo.py:5-25` — `shell=True` with f-string interpolation is a security concern
   - Fix: Use `subprocess.run(["launchctl", "list"])` and filter in Python; add return type `-> list[dict[str, Any]]`
   - Verify: `python3 -m compileall engine/sysinfo.py`
 
-- [ ] **P4-G** Fix SQL injection risk in `tracker_linear.py` label fetch query
+- [x] **P4-G** Fix SQL injection risk in `tracker_linear.py` label fetch query
   - Target: `engine/tracker_linear.py:223` — uses `%s` formatting for GraphQL query with `issue_id`
   - Fix: Use GraphQL `variables` dict parameter instead
   - Verify: `python3 -m compileall engine/tracker_linear.py`
 
-- [ ] **P4-H** Remove unused imports from `engine/notifications.py`
-  - Target: `engine/notifications.py:6` — `Path` and `sqlite3` are unused after refactoring
-  - Fix: Remove unused imports
-  - Verify: `python3 -m compileall engine/notifications.py`
+- [x] **P4-H** ~~Remove unused imports from `engine/notifications.py`~~ [BLOCKED: scan was incorrect — both `Path` and `sqlite3` are still in use]
 
-- [ ] **P4-I** Add type annotations to all route handler functions in `engine/routes.py`
+- [x] **P4-I** Add type annotations to all route handler functions in `engine/routes.py`
   - Target: `engine/routes.py` — every handler function is missing parameter/return types
   - Fix: Add `from __future__ import annotations` and type all handler signatures
   - Verify: `python3 -m compileall engine/routes.py`
