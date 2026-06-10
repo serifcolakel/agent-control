@@ -220,8 +220,8 @@ class LinearTrackerAdapter(TrackerAdapter):
         
         if add_label_ids or remove_label_names:
             # Get current labels
-            query = "query { issue(id: \"%s\") { labels { nodes { id name } } } }" % issue_id
-            data = self._graphql(query, {})
+            query = "query GetIssueLabels($issueId: String!) { issue(id: $issueId) { labels { nodes { id name } } } }"
+            data = self._graphql(query, {"issueId": issue_id})
             nodes = data.get("issue", {}).get("labels", {}).get("nodes", [])
             current_ids = [n["id"] for n in nodes]
             current_names = [n["name"] for n in nodes]
