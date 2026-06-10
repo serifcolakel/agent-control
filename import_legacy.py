@@ -16,7 +16,7 @@ def main() -> None:
     parser.add_argument("--registry", default=None, help="Override registry path")
     args = parser.parse_args()
 
-    project_root = Path(__file__).resolve().parent.parent
+    project_root = Path(__file__).resolve().parent
     registry_path = Path(
         args.registry
         or os.getenv("AGENT_CTRL_REGISTRY_PATH")
