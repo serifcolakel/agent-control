@@ -176,15 +176,31 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
 
 # ── Logging setup ─────────────────────────────────────────────────────────────
 
-def setup_logging(log_path: str) -> None:
+def setup_logging(log_path: str, log_format: str = "plain") -> None:
     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
+    formatter: logging.Formatter
+    if log_format == "json":
+        class JsonFormatter(logging.Formatter):
+            def format(self, record: logging.LogRecord) -> str:
+                return json.dumps({
+                    "ts": self.formatTime(record, "%Y-%m-%dT%H:%M:%S"),
+                    "level": record.levelname,
+                    "logger": record.name,
+                    "message": record.getMessage(),
+                    "module": record.module,
+                    "func": record.funcName,
+                    "line": record.lineno,
+                }, ensure_ascii=False)
+        formatter = JsonFormatter()
+    else:
+        formatter = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
+    handler = logging.FileHandler(log_path)
+    handler.setFormatter(formatter)
+    stream = logging.StreamHandler()
+    stream.setFormatter(formatter)
     logging.basicConfig(
         level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(message)s",
-        handlers=[
-            logging.FileHandler(log_path),
-            logging.StreamHandler(),
-        ],
+        handlers=[handler, stream],
         force=True,
     )
 
@@ -229,10 +245,10 @@ def _setup_agent_env(cfg: AgentConfig) -> None:
     cfg.target_repo_dir = os.getenv("TARGET_REPO_DIR", cfg.target_repo_dir)
 
 
-def _build_orchestrator_components(cfg: AgentConfig
+def _build_orchestrator_components(cfg: AgentConfig, log_format: str = "plain"
                                    ) -> tuple[LockFile, MemoryStore, Orchestrator]:
     """Acquire lock and build runtime components for an agent run."""
-    setup_logging(cfg.log_path)
+    setup_logging(cfg.log_path, log_format=log_format)
     lock = LockFile(cfg.lock_path)
     if not lock.acquire():
         logging.info("[%s] Another cycle is active; skipping.", cfg.id)
@@ -255,9 +271,9 @@ def _build_orchestrator_components(cfg: AgentConfig
     return lock, memory, orchestrator
 
 
-def run_agent(cfg: AgentConfig, discovery: bool = False) -> None:
+def run_agent(cfg: AgentConfig, discovery: bool = False, log_format: str = "plain") -> None:
     _setup_agent_env(cfg)
-    lock, memory, orchestrator = _build_orchestrator_components(cfg)
+    lock, memory, orchestrator = _build_orchestrator_components(cfg, log_format=log_format)
     if not orchestrator:
         return
 
@@ -286,9 +302,9 @@ def run_agent(cfg: AgentConfig, discovery: bool = False) -> None:
         lock.release()
 
 
-def run_agent_once(cfg: AgentConfig, discovery: bool = False) -> int:
+def run_agent_once(cfg: AgentConfig, discovery: bool = False, log_format: str = "plain") -> int:
     _setup_agent_env(cfg)
-    lock, memory, orchestrator = _build_orchestrator_components(cfg)
+    lock, memory, orchestrator = _build_orchestrator_components(cfg, log_format=log_format)
     if not orchestrator:
         return 0
 
@@ -300,7 +316,7 @@ def run_agent_once(cfg: AgentConfig, discovery: bool = False) -> int:
         lock.release()
 
 
-def validate_provider_once(cfg: AgentConfig, cli_tool: str = "") -> int:
+def validate_provider_once(cfg: AgentConfig, cli_tool: str = "", log_format: str = "plain") -> int:
     env_file = PROJECT_ROOT / cfg.working_dir / ".env"
     if env_file.exists():
         _load_env_file(str(env_file))
@@ -327,7 +343,7 @@ def validate_provider_once(cfg: AgentConfig, cli_tool: str = "") -> int:
         os.environ["AGENT_CLI_TOOL"] = selected_tool
         os.environ["AGENT_CLI_COMMAND"] = _default_cli_command(selected_tool, cfg.model)
 
-    setup_logging(cfg.log_path)
+    setup_logging(cfg.log_path, log_format=log_format)
     provider = build_provider(cfg)
     prompt_manager = PromptManager()
     task = Task(
@@ -480,6 +496,7 @@ def main() -> None:
     parser.add_argument("--provider", choices=["cli", "claude", "openai", "noop"], help="Override provider for validation")
     parser.add_argument("--cli-tool", choices=["codex", "claude", "gemini", "opencode"], help="Override CLI tool for provider validation")
     parser.add_argument("--registry", default=None, help="Path to registry.json")
+    parser.add_argument("--log-format", default="plain", choices=["plain", "json"], help="Output log format (plain or json)")
     args = parser.parse_args()
 
     if args.list:
@@ -505,14 +522,14 @@ def main() -> None:
         uninstall_agent(cfg)
         return
     if args.once:
-        run_agent_once(cfg, discovery=args.discovery)
+        run_agent_once(cfg, discovery=args.discovery, log_format=args.log_format)
         return
     if args.validate_provider:
         if args.provider:
             cfg.provider = args.provider
-        raise SystemExit(validate_provider_once(cfg, cli_tool=args.cli_tool or ""))
+        raise SystemExit(validate_provider_once(cfg, cli_tool=args.cli_tool or "", log_format=args.log_format))
 
-    run_agent(cfg, discovery=args.discovery)
+    run_agent(cfg, discovery=args.discovery, log_format=args.log_format)
 
 
 if __name__ == "__main__":
