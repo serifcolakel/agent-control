@@ -214,48 +214,54 @@ def uninstall_agent(cfg: AgentConfig) -> None:
 
 # ── Run loop ─────────────────────────────────────────────────────────────────
 
-def run_agent(cfg: AgentConfig, discovery: bool = False) -> None:
-    # Load env from agent working dir
+def _setup_agent_env(cfg: AgentConfig) -> None:
+    """Common environment setup shared by run_agent and run_agent_once."""
     env_file = PROJECT_ROOT / cfg.working_dir / ".env"
     if env_file.exists():
         _load_env_file(str(env_file))
-
     _load_control_plane_env(cfg.id)
     _apply_prompt_runtime_config(cfg)
     _apply_runtime_env(cfg)
     if "TARGET_REPO_DIR" not in os.environ:
         os.environ["TARGET_REPO_DIR"] = cfg.working_dir
-
-    # Re-read env-overridden values
     cfg.linear_api_key = os.getenv("LINEAR_API_KEY", cfg.linear_api_key)
     cfg.linear_team_name = os.getenv("LINEAR_TEAM_NAME", cfg.linear_team_name)
     cfg.target_repo_dir = os.getenv("TARGET_REPO_DIR", cfg.target_repo_dir)
 
-    setup_logging(cfg.log_path)
 
+def _build_orchestrator_components(cfg: AgentConfig
+                                   ) -> tuple[LockFile, MemoryStore, Orchestrator]:
+    """Acquire lock and build runtime components for an agent run."""
+    setup_logging(cfg.log_path)
     lock = LockFile(cfg.lock_path)
     if not lock.acquire():
         logging.info("[%s] Another cycle is active; skipping.", cfg.id)
+        return lock, None, None
+    Path(cfg.db_path).parent.mkdir(parents=True, exist_ok=True)
+    memory = MemoryStore(cfg.db_path)
+    tracker = build_tracker(cfg)
+    provider = build_provider(cfg)
+    orchestrator = Orchestrator(
+        agent_id=cfg.id,
+        agent_type=cfg.agent_type,
+        agent_config=cfg.__dict__,
+        tracker=tracker,
+        provider=provider,
+        memory=memory,
+        max_tasks_per_cycle=cfg.max_tasks_per_cycle,
+        cooldown_minutes_on_failure=cfg.cooldown_minutes_on_failure,
+        target_repo_dir=cfg.target_repo_dir,
+    )
+    return lock, memory, orchestrator
+
+
+def run_agent(cfg: AgentConfig, discovery: bool = False) -> None:
+    _setup_agent_env(cfg)
+    lock, memory, orchestrator = _build_orchestrator_components(cfg)
+    if not orchestrator:
         return
 
-    memory = None
     try:
-        Path(cfg.db_path).parent.mkdir(parents=True, exist_ok=True)
-        memory = MemoryStore(cfg.db_path)
-        tracker = build_tracker(cfg)
-        provider = build_provider(cfg)
-        orchestrator = Orchestrator(
-            agent_id=cfg.id,
-            agent_type=cfg.agent_type,
-            agent_config=cfg.__dict__,
-            tracker=tracker,
-            provider=provider,
-            memory=memory,
-            max_tasks_per_cycle=cfg.max_tasks_per_cycle,
-            cooldown_minutes_on_failure=cfg.cooldown_minutes_on_failure,
-            target_repo_dir=cfg.target_repo_dir,
-        )
-
         if discovery:
             orchestrator.run_discovery()
             return
@@ -281,44 +287,12 @@ def run_agent(cfg: AgentConfig, discovery: bool = False) -> None:
 
 
 def run_agent_once(cfg: AgentConfig, discovery: bool = False) -> int:
-    env_file = PROJECT_ROOT / cfg.working_dir / ".env"
-    if env_file.exists():
-        _load_env_file(str(env_file))
-
-    _load_control_plane_env(cfg.id)
-    _apply_prompt_runtime_config(cfg)
-    _apply_runtime_env(cfg)
-    if "TARGET_REPO_DIR" not in os.environ:
-        os.environ["TARGET_REPO_DIR"] = cfg.working_dir
-
-    cfg.linear_api_key = os.getenv("LINEAR_API_KEY", cfg.linear_api_key)
-    cfg.linear_team_name = os.getenv("LINEAR_TEAM_NAME", cfg.linear_team_name)
-    cfg.target_repo_dir = os.getenv("TARGET_REPO_DIR", cfg.target_repo_dir)
-
-    setup_logging(cfg.log_path)
-
-    lock = LockFile(cfg.lock_path)
-    if not lock.acquire():
-        logging.info("[%s] Another cycle is active; skipping.", cfg.id)
+    _setup_agent_env(cfg)
+    lock, memory, orchestrator = _build_orchestrator_components(cfg)
+    if not orchestrator:
         return 0
 
-    memory = None
     try:
-        Path(cfg.db_path).parent.mkdir(parents=True, exist_ok=True)
-        memory = MemoryStore(cfg.db_path)
-        tracker = build_tracker(cfg)
-        provider = build_provider(cfg)
-        orchestrator = Orchestrator(
-            agent_id=cfg.id,
-            agent_type=cfg.agent_type,
-            agent_config=cfg.__dict__,
-            tracker=tracker,
-            provider=provider,
-            memory=memory,
-            max_tasks_per_cycle=cfg.max_tasks_per_cycle,
-            cooldown_minutes_on_failure=cfg.cooldown_minutes_on_failure,
-            target_repo_dir=cfg.target_repo_dir,
-        )
         return orchestrator.run_discovery() if discovery else orchestrator.run_cycle()
     finally:
         if memory:
