@@ -5,7 +5,7 @@ from .provider_base import ProviderAdapter
 
 
 class NoopProviderAdapter(ProviderAdapter):
-    def run(self, task: Task, memory: MemoryContext, agent_persona: str = "") -> ProviderResult:
+    def run(self, task: Task, memory: MemoryContext, prompt: str = "") -> ProviderResult:
         _ = memory
         return ProviderResult(
             status="blocked",
