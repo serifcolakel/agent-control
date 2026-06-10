@@ -77,7 +77,10 @@ class CliProviderAdapter(ProviderAdapter):
             # Codex streams progress to stderr; capture deterministic final output to a file.
             if "codex" in command and "--output-last-message" not in command and " -o " not in command:
                 command = f'{command} --output-last-message "{last_message_file_path}"'
-            logging.info("CLI provider command started for %s: %s", task.identifier, command)
+            logging.info(
+                "CLI provider command started for %s (timeout=%ss, cwd=%s): %s",
+                task.identifier, self.timeout_seconds, self.target_repo_dir, command,
+            )
             env = os.environ.copy()
             extra_paths = []
             for tool in ("codex", "opencode", "claude", "gemini"):
@@ -119,7 +122,12 @@ class CliProviderAdapter(ProviderAdapter):
             try:
                 stdout_raw, stderr_raw = proc.communicate(timeout=self.timeout_seconds)
             except subprocess.TimeoutExpired:
+                elapsed = time.perf_counter() - start_ts
                 self._terminate_process_group(proc)
+                logging.warning(
+                    "CLI provider timed out for %s after %.2fs (timeout=%ss)",
+                    task.identifier, elapsed, self.timeout_seconds,
+                )
                 raise
             finally:
                 # Ensure no lingering child CLI processes remain after task completion/error.
@@ -136,16 +144,14 @@ class CliProviderAdapter(ProviderAdapter):
                         output = final_message
                 except OSError:
                     pass
+            stdout_summary = (stdout_text or "")[:300].replace("\n", " | ")
             logging.info(
-                "CLI provider command finished for %s (rc=%s, %.2fs)",
-                task.identifier,
-                proc.returncode,
-                elapsed,
+                "CLI provider command finished for %s (rc=%s, %.2fs, stdout=%s)",
+                task.identifier, proc.returncode, elapsed, stdout_summary,
             )
-            if stdout_text:
-                logging.info("CLI stdout (first 1200 chars): %s", stdout_text[:1200])
             if stderr_text:
-                logging.info("CLI stderr (first 1200 chars): %s", stderr_text[:1200])
+                stderr_summary = stderr_text[:300].replace("\n", " | ")
+                logging.info("CLI stderr for %s: %s", task.identifier, stderr_summary)
             run_meta = self._extract_run_meta(stdout_text + "\n" + stderr_text)
 
             parsed = self._try_parse_json(output)
@@ -166,9 +172,11 @@ class CliProviderAdapter(ProviderAdapter):
                 run_meta=run_meta,
             )
         except subprocess.TimeoutExpired:
+            summary = f"CLI provider timed out after {self.timeout_seconds}s."
+            logging.error("CLI provider %s: %s", task.identifier, summary)
             return ProviderResult(
                 status="failed",
-                summary=f"CLI provider timed out after {self.timeout_seconds}s.",
+                summary=summary,
             )
         finally:
             try:
