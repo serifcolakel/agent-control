@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import os
 import sqlite3
 import subprocess
 from contextlib import suppress
 from pathlib import Path
+from typing import Any
 
 from engine.config import load_agent_config
 from engine.launchd import bootstrap, bootout, write_plist
@@ -14,18 +17,18 @@ from engine.sysinfo import get_managed_services
 
 
 class AgentManager:
-    def __init__(self, config_path, project_root):
+    def __init__(self, config_path: Path, project_root: Path) -> None:
         self.config_path = config_path
         self.project_root = project_root
-        self.agents = []
+        self.agents: list[dict] = []
         self.reload_config()
 
-    def reload_config(self):
+    def reload_config(self) -> None:
         if self.config_path.exists():
             self.agents = dashboard_agents(str(self.config_path))
 
     @staticmethod
-    def _resolve_existing_path(candidates):
+    def _resolve_existing_path(candidates: list[str | Path | None]) -> Path | None:
         for c in candidates:
             if not c:
                 continue
@@ -35,15 +38,15 @@ class AgentManager:
         return None
 
     @staticmethod
-    def _label_running_map():
-        running = {}
+    def _label_running_map() -> dict[str, bool]:
+        running: dict[str, bool] = {}
         for s in get_managed_services():
             name = s.get("name", "")
             running[name] = (s.get("pid") != "-")
         return running
 
     @staticmethod
-    def _clear_agent_runtime_dir(agent_id, project_root):
+    def _clear_agent_runtime_dir(agent_id: str, project_root: Path) -> dict[str, Any]:
         agent_slug = str(agent_id or "").strip()
         if not agent_slug:
             raise ValueError("agent_id is required")
@@ -62,8 +65,8 @@ class AgentManager:
             removed += 1
         return {"ok": True, "removed": removed, "path": str(runtime_dir)}
 
-    def get_all_states(self):
-        results = []
+    def get_all_states(self) -> list[dict[str, Any]]:
+        results: list[dict[str, Any]] = []
         running_labels = self._label_running_map()
         for a in self.agents:
             lock_path = self._resolve_existing_path([
@@ -101,8 +104,8 @@ class AgentManager:
             results.append(state)
         return results
 
-    def get_runtime_inspector(self):
-        out = []
+    def get_runtime_inspector(self) -> dict[str, Any]:
+        out: list[dict[str, Any]] = []
         for a in self.agents:
             row = {
                 "id": a.get("id"),
@@ -148,7 +151,7 @@ class AgentManager:
             out.append(row)
         return {"items": out}
 
-    def perform_action(self, agent_id, action, payload=None):
+    def perform_action(self, agent_id: str, action: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         agent = next((a for a in self.agents if a["id"] == agent_id), None)
         if not agent:
             print(f"FAILED: Agent {agent_id} not found.")
