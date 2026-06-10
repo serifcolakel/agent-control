@@ -1,31 +1,34 @@
+from __future__ import annotations
+
 import subprocess
 from pathlib import Path
+from typing import Any
 
 
-def get_managed_services(service_filter: str = "agentctrl", project_root: Path | None = None):
+def get_managed_services(service_filter: str = "agentctrl", project_root: Path | None = None) -> list[dict[str, Any]]:
     """Parse launchctl list to find matching managed services."""
     try:
-        result = subprocess.check_output(
-            f"launchctl list | grep {service_filter}",
-            shell=True,
-            text=True
-        )
-        lines = result.strip().split("\n")
-        parsed = []
-        for line in lines:
+        result = subprocess.run(["launchctl", "list"], capture_output=True, text=True, check=False)
+        parsed: list[dict[str, Any]] = []
+        for line in result.stdout.strip().split("\n"):
+            if not line.strip():
+                continue
             parts = line.split()
             if len(parts) >= 3:
+                name = parts[2]
+                if service_filter not in name:
+                    continue
                 parsed.append({
                     "pid": parts[0],
                     "status": parts[1],
-                    "name": parts[2]
+                    "name": name,
                 })
         return parsed
     except Exception:
         return []
 
 
-def get_system_info(service_filter: str = "agentctrl", project_root: Path | None = None):
+def get_system_info(service_filter: str = "agentctrl", project_root: Path | None = None) -> dict[str, Any]:
     """Gather Agent Control related process info for the system monitor panel."""
     info = {"processes": [], "cli_active": False, "cpu_pct": 0, "ram_pct": 0, "native_services": []}
     try:
