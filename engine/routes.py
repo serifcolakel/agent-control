@@ -56,6 +56,15 @@ def handle_get_stream(handler, manager):
         logging.debug(f"Stream exception: {e}")
 
 
+def handle_get_health(handler, server_start_time, control_plane):
+    agents = control_plane.list_agents()
+    handler._send_json({
+        "ok": True,
+        "agents": len(agents),
+        "uptime_seconds": time.time() - server_start_time,
+    })
+
+
 def handle_get_version(handler, project_root):
     try:
         office_mtime = int((project_root / "office.py").stat().st_mtime)

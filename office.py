@@ -22,6 +22,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 REGISTRY_PATH = Path(os.getenv("AGENT_CTRL_REGISTRY_PATH", str(PROJECT_ROOT / "registry.json")))
 SERVICE_FILTER = os.getenv("AGENT_CTRL_SERVICE_FILTER", "agentctrl")
 control_plane = ControlPlane(REGISTRY_PATH, PROJECT_ROOT)
+SERVER_START_TIME = time.time()
 
 
 class OfficeHandler(http.server.BaseHTTPRequestHandler):
@@ -53,6 +54,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
         path = parsed.path
         if path == "/":
             routes.handle_get_index(self, TEMPLATE)
+        elif path == "/api/health":
+            routes.handle_get_health(self, SERVER_START_TIME, control_plane)
         elif path == "/api/stream":
             routes.handle_get_stream(self, manager)
         elif path == "/api/version":
