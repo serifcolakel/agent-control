@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "project": "agent-control",
+  "domain": "python-runtime",
+  "last_updated": "2026-06-11",
+
+  "scope": {
+    "allowed_paths": [
+      "office.py",
+      "runner.py",
+      "engine/*.py",
+      "engine/prompts/*.md",
+      "templates/**",
+      "tests/**",
+      "AGENTS.md",
+      "ARCHITECTURE.md",
+      "ROADMAP.md"
+    ],
+    "forbidden_paths": [
+      "desktop/**",
+      ".git/**",
+      "registry.json",
+      "*.env",
+      ".env*",
+      "engine/data/**",
+      "data/agents/**",
+      "AGENTS.policy.json"
+    ],
+    "forbidden_commands": [
+      "git add -A",
+      "git add .",
+      "git reset --hard",
+      "git push --force",
+      "git rebase -i",
+      "git push -f",
+      "rm -rf"
+    ]
+  },
+
+  "start_condition": {
+    "required_checks": [
+      "agents_md_read",
+      "target_in_allowed_scope",
+      "no_active_freeze"
+    ]
+  },
+
+  "improvement_catalog": {
+    "current_version": 1,
+    "items": [
+      {
+        "id": "P0-A",
+        "priority": 0,
+        "area": "office.py",
+        "title": "Extract HTML template to templates/office.html",
+        "status": "open",
+        "target_files": ["office.py"],
+        "output_files": ["templates/office.html"],
+        "verify": "python3 -m compileall office.py"
+      },
+      {
+        "id": "P0-B",
+        "priority": 0,
+        "area": "office.py",
+        "title": "Extract OfficeEngine to engine/office_engine.py",
+        "status": "open",
+        "target_files": ["office.py"],
+        "output_files": ["engine/office_engine.py"],
+        "verify": "python3 -m compileall office.py engine/office_engine.py"
+      },
+      {
+        "id": "P0-C",
+        "priority": 0,
+        "area": "office.py",
+        "title": "Extract AgentManager to engine/agent_manager.py",
+        "status": "open",
+        "target_files": ["office.py"],
+        "output_files": ["engine/agent_manager.py"],
+        "verify": "python3 -m compileall office.py engine/agent_manager.py"
+      },
+      {
+        "id": "P0-D",
+        "priority": 0,
+        "area": "office.py",
+        "title": "Extract system info functions to engine/sysinfo.py",
+        "status": "open",
+        "target_files": ["office.py"],
+        "output_files": ["engine/sysinfo.py"],
+        "verify": "python3 -m compileall office.py engine/sysinfo.py"
+      },
+      {
+        "id": "P0-E",
+        "priority": 0,
+        "area": "office.py",
+        "title": "Extract HTTP route handlers to engine/routes.py",
+        "status": "open",
+        "target_files": ["office.py"],
+        "output_files": ["engine/routes.py"],
+        "verify": "python3 -m compileall office.py engine/routes.py"
+      },
+      {
+        "id": "P1-A",
+        "priority": 1,
+        "area": "engine",
+        "title": "Add full type hints to engine/control_plane.py",
+        "status": "open",
+        "target_files": ["engine/control_plane.py"],
+        "output_files": ["engine/control_plane.py"],
+        "verify": "python3 -m compileall engine/control_plane.py"
+      },
+      {
+        "id": "P1-B",
+        "priority": 1,
+        "area": "engine",
+        "title": "Add full type hints to engine/config.py",
+        "status": "open",
+        "target_files": ["engine/config.py"],
+        "output_files": ["engine/config.py"],
+        "verify": "python3 -m compileall engine/config.py"
+      },
+      {
+        "id": "P1-C",
+        "priority": 1,
+        "area": "office.py",
+        "title": "Add /api/health endpoint",
+        "status": "open",
+        "target_files": ["office.py"],
+        "output_files": ["office.py"],
+        "verify": "python3 -m compileall office.py"
+      },
+      {
+        "id": "P1-D",
+        "priority": 1,
+        "area": "runner",
+        "title": "Deduplicate run_agent and run_agent_once setup code",
+        "status": "open",
+        "target_files": ["runner.py"],
+        "output_files": ["runner.py"],
+        "verify": "python3 -m compileall runner.py"
+      },
+      {
+        "id": "P2-A",
+        "priority": 2,
+        "area": "engine",
+        "title": "Add docstrings to engine/orchestrator.py",
+        "status": "open",
+        "target_files": ["engine/orchestrator.py"],
+        "output_files": ["engine/orchestrator.py"],
+        "verify": "python3 -m compileall engine/orchestrator.py"
+      },
+      {
+        "id": "P2-B",
+        "priority": 2,
+        "area": "engine",
+        "title": "Improve child process cleanup in engine/provider_cli.py",
+        "status": "open",
+        "target_files": ["engine/provider_cli.py"],
+        "output_files": ["engine/provider_cli.py"],
+        "verify": "python3 -m compileall engine/provider_cli.py"
+      },
+      {
+        "id": "P2-C",
+        "priority": 2,
+        "area": "runner",
+        "title": "Add --log-format json option to runner.py",
+        "status": "open",
+        "target_files": ["runner.py"],
+        "output_files": ["runner.py"],
+        "verify": "python3 runner.py --help"
+      },
+      {
+        "id": "P2-D",
+        "priority": 2,
+        "area": "engine",
+        "title": "Harden engine/tracker_local.py for missing/empty task files",
+        "status": "open",
+        "target_files": ["engine/tracker_local.py"],
+        "output_files": ["engine/tracker_local.py"],
+        "verify": "python3 -m compileall engine/tracker_local.py"
+      },
+      {
+        "id": "P3-A",
+        "priority": 3,
+        "area": "validation",
+        "title": "Validate local task source end-to-end",
+        "status": "open",
+        "target_files": ["engine/tracker_local.py"],
+        "output_files": [],
+        "verify": "python3 runner.py --agent <id> --once"
+      },
+      {
+        "id": "P3-B",
+        "priority": 3,
+        "area": "validation",
+        "title": "Validate GitHub task source end-to-end",
+        "status": "open",
+        "target_files": ["engine/tracker_github.py"],
+        "output_files": [],
+        "verify": "python3 runner.py --agent <id> --once"
+      },
+      {
+        "id": "P3-C",
+        "priority": 3,
+        "area": "tests",
+        "title": "Add unit tests for OfficeEngine (after P0-B)",
+        "status": "open",
+        "depends_on": ["P0-B"],
+        "target_files": ["engine/office_engine.py"],
+        "output_files": ["tests/test_office_engine.py"],
+        "verify": "python3 -m pytest tests/test_office_engine.py -v"
+      },
+      {
+        "id": "P3-D",
+        "priority": 3,
+        "area": "tests",
+        "title": "Add unit tests for AgentManager (after P0-C)",
+        "status": "open",
+        "depends_on": ["P0-C"],
+        "target_files": ["engine/agent_manager.py"],
+        "output_files": ["tests/test_agent_manager.py"],
+        "verify": "python3 -m pytest tests/test_agent_manager.py -v"
+      }
+    ]
+  },
+
+  "validation": {
+    "pre_commit": [
+      "python3 -m compileall office.py runner.py engine/",
+      "python3 -c \"import engine; print('engine OK')\""
+    ],
+    "commit_message_pattern": "^(feat|fix|refactor|docs|test|chore|perf|extract)\\([a-z_]+\\): .+"
+  },
+
+  "bypass": {
+    "requires": "--bypass-reason",
+    "audit_log": "data/agent-guard-audit.log"
+  }
+}

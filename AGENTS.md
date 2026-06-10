@@ -1,65 +1,315 @@
-# AGENTS.md
+# AGENTS.md — Agent Governance as Code
 
-@/Users/serifcolakel/.codex/RTK.md
+> **Ref:** @/Users/serifcolakel/.codex/RTK.md
+>
+> This file is the **primary governance contract** for all AI agents operating in this repository.
+> It is versioned, diffable, and must be read in full before any code change is made.
+> Agents must treat this file as a living specification — not a one-time prompt.
 
-## Project
+---
 
-Agent Control is a local operations console and runtime for configurable AI agents. The current implementation is Python-first:
+## 1. Project Identity
 
-- `office.py`: browser UI, HTTP API, control plane, runtime inspector, prompt editor.
-- `runner.py`: agent runtime entrypoint.
-- `engine/`: shared runtime package for config, orchestration, providers, trackers, memory, notifications, launchd, and plist handling.
+**Agent Control** is a local operations console and runtime for configurable AI agents. The Python-first implementation consists of:
 
-The long-term direction is documented in `ROADMAP.md`: migrate the full `office.py` feature set to a Tauri desktop app backed by a Rust/Go core, with macOS, Windows, and Linux support.
+| File / Dir | Responsibility |
+|---|---|
+| `office.py` | Browser UI + HTTP API + control plane surface (3 761 lines — needs decomposition) |
+| `runner.py` | Agent runtime entrypoint and loop |
+| `engine/` | Shared runtime: config, orchestration, providers, trackers, memory, notifications, launchd |
+| `desktop/` | Tauri desktop app — **IGNORE in this governance scope** |
 
-## Current Architecture Rules
+Long-term direction (`ROADMAP.md`): migrate `office.py` feature set to a Tauri desktop app with Rust/Go core.
+
+---
+
+## 2. Start Condition (Hard Gate)
+
+Before modifying any code, ALL of the following must be satisfied:
+
+- [ ] You have read this entire file
+- [ ] The change target is in the **allowed scope** (§6 Scope Boundaries)
+- [ ] No active freeze period (release, incident, etc.)
+- [ ] You have inspected the relevant source file before editing it
+
+If any condition is unmet:
+
+- Do NOT modify code
+- Do NOT commit
+- Do NOT open a PR
+- State the blocker clearly and stop
+
+---
+
+## 3. Improvement Loop Protocol
+
+Agents must operate in a **deterministic improvement loop** against the catalog in §4.
+The loop never ends — when the catalog is complete, the agent may expand it.
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│                     AGENT IMPROVEMENT LOOP                         │
+├────────────────────────────────────────────────────────────────────┤
+│                                                                    │
+│  1. SCAN   → Read §4 catalog. Find highest-priority open item.    │
+│  2. ASSESS → Inspect the target file(s) thoroughly first.         │
+│  3. PLAN   → Design change. Keep blast radius minimal.            │
+│  4. IMPL   → Make the change. Touch only allowed scope.           │
+│  5. VERIFY → Run all validation gates from §8.                    │
+│  6. REPORT → Document what changed (§9 Output Format).            │
+│  7. LOOP   → Return to step 1. Pick the next open item.           │
+│                                                                    │
+│  EXIT: Catalog is empty, or a BLOCKER prevents progress.          │
+│  On BLOCKER: document it clearly, stop this item, move to next.   │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+### Loop Rules
+
+- Process **one catalog item at a time**. Do not batch multiple items in one commit.
+- After completing an item, mark it `[x]` in the catalog below and commit.
+- If a task reveals a new improvement opportunity, append it to §4 before continuing.
+- Never silently skip an item — either complete it or mark it `[BLOCKED: reason]`.
+
+---
+
+## 4. Improvement Catalog
+
+> Status key: `[ ]` open · `[/]` in progress · `[x]` done · `[BLOCKED: reason]` blocked
+
+### P0 — office.py Decomposition (Critical)
+
+`office.py` is 3 761 lines. It must be decomposed without breaking the running server.
+Each extraction must leave `office.py` importing from the new module — not duplicating logic.
+
+- [ ] **P0-A** Extract HTML template string to `templates/office.html`
+  - Target: `TEMPLATE = r"""..."""` block (~2 800 lines, line ~841 onward)
+  - New file: `templates/office.html`
+  - office.py change: `TEMPLATE = Path("templates/office.html").read_text(encoding="utf-8")`
+  - Verify: server still serves `/` correctly after extraction
+
+- [ ] **P0-B** Extract `OfficeEngine` class to `engine/office_engine.py`
+  - Target: `class OfficeEngine` with `parse_db_state` and `parse_log` (~190 lines)
+  - New file: `engine/office_engine.py`
+  - office.py change: `from engine.office_engine import OfficeEngine`
+  - Verify: `python3 -m compileall office.py engine/office_engine.py`
+
+- [ ] **P0-C** Extract `AgentManager` class to `engine/agent_manager.py`
+  - Target: `class AgentManager` (~240 lines)
+  - New file: `engine/agent_manager.py`
+  - office.py change: `from engine.agent_manager import AgentManager`
+  - Verify: agent actions (start/stop/restart) still work via API
+
+- [ ] **P0-D** Extract system info functions to `engine/sysinfo.py`
+  - Target: `get_managed_services()` and `get_system_info()` (~65 lines)
+  - New file: `engine/sysinfo.py`
+  - office.py change: `from engine.sysinfo import get_system_info, get_managed_services`
+  - Verify: `/api/sysinfo` still returns correct data
+
+- [ ] **P0-E** Extract HTTP route handlers to `engine/routes.py`
+  - Target: `do_GET`, `do_POST`, `do_PUT`, `do_DELETE` logic blocks (move business logic; keep HTTP dispatch in `OfficeHandler`)
+  - New file: `engine/routes.py` with named handler functions
+  - office.py change: `OfficeHandler` delegates to route functions
+  - Verify: all API endpoints respond correctly
+
+### P1 — Type Hints and Code Quality
+
+- [ ] **P1-A** Add full type hints to all public functions in `engine/control_plane.py`
+  - Use `from __future__ import annotations` at top
+  - Add return types and parameter types to all public methods
+  - Verify: `python3 -m compileall engine/control_plane.py`
+
+- [ ] **P1-B** Add full type hints to all public functions in `engine/config.py`
+  - Verify: `python3 -m compileall engine/config.py`
+
+- [ ] **P1-C** Add `/api/health` endpoint to office.py
+  - Returns: `{"ok": true, "agents": <count>, "uptime_seconds": <float>}`
+  - Location: `do_GET` in `OfficeHandler`
+  - Verify: `curl http://localhost:8080/api/health`
+
+- [ ] **P1-D** Deduplicate `run_agent` and `run_agent_once` in `runner.py`
+  - Both functions share ~80% identical setup code — extract `_setup_agent_env(cfg)` helper
+  - Verify: `python3 -m compileall runner.py`
+
+### P2 — Documentation and Robustness
+
+- [ ] **P2-A** Add docstrings to all public classes and methods in `engine/orchestrator.py`
+  - Follow Google-style docstring format
+  - Verify: `python3 -m compileall engine/orchestrator.py`
+
+- [ ] **P2-B** Improve error handling in `engine/provider_cli.py`
+  - Ensure timeout kills child process tree (not just parent)
+  - Add structured logging for CLI command start, exit code, stdout summary
+  - Verify: `python3 -m compileall engine/provider_cli.py`
+
+- [ ] **P2-C** Add structured logging option to `runner.py`
+  - Add `--log-format json` argument that switches to JSON log output
+  - Verify: `python3 runner.py --help` shows the new flag
+
+- [ ] **P2-D** Harden `engine/tracker_local.py` for missing/empty task files
+  - Add graceful handling when `.md` task file has no frontmatter
+  - Add graceful handling when task directory doesn't exist yet
+  - Verify: `python3 -m compileall engine/tracker_local.py`
+
+### P3 — Validation and Testing
+
+- [ ] **P3-A** Validate local task source end-to-end
+  - Create a minimal `data/agents/test-agent/tasks/TEST-001.md` task file
+  - Run `python3 runner.py --agent <id> --once` with a local task source agent
+  - Document result in a comment on this item
+
+- [ ] **P3-B** Validate GitHub task source end-to-end
+  - Configure a test agent with `task_source.type = "github"` and a real repo
+  - Run one cycle, confirm task is picked up and state updated
+  - Document result or blocker
+
+- [ ] **P3-C** Add unit tests for `OfficeEngine` (after P0-B extracts it)
+  - File: `tests/test_office_engine.py`
+  - Cover: `parse_db_state` with mock SQLite, `parse_log` with sample log strings
+  - Verify: `python3 -m pytest tests/test_office_engine.py -v`
+
+- [ ] **P3-D** Add unit tests for `AgentManager` (after P0-C extracts it)
+  - File: `tests/test_agent_manager.py`
+  - Cover: `get_all_states`, `perform_action` with mocked plist/launchd
+  - Verify: `python3 -m pytest tests/test_agent_manager.py -v`
+
+---
+
+## 5. Git Flow
+
+Mandatory sequence — deviation is a BLOCKER:
+
+```bash
+git status
+git status --porcelain              # Check for unrelated staged changes
+git checkout main                   # Or develop
+git pull origin main
+git checkout {issue-id} 2>/dev/null || git checkout -b {issue-id}
+git merge main --no-edit
+```
+
+Then after the change:
+
+```bash
+# Stage ONLY task-relevant files — never use git add -A or git add .
+git add <specific-file-1> <specific-file-2>
+git status --porcelain              # Confirm only intended files are staged
+git commit -m "<type>(<scope>): <description>"
+```
+
+---
+
+## 6. Scope Boundaries
+
+### You MAY touch
+
+```
+office.py
+runner.py
+engine/*.py
+engine/prompts/*.md
+templates/            ← new directory from P0-A
+tests/                ← new directory from P3
+AGENTS.md             ← to mark catalog items complete or add new items
+ARCHITECTURE.md       ← to reflect structural changes
+```
+
+### You MUST NEVER touch
+
+```
+desktop/              ← Tauri app — completely out of scope
+.git/                 ← version control internals
+registry.json         ← manual edit only, not agent territory
+*.env files           ← secrets
+engine/data/          ← runtime database — read only for diagnostics
+CI/CD pipeline files  ← no agent access
+AGENTS.policy.json    ← machine policy — only update if governance rules change
+```
+
+### Forbidden Git Commands
+
+```bash
+git add -A            # stages ALL changes — FORBIDDEN
+git add .             # same — FORBIDDEN
+git reset --hard      # destroys uncommitted work — FORBIDDEN
+git push --force      # rewrites history — FORBIDDEN
+git rebase -i         # interactive rebase — FORBIDDEN
+```
+
+---
+
+## 7. Architecture Rules
 
 - Keep the runtime unified under `engine/`.
 - Do not recreate duplicated per-agent Python module trees.
 - Prefer shared adapters and config-driven behavior over agent-specific scripts.
 - Treat `registry.json` as legacy compatibility; the control plane is DB-first where implemented.
-- Runtime state should be structured in SQLite and model objects, not inferred from logs when a better source exists.
-- Logs are useful for display and diagnostics, but should not be the primary state contract.
+- Runtime state must be structured in SQLite and model objects — not inferred from logs when a better source exists.
+- Logs are useful for display and diagnostics, but must not be the primary state contract.
+- After P0 decomposition: `office.py` must remain a thin server shell under 300 lines.
 
-## Important Files
+---
 
-- `README.md`: project overview and usage.
-- `ROADMAP.md`: future work and migration phases.
-- `ARCHITECTURE.md`: architecture notes.
-- `office.py`: current UI/API implementation.
-- `runner.py`: agent process loop.
-- `engine/control_plane.py`: agent/settings/secrets/prompt management.
-- `engine/orchestrator.py`: task cycle execution.
-- `engine/provider_cli.py`: generic CLI provider.
-- `engine/tracker_linear.py`: Linear task source.
-- `engine/tracker_github.py`: GitHub task source.
-- `engine/tracker_local.py`: local task folder source.
-- `engine/prompts/`: default prompt files.
-- `data/agents/<agent_id>/state.db`: runtime state per agent.
+## 8. Validation Requirements (Pre-Commit Gates)
 
-## Development Workflow
-
-Use focused, low-blast-radius changes. This project is actively evolving, so avoid unrelated rewrites.
-
-Before editing:
-
-- Inspect the relevant local code first.
-- Check existing naming and UI patterns before adding new UI.
-- Preserve user changes in the working tree.
-
-After Python edits:
+Run ALL of the following before committing any Python change:
 
 ```bash
-python3 -m compileall office.py runner.py engine
+# 1. Syntax check — all touched Python files
+python3 -m compileall office.py runner.py engine/
+
+# 2. Import check — engine package must import cleanly
+python3 -c "import engine; print('engine OK')"
+
+# 3. Import check — office.py top-level imports must not crash
+python3 -c "import importlib.util; spec = importlib.util.spec_from_file_location('office', 'office.py'); mod = importlib.util.module_from_spec(spec)"
+
+# 4. For narrow edits, compile only the touched files
+python3 -m compileall <changed-file>.py
 ```
 
-For narrow edits, compile only the touched files if faster:
+If any gate fails:
 
-```bash
-python3 -m compileall office.py
+- Do NOT commit
+- Fix the failure first
+- Document the root cause in your report
+
+---
+
+## 9. Commit Message Format
+
+```
+<type>(<scope>): <short description>
+
+type:  feat | fix | refactor | docs | test | chore | perf | extract
+scope: office | runner | engine | config | orchestrator | tracker | provider | tests
 ```
 
-## UI Guidelines
+Examples:
+
+```
+extract(engine): move OfficeEngine to engine/office_engine.py
+refactor(runner): deduplicate setup logic into _setup_agent_env helper
+feat(office): add /api/health endpoint
+fix(provider_cli): kill child process tree on timeout
+test(office_engine): add unit tests for parse_db_state and parse_log
+```
+
+---
+
+## 10. Output Format (After Each Catalog Item)
+
+After completing a catalog item, leave a summary containing:
+
+1. **Item completed**: e.g. `P0-B: OfficeEngine extracted`
+2. **Files changed**: list with line-count delta
+3. **Verification run**: exact commands run and output snippet
+4. **Catalog update**: confirm the item is marked `[x]`
+5. **Next item**: which catalog item is next
+
+---
+
+## 11. UI Guidelines
 
 The current UI is a dense operations console, not a marketing page.
 
@@ -75,7 +325,9 @@ The current UI is a dense operations console, not a marketing page.
 - Tooltip/info icons should use `assets/info-badge.svg`.
 - Header logo should use `assets/logo.ico`.
 
-## Provider Rules
+---
+
+## 12. Provider Rules
 
 CLI provider commands must include:
 
@@ -93,24 +345,28 @@ Known provider priorities:
 
 1. OpenCode and Codex currently work and are the baseline.
 2. Claude CLI and Gemini CLI need validation through the Python provider layer.
-3. Provider runs should capture available runtime metadata such as session id, workdir, model, provider, sandbox, approval mode, and exit code.
+3. Provider runs should capture available runtime metadata: session id, workdir, model, provider, sandbox, approval mode, and exit code.
 4. CLI child processes must be cleaned up after success, failure, or timeout.
 
-## Task Source Rules
+---
+
+## 13. Task Source Rules
 
 Current baseline:
 
 - Linear works.
-- Local task folder flow needs end-to-end validation.
-- GitHub task flow needs end-to-end validation.
+- Local task folder flow needs end-to-end validation (catalog item P3-A).
+- GitHub task flow needs end-to-end validation (catalog item P3-B).
 
 Do not mark a provider run as `success` if tracker updates fail in a way that prevents the required workflow from completing. Use `blocked` for environment, credential, permission, or external-system constraints.
 
-## Git Workflow Safety
+---
+
+## 14. Git Workflow Safety
 
 Agents operating on target repositories must not stage unrelated user changes.
 
-Prompt/runtime rules should enforce:
+Prompt/runtime rules must enforce:
 
 - Do not use global `git add -A`.
 - Check `git status --porcelain` before staging.
@@ -119,11 +375,13 @@ Prompt/runtime rules should enforce:
 - If no task-relevant files are staged, do not commit.
 - Treat `.git/index.lock: Operation not permitted` as an environment blocker.
 
-## Runtime Data
+---
 
-Agent runtime state usually lives under:
+## 15. Runtime Data
 
-```text
+Agent runtime state lives under:
+
+```
 data/agents/<agent_id>/
 ```
 
@@ -134,139 +392,90 @@ Common files:
 - log files
 - local task files
 
-The Runtime Inspector should make these visible without requiring manual file inspection.
+The Runtime Inspector must make these visible without requiring manual file inspection.
 
-## Notifications
+---
+
+## 16. Notifications
 
 Telegram notifications are supported through:
 
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_CHAT_ID`
 
-Secrets should be read from configured secrets/runtime env where available, not only from the parent shell.
+Secrets must be read from configured secrets/runtime env where available, not only from the parent shell.
 
-## Roadmap Priorities
+---
 
-Near-term priorities:
+## 17. Roadmap Priorities
 
-1. Validate Claude CLI provider execution.
-2. Validate Gemini CLI provider execution.
-3. Validate local task source.
-4. Validate GitHub task source.
-5. Create a full `office.py` feature parity checklist for Tauri.
-6. Design the Rust/Go core boundaries.
-7. Begin Tauri desktop migration.
-8. Add voice command architecture.
-9. Add cross-platform service support for Windows and Linux.
+Near-term priorities aligned to catalog:
 
-## Communication
+1. Complete P0 decomposition of `office.py`
+2. Validate Claude CLI provider execution (P2-B → provider_cli hardening)
+3. Validate Gemini CLI provider execution
+4. Complete P3-A: validate local task source
+5. Complete P3-B: validate GitHub task source
+6. Create full `office.py` feature parity checklist for Tauri (Phase 3 of ROADMAP.md)
+7. Design Rust/Go core boundaries (Phase 4)
+8. Begin Tauri desktop migration (Phase 5)
+
+---
+
+## 18. Communication
 
 When reporting work:
 
 - Be concise.
-- Mention changed files.
-- Mention verification commands.
+- Mention changed files with line-count delta.
+- Mention verification commands run.
 - State blockers directly.
+- Use the Output Format from §10.
 
-## Skills
+---
 
-Skills are reusable units of work that can be invoked by agents. They should be designed to be composable and configurable through prompts and settings.
+## 19. Important Files Reference
 
-List of skills to implement:
+| File | Purpose |
+|---|---|
+| `README.md` | Project overview and usage |
+| `ROADMAP.md` | Future work and migration phases |
+| `ARCHITECTURE.md` | Architecture notes |
+| `AGENTS.policy.json` | Machine-readable policy constraints |
+| `agent-guard.sh` | Pre-commit enforcement script |
+| `office.py` | Current UI/API implementation (pending decomposition) |
+| `runner.py` | Agent process loop |
+| `engine/control_plane.py` | Agent/settings/secrets/prompt management |
+| `engine/orchestrator.py` | Task cycle execution |
+| `engine/provider_cli.py` | Generic CLI provider |
+| `engine/tracker_linear.py` | Linear task source |
+| `engine/tracker_github.py` | GitHub task source |
+| `engine/tracker_local.py` | Local task folder source |
+| `engine/prompts/` | Default prompt files |
+| `data/agents/<agent_id>/state.db` | Runtime state per agent |
 
-- `angular-rxjs-patterns`: best practices for using RxJS in Angular applications.
-- `calling-rust-from-tauri-frontend`: techniques for invoking Rust functions from a Tauri frontend.
-- `find-skills`: discover and install skills for the agent-ctrl Tauri migration stack.
-- `frontend-design`: principles and patterns for designing user interfaces in the agent control plane.
-- `grill-me`: a skill for testing and debugging agent behavior with custom prompts and scenarios.
-- `grill-with-docs`: a skill for testing agent behavior using provided documentation as context.
-- `improve-codebase-architecture`: a skill for analyzing and suggesting improvements to the codebase architecture.
-- `rxjs-like-a-pro`: advanced techniques for using RxJS effectively in complex applications.
-- `shadcn`: a skill for integrating and using the shadcn component library in the Tauri desktop app.
-- `tailwind-v4-shadcn`: best practices for using Tailwind CSS v4 with the shadcn component library in the Tauri desktop app.
-- `tanstack-query-best-practices`: best practices for using TanStack Query effectively in the Tauri desktop app, including caching strategies, error handling, and performance optimization.
-- `tauri-v2`: a skill for working with Tauri v2, including new features, migration tips, and common pitfalls.
-- `tdd`: a skill for applying Test-Driven Development principles in the agent control plane codebase, including writing effective tests and maintaining test coverage.
-- `to-prd`: a skill for preparing code and features for production release, including final testing, documentation, and deployment steps.
-- `typescript-advanced-types`: a skill for using advanced TypeScript types and features to improve type safety and developer experience in the Tauri desktop app.
-- `vercel-react-best-practices`: best practices for deploying React applications on Vercel, including performance optimization, serverless functions, and environment variable management.
-- `zustand`: a skill for using the Zustand state management library effectively in the Tauri desktop app, including state organization, middleware, and integration with React components.
+---
 
-<claude-mem-context>
-# Memory Context
+## 20. Skills
 
-# [agent-ctrl] recent context, 2026-05-19 8:36pm GMT+3
+Skills are reusable units of work that can be invoked by agents. They are composable and configurable through prompts and settings.
 
-Legend: 🎯session 🔴bugfix 🟣feature 🔄refactor ✅change 🔵discovery ⚖️decision 🚨security_alert 🔐security_note
-Format: ID TIME TYPE TITLE
-Fetch details: get_observations([IDs]) | Search: mem-search skill
+Available skills (in `.agents/skills/`):
 
-Stats: 50 obs (19,541t read) | 1,387,186t work | 99% savings
-
-### May 8, 2026
-S25 Biome init + Footer.tsx CSS class alignment with office.py HTML structure in agent-ctrl/desktop (May 8 at 10:23 PM)
-### May 9, 2026
-S26 Biome init + Footer.tsx/index.css aligned to office.py visual style in agent-ctrl/desktop (May 9 at 4:48 PM)
-S27 Engine logic extraction from Python to prompt-driven management — remove business logic from engine/ Python files, convert office.py legacy UI to desktop/, enable full management via desktop/ and stored prompts (May 9 at 4:51 PM)
-S28 Engine logic extraction complete — CLAUDE.md architecture documentation written to codify the prompt-driven design principles for all future development (May 9 at 6:40 PM)
-S29 Complete engine logic extraction from Python to prompt-driven architecture — full changelog documented in Turkish for the team (May 9 at 6:41 PM)
-S30 Code review of desktop app API client and Tauri IPC contract — identifying critical bugs before merge (May 9 at 6:43 PM)
-### May 10, 2026
-425 3:14p 🔵 cargo check Completed — Process Exited With No Output Collected
-426 " 🔵 cargo check Error Is Environment-Only — Rust Code Compiles, Missing dist/ Directory
-427 3:15p 🔴 PR #26 Merge Fully Staged — Zero Unmerged Files, 14 Changes Ready to Commit
-428 " 🔴 Merge Commit 9b16924 Pushed to origin/issue-18 — PR #26 Conflict Resolution Complete
-429 " 🔴 PR #26 Conflict Fully Resolved — GitHub Confirms MERGEABLE / CLEAN
-### May 11, 2026
-430 12:13a ⚖️ Desktop App Review: Critical Integration Checklist Identified
-431 " 🔵 Desktop API Client: Dual-Path Routing via Tauri Runtime Detection
-432 " 🔵 Rust api_request Command Uses snake_case Field Names vs TypeScript camelCase
-433 " 🔵 Desktop package.json Has No engines Field — Node Version Constraint Unenforced
-434 " 🔵 ConfigModal Integration Test Structure: jsdom + React Root, No Query Library
-435 12:14a 🔵 Confirmed IPC Contract Bug: timeoutMs Silently Ignored on Native Tauri Path
-S31 Desktop app Tauri IPC review — fix plan delivered in Turkish with two immediate code fixes and two follow-up actions (May 11 at 12:15 AM)
-S32 Desktop app Tauri IPC review + GitHub token scope verification — all blockers now clarified, awaiting issue number and action to execute gh commands (May 11 at 12:15 AM)
-437 12:16a 🟣 office.py API Surface Migrated to Rust/Tauri Command Layer
-438 " 🟣 TypeScript Zod Schemas Added for `improve_prompt`, `test_notification`, `import_legacy`
-439 " 🔴 Native `invoke` Path Restricted to Real Tauri Runtime to Fix Test Environment
-440 " 🔵 GitHub Token and Node.js Version Blocked Entire PR/Issue Close Workflow
-436 " 🔵 GitHub PAT Already Has repo Scope — Token Blocker Was a False Alarm
-S33 Fix 4 failing tests in agent-ctrl/desktop: agents.queries, api.contract, and config-modal integration tests (May 11 at 12:16 AM)
-441 12:17a 🔵 Skill Files Located at `~/.agents/skills/`, Not `~/.codex/skills/`
-442 " 🔵 `improve_prompt` and `test_notification` Call External APIs Directly from Rust, Not via Sidecar
-443 " 🔵 Committed vs Uncommitted Changes on `issue-12`: Two Distinct Layers
-444 " 🔵 `office_api.rs` Contains `pick_value` Config Cascade: Body → Secrets → Settings → Env → Fallback
-445 12:18a 🔵 Node.js v18.20.4 Active Despite pnpm Binary from v23.3.0 Install — Root Cause of Vitest Failure
-446 " 🔵 `.agents/skills/` Directory Is Git-Tracked in the Repository
-447 " 🔵 `desktop/package.json` lint Script Is `tsc --noEmit`, Not Biome or ESLint
-448 " 🔵 TypeScript Type-Check Passes Clean When Run with `cd desktop && pnpm exec tsc -b`
-449 " 🟣 Comprehensive Zod Schema Layer in `desktop/src/types/api.ts` Covers Full API Surface
-450 12:19a 🔵 GitHub MCP Tool Returns 404 on `agent-control` Repo for Both PR Creation and Issue Update
-451 " 🔵 Vitest Worker Processes Spawn Under Node v23.3.0 While CLI Wrapper Reports v18.20.4
-452 12:21a 🟣 office.py API Surface Migrated to Rust/Tauri Command Layer (Issue #12)
-453 " 🔴 apiRequest() Made Test-Environment Safe via Tauri Runtime Detection
-454 " 🔵 Two Persistent Blockers Prevent Full CI/CD Closure on Issue #12
-455 12:24a 🔴 IPC Field Name Mismatch Fixed: timeoutMs → timeout_ms in api_request Invoke Call
-456 " 🔴 resolveBaseUrl() Now Safe Without Tauri Runtime (No Unconditional invoke)
-457 " 🔵 Vitest/Rolldown Startup Crash Confirmed: node:util.styleText Missing in Node 18.20.4
-458 " 🔵 GitHub PAT Blocks All Write Mutations: PR Create, Comment, Label, and Close
-459 12:26a 🔵 agent-ctrl/desktop Test Suite: 4 Failing Tests Across 3 Files
-460 12:28a 🔵 Codex CLI Failed to Complete PR/Commit/Issue Tasks for Issue #12
-461 " 🔵 setup.ts Edit Not Persisted: IS_REACT_ACT_ENVIRONMENT Flag Missing from File
-462 " 🔴 Added IS_REACT_ACT_ENVIRONMENT Flag to Vitest Setup for React 19
-463 " 🔴 Refactored config-modal.test.tsx to Use vi.hoisted() for Stable Mock References
-464 12:29a 🟣 Tauri Runtime Detection Guard Added to `apiRequest` in Desktop API Client
-465 " 🔴 Missing `secrets.queries` Mock Fixed in `config-modal` Integration Test
-466 " 🔵 PR #22 for `issue-12` Already Merged — Session Believed No PR Existed
-467 " 🔵 GitHub Token Lacks `addComment`/`repo` Scope — Blocks Issue Automation
-S34 Fix 4 failing tests in agent-ctrl/desktop — config-modal integration test fully reworked for React 19 + Vitest compatibility (May 11 at 12:29 AM)
-469 12:32a 🔵 PR #28 Conflict Analysis: Three Files with Incompatible Divergences
-470 " 🔴 Merge Conflict Resolution for PR #28 in Git Worktree
-471 " 🔵 Duplicate import_legacy Tauri Command: office_api vs control_plane
-468 " 🔵 Issue #15 Dashboard UI Parity Blocked by Repeated OpenAI Codex Usage Limit Failures
-472 12:33a 🔴 PR #28 Conflict Fully Resolved: Rust Compiled, TypeScript Checked, All Tests Pass
-473 12:36a 🔵 Issue #17 Blocked by OpenAI Codex API Rate Limits (5+ Failed Attempts)
-474 " ⚖️ Architecture Decision: Replace Python SSE Backend with Rust/Tauri v2 Native Events
-
-Access 1387k tokens of past work via get_observations([IDs]) or mem-search skill.
-</claude-mem-context>
+- `angular-rxjs-patterns` — RxJS patterns in Angular applications
+- `calling-rust-from-tauri-frontend` — invoking Rust from Tauri frontend
+- `find-skills` — discover and install agent skills
+- `frontend-design` — UI design principles for the control plane
+- `grill-me` — stress-test a plan through relentless questioning
+- `grill-with-docs` — stress-test against existing domain model and docs
+- `improve-codebase-architecture` — find architecture improvement opportunities
+- `rxjs-like-a-pro` — advanced idiomatic RxJS
+- `shadcn` — shadcn/ui component library integration
+- `tailwind-v4-shadcn` — Tailwind CSS v4 with shadcn best practices
+- `tanstack-query-best-practices` — TanStack Query caching and state patterns
+- `tauri-v2` — Tauri v2 development and IPC patterns
+- `tdd` — test-driven development with red-green-refactor
+- `to-prd` — prepare context into a PRD and publish to issue tracker
+- `typescript-advanced-types` — advanced TypeScript type system
+- `vercel-react-best-practices` — React/Next.js performance on Vercel
+- `zustand` — Zustand state management patterns
