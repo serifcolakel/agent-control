@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 SUPPORTED_CLI_TOOLS = {"gemini", "codex", "opencode", "claude"}
-SUPPORTED_TASK_SOURCES = {"linear", "github", "local"}
+SUPPORTED_TASK_SOURCES = {"linear", "github", "local", "none"}
 SUPPORTED_PROVIDERS = {"cli", "claude", "openai", "noop"}
 
 
@@ -71,9 +71,8 @@ def _resolve_cli_binary(cli_tool: str) -> str:
 def _default_cli_command(cli_tool: str, model: str = "") -> str:
     binary = _resolve_cli_binary(cli_tool)
     if cli_tool == "opencode":
-        # Use -f to pass the prompt as a file attachment; avoids "Argument list too long"
-        # when the prompt content is large (shell $() substitution hits the OS exec limit).
-        return f'"{binary}" run -f "{{prompt_file}}" --pure --dangerously-skip-permissions'
+        # Pipe via stdin to avoid arg-length limits on large prompts (shell $() substitution hits the OS exec limit).
+        return f'/bin/cat "{{prompt_file}}" | "{binary}" run --pure --dangerously-skip-permissions'
     if cli_tool == "claude":
         # Pipe via stdin to avoid arg-length limits on large prompts.
         return f'/bin/cat "{{prompt_file}}" | "{binary}" --print {{model_arg}} --dangerously-skip-permissions'

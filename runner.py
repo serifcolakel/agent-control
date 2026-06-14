@@ -103,6 +103,10 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
     source = source_cfg.get("type", RUNNER_DEFAULTS["tracker_source"])
     source = str(source).strip().lower()
 
+    if source == "none" or not source:
+        from engine.tracker_base import NoopTrackerAdapter
+        return NoopTrackerAdapter()
+
     if source == "local":
         states: dict[str, object] = dict(source_cfg.get("states") or {})
         tasks_dir = (

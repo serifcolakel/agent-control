@@ -188,7 +188,7 @@ fn default_cli_command(cli_tool: &str, model: &str) -> String {
     };
 
     match cli_tool {
-        "opencode" => r#""opencode" run "$(/bin/cat "{prompt_file}")" --pure --dangerously-skip-permissions"#.to_string(),
+        "opencode" => r#"/bin/cat "{prompt_file}" | "opencode" run --pure --dangerously-skip-permissions"#.to_string(),
         "claude" => format!(
             r#""claude" --print {model_arg} --dangerously-skip-permissions "$(/bin/cat "{{prompt_file}}")""#
         )

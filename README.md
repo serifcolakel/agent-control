@@ -194,7 +194,7 @@ For CLI providers, the command template must include:
 Example OpenCode command:
 
 ```bash
-/opt/homebrew/bin/opencode run "$(/bin/cat {prompt_file})" --pure --dangerously-skip-permissions
+/bin/cat {prompt_file} | /opt/homebrew/bin/opencode run --pure --dangerously-skip-permissions
 ```
 
 Example Codex command:
