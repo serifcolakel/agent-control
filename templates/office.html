@@ -3318,12 +3318,15 @@
           </div>
           <div class="ctrl-row">
             <div class="ctrl-label">CLI Tool</div>
-            <select id="c-cli-tool" class="ctrl-select">
-              <option value="codex">codex</option>
-              <option value="claude">claude</option>
-              <option value="gemini">gemini</option>
-              <option value="opencode">opencode</option>
-            </select>
+            <div style="display:flex;align-items:center;gap:8px;flex:1">
+              <select id="c-cli-tool" class="ctrl-select" style="flex:1">
+                <option value="codex">codex</option>
+                <option value="claude">claude</option>
+                <option value="gemini">gemini</option>
+                <option value="opencode">opencode</option>
+              </select>
+              <span id="cli-badge" title="Checking..." style="font-family:var(--font-mono);font-size:0.6rem;padding:2px 8px;border-radius:12px;background:rgba(255,255,255,0.06);color:var(--on-surface-muted);white-space:nowrap;transition:all 0.2s">— —</span>
+            </div>
           </div>
           <div class="ctrl-row">
             <div class="ctrl-label">CLI Binary Path</div>
@@ -5024,6 +5027,39 @@
       if (provider !== 'cli') return;
       const generated = await defaultCliCommand(tool, model);
       if (force || !input.value.trim()) input.value = generated;
+      validateCliBadge(tool);
+    }
+
+    const _cliBadgeCache = {};
+    async function validateCliBadge(tool) {
+      const badge = document.getElementById('cli-badge');
+      if (!badge || !tool) return;
+      badge.textContent = '…';
+      badge.style.background = 'rgba(255,255,255,0.06)';
+      badge.style.color = 'var(--on-surface-muted)';
+      badge.removeAttribute('title');
+      if (_cliBadgeCache[tool]) {
+        const c = _cliBadgeCache[tool];
+        badge.textContent = c.found ? '✓ FOUND' : '✗ NOT FOUND';
+        badge.style.background = c.found ? 'rgba(46,204,113,0.15)' : 'rgba(231,76,60,0.15)';
+        badge.style.color = c.found ? 'var(--emerald,#2ecc71)' : 'var(--danger,#e74c3c)';
+        badge.title = c.binary || '';
+        return;
+      }
+      try {
+        const res = await fetch('/api/resolve-cli-path?tool=' + encodeURIComponent(tool));
+        const data = await res.json();
+        const found = !!(data.binary && data.binary !== tool);
+        _cliBadgeCache[tool] = { found, binary: data.binary || '' };
+        badge.textContent = found ? '✓ FOUND' : '✗ NOT FOUND';
+        badge.style.background = found ? 'rgba(46,204,113,0.15)' : 'rgba(231,76,60,0.15)';
+        badge.style.color = found ? 'var(--emerald,#2ecc71)' : 'var(--danger,#e74c3c)';
+        badge.title = data.binary || 'binary not found in PATH';
+      } catch (e) {
+        badge.textContent = '? ERR';
+        badge.style.color = 'var(--gold,#f4a261)';
+        badge.title = e.message;
+      }
     }
 
     async function openFolderPicker(target, startPath = '.') {
@@ -5157,6 +5193,7 @@
       document.getElementById('ctrl-docs-path').textContent = d.path || '-';
       document.getElementById('ctrl-status').textContent = 'Selected: ' + id;
       loadCtrlAgents();
+      validateCliBadge(document.getElementById('c-cli-tool').value);
     }
 
     function newAgentForm() {
@@ -5455,7 +5492,7 @@
       await openFolderPicker('task', cur);
     }
     document.getElementById('c-launchd-mode').addEventListener('change', onLaunchdModeChange);
-    document.getElementById('c-cli-tool').addEventListener('change', () => refreshCliCommand(true));
+    document.getElementById('c-cli-tool').addEventListener('change', () => { refreshCliCommand(true); validateCliBadge(document.getElementById('c-cli-tool').value); });
     document.getElementById('c-task-source-type').addEventListener('change', onTaskSourceTypeChange);
     document.getElementById('c-provider').addEventListener('change', () => refreshCliCommand(false));
     document.getElementById('c-model').addEventListener('change', () => refreshCliCommand(false));
