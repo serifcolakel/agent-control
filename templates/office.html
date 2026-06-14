@@ -2532,6 +2532,7 @@
       background: #0a1622;
       border: 1px solid rgba(129, 236, 255, 0.18);
       padding: 8px;
+      white-space: normal;
     }
 
     .ins-card-head {
@@ -2596,6 +2597,7 @@
       padding: 5px;
       font-family: var(--font-mono);
       font-size: 0.58rem;
+      white-space: pre-wrap;
     }
 
     .ins-event {
@@ -3726,8 +3728,8 @@
       <div class="ins-head">
         <div style="font-family:var(--font-head);font-weight:700;color:var(--primary)">RUNTIME INSPECTOR</div>
         <div class="ctrl-actions">
-          <button class="btn btn-secondary" onclick="loadRuntimeInspector()">REFRESH</button>
-          <button class="btn btn-primary" onclick="closeRuntimeInspector()">CLOSE</button>
+          <button class="btn btn-secondary" onclick="loadRuntimeInspector()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" /></svg>REFRESH</button>
+          <button class="btn btn-primary" onclick="closeRuntimeInspector()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>CLOSE</button>
         </div>
       </div>
       <div class="ins-body">
