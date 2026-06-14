@@ -13,7 +13,7 @@ from engine.notifications import send_telegram_message
 from engine.office_engine import OfficeEngine
 from engine.office_registry import dashboard_agents
 from engine.plist import render_plist
-from engine.sysinfo import get_managed_services
+from engine.sysinfo import get_managed_services, invalidate_services_cache
 
 
 class AgentManager:
@@ -24,6 +24,7 @@ class AgentManager:
         self.reload_config()
 
     def reload_config(self) -> None:
+        invalidate_services_cache()
         if self.config_path.exists():
             self.agents = dashboard_agents(str(self.config_path))
 
@@ -156,6 +157,7 @@ class AgentManager:
         if not agent:
             print(f"FAILED: Agent {agent_id} not found.")
             return {"error": "NotFound"}
+        invalidate_services_cache()
         payload = payload or {}
 
         plist = agent.get("plist")

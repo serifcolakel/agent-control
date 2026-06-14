@@ -3868,6 +3868,30 @@
       pollSysInfo();
     }
 
+    // ── STATE DIFF CHECK FOR PERFORMANCE ──────────────
+    function hasStateChanged(prev, next) {
+      if (!prev || !next) return true;
+      if (prev.length !== next.length) return true;
+      for (let i = 0; i < next.length; i++) {
+        const p = prev[i];
+        const n = next[i];
+        if (!p || !n) return true;
+        if (p.id !== n.id) return true;
+        if (p.active !== n.active) return true;
+        if (p.status !== n.status) return true;
+        if (p.task_id !== n.task_id) return true;
+        if (p.task !== n.task) return true;
+        if (p.room !== n.room) return true;
+        if ((p.history || []).length !== (n.history || []).length) return true;
+        
+        const pLogs = p.logs || [];
+        const nLogs = n.logs || [];
+        if (pLogs.length !== nLogs.length) return true;
+        if (pLogs.length > 0 && pLogs[pLogs.length - 1] !== nLogs[nLogs.length - 1]) return true;
+      }
+      return false;
+    }
+
     // ── SSE — with state diff ─────────────────────────
     const sse = new EventSource('/api/stream');
     let _prevStates = {};
@@ -3882,7 +3906,15 @@
         }
         _prevStates[a.id] = { active: a.active, task_id: a.task_id };
       });
-      agentData = next; renderAll();
+      
+      const changed = hasStateChanged(agentData, next);
+      if (changed) {
+        agentData = next;
+        renderAll();
+      }
+      if (_dossierId) {
+        updateDossierData(_dossierId);
+      }
     };
     let _pageVersion = 0;
     async function checkUiVersion() {
@@ -4353,21 +4385,25 @@
     setInterval(pollSysInfo, 5000);
 
     // ── DOSSIER MODAL ─────────────────────────────────
-    function openDossier(id) {
+    function updateDossierData(id) {
+      if (!id) return;
       const a = agentData.find(x => x.id === id); if (!a) return;
       document.getElementById('d-emoji').innerHTML = agentAvatar(a, 80, a.active);
       const taskHeader = a.task_id ? ` · ${a.task_id}` : '';
       document.getElementById('d-name').textContent = `${a.id}${taskHeader}`;
-      document.getElementById('d-uid').textContent = 'IDENT_UID: ' + id.replace('-', '') + '-SYS-V6';
+      
+      const taskSubtitle = a.task_id ? `${a.task_id} · ${a.task || ''}` : (a.task || 'Awaiting next directive');
+      document.getElementById('d-uid').textContent = 'IDENT_UID: ' + id.replace('-', '') + '-SYS-V6 · ' + taskSubtitle.slice(0, 120);
+      
       const statusCls = a.active ? 'badge badge-working' : 'badge badge-offline';
       document.getElementById('d-status-badge').innerHTML = `<span class="${statusCls}">${a.status}</span>`;
-      const taskSubtitle = a.task_id ? `${a.task_id} · ${a.task || ''}` : (a.task || 'Awaiting next directive');
-      document.getElementById('d-uid').textContent = `${document.getElementById('d-uid').textContent} · ${taskSubtitle.slice(0, 120)}`;
+      
       document.getElementById('d-stats').innerHTML = `
         <div class="stat-box"><div class="stat-box-bg">✓</div><div class="stat-label">Tasks Completed</div><div class="stat-value">${a.history.length}</div></div>
         <div class="stat-box"><div class="stat-box-bg">◎</div><div class="stat-label">Current Status</div><div class="stat-value cyan">${a.status.toUpperCase()}</div></div>
         <div class="stat-box"><div class="stat-box-bg">⚡</div><div class="stat-label">Node State</div><div class="stat-value ${a.active ? 'cyan' : 'gold'}">${a.active ? 'ACTIVE' : 'HALTED'}</div></div>
       `;
+      
       const items = [...a.history, ...(a.task_id ? [a.task_id] : [])];
       document.getElementById('d-timeline').innerHTML = items.length
         ? items.map(h => {
@@ -4381,7 +4417,10 @@
             </div>`;
         }).join('')
         : '<div style="font-size:0.7rem;color:var(--on-surface-muted);font-family:var(--font-mono)">NO_HISTORY_LOGGED</div>';
+        
       const term = document.getElementById('d-terminal');
+      const isAtBottom = term.scrollHeight - term.clientHeight <= term.scrollTop + 15;
+      
       term.innerHTML = a.logs.map(l => {
         let col = 'var(--on-surface-muted)'; let label = 'LOG';
         if (l.toLowerCase().includes('error') || l.toLowerCase().includes('fail')) { col = 'var(--error)'; label = 'WARN'; }
@@ -4389,7 +4428,11 @@
         else if (l.toLowerCase().includes('complet') || l.toLowerCase().includes('success')) { col = 'var(--emerald)'; label = 'OK'; }
         return `<div style="display:flex;gap:10px;margin-bottom:3px"><span style="color:rgba(129,236,255,0.25)">[${new Date().toTimeString().slice(0, 8)}]</span><span style="color:${col};font-weight:700;min-width:30px">${label}:</span><span style="color:var(--on-surface-muted)">${l.slice(0, 90)}</span></div>`;
       }).join('') + '<div style="padding-top:6px"><span style="color:var(--primary)" class="blink">_</span></div>';
-      term.scrollTop = term.scrollHeight;
+      
+      if (isAtBottom) {
+        term.scrollTop = term.scrollHeight;
+      }
+      
       document.getElementById('d-footer').innerHTML = `
         <button class="btn btn-ghost" onclick="closeDossier()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>CLOSE DOSSIER</button>
         <button class="btn btn-primary" onclick="editAgentFromDossier('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>EDIT AGENT</button>
@@ -4403,8 +4446,13 @@
         <button class="btn btn-secondary" onclick="openTaskPreview('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>PREVIEW TASKS</button>
         <button class="btn btn-primary" onclick="agentAction('${a.id}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
       `;
+    }
+
+    function openDossier(id) {
+      _dossierId = id;
+      updateDossierData(id);
       document.getElementById('dossier-backdrop').classList.add('open');
-      loadRunHistory(a.id);
+      loadRunHistory(id);
     }
     function closeDossier() {
       document.getElementById('dossier-backdrop').classList.remove('open');
