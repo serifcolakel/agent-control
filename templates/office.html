@@ -3613,10 +3613,27 @@
           <div id="prompt-library-list"></div>
         </div>
         <div class="prompt-col">
-          <div class="ctrl-label">Editor <span class="info-tip-wrap" tabindex="0"
-              data-tip="Prompt'larda {{KEY}} formatında kullanılan değişkenler, settings ve secrets değerleriyle otomatik değiştirilir."><img
-                src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
-          <textarea id="prompt-editor-text" class="prompt-editor"></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+            <div class="ctrl-label">Editor <span class="info-tip-wrap" tabindex="0"
+                data-tip="Use {{KEY}} format in prompts. Variables are resolved from agent runtime.env → secrets → settings → os.environ at runtime."><img
+                  src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
+            <button class="btn btn-ghost" id="prompt-preview-btn" style="font-size:0.55rem;padding:2px 8px" onclick="togglePromptPreview()">⬡ VAR PREVIEW</button>
+          </div>
+          <textarea id="prompt-editor-text" class="prompt-editor" oninput="debouncedPromptPreview()"></textarea>
+          <!-- Variable Preview Panel -->
+          <div id="prompt-var-preview" style="display:none;margin-top:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+              <div class="section-heading" style="margin:0">VARIABLE RESOLUTION</div>
+              <button class="btn btn-ghost" style="font-size:0.5rem;padding:2px 6px" onclick="loadPromptVarPreview()">↻</button>
+            </div>
+            <div id="prompt-var-table" style="font-family:var(--font-mono);font-size:0.6rem;border:1px solid rgba(255,255,255,0.06);border-radius:4px;overflow:hidden">
+              <div style="color:var(--on-surface-muted);padding:8px">No {{variables}} detected in prompt.</div>
+            </div>
+            <div style="margin-top:8px">
+              <div class="section-heading" style="margin-bottom:4px">RENDERED PREVIEW</div>
+              <pre id="prompt-rendered-text" style="font-family:var(--font-mono);font-size:0.58rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:140px;white-space:pre-wrap">(no variables)</pre>
+            </div>
+          </div>
         </div>
         <div class="prompt-col">
           <div class="ctrl-label">Suggestions</div>
@@ -4763,6 +4780,8 @@
       document.getElementById('cfg-backdrop').classList.remove('open');
     }
     let currentEditorTarget = 'prompt';
+    let _promptPreviewOpen = false;
+    let _promptPreviewDebounceTimer = null;
     function openPromptEditor(target = 'prompt') {
       currentEditorTarget = target;
       const targetId = (target === 'docs') ? 'c-docs' : 'c-prompt';
@@ -4772,6 +4791,9 @@
       if (improveInput) {
         improveInput.value = localStorage.getItem('ac_prompt_improve_instruction') || DEFAULT_IMPROVE_INSTRUCTION;
       }
+      // Reset variable preview panel
+      const previewPanel = document.getElementById('prompt-var-preview');
+      if (previewPanel) { previewPanel.style.display = 'none'; _promptPreviewOpen = false; }
       initPromptSuggestions();
       loadPromptLibrary();
       loadPromptSuggestions();
@@ -4779,6 +4801,67 @@
     }
     function closePromptEditor() {
       document.getElementById('prompt-backdrop').classList.remove('open');
+      _promptPreviewOpen = false;
+    }
+    function togglePromptPreview() {
+      _promptPreviewOpen = !_promptPreviewOpen;
+      const panel = document.getElementById('prompt-var-preview');
+      if (panel) panel.style.display = _promptPreviewOpen ? 'block' : 'none';
+      if (_promptPreviewOpen) loadPromptVarPreview();
+    }
+    function debouncedPromptPreview() {
+      if (!_promptPreviewOpen) return;
+      clearTimeout(_promptPreviewDebounceTimer);
+      _promptPreviewDebounceTimer = setTimeout(loadPromptVarPreview, 600);
+    }
+    async function loadPromptVarPreview() {
+      const agentId = selectedAgentId;
+      const tableEl = document.getElementById('prompt-var-table');
+      const renderedEl = document.getElementById('prompt-rendered-text');
+      if (!tableEl || !renderedEl) return;
+      // Detect {{VAR}} in current editor text for instant client-side preview
+      const text = document.getElementById('prompt-editor-text').value || '';
+      const vars = [...new Set((text.match(/\{\{(\w+)\}\}/g) || []).map(v => v.slice(2,-2)))];
+      if (!vars.length) {
+        tableEl.innerHTML = '<div style="color:var(--on-surface-muted);padding:8px">No {{variables}} detected in prompt.</div>';
+        renderedEl.textContent = text.slice(0, 500) || '(empty)';
+        return;
+      }
+      if (!agentId) {
+        tableEl.innerHTML = '<div style="color:var(--gold,#f4a261);padding:8px">Open an agent config to resolve variables.</div>';
+        return;
+      }
+      tableEl.innerHTML = '<div style="color:var(--on-surface-muted);padding:8px">Resolving...</div>';
+      try {
+        const res = await fetch(`/api/agents/${agentId}/preview-prompt`);
+        const data = await res.json();
+        if (data.error) {
+          tableEl.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Error: ${data.error}</div>`;
+          return;
+        }
+        const SOURCE_COLOR = { 'agent.runtime.env':'var(--primary)', 'secret':'var(--gold,#f4a261)', 'setting':'var(--secondary)', 'os.environ':'var(--emerald,#2ecc71)', 'unresolved':'var(--danger,#e74c3c)' };
+        if (!data.variables.length) {
+          tableEl.innerHTML = '<div style="color:var(--on-surface-muted);padding:8px">No {{variables}} in saved prompt.</div>';
+        } else {
+          tableEl.innerHTML = [
+            '<div style="display:grid;grid-template-columns:130px 1fr 110px;gap:0;background:rgba(255,255,255,0.03)">'
+            + '<div style="padding:4px 8px;font-weight:700;color:rgba(255,255,255,0.3);font-size:0.5rem">VARIABLE</div>'
+            + '<div style="padding:4px 8px;font-weight:700;color:rgba(255,255,255,0.3);font-size:0.5rem">VALUE</div>'
+            + '<div style="padding:4px 8px;font-weight:700;color:rgba(255,255,255,0.3);font-size:0.5rem">SOURCE</div></div>',
+            ...data.variables.map(v => {
+              const sc = SOURCE_COLOR[v.source] || 'var(--on-surface-muted)';
+              const val = v.value ? v.value.slice(0,60) : '(unresolved)';
+              return `<div style="display:grid;grid-template-columns:130px 1fr 110px;border-top:1px solid rgba(255,255,255,0.04)">`
+                + `<div style="padding:4px 8px;color:var(--primary)">{{${v.var}}}</div>`
+                + `<div style="padding:4px 8px;color:var(--on-surface-muted);word-break:break-all">${val}</div>`
+                + `<div style="padding:4px 8px;color:${sc};font-size:0.52rem">${v.source}</div></div>`;
+            })
+          ].join('');
+        }
+        renderedEl.textContent = (data.prompt_rendered || '').slice(0, 800);
+      } catch(e) {
+        tableEl.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Request failed: ${e.message}</div>`;
+      }
     }
     function openRuntimeInspector() {
       document.getElementById('ins-backdrop').classList.add('open');

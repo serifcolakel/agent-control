@@ -70,6 +70,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_agents(self, control_plane)
         elif path.startswith("/api/agents/") and path.endswith("/prompt"):
             routes.handle_get_agent_prompt(self, control_plane, path.split("/")[-2])
+        elif path.startswith("/api/agents/") and path.endswith("/preview-prompt"):
+            routes.handle_get_agent_prompt_preview(self, control_plane, path.split("/")[-2])
         elif path.startswith("/api/agents/") and path.endswith("/docs"):
             routes.handle_get_agent_docs(self, control_plane, path.split("/")[-2])
         elif path.startswith("/api/agents/") and path.endswith("/tasks"):

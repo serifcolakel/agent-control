@@ -116,6 +116,86 @@ def handle_get_agent_prompt(handler: Any, control_plane: Any, agent_id: str) -> 
         handler._send_json({"error": str(e)})
 
 
+def handle_get_agent_prompt_preview(handler: Any, control_plane: Any, agent_id: str) -> None:
+    """Resolve {{VAR}} template variables for the agent's prompt and return both the
+    original text and the rendered text, plus a table of which variables resolved to what."""
+    import re as _re
+    try:
+        agents = control_plane.list_agents()
+        agent = next((a for a in agents if a.get("id") == agent_id), None)
+        if not agent:
+            handler._send_json({"error": f"Agent '{agent_id}' not found"})
+            return
+
+        # Build resolution context: agent runtime.env first, then settings, then secrets, then os.env
+        runtime = agent.get("runtime") or {}
+        agent_env: dict[str, str] = runtime.get("env") or {}
+
+        settings_resp = control_plane.get_settings()
+        secrets_resp = control_plane.get_secrets(reveal=True)
+        settings: dict[str, str] = settings_resp.get("items") or {}
+        secrets: dict[str, str] = secrets_resp.get("items") or {}
+
+        # Merged resolution order: agent_env > secrets > settings > os.environ
+        merged: dict[str, str] = {}
+        for d in (dict(os.environ), settings, secrets, agent_env):
+            for k, v in d.items():
+                if v is not None:
+                    merged[k] = str(v)
+
+        # Get the prompt text
+        try:
+            prompt_data = control_plane.get_prompt(agent_id)
+            prompt_text: str = prompt_data.get("prompt") or ""
+        except Exception:
+            prompt_text = ""
+
+        # Find all {{VAR}} variables in the prompt
+        var_names = list(dict.fromkeys(_re.findall(r"\{\{(\w+)\}\}", prompt_text)))
+
+        # Build resolution table
+        resolution: list[dict[str, str]] = []
+        for var in var_names:
+            # Determine which source resolved it
+            if var in agent_env:
+                source = "agent.runtime.env"
+                value = str(agent_env[var])
+            elif var in secrets:
+                source = "secret"
+                value = "***"  # mask secret values in preview
+            elif var in settings:
+                source = "setting"
+                value = str(settings[var])
+            elif var in os.environ:
+                source = "os.environ"
+                value = str(os.environ[var])
+            else:
+                source = "unresolved"
+                value = ""
+            resolution.append({"var": var, "value": value, "source": source})
+
+        # Render the prompt (mask secrets in rendered text too)
+        def _replace(m: _re.Match) -> str:
+            key = m.group(1)
+            val = merged.get(key)
+            if val is not None:
+                if key in secrets:
+                    return "***"
+                return val
+            return m.group(0)
+
+        rendered = _re.sub(r"\{\{(\w+)\}\}", _replace, prompt_text)
+
+        handler._send_json({
+            "agent_id": agent_id,
+            "variables": resolution,
+            "prompt_raw": prompt_text,
+            "prompt_rendered": rendered,
+        })
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
 def handle_get_agent_docs(handler: Any, control_plane: Any, agent_id: str) -> None:
     try:
         handler._send_json(control_plane.get_agent_docs(agent_id))
