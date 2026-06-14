@@ -71,19 +71,35 @@ class ClaudeProviderAdapter(ProviderAdapter):
             if stderr:
                 logging.info("Claude stderr (first 600): %s", stderr[:600])
 
+            from .provider_base import _detect_quota_error
+            combined_out = output + "\n" + stderr
+
             parsed = self._parse_output(output)
             if parsed:
+                status = "completed" if completed.returncode == 0 else "failed"
+                summary = str(parsed.get("summary") or parsed.get("message") or output[:700])
+                if status == "failed":
+                    quota_reason = _detect_quota_error(combined_out)
+                    if quota_reason:
+                        status = "blocked"
+                        summary = f"Claude blocked: {quota_reason}. Summary: {summary}"
                 return ProviderResult(
-                    status="completed" if completed.returncode == 0 else "failed",
-                    summary=str(parsed.get("summary") or parsed.get("message") or output[:700]),
+                    status=status,
+                    summary=summary,
                     raw_output=output,
                     payload=parsed,
                 )
 
             status = "completed" if completed.returncode == 0 else "failed"
+            summary = output[:700] or stderr[:700] or "Claude returned no output."
+            if status == "failed":
+                quota_reason = _detect_quota_error(combined_out)
+                if quota_reason:
+                    status = "blocked"
+                    summary = f"Claude blocked: {quota_reason}. Output: {summary}"
             return ProviderResult(
                 status=status,
-                summary=output[:700] or stderr[:700] or "Claude returned no output.",
+                summary=summary,
                 raw_output=output or stderr,
             )
 
@@ -159,3 +175,23 @@ class ClaudeProviderAdapter(ProviderAdapter):
                 continue
 
         return None
+
+    def preflight_check(self) -> ProviderResult:
+        import shutil
+        if not shutil.which(self._claude_bin):
+            return ProviderResult(
+                status="blocked",
+                summary=f"Claude binary not found at '{self._claude_bin}'. Please install it or set CLAUDE_BIN.",
+            )
+
+        dummy_task = Task(
+            id="preflight-check",
+            identifier="PREFLIGHT",
+            title="Pre-flight Health Check",
+            description="Pre-flight verification of Claude LLM provider.",
+            priority=1,
+            state_name="Preflight",
+            url="",
+        )
+        dummy_context = MemoryContext(task_id="preflight-check", recent_events=[], recent_handoffs=[])
+        return self.run(dummy_task, dummy_context, "Write 'OK' and nothing else. This is a preflight check.")

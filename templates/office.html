@@ -1442,6 +1442,15 @@
       border-color: rgba(129, 236, 255, 0.18);
     }
 
+    .agent-card.blocked {
+      border-color: rgba(244, 162, 97, 0.4);
+      box-shadow: inset 0 0 10px rgba(244, 162, 97, 0.05);
+    }
+
+    .agent-card.blocked:hover {
+      border-color: rgba(244, 162, 97, 0.7);
+    }
+
     .desk-badge {
       position: absolute;
       top: 0;
@@ -1519,6 +1528,12 @@
       background: rgba(255, 113, 108, 0.1);
       color: var(--error);
       border: 1px solid rgba(255, 113, 108, 0.2);
+    }
+
+    .badge-blocked {
+      background: rgba(244, 162, 97, 0.1);
+      color: var(--gold, #f4a261);
+      border: 1px solid rgba(244, 162, 97, 0.2);
     }
 
     .card-task {
@@ -3167,8 +3182,8 @@
         </div>
         <button class="modal-close" onclick="closeDossier()">✕</button>
       </div>
-      <div class="modal-body">
         <div class="stats-grid" id="d-stats"></div>
+        <div id="d-warning-banner" style="display:none;margin:12px 0;padding:10px 14px;background:rgba(244,162,97,0.1);border:1px solid rgba(244,162,97,0.3);border-radius:4px;color:var(--gold,#f4a261);font-family:var(--font-mono);font-size:0.7rem;line-height:1.4"></div>
         <div class="modal-grid">
           <!-- LEFT COL: Operation timeline — scrolls independently -->
           <div class="modal-grid-col">
@@ -4186,11 +4201,15 @@
       agentData.forEach((a, idx) => {
         const card = document.createElement('div');
         card.className = 'agent-card';
+        if (a.status === 'Blocked') {
+          card.classList.add('blocked');
+        }
         card.onclick = () => openDossier(a.id);
 
         let badgeHtml = '';
         if (!a.active) badgeHtml = '<span class="badge badge-offline">OFFLINE</span>';
         else if (a.status === 'Working') badgeHtml = '<span class="badge badge-working">WORKING</span>';
+        else if (a.status === 'Blocked') badgeHtml = '<span class="badge badge-blocked">BLOCKED</span>';
         else badgeHtml = '<span class="badge badge-idle">STANDBY</span>';
 
         const netIcon = `<svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" stroke-linecap="round"/></svg>`;
@@ -4384,6 +4403,12 @@
     pollSysInfo();
     setInterval(pollSysInfo, 5000);
 
+    // Helper to escape HTML characters
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     // ── DOSSIER MODAL ─────────────────────────────────
     function updateDossierData(id) {
       if (!id) return;
@@ -4395,8 +4420,22 @@
       const taskSubtitle = a.task_id ? `${a.task_id} · ${a.task || ''}` : (a.task || 'Awaiting next directive');
       document.getElementById('d-uid').textContent = 'IDENT_UID: ' + id.replace('-', '') + '-SYS-V6 · ' + taskSubtitle.slice(0, 120);
       
-      const statusCls = a.active ? 'badge badge-working' : 'badge badge-offline';
-      document.getElementById('d-status-badge').innerHTML = `<span class="${statusCls}">${a.status}</span>`;
+      let statusCls = 'badge badge-idle';
+      if (!a.active) statusCls = 'badge badge-offline';
+      else if (a.status === 'Working') statusCls = 'badge badge-working';
+      else if (a.status === 'Blocked') statusCls = 'badge badge-blocked';
+      document.getElementById('d-status-badge').innerHTML = `<span class="${statusCls}">${a.status.toUpperCase()}</span>`;
+
+      // Update Warning Banner
+      const warnEl = document.getElementById('d-warning-banner');
+      if (warnEl) {
+        if (a.status === 'Blocked') {
+          warnEl.style.display = 'block';
+          warnEl.innerHTML = `⚠️ <strong>LIMIT / BLOCKED WARNING:</strong> ${escapeHtml(a.task || 'Agent usage limits/rate limits reached.')}`;
+        } else {
+          warnEl.style.display = 'none';
+        }
+      }
       
       document.getElementById('d-stats').innerHTML = `
         <div class="stat-box"><div class="stat-box-bg">✓</div><div class="stat-label">Tasks Completed</div><div class="stat-value">${a.history.length}</div></div>
@@ -4426,7 +4465,7 @@
         if (l.toLowerCase().includes('error') || l.toLowerCase().includes('fail')) { col = 'var(--error)'; label = 'WARN'; }
         else if (l.toLowerCase().includes('processing') || l.toLowerCase().includes('task')) { col = 'var(--secondary)'; label = 'TASK'; }
         else if (l.toLowerCase().includes('complet') || l.toLowerCase().includes('success')) { col = 'var(--emerald)'; label = 'OK'; }
-        return `<div style="display:flex;gap:10px;margin-bottom:3px"><span style="color:rgba(129,236,255,0.25)">[${new Date().toTimeString().slice(0, 8)}]</span><span style="color:${col};font-weight:700;min-width:30px">${label}:</span><span style="color:var(--on-surface-muted)">${l.slice(0, 90)}</span></div>`;
+        return `<div style="display:flex;gap:10px;margin-bottom:3px;white-space:pre-wrap;word-break:break-all;"><span style="color:rgba(129,236,255,0.25);flex-shrink:0">[${new Date().toTimeString().slice(0, 8)}]</span><span style="color:${col};font-weight:700;min-width:35px;flex-shrink:0">${label}:</span><span style="color:var(--on-surface-muted)">${escapeHtml(l)}</span></div>`;
       }).join('') + '<div style="padding-top:6px"><span style="color:var(--primary)" class="blink">_</span></div>';
       
       if (isAtBottom) {

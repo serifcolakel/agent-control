@@ -275,11 +275,57 @@ def _build_orchestrator_components(cfg: AgentConfig, log_format: str = "plain"
     return lock, memory, orchestrator
 
 
+def _execute_preflight_check(cfg: AgentConfig, memory: MemoryStore, orchestrator: Orchestrator) -> bool:
+    if cfg.provider not in ("cli", "claude"):
+        return True
+
+    logging.info("[%s] Running pre-flight check for provider: %s", cfg.id, cfg.provider)
+    try:
+        res = orchestrator.provider.preflight_check()
+        if res.status != "completed":
+            err_msg = res.summary or "CLI execution failed."
+            logging.error("[%s] Pre-flight check failed: %s", cfg.id, err_msg)
+
+            # Record task_blocked event in DB
+            memory.record_event(cfg.id, "task_blocked", "PREFLIGHT", f"CLI check failed: {err_msg}")
+
+            # Send Telegram
+            try:
+                status_emoji = "⚠️" if res.status == "blocked" else "❌"
+                send_telegram_message(
+                    f"{status_emoji} *{cfg.id} BLOCKED*\n\nPre-flight check failed: {err_msg}"
+                )
+            except Exception:
+                pass
+            return False
+    except Exception as exc:
+        err_msg = f"Pre-flight exception: {exc}"
+        logging.error("[%s] %s", cfg.id, err_msg)
+        memory.record_event(cfg.id, "task_blocked", "PREFLIGHT", f"CLI check failed: {err_msg}")
+        try:
+            send_telegram_message(f"❌ *{cfg.id} BLOCKED*\n\n{err_msg}")
+        except Exception:
+            pass
+        return False
+    return True
+
+
 def run_agent(cfg: AgentConfig, discovery: bool = False, log_format: str = "plain") -> None:
     _setup_agent_env(cfg)
     lock, memory, orchestrator = _build_orchestrator_components(cfg, log_format=log_format)
     if not orchestrator:
         return
+
+    # Perform pre-flight check
+    while not discovery and not _execute_preflight_check(cfg, memory, orchestrator):
+        logging.warning("[%s] Node pre-flight check failed (blocked). Sleeping for 60 minutes before retrying check.", cfg.id)
+        if memory:
+            memory.close()
+        lock.release()
+        time.sleep(3600)
+        lock, memory, orchestrator = _build_orchestrator_components(cfg, log_format=log_format)
+        if not orchestrator:
+            return
 
     try:
         if discovery:
@@ -314,6 +360,9 @@ def run_agent_once(cfg: AgentConfig, discovery: bool = False, log_format: str = 
         return 0
 
     try:
+        if not discovery and not _execute_preflight_check(cfg, memory, orchestrator):
+            logging.warning("[%s] Node pre-flight check failed (blocked) during run_agent_once.", cfg.id)
+            return 0
         return orchestrator.run_discovery() if discovery else orchestrator.run_cycle()
     finally:
         if memory:

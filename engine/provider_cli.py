@@ -154,20 +154,36 @@ class CliProviderAdapter(ProviderAdapter):
                 logging.info("CLI stderr for %s: %s", task.identifier, stderr_summary)
             run_meta = self._extract_run_meta(stdout_text + "\n" + stderr_text)
 
+            from .provider_base import _detect_quota_error
+            combined_out = stdout_text + "\n" + stderr_text
+
             parsed = self._try_parse_json(output)
             if parsed is not None:
+                status = "completed" if proc.returncode == 0 else "failed"
+                summary = str(parsed.get("summary") or parsed.get("message") or "CLI provider returned empty summary.")
+                if status == "failed":
+                    quota_reason = _detect_quota_error(combined_out)
+                    if quota_reason:
+                        status = "blocked"
+                        summary = f"CLI blocked: {quota_reason}. Summary: {summary}"
                 return ProviderResult(
-                    status="completed" if proc.returncode == 0 else "failed",
-                    summary=str(parsed.get("summary") or parsed.get("message") or "CLI provider returned empty summary."),
+                    status=status,
+                    summary=summary,
                     raw_output=output,
                     run_meta=run_meta,
                     payload=parsed,
                 )
 
             status = "completed" if proc.returncode == 0 else "failed"
+            summary = output[:700] or "CLI command finished with no output."
+            if status == "failed":
+                quota_reason = _detect_quota_error(combined_out)
+                if quota_reason:
+                    status = "blocked"
+                    summary = f"CLI blocked: {quota_reason}. Output: {summary}"
             return ProviderResult(
                 status=status,
-                summary=output[:700] or "CLI command finished with no output.",
+                summary=summary,
                 raw_output=output,
                 run_meta=run_meta,
             )
@@ -249,3 +265,22 @@ class CliProviderAdapter(ProviderAdapter):
                     os.killpg(pgid, signal.SIGKILL)
         except Exception:
             pass
+
+    def preflight_check(self) -> ProviderResult:
+        if not self.command_template:
+            return ProviderResult(
+                status="blocked",
+                summary="CLI provider selected but command template is empty.",
+            )
+
+        dummy_task = Task(
+            id="preflight-check",
+            identifier="PREFLIGHT",
+            title="Pre-flight Health Check",
+            description="Pre-flight verification of CLI LLM provider.",
+            priority=1,
+            state_name="Preflight",
+            url="",
+        )
+        dummy_context = MemoryContext(task_id="preflight-check", recent_events=[], recent_handoffs=[])
+        return self.run(dummy_task, dummy_context, "Write 'OK' and nothing else. This is a preflight check.")

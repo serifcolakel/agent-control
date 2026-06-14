@@ -161,18 +161,26 @@ class Orchestrator:
         finished_at = datetime.now(timezone.utc)
         self._finalize_task(task, result, started_at, finished_at)
 
-        event_type = "task_done" if result.status == "completed" else "task_failed"
+        if result.status == "blocked":
+            event_type = "task_blocked"
+        else:
+            event_type = "task_done" if result.status == "completed" else "task_failed"
         self.memory.record_event(self.agent_id, event_type, task.identifier, task.title)
 
-        status_emoji = "✅" if result.status == "completed" else "❌"
+        if result.status == "completed":
+            status_emoji = "✅"
+        elif result.status == "blocked":
+            status_emoji = "⚠️"
+        else:
+            status_emoji = "❌"
         status_text = result.status
         task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
         send_telegram_message(
-            f"{status_emoji} *{self.agent_id} {status_text}*\n\n{task_link} - {result.summary}"
+            f"{status_emoji} *{self.agent_id} {status_text.upper()}*\n\n{task_link} - {result.summary}"
         )
 
         logging.info("[%s] Task %s → status=%s", self.agent_id, task.identifier, result.status)
-        return True
+        return result.status == "completed"
 
     def _finalize_task(
         self,
@@ -204,7 +212,9 @@ class Orchestrator:
             except Exception as exc:
                 logging.warning("[%s] Tracker state update failed for %s: %s", self.agent_id, task.identifier, exc)
 
-        if result.status != "completed":
+        if result.status == "blocked":
+            self.memory.set_cooldown(task.id, max(60, self.cooldown_minutes_on_failure), result.summary)
+        elif result.status != "completed":
             self.memory.set_cooldown(task.id, self.cooldown_minutes_on_failure, result.summary)
         else:
             self.memory.clear_cooldown(task.id)
