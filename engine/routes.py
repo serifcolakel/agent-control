@@ -312,7 +312,124 @@ def handle_get_agent_runs(handler: Any, manager: Any, agent_id: str, query_strin
         handler._send_json({"error": str(e)})
 
 
+def handle_get_agent_task_preview(handler: Any, control_plane: Any, agent_id: str) -> None:
+    """Fetch live tasks from the agent's configured task source for preview.
+
+    Supports: local (todo/ folder listing), github (open issues via API).
+    Returns a lightweight summary list without mutating any state.
+    """
+    try:
+        agents = control_plane.list_agents()
+        agent = next((a for a in agents if a.get("id") == agent_id), None)
+        if not agent:
+            handler._send_json({"error": f"Agent '{agent_id}' not found"})
+            return
+
+        task_source = agent.get("task_source") or {}
+        source_type = (task_source.get("type") or "local").lower()
+
+        if source_type == "local":
+            base_path = task_source.get("path") or f"data/agents/{agent_id}/tasks"
+            from pathlib import Path as _Path
+            base = _Path(base_path)
+            if not base.is_absolute():
+                base = control_plane.project_root / base
+
+            buckets = {}
+            for bucket in ("todo", "in-progress", "done", "blocked"):
+                bucket_dir = base / bucket
+                items = []
+                if bucket_dir.exists():
+                    for f in sorted(bucket_dir.glob("*.md")):
+                        try:
+                            content = f.read_text(encoding="utf-8", errors="replace")
+                        except Exception:
+                            content = ""
+                        # Extract title from frontmatter or filename
+                        title = f.stem
+                        for line in content.splitlines()[:10]:
+                            if line.lower().startswith("title:"):
+                                title = line.split(":", 1)[1].strip()
+                                break
+                        items.append({
+                            "id": f.stem,
+                            "title": title,
+                            "state": bucket,
+                            "size_bytes": f.stat().st_size,
+                        })
+                buckets[bucket] = items
+
+            all_tasks = (
+                [{"bucket": b, **t} for b, tasks in buckets.items() for t in tasks]
+            )
+            handler._send_json({
+                "source": "local",
+                "agent_id": agent_id,
+                "path": str(base),
+                "buckets": buckets,
+                "total": len(all_tasks),
+            })
+
+        elif source_type == "github":
+            repo = task_source.get("repo") or ""
+            if not repo:
+                handler._send_json({"error": "No GitHub repo configured in task_source.repo"})
+                return
+
+            secrets = control_plane.get_secrets(reveal=True).get("items") or {}
+            settings = control_plane.get_settings().get("items") or {}
+            token = (
+                (agent.get("runtime") or {}).get("env", {}).get("GITHUB_TOKEN")
+                or secrets.get("GITHUB_TOKEN")
+                or settings.get("GITHUB_TOKEN")
+                or os.environ.get("GITHUB_TOKEN", "")
+            )
+
+            from engine.tracker_github import GitHubTrackerAdapter
+            tracker = GitHubTrackerAdapter(repo=repo, token=token, timeout_seconds=15)
+            try:
+                tasks = tracker.fetch_ready_tasks(limit=30)
+                handler._send_json({
+                    "source": "github",
+                    "agent_id": agent_id,
+                    "repo": repo,
+                    "total": len(tasks),
+                    "items": [
+                        {
+                            "id": t.id,
+                            "identifier": t.identifier,
+                            "title": t.title,
+                            "state": t.state_name,
+                            "labels": t.labels,
+                            "url": t.url,
+                            "description_preview": (t.description or "")[:200],
+                        }
+                        for t in tasks
+                    ],
+                })
+            except Exception as fetch_err:
+                handler._send_json({
+                    "source": "github",
+                    "agent_id": agent_id,
+                    "repo": repo,
+                    "error": str(fetch_err),
+                    "items": [],
+                    "total": 0,
+                })
+        else:
+            handler._send_json({
+                "source": source_type,
+                "agent_id": agent_id,
+                "items": [],
+                "total": 0,
+                "note": f"Task source type '{source_type}' preview not supported yet.",
+            })
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
 # --- POST handlers ---
+
 
 def handle_post_agent_action(handler: Any, manager: Any, path: str) -> None:
     aid = path.split("/")[-2]

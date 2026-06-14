@@ -76,6 +76,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_agent_docs(self, control_plane, path.split("/")[-2])
         elif path.startswith("/api/agents/") and path.endswith("/tasks"):
             routes.handle_get_agent_tasks(self, control_plane, parsed.query, path.split("/")[-2])
+        elif path.startswith("/api/agents/") and path.endswith("/task-preview"):
+            routes.handle_get_agent_task_preview(self, control_plane, path.split("/")[-2])
         elif path.startswith("/api/agents/") and path.endswith("/runs"):
             routes.handle_get_agent_runs(self, manager, path.split("/")[-2], parsed.query)
         elif path == "/api/fs/dirs":
