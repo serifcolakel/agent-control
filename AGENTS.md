@@ -224,6 +224,15 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - New file: `tauri_feature_inventory.md` in brain artifacts.
   - Verify: File matches all features from templates/office.html and engine/routes.py.
 
+### P6 — Performance Optimizations
+
+- [x] **P6-A** Implement time-based caching for subprocess calls in `engine/sysinfo.py`
+  - Target: cache launchctl and ps aux calls to lower CPU overhead.
+  - Verify: compile checks and immediate UI updates on start/stop actions.
+- [x] **P6-B** Implement state-diff rendering and live log updates in `templates/office.html`
+  - Target: only rebuild desks/cards if agent states change. Refactor openDossier to update logs in real-time.
+  - Verify: dossier updates dynamically when agent runs.
+
 ---
 
 ## 5. Git Flow
