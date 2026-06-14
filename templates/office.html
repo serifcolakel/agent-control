@@ -3246,6 +3246,38 @@
     </div>
   </div>
 
+  <!-- TASK PREVIEW MODAL -->
+  <div class="modal-backdrop" id="task-preview-backdrop" onclick="closeTaskPreview()" style="z-index:2500">
+    <div class="dossier-modal" onclick="event.stopPropagation()" style="max-width:720px;height:min(700px,85vh)">
+      <div class="modal-neon-top" style="background:linear-gradient(90deg,var(--emerald),var(--primary))"></div>
+      <div class="modal-header" style="padding:16px 24px">
+        <div>
+          <div class="modal-title" style="font-size:0.9rem">TASK SOURCE LIVE PREVIEW</div>
+          <div class="modal-uid" id="tp-agent-label">AGENT — —</div>
+        </div>
+        <button class="modal-close" onclick="closeTaskPreview()">✕</button>
+      </div>
+      <div class="modal-body" style="padding:16px;gap:12px;flex-direction:column;overflow-y:auto;flex:1">
+        <div id="tp-status" style="display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:0.7rem;color:var(--on-surface-muted)">
+          <span class="blink">▶</span> Awaiting task list...
+        </div>
+        <div id="tp-details" style="font-family:var(--font-mono);font-size:0.6rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;border:1px solid rgba(255,255,255,0.03)">
+          —
+        </div>
+        <div id="tp-list" style="display:flex;flex-direction:column;gap:8px;flex:1;overflow-y:auto;min-height:200px">
+          <!-- Dynamically populated tasks will go here -->
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;padding:12px 24px;gap:8px">
+        <span id="tp-count" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--on-surface-muted)">0 tasks found</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost" onclick="closeTaskPreview()">CLOSE</button>
+          <button class="btn btn-primary" id="tp-refresh-btn" onclick="runTaskPreview()">↻ REFRESH</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TASK DETAIL MODAL -->
   <div class="task-backdrop" id="task-backdrop" onclick="closeTask()">
     <div class="task-modal" onclick="event.stopPropagation()">
@@ -4366,6 +4398,7 @@
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','uninstall')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>UNINSTALL</button>
         <button class="btn btn-gold" onclick="openProviderTest('${a.id}','${(a.role||a.id).replace(/'/g,'')}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>TEST PROVIDER</button>
+        <button class="btn btn-secondary" onclick="openTaskPreview('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>PREVIEW TASKS</button>
         <button class="btn btn-primary" onclick="agentAction('${a.id}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
       `;
       document.getElementById('dossier-backdrop').classList.add('open');
@@ -4471,6 +4504,128 @@
       } finally {
         btn.disabled = false;
         btn.textContent = 'RUN AGAIN';
+      }
+    }
+
+    // ── TASK SOURCE PREVIEW ───────────────────────────
+    let _previewAgentId = null;
+    function openTaskPreview(agentId) {
+      _previewAgentId = agentId;
+      document.getElementById('tp-agent-label').textContent = `AGENT — ${agentId}`;
+      document.getElementById('tp-status').innerHTML = '<span class="blink">▶</span>&nbsp;Fetching task sources...';
+      document.getElementById('tp-details').textContent = '—';
+      document.getElementById('tp-list').innerHTML = '';
+      document.getElementById('tp-count').textContent = '0 tasks found';
+      document.getElementById('task-preview-backdrop').classList.add('open');
+      runTaskPreview();
+    }
+    function closeTaskPreview() {
+      document.getElementById('task-preview-backdrop').classList.remove('open');
+      _previewAgentId = null;
+    }
+    async function runTaskPreview() {
+      if (!_previewAgentId) return;
+      const btn = document.getElementById('tp-refresh-btn');
+      btn.disabled = true;
+      btn.textContent = 'REFRESHING...';
+      document.getElementById('tp-status').innerHTML = '<span class="blink">▶</span>&nbsp;Fetching active task queue...';
+      document.getElementById('tp-list').innerHTML = '<div style="color:var(--on-surface-muted);font-family:var(--font-mono);font-size:0.7rem;padding:8px">Querying task tracker adapter...</div>';
+      try {
+        const res = await fetch(`/api/agents/${_previewAgentId}/task-preview`);
+        const data = await res.json();
+        if (data.error) {
+          throw new Error(data.error);
+        }
+        
+        // Populate Details box
+        let detailsHtml = `<strong>Source Type:</strong> ${data.source.toUpperCase()}`;
+        if (data.source === 'local') {
+          detailsHtml += ` | <strong>Path:</strong> ${data.path}`;
+        } else if (data.source === 'github') {
+          detailsHtml += ` | <strong>Repository:</strong> ${data.repo}`;
+        }
+        document.getElementById('tp-details').innerHTML = detailsHtml;
+        
+        let listHtml = '';
+        const listEl = document.getElementById('tp-list');
+        
+        if (data.source === 'local') {
+          const buckets = data.buckets || {};
+          let allLocalTasks = [];
+          for (const [bucket, items] of Object.entries(buckets)) {
+            items.forEach(t => {
+              allLocalTasks.push({ ...t, bucket });
+            });
+          }
+          
+          if (allLocalTasks.length === 0) {
+            listHtml = '<div style="color:var(--on-surface-muted);font-family:var(--font-mono);font-size:0.65rem;padding:12px;text-align:center">No task files (*.md) found in local directories.</div>';
+          } else {
+            const BUCKET_COLORS = {
+              todo: 'var(--primary)',
+              'in-progress': 'var(--secondary)',
+              done: 'var(--emerald)',
+              blocked: 'var(--gold)'
+            };
+            
+            listHtml = allLocalTasks.map(t => {
+              const color = BUCKET_COLORS[t.bucket] || 'var(--on-surface-muted)';
+              const sizeKB = (t.size_bytes / 1024).toFixed(1);
+              return `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);border-radius:4px">
+                  <div style="flex:1">
+                    <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--on-surface);font-weight:600">${t.title}</div>
+                    <div style="font-family:var(--font-mono);font-size:0.55rem;color:var(--on-surface-muted);margin-top:2px">File: ${t.id}.md (${sizeKB} KB)</div>
+                  </div>
+                  <span style="font-family:var(--font-mono);font-size:0.55rem;font-weight:bold;color:${color};text-transform:uppercase;padding:2px 6px;background:rgba(255,255,255,0.02);border:1px solid ${color}33;border-radius:3px">${t.bucket}</span>
+                </div>
+              `;
+            }).join('');
+          }
+          document.getElementById('tp-count').textContent = `${allLocalTasks.length} local tasks found`;
+          
+        } else if (data.source === 'github') {
+          const items = data.items || [];
+          if (items.length === 0) {
+            listHtml = '<div style="color:var(--on-surface-muted);font-family:var(--font-mono);font-size:0.65rem;padding:12px;text-align:center">No open issues found matching task criteria.</div>';
+          } else {
+            listHtml = items.map(t => {
+              const labelsHtml = (t.labels || []).map(l => 
+                `<span style="font-size:0.5rem;padding:1px 4px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:2px;color:var(--on-surface-muted)">${l}</span>`
+              ).join(' ');
+              
+              const stateColor = t.state === 'open' ? 'var(--emerald)' : 'var(--on-surface-muted)';
+              
+              return `
+                <div style="padding:10px 12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);border-radius:4px;display:flex;flex-direction:column;gap:4px">
+                  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+                    <a href="${t.url}" target="_blank" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--primary);font-weight:600;text-decoration:none;display:flex;align-items:center;gap:4px">
+                      ${t.identifier} <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
+                    </a>
+                    <span style="font-family:var(--font-mono);font-size:0.55rem;color:${stateColor};font-weight:bold">${(t.state||'').toUpperCase()}</span>
+                  </div>
+                  <div style="font-size:0.65rem;color:var(--on-surface);font-weight:500">${t.title}</div>
+                  ${t.description_preview ? `<div style="font-size:0.55rem;color:var(--on-surface-muted);line-height:1.4;background:rgba(0,0,0,0.15);padding:6px;border-radius:2px;margin:2px 0">${t.description_preview}</div>` : ''}
+                  ${labelsHtml ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px">${labelsHtml}</div>` : ''}
+                </div>
+              `;
+            }).join('');
+          }
+          document.getElementById('tp-count').textContent = `${items.length} issues fetched`;
+        }
+        
+        listEl.innerHTML = listHtml;
+        document.getElementById('tp-status').innerHTML = '<span style="color:var(--emerald)">●</span>&nbsp;Active tasks retrieved successfully.';
+      } catch (e) {
+        document.getElementById('tp-list').innerHTML = `
+          <div style="color:var(--danger);font-family:var(--font-mono);font-size:0.65rem;padding:12px;background:rgba(231,76,60,0.05);border:1px solid rgba(231,76,60,0.15);border-radius:4px">
+            <strong>Fetch Error:</strong> ${e.message}
+          </div>
+        `;
+        document.getElementById('tp-status').innerHTML = '<span style="color:var(--danger)">●</span>&nbsp;Task fetch aborted.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '↻ REFRESH';
       }
     }
 
