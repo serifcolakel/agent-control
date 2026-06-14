@@ -9,6 +9,7 @@ export const agentFormSchema = z.object({
 	instruction: z.string().optional(),
 	runWithoutTasks: z.boolean().default(false),
 	cliTool: z.enum(["codex", "claude", "gemini", "opencode"]).default("codex"),
+	cliBinaryPath: z.string().optional(),
 	cliCommand: z.string().min(1, "CLI command is required"),
 	taskSourceType: z.enum(["local", "github", "linear", "none"]).default("local"),
 	taskSourceLocal: z.string().optional(),
@@ -22,9 +23,39 @@ export const agentFormSchema = z.object({
 	taskSourceLinear: z.string().optional(),
 	linearApiKey: z.string().optional(),
 	workingDir: z.string().min(1),
-	launchdMode: z.enum(["daemon", "job"]).default("daemon"),
+	launchdMode: z.enum(["daemon", "job", "cron"]).default("daemon"),
+	cronExpression: z.string().optional(),
 	startIntervalSeconds: z.coerce.number().int().min(0).default(0),
 	labelPrefix: z.string().min(1),
+}).superRefine((data, ctx) => {
+	if (data.taskSourceType === "github" && (!data.taskSourceGithub || data.taskSourceGithub.trim() === "")) {
+		ctx.addIssue({
+			code: z.ZodIssueCode.custom,
+			message: "GitHub Repo is required when GitHub is selected",
+			path: ["taskSourceGithub"],
+		});
+	}
+	if (data.taskSourceType === "local" && (!data.taskSourceLocal || data.taskSourceLocal.trim() === "")) {
+		ctx.addIssue({
+			code: z.ZodIssueCode.custom,
+			message: "Local path is required when Local is selected",
+			path: ["taskSourceLocal"],
+		});
+	}
+	if (data.taskSourceType === "linear" && (!data.taskSourceLinear || data.taskSourceLinear.trim() === "")) {
+		ctx.addIssue({
+			code: z.ZodIssueCode.custom,
+			message: "Linear Team is required when Linear is selected",
+			path: ["taskSourceLinear"],
+		});
+	}
+	if (data.launchdMode === "cron" && (!data.cronExpression || data.cronExpression.trim() === "")) {
+		ctx.addIssue({
+			code: z.ZodIssueCode.custom,
+			message: "Cron Expression is required when cron mode is selected",
+			path: ["cronExpression"],
+		});
+	}
 });
 
 export type AgentFormValues = z.infer<typeof agentFormSchema>;
@@ -37,6 +68,7 @@ export const DEFAULT_AGENT_FORM_VALUES: AgentFormValues = {
 	instruction: "",
 	runWithoutTasks: false,
 	cliTool: "codex",
+	cliBinaryPath: "",
 	cliCommand: "",
 	taskSourceType: "local",
 	taskSourceLocal: "",
@@ -51,6 +83,7 @@ export const DEFAULT_AGENT_FORM_VALUES: AgentFormValues = {
 	linearApiKey: "",
 	workingDir: ".",
 	launchdMode: "daemon",
+	cronExpression: "",
 	startIntervalSeconds: 0,
 	labelPrefix: "com.agentctrl",
 };
@@ -130,16 +163,16 @@ export function buildAgentPayload(values: AgentFormValues): Agent {
 		task_source: taskSource,
 		launchd: {
 			mode: values.launchdMode,
+			cron_expression: values.cronExpression,
 			label_prefix: values.labelPrefix,
-			start_interval:
-				values.launchdMode === "job" ? values.startIntervalSeconds : 0,
+			start_interval: values.startIntervalSeconds,
 			keep_alive: values.launchdMode === "daemon",
 		},
-		start_interval_seconds:
-			values.launchdMode === "job" ? values.startIntervalSeconds : 0,
+		start_interval_seconds: values.startIntervalSeconds,
 		states,
 		rooms: {},
 		cli_tool: values.cliTool,
+		cli_binary_path: values.cliBinaryPath,
 		cli_command: values.cliCommand,
 	} as unknown as Agent;
 }

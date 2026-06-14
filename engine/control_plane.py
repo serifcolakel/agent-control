@@ -68,8 +68,8 @@ def _resolve_cli_binary(cli_tool: str) -> str:
     return preferred[0]
 
 
-def _default_cli_command(cli_tool: str, model: str = "") -> str:
-    binary = _resolve_cli_binary(cli_tool)
+def _default_cli_command(cli_tool: str, model: str = "", cli_binary_path: str = "") -> str:
+    binary = cli_binary_path.strip() if cli_binary_path.strip() else _resolve_cli_binary(cli_tool)
     if cli_tool == "opencode":
         # Pipe via stdin to avoid arg-length limits on large prompts (shell $() substitution hits the OS exec limit).
         return f'/bin/cat "{{prompt_file}}" | "{binary}" run --pure --dangerously-skip-permissions'
@@ -254,11 +254,13 @@ class ControlPlane:
             if cli_tool and cli_tool not in SUPPORTED_CLI_TOOLS:
                 raise ValueError(f"cli_tool must be one of {sorted(SUPPORTED_CLI_TOOLS)}")
             command = payload.get("cli_command")
+            cli_binary_path = str(payload.get("cli_binary_path", "")).strip()
             if not command:
                 model = (payload.get("model") or "").strip()
-                command = _default_cli_command(cli_tool or "codex", model)
+                command = _default_cli_command(cli_tool or "codex", model, cli_binary_path)
             if "{prompt_file}" not in str(command):
                 raise ValueError("cli_command must include {prompt_file}")
+            agent["cli_binary_path"] = cli_binary_path
             agent["provider"] = "cli"
             agent["runtime"] = agent.get("runtime", {})
             agent["runtime"].setdefault("env", {})

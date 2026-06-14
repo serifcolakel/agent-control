@@ -290,7 +290,8 @@ def run_agent(cfg: AgentConfig, discovery: bool = False, log_format: str = "plai
         while True:
             try:
                 count = orchestrator.run_cycle()
-                time.sleep(10 if count > 0 else 60)
+                idle_sleep = cfg.start_interval_seconds if cfg.start_interval_seconds > 0 else 60
+                time.sleep(10 if count > 0 else idle_sleep)
             except Exception as exc:
                 logging.error("[%s] Loop error: %s", cfg.id, exc)
                 try:

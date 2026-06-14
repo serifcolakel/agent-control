@@ -2304,6 +2304,13 @@
       font-size: 0.72rem;
       font-family: var(--font-mono);
     }
+    
+    .ctrl-input.error,
+    .ctrl-select.error,
+    .ctrl-text.error {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.05);
+    }
 
     .ctrl-text {
       min-height: 86px;
@@ -3261,6 +3268,10 @@
             </select>
           </div>
           <div class="ctrl-row">
+            <div class="ctrl-label">CLI Binary Path</div>
+            <input id="c-cli-binary-path" class="ctrl-input" placeholder="/opt/homebrew/bin/opencode (optional)" />
+          </div>
+          <div class="ctrl-row">
             <div class="ctrl-label">CLI Command</div>
             <input id="c-cli-command" class="ctrl-input" placeholder='codex exec "$(cat {prompt_file})"' />
             <div class="ctrl-mini">{prompt_file} zorunlu</div>
@@ -3273,11 +3284,16 @@
             <select id="c-launchd-mode" class="ctrl-select">
               <option value="daemon">daemon</option>
               <option value="job">job</option>
+              <option value="cron">cron</option>
             </select>
           </div>
-          <div class="ctrl-row" id="row-start-interval" style="display:none">
-            <div class="ctrl-label">StartInterval (sec)</div><input id="c-start-interval" class="ctrl-input"
-              type="number" min="0" step="1" placeholder="300" />
+          <div class="ctrl-row" id="row-start-interval">
+            <div class="ctrl-label">Interval (sec)</div><input id="c-start-interval" class="ctrl-input"
+              type="number" min="0" step="1" placeholder="60" value="60" />
+          </div>
+          <div class="ctrl-row" id="row-cron-expression" style="display:none">
+            <div class="ctrl-label">Cron Expression</div><input id="c-cron-expression" class="ctrl-input"
+              placeholder="*/5 * * * *" />
           </div>
           <div class="ctrl-row">
             <div class="ctrl-label">Launchd Label Prefix</div><input id="c-label-prefix" class="ctrl-input"
@@ -4763,7 +4779,7 @@
     }
     function onLaunchdModeChange() {
       const mode = document.getElementById('c-launchd-mode').value;
-      document.getElementById('row-start-interval').style.display = mode === 'job' ? 'block' : 'none';
+      document.getElementById('row-cron-expression').style.display = mode === 'cron' ? 'block' : 'none';
     }
     function onTaskSourceTypeChange() {
       const type = document.getElementById('c-task-source-type').value || 'local';
@@ -4913,11 +4929,13 @@
       const cmd = env.AGENT_CLI_COMMAND || '';
       const cli = (env.AGENT_CLI_TOOL || cmd.split(' ')[0] || 'codex').toLowerCase();
       document.getElementById('c-cli-tool').value = ['codex', 'claude', 'gemini', 'opencode'].includes(cli) ? cli : 'codex';
+      document.getElementById('c-cli-binary-path').value = a.cli_binary_path || '';
       document.getElementById('c-cli-command').value = cmd || defaultCliCommand(document.getElementById('c-cli-tool').value, a.model || '');
       const launchd = a.launchd || {};
       const taskSource = a.task_source || {};
       const taskSourceType = taskSource.type || 'local';
       document.getElementById('c-launchd-mode').value = launchd.mode || 'daemon';
+      document.getElementById('c-cron-expression').value = launchd.cron_expression || '';
       document.getElementById('c-start-interval').value = String(a.start_interval_seconds || launchd.start_interval || '');
       document.getElementById('c-label-prefix').value = launchd.label_prefix || 'com.agentctrl';
       const rt = a.runtime || {};
@@ -4947,9 +4965,11 @@
       document.getElementById('c-role').value = '';
       document.getElementById('c-provider').value = 'cli';
       document.getElementById('c-cli-tool').value = 'codex';
+      document.getElementById('c-cli-binary-path').value = '';
       document.getElementById('c-cli-command').value = defaultCliCommand('codex', '');
       document.getElementById('c-model').value = '';
       document.getElementById('c-launchd-mode').value = 'daemon';
+      document.getElementById('c-cron-expression').value = '';
       document.getElementById('c-start-interval').value = '';
       document.getElementById('c-label-prefix').value = 'com.agentctrl';
       initWorkingDirOptions('.');
@@ -4969,14 +4989,36 @@
       document.getElementById('ctrl-status').textContent = 'New agent form';
     }
 
+    function clearFieldErrors() {
+      document.querySelectorAll('.inline-error').forEach(e => e.remove());
+      document.querySelectorAll('.ctrl-input.error, .ctrl-select.error').forEach(e => e.classList.remove('error'));
+    }
+
+    function showFieldError(id, msg) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('error');
+      const err = document.createElement('div');
+      err.className = 'inline-error';
+      err.style.color = '#ef4444';
+      err.style.fontSize = '12px';
+      err.style.marginTop = '4px';
+      err.textContent = msg;
+      el.parentNode.appendChild(err);
+    }
+
     function buildPayload() {
+      clearFieldErrors();
+      let hasError = false;
       const id = document.getElementById('c-id').value.trim();
       const role = document.getElementById('c-role').value.trim();
       const provider = document.getElementById('c-provider').value;
       const cli_tool = document.getElementById('c-cli-tool').value;
+      const cli_binary_path = document.getElementById('c-cli-binary-path').value.trim();
       const cli_command = document.getElementById('c-cli-command').value.trim();
       const model = document.getElementById('c-model').value.trim();
       const launchdMode = document.getElementById('c-launchd-mode').value;
+      const cronExpression = document.getElementById('c-cron-expression').value.trim();
       const startInterval = parseInt(document.getElementById('c-start-interval').value || '0', 10) || 0;
       const labelPrefix = document.getElementById('c-label-prefix').value.trim() || 'com.agentctrl';
       const workingDir = document.getElementById('c-working-dir').value.trim() || '.';
@@ -4989,7 +5031,37 @@
       const runWithoutTasks = !!document.getElementById('c-run-without-tasks').checked;
       const prompt = document.getElementById('c-prompt').value;
       if (provider === 'cli' && !cli_command.includes('{prompt_file}')) {
-        throw new Error('CLI command must include {prompt_file}');
+        showFieldError('c-cli-command', 'CLI command must include {prompt_file}');
+        hasError = true;
+      }
+      
+      if (!id) {
+        showFieldError('c-id', 'Agent ID is required');
+        hasError = true;
+      }
+
+      if (taskSourceType === 'github' && !taskSourceGithub) {
+        showFieldError('c-task-source-github', 'GitHub Repo is required when GitHub is selected');
+        hasError = true;
+      }
+
+      if (taskSourceType === 'local' && !taskSourceLocal) {
+        showFieldError('c-task-source-local', 'Local Task Dir is required when Local is selected');
+        hasError = true;
+      }
+
+      if (taskSourceType === 'linear' && !taskSourceLinear) {
+        showFieldError('c-task-source-linear', 'Linear Team ID is required when Linear is selected');
+        hasError = true;
+      }
+
+      if (launchdMode === 'cron' && !cronExpression) {
+        showFieldError('c-cron-expression', 'Cron Expression is required when cron mode is selected');
+        hasError = true;
+      }
+
+      if (hasError) {
+        throw new Error('Validation failed. Please check the fields marked in red.');
       }
       const taskSource = { type: taskSourceType };
       if (taskSourceType === 'local' && taskSourceLocal) taskSource.path = taskSourceLocal;
@@ -5005,7 +5077,7 @@
         }
         : {};
       return {
-        id, role, provider, cli_tool, cli_command, model, prompt,
+        id, role, provider, cli_tool, cli_binary_path, cli_command, model, prompt,
         instruction: prompt,
         task_source: taskSource,
         states,
@@ -5019,11 +5091,12 @@
           db: `data/agents/${id || 'agent'}/state.db`,
           runner_path: runnerPath || 'runner.py',
         },
-        start_interval_seconds: launchdMode === 'job' ? startInterval : 0,
+        start_interval_seconds: startInterval,
         launchd: {
           mode: launchdMode,
+          cron_expression: cronExpression,
           label_prefix: labelPrefix,
-          start_interval: launchdMode === 'job' ? startInterval : 0,
+          start_interval: startInterval,
           keep_alive: launchdMode === 'daemon',
         }
       };

@@ -20,6 +20,53 @@ def _render_env(cfg: AgentConfig) -> str:
     return "\n".join(rows)
 
 
+def _parse_cron(cron_expr: str) -> str:
+    parts = cron_expr.strip().split()
+    if len(parts) != 5:
+        return ""
+        
+    def expand(val: str, max_val: int, offset: int = 0) -> list[int] | None:
+        if val == "*":
+            return None
+        if val.startswith("*/"):
+            step = int(val[2:])
+            return list(range(offset, max_val, step))
+        if "," in val:
+            return [int(x) for x in val.split(",")]
+        return [int(val)]
+
+    try:
+        mins = expand(parts[0], 60)
+        hours = expand(parts[1], 24)
+        days = expand(parts[2], 32, 1)
+        months = expand(parts[3], 13, 1)
+        weekdays = expand(parts[4], 8)
+    except ValueError:
+        return ""
+
+    import itertools
+    def mk_list(x): return x if x is not None else [None]
+    
+    dicts = []
+    for m, h, d, mo, w in itertools.product(mk_list(mins), mk_list(hours), mk_list(days), mk_list(months), mk_list(weekdays)):
+        rows = ["<dict>"]
+        if m is not None: rows.append(f"<key>Minute</key><integer>{m}</integer>")
+        if h is not None: rows.append(f"<key>Hour</key><integer>{h}</integer>")
+        if d is not None: rows.append(f"<key>Day</key><integer>{d}</integer>")
+        if mo is not None: rows.append(f"<key>Month</key><integer>{mo}</integer>")
+        if w is not None: rows.append(f"<key>Weekday</key><integer>{w}</integer>")
+        rows.append("</dict>")
+        dicts.append("".join(rows))
+    
+    if not dicts:
+        return ""
+    if len(dicts) == 1:
+        return f"<key>StartCalendarInterval</key>\n    {dicts[0]}"
+    
+    inner = "\n        ".join(dicts)
+    return f"<key>StartCalendarInterval</key>\n    <array>\n        {inner}\n    </array>"
+
+
 def render_plist(cfg: AgentConfig) -> str:
     project_root = str(Path(__file__).resolve().parent.parent)
     python_bin = cfg.python_bin
@@ -41,7 +88,11 @@ def render_plist(cfg: AgentConfig) -> str:
 
     launchd_mode = cfg.launchd_mode
     schedule_block = ""
-    if launchd_mode == "job":
+    if launchd_mode == "cron":
+        cron_block = _parse_cron(cfg.cron_expression)
+        if cron_block:
+            schedule_block = f"\n    {cron_block}\n"
+    elif launchd_mode == "job":
         interval = cfg.start_interval
         if interval > 0:
             schedule_block = f"""

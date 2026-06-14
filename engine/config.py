@@ -60,6 +60,7 @@ class AgentConfig:
     agent_skip_permissions: bool = True
     start_interval_seconds: int = 0
     launchd: dict[str, Any] = field(default_factory=dict)
+    cli_binary_path: str = ""
 
     @property
     def lock_path(self) -> str:
@@ -114,6 +115,8 @@ class AgentConfig:
         mode = str(self.launchd.get("mode", "")).strip().lower()
         if mode in {"daemon", "service"}:
             return "daemon"
+        if mode in {"cron"}:
+            return "cron"
         if mode in {"job", "interval"}:
             return "job"
         if self.start_interval_seconds > 0:
@@ -129,6 +132,10 @@ class AgentConfig:
             return int(raw)
         except (TypeError, ValueError):
             return 0
+
+    @property
+    def cron_expression(self) -> str:
+        return str(self.launchd.get("cron_expression", "")).strip()
 
 
 def load_registry(registry_path: str | None = None) -> list[AgentConfig]:
@@ -198,6 +205,7 @@ def load_registry(registry_path: str | None = None) -> list[AgentConfig]:
             agent_skip_permissions=_bool(os.getenv("AGENT_SKIP_PERMISSIONS", "true")),
             start_interval_seconds=a.get("start_interval_seconds", 0),
             launchd=a.get("launchd", {}),
+            cli_binary_path=a.get("cli_binary_path", ""),
         ))
 
     return configs
