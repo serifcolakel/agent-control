@@ -233,6 +233,11 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Target: only rebuild desks/cards if agent states change. Refactor openDossier to update logs in real-time.
   - Verify: dossier updates dynamically when agent runs.
 
+### P7 — Rate-Limit Detection & Log-Wrapping Fixes
+
+- [x] **P7-A** Implement rate-limit/quota/auth check logic for CLI adapters and run pre-flight check at runner startup.
+- [x] **P7-B** Fix log truncation, implement pre-wrap styles, and add gold styling for Blocked state cards/modal warnings.
+
 ---
 
 ## 5. Git Flow
