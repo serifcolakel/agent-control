@@ -113,6 +113,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_post_test_notification(self, control_plane)
         elif path == "/api/prompt/improve":
             routes.handle_post_improve_prompt(self, control_plane)
+        elif path.startswith("/api/agents/") and path.endswith("/test-provider"):
+            routes.handle_post_test_provider(self, control_plane, path.split("/")[-2])
         else:
             self.send_error(404)
 

@@ -348,6 +348,119 @@ def handle_post_improve_prompt(handler: Any, control_plane: Any) -> None:
         handler._send_json({"error": str(e)})
 
 
+def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -> None:
+    """Run a one-shot provider test with a minimal echo prompt and return stdout/stderr/exit code."""
+    import subprocess
+    import shutil as _shutil
+    import tempfile as _tempfile
+    import time as _time
+
+    try:
+        agents = control_plane.list_agents()
+        agent = next((a for a in agents if a.get("id") == agent_id), None)
+        if not agent:
+            handler._send_json({"error": f"Agent '{agent_id}' not found"})
+            return
+
+        command_template = agent.get("cli_command", "").strip()
+        if not command_template:
+            # Build default from cli_tool
+            from engine.control_plane import _default_cli_command
+            command_template = _default_cli_command(
+                agent.get("cli_tool", "codex"),
+                agent.get("model", ""),
+                agent.get("cli_binary_path", ""),
+            )
+
+        if not command_template or "{prompt_file}" not in command_template:
+            handler._send_json({"error": "CLI command is missing or does not contain {prompt_file}"})
+            return
+
+        test_prompt = (
+            "# Provider Validation Test\n\n"
+            "This is a one-shot validation run by Agent Control.\n"
+            "Please reply with exactly: `PROVIDER_OK`\n"
+            "Do not perform any other actions.\n"
+        )
+
+        with _tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False, encoding="utf-8") as tmp:
+            tmp.write(test_prompt)
+            prompt_file = tmp.name
+
+        try:
+            # Resolve env PATH same as provider_cli does
+            env = os.environ.copy()
+            extra_paths: list[str] = []
+            for tool in ("codex", "opencode", "claude", "gemini"):
+                resolved = _shutil.which(tool)
+                if resolved:
+                    extra_paths.append(str(os.path.dirname(resolved)))
+            extra_paths.extend(["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])
+            path_entries = list(dict.fromkeys([p for p in extra_paths + [env.get("PATH", "")] if p]))
+            env["PATH"] = ":".join(path_entries)
+
+            model_value = (agent.get("model") or "").strip()
+            model_arg_value = f"-m {model_value}" if model_value else ""
+
+            command = command_template.replace("{prompt_file}", prompt_file)
+            command = command.replace("{model_arg}", model_arg_value)
+            command = command.replace("{model}", model_value)
+            import re as _re
+            if not model_value:
+                command = _re.sub(r"(\s)--model\s+(?=(--|$))", " ", command)
+                command = _re.sub(r"(\s)-m\s+(?=(--|$))", " ", command)
+            command = _re.sub(r"\s{2,}", " ", command).strip()
+
+            timeout = min(int(agent.get("timeout_seconds") or 120), 120)
+            working_dir = agent.get("working_dir") or "."
+
+            start = _time.perf_counter()
+            proc = subprocess.Popen(
+                ["/bin/sh", "-lc", command],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                env=env,
+                cwd=working_dir,
+                start_new_session=True,
+            )
+            try:
+                stdout_raw, stderr_raw = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(os.getpgid(proc.pid), 15)
+                except Exception:
+                    proc.kill()
+                stdout_raw, stderr_raw = proc.communicate()
+                elapsed = _time.perf_counter() - start
+                handler._send_json({
+                    "ok": False,
+                    "exit_code": -1,
+                    "elapsed_s": round(elapsed, 2),
+                    "stdout": stdout_raw or "",
+                    "stderr": stderr_raw or "",
+                    "error": f"Timed out after {timeout}s",
+                })
+                return
+            elapsed = _time.perf_counter() - start
+
+            handler._send_json({
+                "ok": proc.returncode == 0,
+                "exit_code": proc.returncode,
+                "elapsed_s": round(elapsed, 2),
+                "stdout": (stdout_raw or "").strip(),
+                "stderr": (stderr_raw or "").strip(),
+                "command": command,
+            })
+        finally:
+            try:
+                Path(prompt_file).unlink(missing_ok=True)
+            except Exception:
+                pass
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
 # --- PUT handlers ---
 
 def handle_put_update_agent(handler: Any, control_plane: Any, manager: Any, path: str) -> None:

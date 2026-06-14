@@ -3188,6 +3188,57 @@
     </div>
   </div>
 
+  <!-- PROVIDER TEST MODAL -->
+  <div class="modal-backdrop" id="provider-test-backdrop" onclick="closeProviderTest()" style="z-index:2500">
+    <div class="dossier-modal" onclick="event.stopPropagation()" style="max-width:680px">
+      <div class="modal-neon-top" style="background:linear-gradient(90deg,var(--secondary),var(--primary))"></div>
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" style="font-size:0.9rem">PROVIDER TEST RUN</div>
+          <div class="modal-uid" id="pt-agent-label">AGENT — —</div>
+        </div>
+        <button class="modal-close" onclick="closeProviderTest()">✕</button>
+      </div>
+      <div class="modal-body" style="padding:16px;gap:12px;flex-direction:column">
+        <div id="pt-status" style="display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:0.7rem;color:var(--on-surface-muted)">
+          <span class="blink">▶</span> Awaiting test run...
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+          <div class="stat-box" style="text-align:center">
+            <div class="stat-label">EXIT CODE</div>
+            <div class="stat-val" id="pt-exit-code" style="color:var(--on-surface-muted)">—</div>
+          </div>
+          <div class="stat-box" style="text-align:center">
+            <div class="stat-label">ELAPSED</div>
+            <div class="stat-val" id="pt-elapsed" style="color:var(--on-surface-muted)">—</div>
+          </div>
+          <div class="stat-box" style="text-align:center">
+            <div class="stat-label">RESULT</div>
+            <div class="stat-val" id="pt-result" style="color:var(--on-surface-muted)">—</div>
+          </div>
+        </div>
+        <div>
+          <div class="section-heading" style="margin-bottom:6px">COMMAND</div>
+          <div id="pt-command" style="font-family:var(--font-mono);font-size:0.6rem;color:var(--primary);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:4px;word-break:break-all;min-height:28px">—</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <div class="section-heading" style="margin-bottom:6px">STDOUT</div>
+            <pre id="pt-stdout" style="font-family:var(--font-mono);font-size:0.6rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:160px;white-space:pre-wrap">—</pre>
+          </div>
+          <div>
+            <div class="section-heading" style="margin-bottom:6px">STDERR</div>
+            <pre id="pt-stderr" style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent-orange,#f4a261);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:160px;white-space:pre-wrap">—</pre>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end;gap:8px">
+        <button class="btn btn-ghost" onclick="closeProviderTest()">CLOSE</button>
+        <button class="btn btn-primary" id="pt-rerun-btn" onclick="runProviderTest()">RUN AGAIN</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TASK DETAIL MODAL -->
   <div class="task-backdrop" id="task-backdrop" onclick="closeTask()">
     <div class="task-modal" onclick="event.stopPropagation()">
@@ -4287,11 +4338,75 @@
         <button class="btn btn-secondary" onclick="clearAgentRuntime('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
         <button class="btn btn-secondary" onclick="agentAction('${a.id}','uninstall')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>UNINSTALL</button>
+        <button class="btn btn-gold" onclick="openProviderTest('${a.id}','${(a.role||a.id).replace(/'/g,'')}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>TEST PROVIDER</button>
         <button class="btn btn-primary" onclick="agentAction('${a.id}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
       `;
       document.getElementById('dossier-backdrop').classList.add('open');
     }
     function closeDossier() { document.getElementById('dossier-backdrop').classList.remove('open'); }
+
+    // ── PROVIDER TEST ─────────────────────────────────
+    let _testAgentId = null;
+    function openProviderTest(agentId, label) {
+      _testAgentId = agentId;
+      document.getElementById('pt-agent-label').textContent = `AGENT — ${label || agentId}`;
+      document.getElementById('pt-status').innerHTML = '<span class="blink">▶</span>&nbsp;Awaiting test run...';
+      document.getElementById('pt-exit-code').textContent = '—';
+      document.getElementById('pt-elapsed').textContent = '—';
+      document.getElementById('pt-result').textContent = '—';
+      document.getElementById('pt-result').style.color = 'var(--on-surface-muted)';
+      document.getElementById('pt-command').textContent = '—';
+      document.getElementById('pt-stdout').textContent = '—';
+      document.getElementById('pt-stderr').textContent = '—';
+      document.getElementById('provider-test-backdrop').classList.add('open');
+      runProviderTest();
+    }
+    function closeProviderTest() {
+      document.getElementById('provider-test-backdrop').classList.remove('open');
+      _testAgentId = null;
+    }
+    async function runProviderTest() {
+      if (!_testAgentId) return;
+      const btn = document.getElementById('pt-rerun-btn');
+      btn.disabled = true;
+      btn.textContent = 'RUNNING...';
+      document.getElementById('pt-status').innerHTML = '<span class="blink">▶</span>&nbsp;Running provider test...';
+      document.getElementById('pt-exit-code').textContent = '…';
+      document.getElementById('pt-elapsed').textContent = '…';
+      document.getElementById('pt-result').textContent = '…';
+      const start = Date.now();
+      try {
+        const res = await fetch(`/api/agents/${_testAgentId}/test-provider`, { method: 'POST' });
+        const data = await res.json();
+        const elapsed = ((Date.now() - start) / 1000).toFixed(1);
+        if (data.error) {
+          document.getElementById('pt-status').innerHTML = `<span style="color:var(--danger,#e74c3c)">✖</span>&nbsp;Error: ${data.error}`;
+          document.getElementById('pt-result').textContent = 'ERROR';
+          document.getElementById('pt-result').style.color = 'var(--danger,#e74c3c)';
+          document.getElementById('pt-exit-code').textContent = '—';
+          document.getElementById('pt-elapsed').textContent = elapsed + 's';
+          document.getElementById('pt-stderr').textContent = data.error;
+        } else {
+          const ok = data.ok;
+          document.getElementById('pt-status').innerHTML = ok
+            ? '<span style="color:var(--success,#27ae60)">✔</span>&nbsp;Provider responded successfully'
+            : '<span style="color:var(--danger,#e74c3c)">✖</span>&nbsp;Provider exited with non-zero code';
+          document.getElementById('pt-exit-code').textContent = String(data.exit_code ?? '—');
+          document.getElementById('pt-exit-code').style.color = ok ? 'var(--success,#27ae60)' : 'var(--danger,#e74c3c)';
+          document.getElementById('pt-elapsed').textContent = (data.elapsed_s ?? elapsed) + 's';
+          document.getElementById('pt-result').textContent = ok ? 'PASS' : 'FAIL';
+          document.getElementById('pt-result').style.color = ok ? 'var(--success,#27ae60)' : 'var(--danger,#e74c3c)';
+          document.getElementById('pt-command').textContent = data.command || '—';
+          document.getElementById('pt-stdout').textContent = data.stdout || '(empty)';
+          document.getElementById('pt-stderr').textContent = data.stderr || '(empty)';
+        }
+      } catch (e) {
+        document.getElementById('pt-status').innerHTML = `<span style="color:var(--danger,#e74c3c)">✖</span>&nbsp;Request failed: ${e.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'RUN AGAIN';
+      }
+    }
 
     function clearAgentRuntime(agentId) {
       const ok = confirm(`Clear runtime files under data/agents/${agentId}? This removes state DB, logs, locks, and task cache for that agent.`);
