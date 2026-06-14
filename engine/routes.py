@@ -191,6 +191,47 @@ def handle_get_cli_tools(handler: Any) -> None:
         handler._send_json({"error": str(e)})
 
 
+def handle_get_agent_runs(handler: Any, manager: Any, agent_id: str, query_string: str) -> None:
+    """Return the run history for a specific agent from its state.db."""
+    try:
+        from urllib.parse import parse_qs
+        qs = parse_qs(query_string)
+        limit = int((qs.get("limit") or ["30"])[0])
+        limit = max(1, min(limit, 200))
+
+        # Find the agent's db path via the manager's inspector
+        inspector = manager.get_runtime_inspector()
+        agent_info = next((a for a in inspector.get("agents", []) if a.get("agent_id") == agent_id), None)
+        db_path = agent_info.get("db_path") if agent_info else None
+
+        if not db_path or not Path(db_path).exists():
+            handler._send_json({"items": [], "agent_id": agent_id, "db_found": False})
+            return
+
+        import sqlite3 as _sqlite3
+        with _sqlite3.connect(db_path) as conn:
+            conn.row_factory = _sqlite3.Row
+            rows = conn.execute(
+                """
+                SELECT task_identifier, provider, status, summary, error_text,
+                       started_at, finished_at,
+                       ROUND((julianday(finished_at) - julianday(started_at)) * 86400, 1) AS duration_s
+                FROM runs
+                WHERE agent_id = ?
+                ORDER BY id DESC LIMIT ?
+                """,
+                (agent_id, limit),
+            ).fetchall()
+
+        handler._send_json({
+            "items": [dict(r) for r in rows],
+            "agent_id": agent_id,
+            "db_found": True,
+        })
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
 # --- POST handlers ---
 
 def handle_post_agent_action(handler: Any, manager: Any, path: str) -> None:

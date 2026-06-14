@@ -3175,11 +3175,18 @@
               <div class="timeline" id="d-timeline"></div>
             </div>
           </div>
-          <!-- RIGHT COL: Live terminal — scrolls independently -->
-          <div class="modal-grid-col">
+          <!-- RIGHT COL: Live terminal + Run History — scrolls independently -->
+          <div class="modal-grid-col" style="gap:12px">
             <div class="section-heading">LIVE_TERMINAL_FEED</div>
             <div id="d-terminal"
-              style="flex:1;overflow-y:auto;min-height:0;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.04);padding:16px;font-family:var(--font-mono);font-size:0.65rem;color:var(--on-surface-muted);line-height:1.6">
+              style="height:160px;overflow-y:auto;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.04);padding:16px;font-family:var(--font-mono);font-size:0.65rem;color:var(--on-surface-muted);line-height:1.6">
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+              <div class="section-heading" style="margin:0">RUN_HISTORY</div>
+              <button class="btn btn-ghost" style="font-size:0.55rem;padding:2px 8px" onclick="loadRunHistory(_dossierId)">↻ REFRESH</button>
+            </div>
+            <div id="d-run-history" style="overflow-y:auto;max-height:220px;font-family:var(--font-mono);font-size:0.6rem">
+              <div style="color:var(--on-surface-muted);padding:8px">No run history available.</div>
             </div>
           </div>
         </div>
@@ -4342,11 +4349,50 @@
         <button class="btn btn-primary" onclick="agentAction('${a.id}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
       `;
       document.getElementById('dossier-backdrop').classList.add('open');
+      loadRunHistory(a.id);
     }
-    function closeDossier() { document.getElementById('dossier-backdrop').classList.remove('open'); }
+    function closeDossier() {
+      document.getElementById('dossier-backdrop').classList.remove('open');
+      _dossierId = null;
+    }
 
     // ── PROVIDER TEST ─────────────────────────────────
+    let _dossierId = null;
     let _testAgentId = null;
+    async function loadRunHistory(agentId) {
+      _dossierId = agentId;
+      const el = document.getElementById('d-run-history');
+      if (!el || !agentId) return;
+      el.innerHTML = '<div style="color:var(--on-surface-muted);padding:8px">Loading...</div>';
+      try {
+        const res = await fetch(`/api/agents/${agentId}/runs?limit=30`);
+        const data = await res.json();
+        if (!data.items || data.items.length === 0) {
+          el.innerHTML = data.db_found === false
+            ? '<div style="color:var(--on-surface-muted);padding:8px">No state.db found for this agent yet. Run the agent at least once.</div>'
+            : '<div style="color:var(--on-surface-muted);padding:8px">No run history yet.</div>';
+          return;
+        }
+        const STATUS_COLOR = { success:'var(--emerald,#2ecc71)', completed:'var(--emerald,#2ecc71)', failed:'var(--danger,#e74c3c)', blocked:'var(--gold,#f4a261)', error:'var(--danger,#e74c3c)' };
+        el.innerHTML = data.items.map(r => {
+          const sc = STATUS_COLOR[r.status] || 'var(--on-surface-muted)';
+          const dur = r.duration_s != null ? r.duration_s + 's' : '—';
+          const ts = r.started_at ? r.started_at.replace('T',' ').slice(0,19) : '';
+          const summary = (r.summary || '').slice(0, 100);
+          return `<div style="display:grid;grid-template-columns:80px 1fr auto;gap:6px;align-items:center;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,0.04)">
+            <span style="color:${sc};font-weight:700;font-size:0.55rem">${(r.status||'').toUpperCase()}</span>
+            <div>
+              <div style="color:var(--primary);font-size:0.6rem;font-weight:600">${r.task_identifier || '—'}</div>
+              <div style="color:var(--on-surface-muted);font-size:0.55rem">${summary}</div>
+              <div style="color:rgba(255,255,255,0.2);font-size:0.5rem">${ts}</div>
+            </div>
+            <span style="color:var(--on-surface-muted);font-size:0.55rem;white-space:nowrap">${dur}</span>
+          </div>`;
+        }).join('');
+      } catch (e) {
+        el.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Error: ${e.message}</div>`;
+      }
+    }
     function openProviderTest(agentId, label) {
       _testAgentId = agentId;
       document.getElementById('pt-agent-label').textContent = `AGENT — ${label || agentId}`;
