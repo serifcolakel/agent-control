@@ -183,6 +183,14 @@ def handle_get_resolve_cli_path(handler: Any, query_string: str) -> None:
         handler._send_json({"error": str(e)})
 
 
+def handle_get_cli_tools(handler: Any) -> None:
+    try:
+        from engine.config import get_cli_tools
+        handler._send_json({"items": get_cli_tools()})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
 # --- POST handlers ---
 
 def handle_post_agent_action(handler: Any, manager: Any, path: str) -> None:

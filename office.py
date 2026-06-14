@@ -78,6 +78,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_directories(self, control_plane, parsed.query)
         elif path == "/api/settings":
             routes.handle_get_settings(self, control_plane)
+        elif path == "/api/settings/cli-tools":
+            routes.handle_get_cli_tools(self)
         elif path == "/api/secrets":
             routes.handle_get_secrets(self, control_plane, parsed.query)
         elif path == "/api/prompts":
@@ -165,7 +167,9 @@ if __name__ == "__main__":
             return
         watch_roots = [
             PROJECT_ROOT / "office.py",
+            PROJECT_ROOT / "runner.py",
             PROJECT_ROOT / "engine",
+            PROJECT_ROOT / "templates" / "office.html",
         ]
         mtimes: dict[str, float] = {}
         last_restart_ts = 0.0

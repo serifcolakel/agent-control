@@ -12,6 +12,7 @@ ENGINE_ROOT = Path(__file__).resolve().parent
 AGENT_CTRL_ROOT = ENGINE_ROOT.parent
 PROJECT_ROOT = AGENT_CTRL_ROOT
 CONTROL_PLANE_DB = PROJECT_ROOT / "engine" / "data" / "agentctrl.db"
+CLI_TOOLS_CONFIG = PROJECT_ROOT / "engine" / "data" / "cli_tools.json"
 
 
 def _normalize_legacy_relpath(raw: str) -> str:
@@ -229,3 +230,22 @@ def _load_env_file(path: str) -> None:
                 key = key.strip()
                 if key not in os.environ:
                     os.environ[key] = val.strip().strip('"').strip("'")
+
+def get_cli_tools() -> list[dict[str, str]]:
+    if not CLI_TOOLS_CONFIG.exists():
+        default_tools = [
+            {"id": "codex", "name": "Codex", "default_command": 'cat "{prompt_file}" | codex exec {model_arg} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -'},
+            {"id": "claude", "name": "Claude", "default_command": 'cat "{prompt_file}" | claude --print {model_arg} --dangerously-skip-permissions'},
+            {"id": "gemini", "name": "Gemini", "default_command": 'cat "{prompt_file}" | gemini {model_arg}'},
+            {"id": "opencode", "name": "OpenCode", "default_command": 'cat "{prompt_file}" | opencode run --pure --dangerously-skip-permissions'}
+        ]
+        CLI_TOOLS_CONFIG.parent.mkdir(parents=True, exist_ok=True)
+        with open(CLI_TOOLS_CONFIG, "w", encoding="utf-8") as f:
+            json.dump(default_tools, f, indent=2)
+        return default_tools
+
+    try:
+        with open(CLI_TOOLS_CONFIG, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return []

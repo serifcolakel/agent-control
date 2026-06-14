@@ -8,7 +8,7 @@ export const agentFormSchema = z.object({
 	model: z.string().optional(),
 	instruction: z.string().optional(),
 	runWithoutTasks: z.boolean().default(false),
-	cliTool: z.enum(["codex", "claude", "gemini", "opencode"]).default("codex"),
+	cliTool: z.string().default("codex"),
 	cliBinaryPath: z.string().optional(),
 	cliCommand: z.string().min(1, "CLI command is required"),
 	taskSourceType: z.enum(["local", "github", "linear", "none"]).default("local"),

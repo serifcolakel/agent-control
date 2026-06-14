@@ -9,7 +9,6 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-SUPPORTED_CLI_TOOLS = {"gemini", "codex", "opencode", "claude"}
 SUPPORTED_TASK_SOURCES = {"linear", "github", "local", "none"}
 SUPPORTED_PROVIDERS = {"cli", "claude", "openai", "noop"}
 
@@ -38,48 +37,57 @@ def _resolve_cli_binary(cli_tool: str) -> str:
     if not tool:
         return "codex"
 
-    preferred = {
-        "codex": ["codex"],
-        "claude": ["claude"],
-        "opencode": ["opencode"],
-        "gemini": ["gemini"],
-    }.get(tool, [tool])
+    from engine.config import get_cli_tools
+    tools = get_cli_tools()
+    known_tools = [t.get("id", "") for t in tools]
 
-    for candidate in preferred:
-        resolved = shutil.which(candidate)
-        if resolved:
-            return resolved
+    # Check direct name
+    resolved = shutil.which(tool)
+    if resolved:
+        return resolved
 
-    for candidate in ("codex", "opencode", "claude", "gemini"):
-        resolved = shutil.which(candidate)
-        if resolved:
-            return resolved
+    # Check known tools
+    for candidate in known_tools:
+        if candidate:
+            resolved = shutil.which(candidate)
+            if resolved:
+                return resolved
 
+    # Fallback paths
     for base in _common_cli_dirs():
-        for candidate in preferred:
-            resolved = Path(base) / candidate
-            if resolved.exists():
-                return str(resolved)
-        for candidate in ("codex", "opencode", "claude", "gemini"):
-            resolved = Path(base) / candidate
-            if resolved.exists():
-                return str(resolved)
+        resolved = Path(base) / tool
+        if resolved.exists():
+            return str(resolved)
+        for candidate in known_tools:
+            if candidate:
+                resolved = Path(base) / candidate
+                if resolved.exists():
+                    return str(resolved)
 
-    return preferred[0]
+    return tool
 
 
 def _default_cli_command(cli_tool: str, model: str = "", cli_binary_path: str = "") -> str:
+    from engine.config import get_cli_tools
+    tools = get_cli_tools()
     binary = cli_binary_path.strip() if cli_binary_path.strip() else _resolve_cli_binary(cli_tool)
-    if cli_tool == "opencode":
-        # Pipe via stdin to avoid arg-length limits on large prompts (shell $() substitution hits the OS exec limit).
-        return f'/bin/cat "{{prompt_file}}" | "{binary}" run --pure --dangerously-skip-permissions'
-    if cli_tool == "claude":
-        # Pipe via stdin to avoid arg-length limits on large prompts.
-        return f'/bin/cat "{{prompt_file}}" | "{binary}" --print {{model_arg}} --dangerously-skip-permissions'
-    if cli_tool == "gemini":
-        # Gemini reads stdin as the prompt (-p is appended to stdin input).
-        # Pipe via stdin to avoid "Argument list too long" on large prompts.
-        return f'/bin/cat "{{prompt_file}}" | "{binary}" {{model_arg}}'
+    
+    for t in tools:
+        if t.get("id") == cli_tool:
+            cmd = t.get("default_command", "")
+            if cmd:
+                # Replace the executable name at start with the resolved binary if we want,
+                # but our config explicitly uses `cat "{prompt_file}" | ...`
+                # Let's replace the bare command name if it starts with it:
+                if cmd.startswith(cli_tool + " "):
+                    cmd = f'"{binary}" ' + cmd[len(cli_tool)+1:]
+                elif f'| {cli_tool} ' in cmd:
+                    cmd = cmd.replace(f'| {cli_tool} ', f'| "{binary}" ')
+                elif f'| opencode run' in cmd and cli_tool == "opencode":
+                    cmd = cmd.replace(f'| opencode run', f'| "{binary}" run')
+                return cmd
+
+    # Ultimate fallback
     return (
         f'/bin/cat "{{prompt_file}}" | "{binary}" exec {{model_arg}} '
         f'--sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox '
@@ -251,8 +259,12 @@ class ControlPlane:
         cli_tool = (payload.get("cli_tool") or "").strip().lower()
 
         if provider == "cli":
-            if cli_tool and cli_tool not in SUPPORTED_CLI_TOOLS:
-                raise ValueError(f"cli_tool must be one of {sorted(SUPPORTED_CLI_TOOLS)}")
+            if cli_tool:
+                from engine.config import get_cli_tools
+                tools = get_cli_tools()
+                known_ids = {t.get("id") for t in tools if t.get("id")}
+                if cli_tool not in known_ids:
+                    raise ValueError(f"cli_tool must be one of {sorted(known_ids)}")
             command = payload.get("cli_command")
             cli_binary_path = str(payload.get("cli_binary_path", "")).strip()
             if not command:

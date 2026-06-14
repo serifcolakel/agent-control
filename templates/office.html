@@ -2304,7 +2304,7 @@
       font-size: 0.72rem;
       font-family: var(--font-mono);
     }
-    
+
     .ctrl-input.error,
     .ctrl-select.error,
     .ctrl-text.error {
@@ -3288,8 +3288,8 @@
             </select>
           </div>
           <div class="ctrl-row" id="row-start-interval">
-            <div class="ctrl-label">Interval (sec)</div><input id="c-start-interval" class="ctrl-input"
-              type="number" min="0" step="1" placeholder="60" value="60" />
+            <div class="ctrl-label">Interval (sec)</div><input id="c-start-interval" class="ctrl-input" type="number"
+              min="0" step="1" placeholder="60" value="60" />
           </div>
           <div class="ctrl-row" id="row-cron-expression" style="display:none">
             <div class="ctrl-label">Cron Expression</div><input id="c-cron-expression" class="ctrl-input"
@@ -3427,10 +3427,22 @@
       <div class="ctrl-grid" style="grid-template-columns:1fr 1fr;">
         <div class="ctrl-col">
           <div class="ctrl-label">Runtime Settings <span class="info-tip-wrap" tabindex="0"
-              data-tip="Tüm agent'lara env olarak enjekte edilen genel ayarlar."><img src="/assets/info-badge.svg"
-                class="info-tip" alt="" /></span><span class="info-tip-wrap" tabindex="0"
-              data-tip="Prompt'larda {{KEY}} formatında kullanılan değişkenler, buradaki settings ve secrets değerleriyle otomatik olarak değiştirilir. Örn: {{TARGET_REPO_DIR}}, {{LINEAR_API_KEY}}"><img
-                src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
+              data-tip="Global environment variables injected into all agents."><img src="/assets/info-badge.svg"
+                class="info-tip" alt="" /></span></div>
+          <div class="ctrl-mini" style="margin-bottom:8px; color:var(--on-surface-muted);">
+            <p style="margin: 0 0 4px 0">Only the following core settings are used internally by the system:</p>
+            <ul style="margin: 0 0 8px 16px; padding: 0">
+              <li><code>TARGET_REPO_DIR</code>: Determines the working directory for agents.</li>
+              <li><code>TELEGRAM_*</code>: Used for sending status notifications to Telegram.</li>
+              <li><code>OPENROUTER_API_KEY</code>: Used by the Prompt Editor to improve prompts via AI.</li>
+              <li><code>AGENT_SKIP_PERMISSIONS</code>: System flag for CLI permission bypasses.</li>
+            </ul>
+            <p style="margin: 0">All other keys added here are strictly used for overriding <code>{{X_KEY}}</code>
+              template variables in your prompts. <strong>Note:</strong> No application-level integration is required or
+              provided for external tools like Linear or GitHub. Your selected CLI agents must handle their own
+              authentication and integration; these settings simply inject the plain text values into the prompt sent to
+              the CLI.</p>
+          </div>
           <div id="ctrl-settings-list" class="kv-list"></div>
           <div class="ctrl-actions" style="margin-top:6px">
             <button class="btn btn-ghost" onclick="addKvRow('ctrl-settings-list')"><svg width="10" height="10"
@@ -3439,8 +3451,8 @@
               </svg>ADD SETTING</button>
           </div>
           <div class="ctrl-label" style="margin-top:12px">Secrets <span class="info-tip-wrap" tabindex="0"
-              data-tip="API anahtarları ve hassas bilgiler. Key adı sabit, value düzenlenebilir."><img
-                src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
+              data-tip="API keys and sensitive information."><img src="/assets/info-badge.svg" class="info-tip"
+                alt="" /></span></div>
           <div id="ctrl-secrets-list" class="kv-list"></div>
           <div class="ctrl-actions" style="margin-top:6px">
             <button class="btn btn-ghost" onclick="addKvRow('ctrl-secrets-list')"><svg width="10" height="10"
@@ -3466,7 +3478,7 @@
         </div>
         <div class="ctrl-col">
           <div class="ctrl-label">Runtime Inspector <span class="info-tip-wrap" tabindex="0"
-              data-tip="Agent state.db tabloları, son eventler ve lock içerikleri."><img src="/assets/info-badge.svg"
+              data-tip="Agent state.db tables, latest events, and lock contents."><img src="/assets/info-badge.svg"
                 class="info-tip" alt="" /></span></div>
           <div class="ctrl-actions" style="margin-bottom:8px">
             <button class="btn btn-ghost" onclick="openRuntimeInspector()"><svg width="10" height="10"
@@ -4412,17 +4424,17 @@
 
     // ── AGENT CONTROL UI ─────────────────────────────
     let ctrlAgents = [];
+    let availableCliTools = [];
     let selectedAgentId = null;
     const DEFAULT_WORKING_DIR_OPTIONS = ['.', 'agent-ctrl', 'engine', 'reference'];
     const DEFAULT_RUNTIME_SETTINGS = {
       TARGET_REPO_DIR: '.',
-      AGENT_CTRL_GITHUB_REPO: '',
       AGENT_SKIP_PERMISSIONS: 'true',
     };
     const DEFAULT_RUNTIME_SECRETS = {
-      LINEAR_API_KEY: '',
-      GITHUB_TOKEN: '',
-      ANTHROPIC_API_KEY: '',
+      TELEGRAM_BOT_TOKEN: '',
+      TELEGRAM_CHAT_ID: '',
+      OPENROUTER_API_KEY: '',
     };
 
     function ensureOption(select, value, label = value) {
@@ -4794,26 +4806,53 @@
       select.value = value || '.';
     }
 
+    async function loadCliTools() {
+      try {
+        const res = await fetch('/api/settings/cli-tools');
+        const data = await res.json();
+        availableCliTools = data.items || [];
+        const select = document.getElementById('c-cli-tool');
+        const currentVal = select.value;
+        select.innerHTML = '';
+        for (const t of availableCliTools) {
+          const opt = document.createElement('option');
+          opt.value = t.id;
+          opt.textContent = t.name || t.id;
+          select.appendChild(opt);
+        }
+        if (currentVal && availableCliTools.some(t => t.id === currentVal)) {
+          select.value = currentVal;
+        } else if (availableCliTools.length > 0) {
+          select.value = availableCliTools[0].id;
+        }
+      } catch (e) {
+        console.error("Failed to load CLI tools", e);
+      }
+    }
+
     async function defaultCliCommand(tool, model) {
       const m = (model || '').trim();
       const modelArg = m ? `-m ${m}` : '';
       try {
         const res = await fetch('/api/resolve-cli-path?tool=' + encodeURIComponent(tool));
         const data = await res.json();
-        if (data.command) return data.command;
+        if (data.command) return data.command.replace('{model_arg}', modelArg);
         if (data.binary) {
-          // Build command from resolved binary
-          if (tool === 'opencode') return `/bin/cat "{prompt_file}" | ${data.binary} run --pure --dangerously-skip-permissions`;
-          if (tool === 'claude') return `${data.binary} --print ${modelArg} --dangerously-skip-permissions "$(cat {prompt_file})"`.replace(/\s{2,}/g, ' ').trim();
-          if (tool === 'gemini') return `${data.binary} ${modelArg} -p "$(cat {prompt_file})"`.replace(/\s{2,}/g, ' ').trim();
-          return `/bin/cat {prompt_file} | ${data.binary} exec ${modelArg || '-m {model}'} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -`;
+          const tConfig = availableCliTools.find(t => t.id === tool);
+          if (tConfig && tConfig.default_command) {
+            let cmd = tConfig.default_command;
+            if (cmd.startsWith(tool + ' ')) cmd = `"${data.binary}" ` + cmd.substring(tool.length + 1);
+            else if (cmd.includes(`| ${tool} `)) cmd = cmd.replace(`| ${tool} `, `| "${data.binary}" `);
+            else if (cmd.includes(`| opencode run`) && tool === 'opencode') cmd = cmd.replace(`| opencode run`, `| "${data.binary}" run`);
+            return cmd.replace('{model_arg}', modelArg);
+          }
         }
       } catch (e) { }
-      // Fallback: use bare tool name
-      if (tool === 'opencode') return `/bin/cat "{prompt_file}" | opencode run --pure --dangerously-skip-permissions`;
-      if (tool === 'claude') return `claude --print ${modelArg} --dangerously-skip-permissions "$(cat {prompt_file})"`.replace(/\s{2,}/g, ' ').trim();
-      if (tool === 'gemini') return `gemini ${modelArg} -p "$(cat {prompt_file})"`.replace(/\s{2,}/g, ' ').trim();
-      return `/bin/cat {prompt_file} | codex exec ${modelArg || '-m {model}'} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -`;
+      const tConfig = availableCliTools.find(t => t.id === tool);
+      if (tConfig && tConfig.default_command) {
+        return tConfig.default_command.replace('{model_arg}', modelArg);
+      }
+      return `/bin/cat "{prompt_file}" | ${tool} exec ${modelArg || '-m {model}'} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -`;
     }
 
     async function refreshCliCommand(force = false) {
@@ -5034,7 +5073,7 @@
         showFieldError('c-cli-command', 'CLI command must include {prompt_file}');
         hasError = true;
       }
-      
+
       if (!id) {
         showFieldError('c-id', 'Agent ID is required');
         hasError = true;
@@ -5259,6 +5298,7 @@
     document.getElementById('c-task-source-type').addEventListener('change', onTaskSourceTypeChange);
     document.getElementById('c-provider').addEventListener('change', () => refreshCliCommand(false));
     document.getElementById('c-model').addEventListener('change', () => refreshCliCommand(false));
+    loadCliTools();
     bindInfoTooltips();
   </script>
 </body>
