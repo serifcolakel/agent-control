@@ -217,6 +217,13 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Add `from __future__ import annotations` and type all handler signatures
   - Verify: `python3 -m compileall engine/routes.py`
 
+### P5 — Tauri Parity and Migration Preparation
+
+- [x] **P5-A** Create tauri feature parity inventory checklist (Tauri Phase 3 target)
+  - Create a detailed features mapping, API mappings, and SSE-to-Tauri-event design specs.
+  - New file: `tauri_feature_inventory.md` in brain artifacts.
+  - Verify: File matches all features from templates/office.html and engine/routes.py.
+
 ---
 
 ## 5. Git Flow
