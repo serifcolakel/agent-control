@@ -716,8 +716,12 @@ def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> Non
     cookie_header = handler.headers.get("Cookie", "")
     expected_state = ""
     if cookie_header:
-        cookies = {c.split("=")[0].strip(): c.split("=")[1].strip() for c in cookie_header.split(";") if "=" in c}
-        expected_state = cookies.get("github_oauth_state", "")
+        from http.cookies import SimpleCookie
+        with suppress(Exception):
+            cookie = SimpleCookie()
+            cookie.load(cookie_header)
+            if "github_oauth_state" in cookie:
+                expected_state = cookie["github_oauth_state"].value
 
     if not state or not expected_state or state != expected_state:
         handler.send_error(400, "CSRF verification failed: State mismatch or expired.")
