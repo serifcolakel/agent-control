@@ -78,3 +78,70 @@ class TestGitIntegration:
         sent_data = mock_handler._send_json.call_args[0][0]
         assert not sent_data["ok"]
         assert "repo (repository URL) is required" in sent_data["error"]
+
+    @patch("engine.git_utils.clone_and_checkout_repo")
+    def test_upsert_agent_triggers_auto_clone_success(self, mock_clone_checkout, tmp_path):
+        registry_path = tmp_path / "registry.json"
+        cp = ControlPlane(registry_path, tmp_path)
+        
+        mock_clone_checkout.return_value = {
+            "ok": True,
+            "resolved_path": str(tmp_path / "data/agents/git-agent/workspace")
+        }
+        
+        payload = {
+            "id": "git-agent",
+            "role": "Git Developer",
+            "runtime": {
+                "working_dir": "[Clone from Git...]",
+                "env": {
+                    "TARGET_REPO_DIR": ""
+                }
+            },
+            "git_config": {
+                "repo": "git@github.com:test/repo.git",
+                "branch": "feature-branch",
+                "target_dir": ""
+            }
+        }
+        
+        agent = cp.upsert_agent(payload)
+        
+        mock_clone_checkout.assert_called_once_with(
+            "git@github.com:test/repo.git",
+            "feature-branch",
+            str(tmp_path / "data/agents/git-agent/workspace")
+        )
+        
+        assert agent["runtime"]["working_dir"] == "data/agents/git-agent/workspace"
+        assert agent["git_config"]["target_dir"] == "data/agents/git-agent/workspace"
+        assert agent["runtime"]["env"]["TARGET_REPO_DIR"] == "data/agents/git-agent/workspace"
+
+    @patch("engine.git_utils.clone_and_checkout_repo")
+    def test_upsert_agent_triggers_auto_clone_failure(self, mock_clone_checkout, tmp_path):
+        registry_path = tmp_path / "registry.json"
+        cp = ControlPlane(registry_path, tmp_path)
+        
+        mock_clone_checkout.return_value = {
+            "ok": False,
+            "error": "Failed to clone repository"
+        }
+        
+        payload = {
+            "id": "git-agent",
+            "role": "Git Developer",
+            "runtime": {
+                "working_dir": "[Clone from Git...]",
+                "env": {}
+            },
+            "git_config": {
+                "repo": "git@github.com:test/repo.git",
+                "branch": "feature-branch",
+                "target_dir": ""
+            }
+        }
+        
+        agent = cp.upsert_agent(payload)
+        
+        mock_clone_checkout.assert_called_once()
+        assert agent["runtime"]["working_dir"] == "[Clone from Git...]"

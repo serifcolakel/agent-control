@@ -392,6 +392,37 @@ class ControlPlane:
                 git_config[k] = v
         current["git_config"] = git_config
 
+        # Automatic clone/checkout on agent save if working_dir is '[Clone from Git...]', empty, or '.'
+        working_dir = str(runtime.get("working_dir") or "").strip()
+        repo_url = str(git_config.get("repo") or "").strip()
+        if repo_url and (working_dir == "[Clone from Git...]" or not working_dir or working_dir == "."):
+            target_dir = str(git_config.get("target_dir") or "").strip()
+            if not target_dir:
+                target_dir = f"data/agents/{aid}/workspace"
+
+            target_path = Path(target_dir)
+            if not target_path.is_absolute():
+                target_path = self.project_root / target_path
+
+            from engine.git_utils import clone_and_checkout_repo
+            import logging as _logging
+            _logging.info("[git] Auto-cloning repository on save: %s to %s", repo_url, target_dir)
+            result = clone_and_checkout_repo(repo_url, git_config.get("branch", "main"), str(target_path))
+            if result.get("ok"):
+                resolved = result["resolved_path"]
+                try:
+                    rel = Path(resolved).relative_to(self.project_root)
+                    resolved_str = str(rel)
+                except Exception:
+                    resolved_str = resolved
+                current["runtime"]["working_dir"] = resolved_str
+                current["git_config"]["target_dir"] = resolved_str
+                # Keep env TARGET_REPO_DIR aligned
+                if "env" in current["runtime"] and isinstance(current["runtime"]["env"], dict):
+                    current["runtime"]["env"]["TARGET_REPO_DIR"] = resolved_str
+            else:
+                _logging.error("[git] Auto-clone failed: %s", result.get("error"))
+
         self._apply_provider(current, payload)
 
         with self._conn() as conn:

@@ -3619,7 +3619,7 @@
             </div>
           </div>
           <!-- Git Integration Section -->
-          <div class="git-integration-container" style="margin-top: 12px; margin-bottom: 8px; padding: 12px; border: 1px dashed rgba(129,236,255,0.2); border-radius: 6px; background: rgba(23,32,44,0.3);">
+          <div class="git-integration-container" style="display: none; margin-top: 12px; margin-bottom: 8px; padding: 12px; border: 1px dashed rgba(129,236,255,0.2); border-radius: 6px; background: rgba(23,32,44,0.3);">
             <div style="font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
               <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
@@ -5138,6 +5138,9 @@
       const select = document.getElementById('c-working-dir');
       select.innerHTML = '';
       const options = Array.from(new Set([...DEFAULT_WORKING_DIR_OPTIONS, selected].filter(Boolean)));
+      if (!options.includes('[Clone from Git...]')) {
+        options.push('[Clone from Git...]');
+      }
       options.forEach(opt => {
         const el = document.createElement('option');
         el.value = opt;
@@ -5146,6 +5149,21 @@
       });
       select.value = selected || '.';
     }
+
+    function checkGitPanelVisibility() {
+      const workingDir = document.getElementById('c-working-dir').value;
+      const repoUrl = document.getElementById('c-git-repo').value.trim();
+      const container = document.querySelector('.git-integration-container');
+      if (!container) return;
+      if (workingDir === '[Clone from Git...]' || repoUrl) {
+        container.style.display = 'block';
+      } else {
+        container.style.display = 'none';
+      }
+    }
+
+    document.getElementById('c-working-dir').addEventListener('change', checkGitPanelVisibility);
+    document.getElementById('c-git-repo').addEventListener('input', checkGitPanelVisibility);
 
     function addKvRow(containerId, key = '', value = '', lockedKey = false) {
       const root = document.getElementById(containerId);
@@ -5812,6 +5830,7 @@
       loadCtrlAgents();
       validateCliBadge(document.getElementById('c-cli-tool').value);
       updateCliDocsLinks(document.getElementById('c-cli-tool').value);
+      checkGitPanelVisibility();
     }
 
     function newAgentForm() {
@@ -5848,6 +5867,7 @@
       document.getElementById('ctrl-docs-path').textContent = '-';
       document.getElementById('ctrl-status').textContent = 'New agent form';
       updateCliDocsLinks('codex');
+      checkGitPanelVisibility();
     }
 
     function clearFieldErrors() {
