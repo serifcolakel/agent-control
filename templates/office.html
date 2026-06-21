@@ -3911,10 +3911,10 @@
           <div class="ctrl-label">Branch</div>
           <input id="gp-branch" class="ctrl-input" placeholder="main" style="width:100%; margin-bottom:10px;" value="main" />
 
-          <div class="ctrl-label">Target Folder Name (under data/clones/)</div>
+          <div class="ctrl-label">Target Directory (Absolute Path)</div>
           <div style="display: flex; gap: 8px; margin-bottom: 15px;">
-            <input id="gp-folder-name" class="ctrl-input" placeholder="e.g. my-project-main" style="flex: 1;" />
-            <button class="btn btn-secondary" type="button" onclick="openFolderPicker('clone-target', 'data/clones')" style="padding: 0 10px;" title="Select Target Folder">
+            <input id="gp-folder-name" class="ctrl-input" placeholder="e.g. /Users/username/Projects/my-project" style="flex: 1;" />
+            <button class="btn btn-secondary" type="button" onclick="openFolderPicker('clone-target', '..')" style="padding: 0 10px;" title="Select Target Folder">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
               </svg>
@@ -6362,6 +6362,17 @@
     bindInfoTooltips();
     updateGithubAuthUI();
 
+    let defaultProjectsParentPath = '';
+    // Fetch default parent path for absolute clone suggestion
+    fetch('/api/fs/dirs?path=..')
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.path) {
+          defaultProjectsParentPath = data.path;
+        }
+      })
+      .catch(e => console.error("Failed to load default projects parent path", e));
+
     function openGitProjectsModal() {
       const userCookie = getCookie('github_user');
       if (!userCookie) {
@@ -6397,12 +6408,12 @@
                 <span style="font-family:var(--font-mono); font-size:0.6rem; padding:2px 6px; background:rgba(129,236,255,0.1); border:1px solid rgba(129,236,255,0.2); border-radius:3px; color:var(--secondary);">${p.branch}</span>
               </div>
               <div style="font-size:0.6rem; color:var(--on-surface-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Repo: ${p.repo}</div>
-              <div style="font-size:0.6rem; color:var(--on-surface-muted); font-family:var(--font-mono);">Path: ${p.path}</div>
+              <div style="font-size:0.6rem; color:var(--on-surface-muted); font-family:var(--font-mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${p.path}">Path: ${p.path}</div>
               <div style="margin-top:6px; display:flex; gap:8px; justify-content:flex-end;">
-                <button class="btn btn-ghost" onclick="syncClonedProject('${p.name}', '${p.repo}', '${p.branch}')" style="padding:4px 8px; font-size:0.6rem; border-color:rgba(129,236,255,0.2);">
+                <button class="btn btn-ghost" onclick="syncClonedProject('${p.path}', '${p.repo}', '${p.branch}')" style="padding:4px 8px; font-size:0.6rem; border-color:rgba(129,236,255,0.2);">
                   SYNC
                 </button>
-                <button class="btn btn-ghost" onclick="deleteClonedProject('${p.name}')" style="padding:4px 8px; font-size:0.6rem; border-color:rgba(255,107,107,0.2); color:var(--error);">
+                <button class="btn btn-ghost" onclick="deleteClonedProject('${p.path}')" style="padding:4px 8px; font-size:0.6rem; border-color:rgba(255,107,107,0.2); color:var(--error);">
                   DELETE
                 </button>
               </div>
@@ -6484,19 +6495,21 @@
       name = name.replace(/[^a-zA-Z0-9_\-]/g, '');
       if (name) {
         const branch = document.getElementById('gp-branch').value.trim() || 'main';
-        document.getElementById('gp-folder-name').value = `${name}-${branch}`;
+        const parent = defaultProjectsParentPath || '.';
+        const separator = (parent && !parent.endsWith('/')) ? '/' : '';
+        document.getElementById('gp-folder-name').value = `${parent}${separator}${name}-${branch}`;
       }
     }
 
     async function cloneGitProject() {
       const repo = document.getElementById('gp-repo-url').value.trim();
       const branch = document.getElementById('gp-branch').value.trim() || 'main';
-      const name = document.getElementById('gp-folder-name').value.trim();
+      const path = document.getElementById('gp-folder-name').value.trim();
       const statusEl = document.getElementById('gp-clone-status');
       const btn = document.getElementById('btn-gp-clone');
 
-      if (!repo || !name) {
-        alert('Please fill out both Repository URL and Target Folder Name.');
+      if (!repo || !path) {
+        alert('Please fill out both Repository URL and Target Directory.');
         return;
       }
 
@@ -6508,7 +6521,7 @@
         const res = await fetch('/api/git/projects', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ repo, branch, name })
+          body: JSON.stringify({ repo, branch, path })
         });
         const data = await res.json();
         if (data.ok) {
@@ -6534,18 +6547,18 @@
       }
     }
 
-    async function syncClonedProject(name, repo, branch) {
-      if (!confirm(`Sync project "${name}" by pulling latest changes from remote?`)) return;
+    async function syncClonedProject(path, repo, branch) {
+      if (!confirm(`Sync project at "${path}" by pulling latest changes from remote?`)) return;
 
       try {
         const res = await fetch('/api/git/projects', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ repo, branch, name })
+          body: JSON.stringify({ repo, branch, path })
         });
         const data = await res.json();
         if (data.ok) {
-          alert(`Project "${name}" synchronized successfully!`);
+          alert(`Project synchronized successfully!`);
           loadGitProjects();
         } else {
           alert('Sync failed: ' + data.error);
@@ -6555,16 +6568,16 @@
       }
     }
 
-    async function deleteClonedProject(name) {
-      if (!confirm(`Are you sure you want to delete project "${name}"? This will permanently delete the folder under data/clones/${name}!`)) return;
+    async function deleteClonedProject(path) {
+      if (!confirm(`Are you sure you want to delete project at "${path}"? This will permanently delete the folder from disk!`)) return;
 
       try {
-        const res = await fetch(`/api/git/projects?name=${encodeURIComponent(name)}`, {
+        const res = await fetch(`/api/git/projects?path=${encodeURIComponent(path)}`, {
           method: 'DELETE'
         });
         const data = await res.json();
         if (data.ok) {
-          alert(`Project "${name}" deleted.`);
+          alert(`Project deleted successfully.`);
           loadGitProjects();
           
           const activeWorkingDir = document.getElementById('c-working-dir').value;

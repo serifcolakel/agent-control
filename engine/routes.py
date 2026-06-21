@@ -668,25 +668,55 @@ def handle_post_git_clone_sync(handler: Any, control_plane: Any) -> None:
         handler._send_json({"ok": False, "error": str(e)})
 
 
+def _get_registered_projects(control_plane: Any) -> list[dict[str, Any]]:
+    with control_plane._conn() as conn:
+        row = conn.execute("SELECT value FROM settings WHERE key = 'git_projects'").fetchone()
+        if row:
+            import json
+            try:
+                return json.loads(row[0])
+            except Exception:
+                pass
+    return []
+
+
+def _save_registered_projects(control_plane: Any, projects: list[dict[str, Any]]) -> None:
+    import json
+    val = json.dumps(projects, ensure_ascii=False)
+    with control_plane._conn() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO settings(key, value, updated_at) VALUES('git_projects', ?, CURRENT_TIMESTAMP)",
+            (val,)
+        )
+
+
 def handle_get_git_projects(handler: Any, control_plane: Any) -> None:
     try:
         from engine.git_utils import current_branch, get_remote_url
-        clones_dir = control_plane.project_root / "data" / "clones"
-        projects = []
-        if clones_dir.exists() and clones_dir.is_dir():
-            for child in clones_dir.iterdir():
-                if child.is_dir() and (child / ".git").exists():
-                    name = child.name
-                    path_str = str(child.relative_to(control_plane.project_root))
-                    repo = get_remote_url(str(child))
-                    branch = current_branch(str(child))
-                    projects.append({
-                        "name": name,
-                        "repo": repo,
-                        "branch": branch,
-                        "path": path_str
-                    })
-        handler._send_json({"ok": True, "projects": projects})
+        projects = _get_registered_projects(control_plane)
+        valid_projects = []
+        updated = False
+        for p in projects:
+            path_str = p.get("path")
+            if not path_str:
+                continue
+            path = Path(path_str)
+            if path.exists() and path.is_dir() and (path / ".git").exists():
+                repo = get_remote_url(path_str)
+                branch = current_branch(path_str)
+                valid_projects.append({
+                    "name": p.get("name") or path.name,
+                    "repo": repo,
+                    "branch": branch,
+                    "path": path_str
+                })
+            else:
+                updated = True
+        
+        if updated:
+            _save_registered_projects(control_plane, valid_projects)
+            
+        handler._send_json({"ok": True, "projects": valid_projects})
     except Exception as e:
         handler._send_json({"ok": False, "error": str(e)})
 
@@ -696,28 +726,33 @@ def handle_post_git_project(handler: Any, control_plane: Any) -> None:
         body = handler._read_json()
         repo = str(body.get("repo") or "").strip()
         branch = str(body.get("branch") or "main").strip()
-        name = str(body.get("name") or "").strip()
+        path_str = str(body.get("path") or "").strip()
 
         if not repo:
             raise ValueError("repo (repository URL) is required")
-        if not name:
-            raise ValueError("name (folder name) is required")
+        if not path_str:
+            raise ValueError("path (destination folder) is required")
         
-        import re
-        if not re.match(r"^[a-zA-Z0-9_\-]+$", name):
-            raise ValueError("Folder name must contain only letters, numbers, underscores, and hyphens")
-
-        target_dir = control_plane.project_root / "data" / "clones" / name
+        target_path = Path(path_str).expanduser()
+        if not target_path.is_absolute():
+            target_path = control_plane.project_root / target_path
 
         from engine.git_utils import clone_and_checkout_repo
-        result = clone_and_checkout_repo(repo, branch, str(target_dir))
+        result = clone_and_checkout_repo(repo, branch, str(target_path))
         
         if result.get("ok"):
-            try:
-                rel = Path(result["resolved_path"]).relative_to(control_plane.project_root)
-                result["resolved_path"] = str(rel)
-            except Exception:
-                pass
+            resolved = result["resolved_path"]
+            projects = _get_registered_projects(control_plane)
+            projects = [p for p in projects if p.get("path") != resolved]
+            projects.append({
+                "name": Path(resolved).name,
+                "repo": repo,
+                "branch": branch,
+                "path": resolved
+            })
+            _save_registered_projects(control_plane, projects)
+            result["resolved_path"] = resolved
+        
         handler._send_json(result)
     except Exception as e:
         handler._send_json({"ok": False, "error": str(e)})
@@ -727,23 +762,32 @@ def handle_delete_git_project(handler: Any, control_plane: Any, query: str) -> N
     try:
         from urllib.parse import parse_qs
         qs = parse_qs(query)
-        name = qs.get("name", [None])[0]
-        if not name:
-            raise ValueError("name parameter is required")
+        path_str = qs.get("path", [None])[0]
+        if not path_str:
+            raise ValueError("path parameter is required")
 
-        import re
-        if not re.match(r"^[a-zA-Z0-9_\-]+$", name):
-            raise ValueError("Invalid project name")
+        projects = _get_registered_projects(control_plane)
+        target = None
+        for p in projects:
+            if p.get("path") == path_str:
+                target = p
+                break
+                
+        if not target:
+            raise ValueError(f"Project path '{path_str}' is not registered")
 
-        target_dir = control_plane.project_root / "data" / "clones" / name
-        if not target_dir.exists():
-            raise ValueError(f"Project '{name}' does not exist")
+        target_dir = Path(path_str)
+        if target_dir.exists() and target_dir.is_dir():
+            import shutil
+            shutil.rmtree(target_dir)
 
-        import shutil
-        shutil.rmtree(target_dir)
+        projects = [p for p in projects if p.get("path") != path_str]
+        _save_registered_projects(control_plane, projects)
+        
         handler._send_json({"ok": True})
     except Exception as e:
         handler._send_json({"ok": False, "error": str(e)})
+
 
 
 
