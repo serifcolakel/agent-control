@@ -671,3 +671,136 @@ def handle_delete_agent(handler, control_plane, manager, path):
         handler._send_json({"ok": True, "agent": removed})
     except Exception as e:
         handler._send_json({"error": str(e)})
+
+
+# --- GITHUB OAUTH HANDLERS ---
+
+def handle_github_login(handler: Any, control_plane: Any) -> None:
+    from urllib.parse import urlencode
+    import secrets as _secrets
+
+    state = _secrets.token_urlsafe(32)
+
+    client_id = os.environ.get("GITHUB_CLIENT_ID", "")
+    if not client_id:
+        secrets = control_plane.get_secrets(reveal=True).get("items") or {}
+        client_id = secrets.get("GITHUB_CLIENT_ID", "")
+
+    if not client_id:
+        handler.send_error(500, "GITHUB_CLIENT_ID is not configured in environment or secrets.")
+        return
+
+    params = {
+        "client_id": client_id,
+        "scope": "read:user user:email",
+        "state": state
+    }
+    url = "https://github.com/login/oauth/authorize?" + urlencode(params)
+
+    handler.send_response(302)
+    handler.send_header("Location", url)
+    handler.send_header("Set-Cookie", f"github_oauth_state={state}; Path=/; HttpOnly; Max-Age=300; SameSite=Lax")
+    handler.end_headers()
+
+
+def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> None:
+    from urllib.parse import parse_qs, urlencode
+    import urllib.request
+    import json
+    import base64
+
+    qs = parse_qs(parsed.query)
+    code = qs.get("code", [None])[0]
+    state = qs.get("state", [None])[0]
+
+    cookie_header = handler.headers.get("Cookie", "")
+    expected_state = ""
+    if cookie_header:
+        cookies = {c.split("=")[0].strip(): c.split("=")[1].strip() for c in cookie_header.split(";") if "=" in c}
+        expected_state = cookies.get("github_oauth_state", "")
+
+    if not state or not expected_state or state != expected_state:
+        handler.send_error(400, "CSRF verification failed: State mismatch or expired.")
+        return
+
+    client_id = os.environ.get("GITHUB_CLIENT_ID", "")
+    client_secret = os.environ.get("GITHUB_CLIENT_SECRET", "")
+    if not client_id or not client_secret:
+        secrets = control_plane.get_secrets(reveal=True).get("items") or {}
+        settings = control_plane.get_settings().get("items") or {}
+        if not client_id:
+            client_id = secrets.get("GITHUB_CLIENT_ID") or settings.get("GITHUB_CLIENT_ID") or ""
+        if not client_secret:
+            client_secret = secrets.get("GITHUB_CLIENT_SECRET") or settings.get("GITHUB_CLIENT_SECRET") or ""
+
+    if not client_id or not client_secret:
+        handler.send_error(500, "GitHub OAuth credentials are not fully configured.")
+        return
+
+    token_url = "https://github.com/login/oauth/access_token"
+    token_params = {
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "code": code,
+        "state": state
+    }
+    data = urlencode(token_params).encode("utf-8")
+
+    req = urllib.request.Request(
+        token_url,
+        data=data,
+        headers={"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"},
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            token_data = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        handler.send_error(502, f"Failed to connect to GitHub token endpoint: {e}")
+        return
+
+    access_token = token_data.get("access_token")
+    if not access_token:
+        handler.send_error(400, f"GitHub authentication failed: {token_data.get('error_description', 'No access token returned')}")
+        return
+
+    user_url = "https://api.github.com/user"
+    req_user = urllib.request.Request(
+        user_url,
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "Agent-Control-Server"
+        },
+        method="GET"
+    )
+
+    try:
+        with urllib.request.urlopen(req_user, timeout=15) as resp:
+            user_data = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        handler.send_error(502, f"Failed to fetch GitHub user details: {e}")
+        return
+
+    user_profile = {
+        "login": user_data.get("login"),
+        "name": user_data.get("name") or user_data.get("login"),
+        "avatar": user_data.get("avatar_url")
+    }
+    user_json = json.dumps(user_profile, ensure_ascii=False)
+    cookie_val = base64.b64encode(user_json.encode("utf-8")).decode("utf-8")
+
+    handler.send_response(302)
+    handler.send_header("Location", "/")
+    handler.send_header("Set-Cookie", "github_oauth_state=; Path=/; HttpOnly; Max-Age=0")
+    handler.send_header("Set-Cookie", f"github_user={cookie_val}; Path=/; Max-Age=86400; SameSite=Lax")
+    handler.end_headers()
+
+
+def handle_github_logout(handler: Any) -> None:
+    handler.send_response(302)
+    handler.send_header("Location", "/")
+    handler.send_header("Set-Cookie", "github_user=; Path=/; Max-Age=0; SameSite=Lax")
+    handler.end_headers()
+

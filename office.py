@@ -92,6 +92,12 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_runtime_inspector(self, manager)
         elif path == "/api/resolve-cli-path":
             routes.handle_get_resolve_cli_path(self, parsed.query)
+        elif path == "/auth/github":
+            routes.handle_github_login(self, control_plane)
+        elif path == "/auth/github/callback":
+            routes.handle_github_callback(self, control_plane, parsed)
+        elif path == "/auth/logout":
+            routes.handle_github_logout(self)
         else:
             self.send_error(404)
 
