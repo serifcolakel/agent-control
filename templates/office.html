@@ -3912,7 +3912,14 @@
           <input id="gp-branch" class="ctrl-input" placeholder="main" style="width:100%; margin-bottom:10px;" value="main" />
 
           <div class="ctrl-label">Target Folder Name (under data/clones/)</div>
-          <input id="gp-folder-name" class="ctrl-input" placeholder="e.g. my-project-main" style="width:100%; margin-bottom:15px;" />
+          <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+            <input id="gp-folder-name" class="ctrl-input" placeholder="e.g. my-project-main" style="flex: 1;" />
+            <button class="btn btn-secondary" type="button" onclick="openFolderPicker('clone-target', 'data/clones')" style="padding: 0 10px;" title="Select Target Folder">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+              </svg>
+            </button>
+          </div>
 
           <button class="btn btn-primary" id="btn-gp-clone" onclick="cloneGitProject()" style="width:100%; justify-content:center;">
             <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -5845,6 +5852,16 @@
       } else if (folderPickerState.target === 'task') {
         document.getElementById('c-task-source-local').value = path;
         document.getElementById('ctrl-status').textContent = 'Task source folder selected: ' + path;
+      } else if (folderPickerState.target === 'clone-target') {
+        let targetName = path;
+        const prefix = 'data/clones/';
+        if (path.startsWith(prefix)) {
+          targetName = path.substring(prefix.length);
+        } else if (path.includes('/data/clones/')) {
+          targetName = path.substring(path.indexOf('/data/clones/') + '/data/clones/'.length);
+        }
+        document.getElementById('gp-folder-name').value = targetName;
+        document.getElementById('ctrl-status').textContent = 'Clone target folder selected: ' + targetName;
       }
       closeFolderPicker();
     }
@@ -6346,6 +6363,11 @@
     updateGithubAuthUI();
 
     function openGitProjectsModal() {
+      const userCookie = getCookie('github_user');
+      if (!userCookie) {
+        alert('Please login with GitHub in the left panel first.');
+        return;
+      }
       document.getElementById('git-projects-backdrop').classList.add('open');
       loadGitProjects();
       loadGitHubReposBrowser();
