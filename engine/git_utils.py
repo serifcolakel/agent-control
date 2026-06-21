@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import subprocess
 from pathlib import Path
+from typing import Any
 
 
 def _run(args: list[str], cwd: str | None) -> subprocess.CompletedProcess[str]:
