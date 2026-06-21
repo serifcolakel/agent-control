@@ -223,8 +223,8 @@ if __name__ == "__main__":
                     last_restart_ts = now
                     logging.info("Detected source change, restarting office server...")
                     os.execv(sys.executable, [sys.executable, *sys.argv])
-            except Exception:
-                pass
+            except Exception as exc:
+                logging.warning("Watch error: %s", exc)
             time.sleep(1.0)
 
     if not args.api_only:

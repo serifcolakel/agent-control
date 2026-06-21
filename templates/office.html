@@ -29,6 +29,7 @@
       --secondary-glow: rgba(255, 215, 9, 0.25);
       --error: #FF716C;
       --emerald: #10B981;
+      --gold: #f4a261;
       --on-surface: #E8EEFC;
       --on-surface-dim: #A5ABB8;
       --on-surface-muted: #6F7682;
@@ -4235,6 +4236,20 @@
     // ── SSE — with state diff ─────────────────────────
     const sse = new EventSource('/api/stream');
     let _prevStates = {};
+    let _sseReconnectTimer = null;
+    sse.onerror = () => {
+      const banner = document.getElementById('sse-warning') || (() => {
+        const el = document.createElement('div');
+        el.id = 'sse-warning';
+        el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(244,162,97,0.9);color:#000;text-align:center;padding:6px;font-size:0.75rem;font-family:var(--font-mono)';
+        el.textContent = '⚠ Live updates disconnected — data may be stale';
+        document.body.prepend(el);
+        return el;
+      })();
+      banner.style.display = 'block';
+      clearTimeout(_sseReconnectTimer);
+      _sseReconnectTimer = setTimeout(() => { banner.style.display = 'none'; }, 10000);
+    };
     sse.onmessage = e => {
       const next = JSON.parse(e.data);
       next.forEach(a => {
@@ -4268,7 +4283,7 @@
         if (next && next !== _pageVersion) {
           location.reload();
         }
-      } catch (e) { }
+      } catch (e) { console.warn('Version check failed', e); }
     }
     setInterval(checkUiVersion, 2500);
     checkUiVersion();
@@ -4723,7 +4738,7 @@
         } else {
           nsList.innerHTML = '<div class="no-proc">No Agent Control services found.</div>';
         }
-      } catch (e) { }
+      } catch (e) { console.warn('SysInfo poll failed', e); }
     }
     pollSysInfo();
     setInterval(pollSysInfo, 5000);
@@ -5002,7 +5017,7 @@
               todo: 'var(--primary)',
               'in-progress': 'var(--secondary)',
               done: 'var(--emerald)',
-              blocked: 'var(--gold)'
+              blocked: 'var(--gold,#f4a261)'
             };
 
             listHtml = allLocalTasks.map(t => {
@@ -5182,7 +5197,7 @@
           const short = d.title.length > 24 ? d.title.slice(0, 24) + '…' : d.title;
           document.getElementById('music-toggle-label').textContent = short;
         }
-      } catch (e) { }
+      } catch (e) { console.warn('Music info fetch failed', e); }
     }
 
     function startProgressTimer() {
@@ -5191,7 +5206,7 @@
         try {
           const cur = ytPlayer.getCurrentTime(), dur = ytPlayer.getDuration();
           if (dur > 0) document.getElementById('music-progress-fill').style.width = (cur / dur * 100) + '%';
-        } catch (e) { }
+        } catch (e) { console.warn('Progress timer failed', e); }
       }, 1000);
     }
 
@@ -5715,7 +5730,7 @@
             return cmd.replace('{model_arg}', modelArg);
           }
         }
-      } catch (e) { }
+      } catch (e) { console.warn('defaultCliCommand failed', e); }
       const tConfig = availableCliTools.find(t => t.id === tool);
       if (tConfig && tConfig.default_command) {
         return tConfig.default_command.replace('{model_arg}', modelArg);

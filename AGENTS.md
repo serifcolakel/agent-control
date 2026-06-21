@@ -405,6 +405,43 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: `"from registry.json"` → `"from control plane DB or registry.json"`
   - Verify: `python3 runner.py --help | grep registry`
 
+### P11 — Code Quality & Stability (Cleanup Round)
+
+- [x] **P11-A** Remove unused `import subprocess` in `runner.py`
+  - Target: `runner.py:21`
+  - Fix: `import subprocess` was imported but never used in the file
+  - Verify: `python3 -m compileall runner.py`
+
+- [x] **P11-B** Remove unused `import os` in `office_engine.py`
+  - Target: `engine/office_engine.py:1`
+  - Fix: `import os` was imported but never used in the module
+  - Verify: `python3 -m compileall engine/office_engine.py`
+
+- [x] **P11-C** Fix bare `except Exception: pass` in `office.py` watcher
+  - Target: `office.py:226-227`
+  - Fix: Changed to `logging.warning("Watch error: %s", exc)` so errors are visible
+  - Verify: `python3 -m compileall office.py`
+
+- [x] **P11-D** Move `import shutil` to top level in `agent_manager.py`
+  - Target: `engine/agent_manager.py:63-64`
+  - Fix: `import shutil` was inside method body — moved to module-level imports
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+
+- [x] **P11-E** Add `--gold` CSS variable to `:root` in `office.html`
+  - Target: `templates/office.html:19-40`
+  - Fix: `--gold: #f4a261` was missing from `:root`, but `var(--gold)` was used without fallback on line 5005
+  - Verify: Visual check of blocked task bucket labels
+
+- [x] **P11-F** Add SSE `onerror` handler with reconnection banner in `office.html`
+  - Target: `templates/office.html:4236`
+  - Fix: Missing `onerror` handler meant stale data during connection loss went undetected
+  - Verify: Manual SSE disconnect test
+
+- [x] **P11-G** Add `console.warn` to silent catch blocks in `office.html`
+  - Target: `templates/office.html` — 5 silent `catch(e){}` blocks
+  - Fix: Added `console.warn('...', e)` so errors are logged during development
+  - Verify: `python3 -m compileall` (HTML is not compiled, visual verification)
+
 ---
 
 ## 5. Git Flow

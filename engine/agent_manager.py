@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import shutil
 import subprocess
 from contextlib import suppress
 from pathlib import Path
@@ -60,7 +61,6 @@ class AgentManager:
         removed = 0
         for child in runtime_dir.iterdir():
             if child.is_dir():
-                import shutil
                 shutil.rmtree(child)
             else:
                 child.unlink()
