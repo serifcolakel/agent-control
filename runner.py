@@ -173,8 +173,33 @@ def uninstall_agent(cfg: AgentConfig) -> None:
 
 # ── Run loop ─────────────────────────────────────────────────────────────────
 
+def _ensure_working_directory(cfg: AgentConfig) -> None:
+    """Ensure the target repository directory exists, cloning it if a git repository is configured."""
+    target_dir = cfg.target_repo_dir or cfg.working_dir or "."
+    target_path = Path(target_dir)
+    if not target_path.is_absolute():
+        target_path = PROJECT_ROOT / target_path
+
+    repo_url = cfg.git_config.get("repo") if (hasattr(cfg, "git_config") and cfg.git_config) else None
+    if repo_url and not target_path.exists():
+        from engine.git_utils import clone_and_checkout_repo
+        branch = cfg.git_config.get("branch", "main") if cfg.git_config else "main"
+        logging.info("[%s] Target directory %s does not exist. Auto-cloning repository %s (branch: %s)...", cfg.id, target_dir, repo_url, branch)
+        res = clone_and_checkout_repo(repo_url, branch, str(target_path))
+        if not res.get("ok"):
+            logging.error("[%s] Auto-clone failed: %s", cfg.id, res.get("error"))
+
+    if not target_path.exists():
+        logging.info("[%s] Target directory %s does not exist. Creating it...", cfg.id, target_dir)
+        try:
+            target_path.mkdir(parents=True, exist_ok=True)
+        except Exception as e:
+            logging.error("[%s] Failed to create target directory %s: %s", cfg.id, target_dir, e)
+
+
 def _setup_agent_env(cfg: AgentConfig) -> None:
     """Common environment setup shared by run_agent and run_agent_once."""
+    _ensure_working_directory(cfg)
     env_file = PROJECT_ROOT / cfg.working_dir / ".env"
     if env_file.exists():
         _load_env_file(str(env_file))
@@ -322,6 +347,7 @@ def validate_provider_once(cfg: AgentConfig, cli_tool: str = "", log_format: str
         "TARGET_REPO_DIR",
         cfg.target_repo_dir or cfg.working_dir or RUNNER_DEFAULTS["target_repo_dir"],
     )
+    _ensure_working_directory(cfg)
     os.environ["TARGET_REPO_DIR"] = cfg.target_repo_dir
 
     # Keep validation runs non-interactive like production loops.

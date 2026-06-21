@@ -243,3 +243,47 @@ class TestGitIntegration:
 
         mock_rmtree.assert_called_once_with(Path("/fake/root/data/clones/my-cloned-repo"))
         mock_handler._send_json.assert_called_once_with({"ok": True})
+
+    @patch("engine.git_utils.clone_and_checkout_repo")
+    @patch("pathlib.Path.exists")
+    def test_ensure_working_directory_clones_when_missing(self, mock_exists, mock_clone):
+        from runner import _ensure_working_directory
+        from engine.config import AgentConfig
+        
+        cfg = MagicMock(spec=AgentConfig)
+        cfg.id = "test-agent"
+        cfg.target_repo_dir = "data/clones/missing-project"
+        cfg.working_dir = "."
+        cfg.git_config = {
+            "repo": "git@github.com:test/repo.git",
+            "branch": "main"
+        }
+        
+        mock_exists.return_value = False
+        mock_clone.return_value = {"ok": True}
+        
+        _ensure_working_directory(cfg)
+        
+        mock_clone.assert_called_once_with(
+            "git@github.com:test/repo.git",
+            "main",
+            str(Path(cfg.target_repo_dir).resolve())
+        )
+
+    @patch("pathlib.Path.mkdir")
+    @patch("pathlib.Path.exists")
+    def test_ensure_working_directory_creates_when_no_git(self, mock_exists, mock_mkdir):
+        from runner import _ensure_working_directory
+        from engine.config import AgentConfig
+        
+        cfg = MagicMock(spec=AgentConfig)
+        cfg.id = "test-agent"
+        cfg.target_repo_dir = "data/clones/missing-project"
+        cfg.working_dir = "."
+        cfg.git_config = {}
+        
+        mock_exists.return_value = False
+        
+        _ensure_working_directory(cfg)
+        
+        mock_mkdir.assert_called_once_with(parents=True, exist_ok=True)

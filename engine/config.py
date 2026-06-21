@@ -62,6 +62,7 @@ class AgentConfig:
     start_interval_seconds: int = 0
     launchd: dict[str, Any] = field(default_factory=dict)
     cli_binary_path: str = ""
+    git_config: dict[str, Any] = field(default_factory=dict)
 
     @property
     def lock_path(self) -> str:
@@ -207,6 +208,7 @@ def load_registry(registry_path: str | None = None) -> list[AgentConfig]:
             start_interval_seconds=a.get("start_interval_seconds", 0),
             launchd=a.get("launchd", {}),
             cli_binary_path=a.get("cli_binary_path", ""),
+            git_config=a.get("git_config", {}),
         ))
 
     return configs
