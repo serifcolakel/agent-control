@@ -100,7 +100,12 @@ class LocalTrackerAdapter(TrackerAdapter):
         if not p.exists():
             return
 
-        target_name = str(self.states.get("next_state") or "done").strip().lower()
+        if result.status == "success":
+            target_name = "done"
+        elif result.status == "blocked":
+            target_name = "blocked"
+        else:
+            target_name = str(self.states.get("next_state") or "done").strip().lower()
         directory_map = {
             "todo": self.todo_dir,
             "in-progress": self.in_progress_dir,

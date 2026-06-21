@@ -11,7 +11,7 @@ import urllib.request
 from contextlib import suppress
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlencode
 
 
 # --- GET handlers ---
@@ -307,8 +307,7 @@ def handle_get_agent_task_preview(handler: Any, control_plane: Any, agent_id: st
 
         if source_type == "local":
             base_path = task_source.get("path") or f"data/agents/{agent_id}/tasks"
-            from pathlib import Path as _Path
-            base = _Path(base_path)
+            base = Path(base_path)
             if not base.is_absolute():
                 base = control_plane.project_root / base
 
@@ -755,7 +754,6 @@ def handle_post_git_project(handler: Any, control_plane: Any) -> None:
 
 def handle_delete_git_project(handler: Any, control_plane: Any, query: str) -> None:
     try:
-        from urllib.parse import parse_qs
         qs = parse_qs(query)
         path_str = qs.get("path", [None])[0]
         if not path_str:
@@ -771,10 +769,12 @@ def handle_delete_git_project(handler: Any, control_plane: Any, query: str) -> N
         if not target:
             raise ValueError(f"Project path '{path_str}' is not registered")
 
-        target_dir = Path(path_str)
-        if target_dir.exists() and target_dir.is_dir():
+        resolved = Path(path_str).resolve()
+        if not str(resolved).startswith(str(control_plane.project_root)):
+            raise ValueError(f"Project path '{path_str}' is outside project root")
+        if resolved.exists() and resolved.is_dir():
             import shutil
-            shutil.rmtree(target_dir)
+            shutil.rmtree(resolved)
 
         projects = [p for p in projects if p.get("path") != path_str]
         _save_registered_projects(control_plane, projects)
@@ -846,7 +846,6 @@ def handle_delete_agent(handler: Any, control_plane: Any, manager: Any, path: st
 # --- GITHUB OAUTH HANDLERS ---
 
 def handle_github_login(handler: Any, control_plane: Any) -> None:
-    from urllib.parse import urlencode
     import secrets as _secrets
 
     state = _secrets.token_urlsafe(32)
@@ -874,7 +873,6 @@ def handle_github_login(handler: Any, control_plane: Any) -> None:
 
 
 def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> None:
-    from urllib.parse import urlencode
     import base64
 
     qs = parse_qs(parsed.query)
@@ -967,7 +965,7 @@ def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> Non
     handler.send_response(302)
     handler.send_header("Location", "/")
     handler.send_header("Set-Cookie", "github_oauth_state=; Path=/; HttpOnly; Max-Age=0")
-    handler.send_header("Set-Cookie", f"github_user={cookie_val}; Path=/; Max-Age=86400; SameSite=Lax")
+    handler.send_header("Set-Cookie", f"github_user={cookie_val}; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax")
     handler.end_headers()
 
 

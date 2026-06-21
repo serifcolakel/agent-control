@@ -214,6 +214,9 @@ class ControlPlane:
             out.append(json.loads(r["config_json"]))
         return out
 
+    def find_agent(self, agent_id: str) -> dict[str, Any] | None:
+        return self._find(agent_id)
+
     def _find(self, agent_id: str) -> dict[str, Any] | None:
         with self._conn() as conn:
             row = conn.execute("SELECT config_json FROM agents WHERE lower(id)=lower(?)", (agent_id,)).fetchone()

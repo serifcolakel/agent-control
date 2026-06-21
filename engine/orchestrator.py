@@ -154,7 +154,7 @@ class Orchestrator:
             self.memory.record_event(self.agent_id, "task_failed", task.identifier, task.title)
             logging.exception("[%s] Task %s failed", self.agent_id, task.identifier)
             send_telegram_message(
-                f"❌ *{self.agent_id} Hatası*\n\n[{task.identifier}]({task.url}) - `{str(exc)[:200]}`"
+                f"❌ *{self.agent_id} Error*\n\n[{task.identifier}]({task.url}) - `{str(exc)[:200]}`"
             )
             return False
 

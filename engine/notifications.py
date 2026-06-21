@@ -54,7 +54,7 @@ def send_telegram_message(text: str) -> None:
         response = conn.getresponse()
         
         if response.status == 400 and "parse_mode" in payload:
-            # Fallback to plain text if Markdown parsing fails
+            response.read()
             payload.pop("parse_mode")
             conn.request("POST", f"/bot{token}/sendMessage", json.dumps(payload), {"Content-Type": "application/json"})
             response = conn.getresponse()

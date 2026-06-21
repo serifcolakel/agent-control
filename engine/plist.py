@@ -30,6 +30,8 @@ def _parse_cron(cron_expr: str) -> str:
             return None
         if val.startswith("*/"):
             step = int(val[2:])
+            if step == 0:
+                return None
             return list(range(offset, max_val, step))
         if "," in val:
             return [int(x) for x in val.split(",")]

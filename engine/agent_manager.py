@@ -154,7 +154,7 @@ class AgentManager:
         return {"items": out}
 
     def perform_action(self, agent_id: str, action: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-        agent = next((a for a in self.agents if a["id"] == agent_id), None)
+        agent = next((a for a in self.agents if a.get("id") == agent_id), None)
         if not agent:
             print(f"FAILED: Agent {agent_id} not found.")
             return {"error": "NotFound"}

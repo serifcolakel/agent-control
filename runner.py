@@ -35,7 +35,6 @@ from engine.models import MemoryContext, Task
 from engine.notifications import send_telegram_message
 from engine.orchestrator import Orchestrator
 from engine.strategies import PromptManager
-from engine.tracker_base import TrackerAdapter
 from engine.tracker_local import LocalTrackerAdapter
 
 

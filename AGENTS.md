@@ -205,10 +205,10 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Use `subprocess.run(["launchctl", "list"])` and filter in Python; add return type `-> list[dict[str, Any]]`
   - Verify: `python3 -m compileall engine/sysinfo.py`
 
-- [x] **P4-G** Fix SQL injection risk in `tracker_linear.py` label fetch query
+- [BLOCKED: file never created, no code references it] **P4-G** Fix SQL injection risk in `tracker_linear.py` label fetch query
   - Target: `engine/tracker_linear.py:223` — uses `%s` formatting for GraphQL query with `issue_id`
   - Fix: Use GraphQL `variables` dict parameter instead
-  - Verify: `python3 -m compileall engine/tracker_linear.py`
+  - Note: File `engine/tracker_linear.py` was never created. P4-G requires creating the Linear tracker adapter first.
 
 - [x] **P4-H** ~~Remove unused imports from `engine/notifications.py`~~ [BLOCKED: scan was incorrect — both `Path` and `sqlite3` are still in use]
 
@@ -238,6 +238,73 @@ Each extraction must leave `office.py` importing from the new module — not dup
 - [x] **P7-A** Implement rate-limit/quota/auth check logic for CLI adapters and run pre-flight check at runner startup.
 - [x] **P7-B** Fix log truncation, implement pre-wrap styles, and add gold styling for Blocked state cards/modal warnings.
 - [x] **P7-C** Add documentation links next to CLI Command fields and support Copilot CLI tool.
+
+### P8 — Stability & Code Quality Fixes
+
+- [x] **P8-A** Add missing `ControlPlane.find_agent()` public method (critical)
+  - Target: `engine/control_plane.py` — `handle_post_create_agent` called `find_agent()` which didn't exist
+  - Fix: Added `find_agent()` that delegates to `_find()`
+  - Verify: `python3 -c "from engine.control_plane import ControlPlane; assert hasattr(ControlPlane, 'find_agent')"`
+
+- [x] **P8-B** Rename `cli_active` to `opencode_active` in sysinfo.py to match frontend contract
+  - Target: `engine/sysinfo.py` — backend returned `cli_active` but frontend expected `opencode_active`
+  - Fix: Renamed key in response dict and update logic
+  - Verify: `templates/office.html` references `info.opencode_active`
+
+- [x] **P8-C** Fix `tracker_local.py` task movement ignoring result status
+  - Target: `engine/tracker_local.py:98-113` — `move_after_result` always moved tasks to `"done"`
+  - Fix: Check `result.status` — move to `"done"` on success, `"blocked"` on blocked, fallback to `next_state`
+  - Verify: `python3 -m compileall engine/tracker_local.py`
+
+- [x] **P8-D** Fix Telegram notification retry consuming unread response body
+  - Target: `engine/notifications.py:56-60` — retry without consuming first response body
+  - Fix: Added `response.read()` before reusing connection for retry
+  - Verify: `python3 -m compileall engine/notifications.py`
+
+- [x] **P8-E** Harden `handle_delete_git_project` path sanitization
+  - Target: `engine/routes.py:774-777` — `shutil.rmtree` on user-supplied path without guard
+  - Fix: Added `.resolve()` and prefix check against `project_root`
+  - Verify: `python3 -m pytest tests/test_git_integration.py -v`
+
+- [x] **P8-F** Remove unused `LINEAR_API_KEY` from `office.py`
+  - Target: `office.py:20` — env var read but never used
+  - Fix: Removed the dead code
+  - Verify: `python3 -m compileall office.py`
+
+- [x] **P8-G** Remove unused `TrackerAdapter` import from `runner.py`
+  - Target: `runner.py:38` — import not used anywhere in the file
+  - Fix: Removed unused import
+  - Verify: `python3 -m compileall runner.py`
+
+- [x] **P8-H** Add `HttpOnly` flag to `github_user` cookie
+  - Target: `engine/routes.py:970` — cookie missing HttpOnly/Secure flags (XSS risk)
+  - Fix: Added `HttpOnly` to Set-Cookie header
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P8-I** Fix cron `*/0` zero-step crash in `plist.py`
+  - Target: `engine/plist.py:31-33` — `range(offset, max_val, 0)` raises ValueError
+  - Fix: Added `if step == 0: return None`
+  - Verify: `python3 -m compileall engine/plist.py`
+
+- [x] **P8-J** Fix Turkish error string in `orchestrator.py`
+  - Target: `engine/orchestrator.py:157` — `"Hatası"` → `"Error"`
+  - Fix: Changed to English
+  - Verify: `python3 -m compileall engine/orchestrator.py`
+
+- [x] **P8-K** Remove redundant local imports in `routes.py`
+  - Target: `engine/routes.py` — duplicate `Path`, `parse_qs`, `urlencode` imports inside function bodies
+  - Fix: Moved `urlencode` to module level, removed redundant local imports
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P8-L** Fix double child process termination in `provider_cli.py`
+  - Target: `engine/provider_cli.py:124-134` — `_terminate_process_group` called twice on timeout
+  - Fix: Added `_timeout_happened` flag to skip redundant termination in `finally`
+  - Verify: `python3 -m compileall engine/provider_cli.py`
+
+- [x] **P8-M** Use `.get()` for safe dict access in `agent_manager.py`
+  - Target: `engine/agent_manager.py:157` — direct `a["id"]` instead of `a.get("id")`
+  - Fix: Changed to `.get("id")`
+  - Verify: `python3 -m compileall engine/agent_manager.py`
 
 ---
 

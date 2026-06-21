@@ -17,7 +17,6 @@ from engine.agent_manager import AgentManager
 from engine import routes
 
 # --- CONFIGURATION ---
-LINEAR_API_KEY = os.getenv("LINEAR_API_KEY", "")
 PROJECT_ROOT = Path(__file__).resolve().parent
 REGISTRY_PATH = Path(os.getenv("AGENT_CTRL_REGISTRY_PATH", str(PROJECT_ROOT / "registry.json")))
 SERVICE_FILTER = os.getenv("AGENT_CTRL_SERVICE_FILTER", "agentctrl")

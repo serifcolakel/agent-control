@@ -124,14 +124,15 @@ class CliProviderAdapter(ProviderAdapter):
             except subprocess.TimeoutExpired:
                 elapsed = time.perf_counter() - start_ts
                 self._terminate_process_group(proc)
+                self._timeout_happened = True
                 logging.warning(
-                    "CLI provider timed out for %s after %.2fs (timeout=%ss)",
+                    "CLI provider timed out for %s after %.2f (timeout=%ss)",
                     task.identifier, elapsed, self.timeout_seconds,
                 )
                 raise
             finally:
-                # Ensure no lingering child CLI processes remain after task completion/error.
-                self._terminate_process_group(proc, graceful_only=True)
+                if not getattr(self, '_timeout_happened', False):
+                    self._terminate_process_group(proc, graceful_only=True)
             elapsed = time.perf_counter() - start_ts
 
             stdout_text = (stdout_raw or "").strip()

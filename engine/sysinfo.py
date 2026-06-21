@@ -59,7 +59,7 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
     if _sysinfo_cache is not None and (now - _sysinfo_cache_time) < SYSINFO_CACHE_TTL:
         return _sysinfo_cache
 
-    info = {"processes": [], "cli_active": False, "cpu_pct": 0, "ram_pct": 0, "native_services": []}
+    info = {"processes": [], "opencode_active": False, "cpu_pct": 0, "ram_pct": 0, "native_services": []}
     try:
         info["native_services"] = get_managed_services(service_filter)
         active_labels = {s.get("name", "") for s in info["native_services"] if s.get("pid") != "-"}
@@ -88,7 +88,7 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
             mem = float(parts[3]) if parts[3].replace('.', '').isdigit() else 0
             info["processes"].append({"cmd": cmd_full[:90], "cpu": cpu, "mem": mem, "pid": parts[1]})
             if any(k in cmd_low for k in ["codex", "opencode", "claude", "gemini", "copilot"]):
-                info["cli_active"] = True
+                info["opencode_active"] = True
 
         info["processes"] = sorted(info["processes"], key=lambda x: x["cpu"], reverse=True)[:10]
         info["cpu_pct"] = min(99, sum(p["cpu"] for p in info["processes"]))
