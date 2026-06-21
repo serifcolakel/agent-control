@@ -15,23 +15,6 @@ from typing import Any, Callable
 from urllib.parse import parse_qs
 
 
-def _fetch_linear(linear_api_key: str | None, issue_id: str) -> dict[str, Any]:
-    if not linear_api_key:
-        return {"error": "NoKey"}
-    num_match = re.search(r"\d+", issue_id)
-    num = num_match.group() if num_match else "0"
-    q = {"query": f'{{ issues(filter: {{ number: {{ eq: {num} }} }}) {{ nodes {{ title description state {{ name }} priority }} }} }}'}
-    try:
-        conn = http.client.HTTPSConnection("api.linear.app")
-        conn.request("POST", "/graphql", json.dumps(q), {"Authorization": linear_api_key, "Content-Type": "application/json"})
-        res = conn.getresponse()
-        data = json.loads(res.read().decode())
-        nodes = data.get("data", {}).get("issues", {}).get("nodes", [])
-        return nodes[0] if nodes else {"error": "NotFound"}
-    except Exception as e:
-        return {"error": str(e)}
-
-
 # --- GET handlers ---
 
 def handle_get_index(handler: Any, template: str) -> None:
@@ -100,9 +83,6 @@ def handle_get_asset(handler: Any, project_root: Path, path: str) -> None:
     with suppress(BrokenPipeError, ConnectionResetError):
         handler.wfile.write(asset.read_bytes())
 
-
-def handle_get_linear_issue(handler: Any, linear_api_key: str | None, issue_id: str) -> None:
-    handler._send_json(_fetch_linear(linear_api_key, issue_id))
 
 
 def handle_get_agents(handler: Any, control_plane: Any) -> None:
@@ -369,53 +349,6 @@ def handle_get_agent_task_preview(handler: Any, control_plane: Any, agent_id: st
                 "buckets": buckets,
                 "total": len(all_tasks),
             })
-
-        elif source_type == "github":
-            repo = task_source.get("repo") or ""
-            if not repo:
-                handler._send_json({"error": "No GitHub repo configured in task_source.repo"})
-                return
-
-            secrets = control_plane.get_secrets(reveal=True).get("items") or {}
-            settings = control_plane.get_settings().get("items") or {}
-            token = (
-                (agent.get("runtime") or {}).get("env", {}).get("GITHUB_TOKEN")
-                or secrets.get("GITHUB_TOKEN")
-                or settings.get("GITHUB_TOKEN")
-                or os.environ.get("GITHUB_TOKEN", "")
-            )
-
-            from engine.tracker_github import GitHubTrackerAdapter
-            tracker = GitHubTrackerAdapter(repo=repo, token=token, timeout_seconds=15)
-            try:
-                tasks = tracker.fetch_ready_tasks(limit=30)
-                handler._send_json({
-                    "source": "github",
-                    "agent_id": agent_id,
-                    "repo": repo,
-                    "total": len(tasks),
-                    "items": [
-                        {
-                            "id": t.id,
-                            "identifier": t.identifier,
-                            "title": t.title,
-                            "state": t.state_name,
-                            "labels": t.labels,
-                            "url": t.url,
-                            "description_preview": (t.description or "")[:200],
-                        }
-                        for t in tasks
-                    ],
-                })
-            except Exception as fetch_err:
-                handler._send_json({
-                    "source": "github",
-                    "agent_id": agent_id,
-                    "repo": repo,
-                    "error": str(fetch_err),
-                    "items": [],
-                    "total": 0,
-                })
         else:
             handler._send_json({
                 "source": source_type,
@@ -629,7 +562,7 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
             # Resolve env PATH same as provider_cli does
             env = os.environ.copy()
             extra_paths: list[str] = []
-            for tool in ("codex", "opencode", "claude", "gemini"):
+            for tool in ("codex", "opencode", "claude", "gemini", "copilot"):
                 resolved = _shutil.which(tool)
                 if resolved:
                     extra_paths.append(str(os.path.dirname(resolved)))

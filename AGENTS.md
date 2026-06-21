@@ -237,6 +237,7 @@ Each extraction must leave `office.py` importing from the new module — not dup
 
 - [x] **P7-A** Implement rate-limit/quota/auth check logic for CLI adapters and run pre-flight check at runner startup.
 - [x] **P7-B** Fix log truncation, implement pre-wrap styles, and add gold styling for Blocked state cards/modal warnings.
+- [x] **P7-C** Add documentation links next to CLI Command fields and support Copilot CLI tool.
 
 ---
 
@@ -513,8 +514,6 @@ When reporting work:
 | `engine/control_plane.py` | Agent/settings/secrets/prompt management |
 | `engine/orchestrator.py` | Task cycle execution |
 | `engine/provider_cli.py` | Generic CLI provider |
-| `engine/tracker_linear.py` | Linear task source |
-| `engine/tracker_github.py` | GitHub task source |
 | `engine/tracker_local.py` | Local task folder source |
 | `engine/prompts/` | Default prompt files |
 | `data/agents/<agent_id>/state.db` | Runtime state per agent |

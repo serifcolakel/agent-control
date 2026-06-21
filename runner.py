@@ -36,8 +36,6 @@ from engine.notifications import send_telegram_message
 from engine.orchestrator import Orchestrator
 from engine.strategies import PromptManager
 from engine.tracker_base import TrackerAdapter
-from engine.tracker_github import GitHubTrackerAdapter
-from engine.tracker_linear import LinearStates, LinearTrackerAdapter
 from engine.tracker_local import LocalTrackerAdapter
 
 
@@ -90,9 +88,6 @@ def build_provider(cfg: AgentConfig):
             timeout_seconds=cfg.timeout_seconds,
             target_repo_dir=cfg.target_repo_dir,
         )
-    if t == "openai":
-        from engine.provider_openai import OpenAIProviderAdapter
-        return OpenAIProviderAdapter(model=cfg.model)
     return NoopProviderAdapter()
 
 
@@ -119,63 +114,7 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
             tasks_path = AGENT_CTRL_ROOT / tasks_path
         return LocalTrackerAdapter(tasks_dir=str(tasks_path), states=states)
 
-    if source == "github":
-        states: dict[str, object] = dict(source_cfg.get("states") or {})
-        repo = (
-            source_cfg.get("repo")
-            or ((cfg.runtime or {}).get("env") or {}).get("GITHUB_REPO")
-            or os.getenv("AGENT_CTRL_GITHUB_REPO")
-            or os.getenv("GITHUB_REPO")
-        )
-        token = (
-            source_cfg.get("token")
-            or ((cfg.runtime or {}).get("env") or {}).get("GITHUB_TOKEN")
-            or os.getenv("GITHUB_TOKEN")
-        )
-        return GitHubTrackerAdapter(repo=repo or "", token=token or "", states=states)
-
-    merged_states = dict(cfg.states or {})
-    source_states = source_cfg.get("states")
-    if isinstance(source_states, dict):
-        merged_states.update(source_states)
-    s = merged_states
-    linear_api_key = (
-        source_cfg.get("api_key")
-        or ((cfg.runtime or {}).get("env") or {}).get("LINEAR_API_KEY")
-        or cfg.linear_api_key
-    )
-    linear_team_name = (
-        source_cfg.get("team")
-        or ((cfg.runtime or {}).get("env") or {}).get("LINEAR_TEAM_NAME")
-        or cfg.linear_team_name
-    )
-    return LinearTrackerAdapter(
-        api_key=linear_api_key,
-        team_name=linear_team_name,
-        states=LinearStates(
-            backlog=s.get("backlog", ""),
-            todo=s.get("todo", ""),
-            analysis_todo=s.get("analysis_todo", ""),
-            analysis_in_progress=s.get("analysis_in_progress", ""),
-            dev_in_progress=s.get("dev_in_progress", ""),
-            review_in_progress=s.get("review_in_progress", ""),
-            qa_in_testing=s.get("qa_in_testing", ""),
-            done=s.get("done", ""),
-            label_analysis_in_progress=s.get("label_analysis_in_progress", ""),
-            label_analysis_done=s.get("label_analysis_done", ""),
-            label_dev_done=s.get("label_dev_done", ""),
-            label_review_done=s.get("label_review_done", ""),
-            label_qa_done=s.get("label_qa_done", ""),
-            label_done=s.get("label_done", ""),
-            trigger=s.get("trigger"),
-            in_progress_state=s.get("in_progress"),
-            in_progress_label=s.get("in_progress_label"),
-            next_state=s.get("next_state"),
-            done_label=s.get("done_label"),
-            required_label_ids=s.get("required_label_ids"),
-            required_assignee_id=s.get("required_assignee_id"),
-        ),
-    )
+    raise ValueError(f"Unsupported task source: {source}")
 
 
 # ── Logging setup ─────────────────────────────────────────────────────────────

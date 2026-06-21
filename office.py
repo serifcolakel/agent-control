@@ -64,8 +64,6 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_sysinfo(self, get_system_info)
         elif path.startswith("/assets/"):
             routes.handle_get_asset(self, PROJECT_ROOT, path)
-        elif path.startswith("/api/issue/"):
-            routes.handle_get_linear_issue(self, LINEAR_API_KEY, path.split("/")[-1])
         elif path == "/api/agents":
             routes.handle_get_agents(self, control_plane)
         elif path.startswith("/api/agents/") and path.endswith("/prompt"):

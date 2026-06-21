@@ -24,10 +24,10 @@ def _cli_tool_from_command(cmd: str) -> tuple[str, str]:
     if not low:
         return "codex", "codex"
     tokens = low.split()
-    for t in ("codex", "claude", "opencode", "gemini"):
+    for t in ("codex", "claude", "opencode", "gemini", "copilot"):
         if t in tokens:
             return t, cmd
-    for t in ("codex", "claude", "opencode", "gemini"):
+    for t in ("codex", "claude", "opencode", "gemini", "copilot"):
         if low.startswith(t + " ") or low == t:
             return t, cmd
     return "codex", cmd

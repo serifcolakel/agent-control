@@ -20,7 +20,7 @@ def _pin_cli_binary(command_template: str) -> str:
     template = (command_template or "").strip()
     if not template:
         return template
-    for tool in ("codex", "opencode", "claude", "gemini"):
+    for tool in ("codex", "opencode", "claude", "gemini", "copilot"):
         if not re.match(rf"^{re.escape(tool)}(?=\s|$)", template):
             continue
         resolved = shutil.which(tool)
@@ -83,7 +83,7 @@ class CliProviderAdapter(ProviderAdapter):
             )
             env = os.environ.copy()
             extra_paths = []
-            for tool in ("codex", "opencode", "claude", "gemini"):
+            for tool in ("codex", "opencode", "claude", "gemini", "copilot"):
                 resolved = shutil.which(tool)
                 if resolved:
                     extra_paths.append(str(os.path.dirname(resolved)))

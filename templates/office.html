@@ -1984,6 +1984,7 @@
       .actions-dropdown .dropdown-trigger {
         display: inline-flex !important;
       }
+
       .actions-dropdown .dropdown-content {
         display: none !important;
         position: absolute;
@@ -1999,15 +2000,18 @@
         min-width: 180px;
         z-index: 1010;
       }
+
       .actions-dropdown.open .dropdown-content {
         display: flex !important;
       }
+
       .actions-dropdown .dropdown-content .btn {
         width: 100%;
         justify-content: flex-start !important;
         padding: 8px 12px;
         background: rgba(255, 255, 255, 0.02);
       }
+
       .actions-dropdown .dropdown-content .btn:hover {
         background: rgba(255, 255, 255, 0.06);
       }
@@ -2929,7 +2933,9 @@
     <div class="header-actions">
       <div class="actions-dropdown" id="header-actions-dropdown">
         <button class="btn btn-secondary dropdown-trigger" onclick="toggleDropdown(event, 'header-actions-dropdown')">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg> CONSOLE MENU ▾
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg> CONSOLE MENU ▾
         </button>
         <div class="dropdown-content">
           <button class="btn btn-ghost" onclick="openCtrl()">
@@ -2948,8 +2954,9 @@
                 d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 01-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.2a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 01-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.2a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 012.8-2.8l.1.1a1.7 1.7 0 001.9.3h.1A1.7 1.7 0 0010.2 3V3a2 2 0 114 0v.2a1.7 1.7 0 001 1.5h.1a1.7 1.7 0 001.9-.3l.1-.1a2 2 0 012.8 2.8l-.1-.1a1.7 1.7 0 00-.3 1.9v.1a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.2a1.7 1.7 0 00-1.5 1z" />
             </svg>
             CONFIGURE
-            <span class="info-tip-wrap" tabindex="0" data-tip="Runtime settings, secrets ve inspector alanlarını açar."><img
-                src="/assets/info-badge.svg" class="info-tip" alt="" /></span>
+            <span class="info-tip-wrap" tabindex="0"
+              data-tip="Runtime settings, secrets ve inspector alanlarını açar."><img src="/assets/info-badge.svg"
+                class="info-tip" alt="" /></span>
           </button>
           <button class="btn btn-ghost" onclick="openPromptEditor()">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -3246,7 +3253,9 @@
       </div>
       <div class="modal-body">
         <div class="stats-grid" id="d-stats"></div>
-        <div id="d-warning-banner" style="display:none;margin:12px 0;padding:10px 14px;background:rgba(244,162,97,0.1);border:1px solid rgba(244,162,97,0.3);border-radius:4px;color:var(--gold,#f4a261);font-family:var(--font-mono);font-size:0.7rem;line-height:1.4"></div>
+        <div id="d-warning-banner"
+          style="display:none;margin:12px 0;padding:10px 14px;background:rgba(244,162,97,0.1);border:1px solid rgba(244,162,97,0.3);border-radius:4px;color:var(--gold,#f4a261);font-family:var(--font-mono);font-size:0.7rem;line-height:1.4">
+        </div>
         <div class="modal-grid">
           <!-- LEFT COL: Operation timeline — scrolls independently -->
           <div class="modal-grid-col">
@@ -3263,9 +3272,11 @@
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
               <div class="section-heading" style="margin:0">RUN_HISTORY</div>
-              <button class="btn btn-ghost" style="font-size:0.55rem;padding:2px 8px" onclick="loadRunHistory(_dossierId)">↻ REFRESH</button>
+              <button class="btn btn-ghost" style="font-size:0.55rem;padding:2px 8px"
+                onclick="loadRunHistory(_dossierId)">↻ REFRESH</button>
             </div>
-            <div id="d-run-history" style="overflow-y:auto;max-height:220px;font-family:var(--font-mono);font-size:0.6rem">
+            <div id="d-run-history"
+              style="overflow-y:auto;max-height:220px;font-family:var(--font-mono);font-size:0.6rem">
               <div style="color:var(--on-surface-muted);padding:8px">No run history available.</div>
             </div>
           </div>
@@ -3287,7 +3298,8 @@
         <button class="modal-close" onclick="closeProviderTest()">✕</button>
       </div>
       <div class="modal-body" style="padding:16px;gap:12px;flex-direction:column">
-        <div id="pt-status" style="display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:0.7rem;color:var(--on-surface-muted)">
+        <div id="pt-status"
+          style="display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:0.7rem;color:var(--on-surface-muted)">
           <span class="blink">▶</span> Awaiting test run...
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
@@ -3306,16 +3318,20 @@
         </div>
         <div>
           <div class="section-heading" style="margin-bottom:6px">COMMAND</div>
-          <div id="pt-command" style="font-family:var(--font-mono);font-size:0.6rem;color:var(--primary);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:4px;word-break:break-all;min-height:28px">—</div>
+          <div id="pt-command"
+            style="font-family:var(--font-mono);font-size:0.6rem;color:var(--primary);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:4px;word-break:break-all;min-height:28px">
+            —</div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div>
             <div class="section-heading" style="margin-bottom:6px">STDOUT</div>
-            <pre id="pt-stdout" style="font-family:var(--font-mono);font-size:0.6rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:160px;white-space:pre-wrap">—</pre>
+            <pre id="pt-stdout"
+              style="font-family:var(--font-mono);font-size:0.6rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:160px;white-space:pre-wrap">—</pre>
           </div>
           <div>
             <div class="section-heading" style="margin-bottom:6px">STDERR</div>
-            <pre id="pt-stderr" style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent-orange,#f4a261);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:160px;white-space:pre-wrap">—</pre>
+            <pre id="pt-stderr"
+              style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent-orange,#f4a261);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:160px;white-space:pre-wrap">—</pre>
           </div>
         </div>
       </div>
@@ -3338,10 +3354,12 @@
         <button class="modal-close" onclick="closeTaskPreview()">✕</button>
       </div>
       <div class="modal-body" style="padding:16px;gap:12px;flex-direction:column;overflow-y:auto;flex:1">
-        <div id="tp-status" style="display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:0.7rem;color:var(--on-surface-muted)">
+        <div id="tp-status"
+          style="display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:0.7rem;color:var(--on-surface-muted)">
           <span class="blink">▶</span> Awaiting task list...
         </div>
-        <div id="tp-details" style="font-family:var(--font-mono);font-size:0.6rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;border:1px solid rgba(255,255,255,0.03)">
+        <div id="tp-details"
+          style="font-family:var(--font-mono);font-size:0.6rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;border:1px solid rgba(255,255,255,0.03)">
           —
         </div>
         <div id="tp-list" style="display:flex;flex-direction:column;gap:8px;flex:1;overflow-y:auto;min-height:200px">
@@ -3349,7 +3367,8 @@
         </div>
       </div>
       <div class="modal-footer" style="justify-content:space-between;padding:12px 24px;gap:8px">
-        <span id="tp-count" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--on-surface-muted)">0 tasks found</span>
+        <span id="tp-count" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--on-surface-muted)">0 tasks
+          found</span>
         <div style="display:flex;gap:8px">
           <button class="btn btn-ghost" onclick="closeTaskPreview()">CLOSE</button>
           <button class="btn btn-primary" id="tp-refresh-btn" onclick="runTaskPreview()">↻ REFRESH</button>
@@ -3424,11 +3443,10 @@
             <select id="c-provider" class="ctrl-select">
               <option value="cli">cli</option>
               <option value="claude">claude</option>
-              <option value="openai">openai</option>
               <option value="noop">noop</option>
             </select>
           </div>
-          <div class="ctrl-row">
+           <div class="ctrl-row">
             <div class="ctrl-label">CLI Tool</div>
             <div style="display:flex;align-items:center;gap:8px;flex:1">
               <select id="c-cli-tool" class="ctrl-select" style="flex:1">
@@ -3436,8 +3454,11 @@
                 <option value="claude">claude</option>
                 <option value="gemini">gemini</option>
                 <option value="opencode">opencode</option>
+                <option value="copilot">copilot</option>
               </select>
-              <span id="cli-badge" title="Checking..." style="font-family:var(--font-mono);font-size:0.6rem;padding:2px 8px;border-radius:12px;background:rgba(255,255,255,0.06);color:var(--on-surface-muted);white-space:nowrap;transition:all 0.2s">— —</span>
+              <span id="cli-badge" title="Checking..."
+                style="font-family:var(--font-mono);font-size:0.6rem;padding:2px 8px;border-radius:12px;background:rgba(255,255,255,0.06);color:var(--on-surface-muted);white-space:nowrap;transition:all 0.2s">—
+                —</span>
             </div>
           </div>
           <div class="ctrl-row">
@@ -3445,8 +3466,14 @@
             <input id="c-cli-binary-path" class="ctrl-input" placeholder="/opt/homebrew/bin/opencode (optional)" />
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">CLI Command</div>
-            <input id="c-cli-command" class="ctrl-input" placeholder='codex exec "$(cat {prompt_file})"' />
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+              <div class="ctrl-label" style="margin-bottom:0">CLI Command</div>
+              <a id="c-cli-command-label-link" href="#" target="_blank" style="font-family:var(--font-mono);font-size:0.55rem;color:var(--primary);text-decoration:none;">DOCS ↗</a>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input id="c-cli-command" class="ctrl-input" placeholder='codex exec "$(cat {prompt_file})"' style="flex:1" />
+              <a id="c-cli-command-input-link" class="btn btn-ghost" href="#" target="_blank" style="font-size:0.55rem;padding:6px 10px;text-decoration:none;white-space:nowrap;display:flex;align-items:center;height:32px;">DOCS ↗</a>
+            </div>
             <div class="ctrl-mini">{prompt_file} zorunlu</div>
           </div>
           <div class="ctrl-row">
@@ -3488,8 +3515,6 @@
             <div class="ctrl-label">Task Source</div>
             <select id="c-task-source-type" class="ctrl-select" onchange="onTaskSourceTypeChange()">
               <option value="local">local</option>
-              <option value="github">github</option>
-              <option value="linear">linear</option>
               <option value="none">none</option>
             </select>
           </div>
@@ -3503,13 +3528,16 @@
                 </svg>BROWSE</button>
             </div>
           </div>
-          <div class="ctrl-row" id="row-task-source-github" style="display:none">
-            <div class="ctrl-label">GitHub Repo</div>
-            <input id="c-task-source-github" class="ctrl-input" placeholder="owner/repo" />
-          </div>
-          <div class="ctrl-row" id="row-task-source-linear" style="display:none">
-            <div class="ctrl-label">Linear Team</div>
-            <input id="c-task-source-linear" class="ctrl-input" placeholder="TEAM_KEY" />
+          <!-- Hidden task source legacy fields to prevent JS reference errors -->
+          <div style="display:none !important;">
+            <div class="ctrl-row" id="row-task-source-github">
+              <div class="ctrl-label">GitHub Repo</div>
+              <input id="c-task-source-github" class="ctrl-input" placeholder="owner/repo" />
+            </div>
+            <div class="ctrl-row" id="row-task-source-linear">
+              <div class="ctrl-label">Linear Team</div>
+              <input id="c-task-source-linear" class="ctrl-input" placeholder="TEAM_KEY" />
+            </div>
           </div>
           <div class="ctrl-row">
             <div class="ctrl-label">Python Bin</div><input id="c-python-bin" class="ctrl-input"
@@ -3729,21 +3757,25 @@
             <div class="ctrl-label">Editor <span class="info-tip-wrap" tabindex="0"
                 data-tip="Use {{KEY}} format in prompts. Variables are resolved from agent runtime.env → secrets → settings → os.environ at runtime."><img
                   src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
-            <button class="btn btn-ghost" id="prompt-preview-btn" style="font-size:0.55rem;padding:2px 8px" onclick="togglePromptPreview()">⬡ VAR PREVIEW</button>
+            <button class="btn btn-ghost" id="prompt-preview-btn" style="font-size:0.55rem;padding:2px 8px"
+              onclick="togglePromptPreview()">⬡ VAR PREVIEW</button>
           </div>
           <textarea id="prompt-editor-text" class="prompt-editor" oninput="debouncedPromptPreview()"></textarea>
           <!-- Variable Preview Panel -->
           <div id="prompt-var-preview" style="display:none;margin-top:8px">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
               <div class="section-heading" style="margin:0">VARIABLE RESOLUTION</div>
-              <button class="btn btn-ghost" style="font-size:0.5rem;padding:2px 6px" onclick="loadPromptVarPreview()">↻</button>
+              <button class="btn btn-ghost" style="font-size:0.5rem;padding:2px 6px"
+                onclick="loadPromptVarPreview()">↻</button>
             </div>
-            <div id="prompt-var-table" style="font-family:var(--font-mono);font-size:0.6rem;border:1px solid rgba(255,255,255,0.06);border-radius:4px;overflow:hidden">
+            <div id="prompt-var-table"
+              style="font-family:var(--font-mono);font-size:0.6rem;border:1px solid rgba(255,255,255,0.06);border-radius:4px;overflow:hidden">
               <div style="color:var(--on-surface-muted);padding:8px">No {{variables}} detected in prompt.</div>
             </div>
             <div style="margin-top:8px">
               <div class="section-heading" style="margin-bottom:4px">RENDERED PREVIEW</div>
-              <pre id="prompt-rendered-text" style="font-family:var(--font-mono);font-size:0.58rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:140px;white-space:pre-wrap">(no variables)</pre>
+              <pre id="prompt-rendered-text"
+                style="font-family:var(--font-mono);font-size:0.58rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:140px;white-space:pre-wrap">(no variables)</pre>
             </div>
           </div>
         </div>
@@ -3806,8 +3838,14 @@
       <div class="ins-head">
         <div style="font-family:var(--font-head);font-weight:700;color:var(--primary)">RUNTIME INSPECTOR</div>
         <div class="ctrl-actions">
-          <button class="btn btn-secondary" onclick="loadRuntimeInspector()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" /></svg>REFRESH</button>
-          <button class="btn btn-primary" onclick="closeRuntimeInspector()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>CLOSE</button>
+          <button class="btn btn-secondary" onclick="loadRuntimeInspector()"><svg width="10" height="10"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" />
+            </svg>REFRESH</button>
+          <button class="btn btn-primary" onclick="closeRuntimeInspector()"><svg width="10" height="10"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>CLOSE</button>
         </div>
       </div>
       <div class="ins-body">
@@ -3961,7 +3999,7 @@
         if (p.task !== n.task) return true;
         if (p.room !== n.room) return true;
         if ((p.history || []).length !== (n.history || []).length) return true;
-        
+
         const pLogs = p.logs || [];
         const nLogs = n.logs || [];
         if (pLogs.length !== nLogs.length) return true;
@@ -3984,7 +4022,7 @@
         }
         _prevStates[a.id] = { active: a.active, task_id: a.task_id };
       });
-      
+
       const changed = hasStateChanged(agentData, next);
       if (changed) {
         agentData = next;
@@ -4497,10 +4535,10 @@
       document.getElementById('d-emoji').innerHTML = agentAvatar(a, 80, a.active);
       const taskHeader = a.task_id ? ` · ${a.task_id}` : '';
       document.getElementById('d-name').textContent = `${a.id}${taskHeader}`;
-      
+
       const taskSubtitle = a.task_id ? `${a.task_id} · ${a.task || ''}` : (a.task || 'Awaiting next directive');
       document.getElementById('d-uid').textContent = 'IDENT_UID: ' + id.replace('-', '') + '-SYS-V6 · ' + taskSubtitle.slice(0, 120);
-      
+
       let statusCls = 'badge badge-idle';
       if (!a.active) statusCls = 'badge badge-offline';
       else if (a.status === 'Working') statusCls = 'badge badge-working';
@@ -4517,13 +4555,13 @@
           warnEl.style.display = 'none';
         }
       }
-      
+
       document.getElementById('d-stats').innerHTML = `
         <div class="stat-box"><div class="stat-box-bg">✓</div><div class="stat-label">Tasks Completed</div><div class="stat-value">${a.history.length}</div></div>
         <div class="stat-box"><div class="stat-box-bg">◎</div><div class="stat-label">Current Status</div><div class="stat-value cyan">${a.status.toUpperCase()}</div></div>
         <div class="stat-box"><div class="stat-box-bg">⚡</div><div class="stat-label">Node State</div><div class="stat-value ${a.active ? 'cyan' : 'gold'}">${a.active ? 'ACTIVE' : 'HALTED'}</div></div>
       `;
-      
+
       const items = [...a.history, ...(a.task_id ? [a.task_id] : [])];
       document.getElementById('d-timeline').innerHTML = items.length
         ? items.map(h => {
@@ -4537,10 +4575,10 @@
             </div>`;
         }).join('')
         : '<div style="font-size:0.7rem;color:var(--on-surface-muted);font-family:var(--font-mono)">NO_HISTORY_LOGGED</div>';
-        
+
       const term = document.getElementById('d-terminal');
       const isAtBottom = term.scrollHeight - term.clientHeight <= term.scrollTop + 15;
-      
+
       term.innerHTML = a.logs.map(l => {
         let col = 'var(--on-surface-muted)'; let label = 'LOG';
         if (l.toLowerCase().includes('error') || l.toLowerCase().includes('fail')) { col = 'var(--error)'; label = 'WARN'; }
@@ -4548,11 +4586,11 @@
         else if (l.toLowerCase().includes('complet') || l.toLowerCase().includes('success')) { col = 'var(--emerald)'; label = 'OK'; }
         return `<div style="display:flex;gap:10px;margin-bottom:3px;white-space:pre-wrap;word-break:break-all;"><span style="color:rgba(129,236,255,0.25);flex-shrink:0">[${new Date().toTimeString().slice(0, 8)}]</span><span style="color:${col};font-weight:700;min-width:35px;flex-shrink:0">${label}:</span><span style="color:var(--on-surface-muted)">${escapeHtml(l)}</span></div>`;
       }).join('') + '<div style="padding-top:6px"><span style="color:var(--primary)" class="blink">_</span></div>';
-      
+
       if (isAtBottom) {
         term.scrollTop = term.scrollHeight;
       }
-      
+
       document.getElementById('d-footer').innerHTML = `
         <button class="btn btn-ghost" onclick="closeDossier()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>CLOSE DOSSIER</button>
         <div class="actions-dropdown" id="dossier-actions-dropdown">
@@ -4567,7 +4605,7 @@
             <button class="btn btn-secondary" onclick="clearAgentRuntime('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
             <button class="btn btn-secondary" onclick="agentAction('${a.id}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
             <button class="btn btn-secondary" onclick="agentAction('${a.id}','uninstall')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>UNINSTALL</button>
-            <button class="btn btn-gold" onclick="openProviderTest('${a.id}','${(a.role||a.id).replace(/'/g,'')}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>TEST PROVIDER</button>
+            <button class="btn btn-gold" onclick="openProviderTest('${a.id}','${(a.role || a.id).replace(/'/g, '')}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>TEST PROVIDER</button>
             <button class="btn btn-secondary" onclick="openTaskPreview('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>PREVIEW TASKS</button>
             <button class="btn btn-primary" onclick="agentAction('${a.id}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
           </div>
@@ -4603,14 +4641,14 @@
             : '<div style="color:var(--on-surface-muted);padding:8px">No run history yet.</div>';
           return;
         }
-        const STATUS_COLOR = { success:'var(--emerald,#2ecc71)', completed:'var(--emerald,#2ecc71)', failed:'var(--danger,#e74c3c)', blocked:'var(--gold,#f4a261)', error:'var(--danger,#e74c3c)' };
+        const STATUS_COLOR = { success: 'var(--emerald,#2ecc71)', completed: 'var(--emerald,#2ecc71)', failed: 'var(--danger,#e74c3c)', blocked: 'var(--gold,#f4a261)', error: 'var(--danger,#e74c3c)' };
         el.innerHTML = data.items.map(r => {
           const sc = STATUS_COLOR[r.status] || 'var(--on-surface-muted)';
           const dur = r.duration_s != null ? r.duration_s + 's' : '—';
-          const ts = r.started_at ? r.started_at.replace('T',' ').slice(0,19) : '';
+          const ts = r.started_at ? r.started_at.replace('T', ' ').slice(0, 19) : '';
           const summary = (r.summary || '').slice(0, 100);
           return `<div style="display:grid;grid-template-columns:80px 1fr auto;gap:6px;align-items:center;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,0.04)">
-            <span style="color:${sc};font-weight:700;font-size:0.55rem">${(r.status||'').toUpperCase()}</span>
+            <span style="color:${sc};font-weight:700;font-size:0.55rem">${(r.status || '').toUpperCase()}</span>
             <div>
               <div style="color:var(--primary);font-size:0.6rem;font-weight:600">${r.task_identifier || '—'}</div>
               <div style="color:var(--on-surface-muted);font-size:0.55rem">${summary}</div>
@@ -4713,7 +4751,7 @@
         if (data.error) {
           throw new Error(data.error);
         }
-        
+
         // Populate Details box
         let detailsHtml = `<strong>Source Type:</strong> ${data.source.toUpperCase()}`;
         if (data.source === 'local') {
@@ -4722,10 +4760,10 @@
           detailsHtml += ` | <strong>Repository:</strong> ${data.repo}`;
         }
         document.getElementById('tp-details').innerHTML = detailsHtml;
-        
+
         let listHtml = '';
         const listEl = document.getElementById('tp-list');
-        
+
         if (data.source === 'local') {
           const buckets = data.buckets || {};
           let allLocalTasks = [];
@@ -4734,7 +4772,7 @@
               allLocalTasks.push({ ...t, bucket });
             });
           }
-          
+
           if (allLocalTasks.length === 0) {
             listHtml = '<div style="color:var(--on-surface-muted);font-family:var(--font-mono);font-size:0.65rem;padding:12px;text-align:center">No task files (*.md) found in local directories.</div>';
           } else {
@@ -4744,7 +4782,7 @@
               done: 'var(--emerald)',
               blocked: 'var(--gold)'
             };
-            
+
             listHtml = allLocalTasks.map(t => {
               const color = BUCKET_COLORS[t.bucket] || 'var(--on-surface-muted)';
               const sizeKB = (t.size_bytes / 1024).toFixed(1);
@@ -4760,26 +4798,26 @@
             }).join('');
           }
           document.getElementById('tp-count').textContent = `${allLocalTasks.length} local tasks found`;
-          
+
         } else if (data.source === 'github') {
           const items = data.items || [];
           if (items.length === 0) {
             listHtml = '<div style="color:var(--on-surface-muted);font-family:var(--font-mono);font-size:0.65rem;padding:12px;text-align:center">No open issues found matching task criteria.</div>';
           } else {
             listHtml = items.map(t => {
-              const labelsHtml = (t.labels || []).map(l => 
+              const labelsHtml = (t.labels || []).map(l =>
                 `<span style="font-size:0.5rem;padding:1px 4px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:2px;color:var(--on-surface-muted)">${l}</span>`
               ).join(' ');
-              
+
               const stateColor = t.state === 'open' ? 'var(--emerald)' : 'var(--on-surface-muted)';
-              
+
               return `
                 <div style="padding:10px 12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);border-radius:4px;display:flex;flex-direction:column;gap:4px">
                   <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
                     <a href="${t.url}" target="_blank" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--primary);font-weight:600;text-decoration:none;display:flex;align-items:center;gap:4px">
                       ${t.identifier} <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
                     </a>
-                    <span style="font-family:var(--font-mono);font-size:0.55rem;color:${stateColor};font-weight:bold">${(t.state||'').toUpperCase()}</span>
+                    <span style="font-family:var(--font-mono);font-size:0.55rem;color:${stateColor};font-weight:bold">${(t.state || '').toUpperCase()}</span>
                   </div>
                   <div style="font-size:0.65rem;color:var(--on-surface);font-weight:500">${t.title}</div>
                   ${t.description_preview ? `<div style="font-size:0.55rem;color:var(--on-surface-muted);line-height:1.4;background:rgba(0,0,0,0.15);padding:6px;border-radius:2px;margin:2px 0">${t.description_preview}</div>` : ''}
@@ -4790,7 +4828,7 @@
           }
           document.getElementById('tp-count').textContent = `${items.length} issues fetched`;
         }
-        
+
         listEl.innerHTML = listHtml;
         document.getElementById('tp-status').innerHTML = '<span style="color:var(--emerald)">●</span>&nbsp;Active tasks retrieved successfully.';
       } catch (e) {
@@ -5153,7 +5191,7 @@
       if (!tableEl || !renderedEl) return;
       // Detect {{VAR}} in current editor text for instant client-side preview
       const text = document.getElementById('prompt-editor-text').value || '';
-      const vars = [...new Set((text.match(/\{\{(\w+)\}\}/g) || []).map(v => v.slice(2,-2)))];
+      const vars = [...new Set((text.match(/\{\{(\w+)\}\}/g) || []).map(v => v.slice(2, -2)))];
       if (!vars.length) {
         tableEl.innerHTML = '<div style="color:var(--on-surface-muted);padding:8px">No {{variables}} detected in prompt.</div>';
         renderedEl.textContent = text.slice(0, 500) || '(empty)';
@@ -5171,7 +5209,7 @@
           tableEl.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Error: ${data.error}</div>`;
           return;
         }
-        const SOURCE_COLOR = { 'agent.runtime.env':'var(--primary)', 'secret':'var(--gold,#f4a261)', 'setting':'var(--secondary)', 'os.environ':'var(--emerald,#2ecc71)', 'unresolved':'var(--danger,#e74c3c)' };
+        const SOURCE_COLOR = { 'agent.runtime.env': 'var(--primary)', 'secret': 'var(--gold,#f4a261)', 'setting': 'var(--secondary)', 'os.environ': 'var(--emerald,#2ecc71)', 'unresolved': 'var(--danger,#e74c3c)' };
         if (!data.variables.length) {
           tableEl.innerHTML = '<div style="color:var(--on-surface-muted);padding:8px">No {{variables}} in saved prompt.</div>';
         } else {
@@ -5182,7 +5220,7 @@
             + '<div style="padding:4px 8px;font-weight:700;color:rgba(255,255,255,0.3);font-size:0.5rem">SOURCE</div></div>',
             ...data.variables.map(v => {
               const sc = SOURCE_COLOR[v.source] || 'var(--on-surface-muted)';
-              const val = v.value ? v.value.slice(0,60) : '(unresolved)';
+              const val = v.value ? v.value.slice(0, 60) : '(unresolved)';
               return `<div style="display:grid;grid-template-columns:130px 1fr 110px;border-top:1px solid rgba(255,255,255,0.04)">`
                 + `<div style="padding:4px 8px;color:var(--primary)">{{${v.var}}}</div>`
                 + `<div style="padding:4px 8px;color:var(--on-surface-muted);word-break:break-all">${val}</div>`
@@ -5191,7 +5229,7 @@
           ].join('');
         }
         renderedEl.textContent = (data.prompt_rendered || '').slice(0, 800);
-      } catch(e) {
+      } catch (e) {
         tableEl.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Request failed: ${e.message}</div>`;
       }
     }
@@ -5434,6 +5472,27 @@
       return `/bin/cat "{prompt_file}" | ${tool} exec ${modelArg || '-m {model}'} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -`;
     }
 
+    function updateCliDocsLinks(tool) {
+      const urls = {
+        'codex': 'https://developers.openai.com/codex/cli/reference',
+        'opencode': 'https://opencode.ai/docs/cli/',
+        'claude': 'https://code.claude.com/docs/en/cli-reference',
+        'gemini': 'https://geminicli.com/docs/reference/commands/',
+        'copilot': 'https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference'
+      };
+      const url = urls[tool] || urls['codex'];
+      const labelLink = document.getElementById('c-cli-command-label-link');
+      if (labelLink) {
+        labelLink.href = url;
+        labelLink.textContent = tool.toUpperCase() + ' DOCS ↗';
+      }
+      const inputLink = document.getElementById('c-cli-command-input-link');
+      if (inputLink) {
+        inputLink.href = url;
+        inputLink.textContent = tool.toUpperCase() + ' DOCS ↗';
+      }
+    }
+
     async function refreshCliCommand(force = false) {
       const provider = document.getElementById('c-provider').value;
       const tool = document.getElementById('c-cli-tool').value;
@@ -5443,6 +5502,7 @@
       const generated = await defaultCliCommand(tool, model);
       if (force || !input.value.trim()) input.value = generated;
       validateCliBadge(tool);
+      updateCliDocsLinks(tool);
     }
 
     const _cliBadgeCache = {};
@@ -5579,7 +5639,7 @@
       const env = ((a.runtime || {}).env) || {};
       const cmd = env.AGENT_CLI_COMMAND || '';
       const cli = (env.AGENT_CLI_TOOL || cmd.split(' ')[0] || 'codex').toLowerCase();
-      document.getElementById('c-cli-tool').value = ['codex', 'claude', 'gemini', 'opencode'].includes(cli) ? cli : 'codex';
+      document.getElementById('c-cli-tool').value = ['codex', 'claude', 'gemini', 'opencode', 'copilot'].includes(cli) ? cli : 'codex';
       document.getElementById('c-cli-binary-path').value = a.cli_binary_path || '';
       document.getElementById('c-cli-command').value = cmd || defaultCliCommand(document.getElementById('c-cli-tool').value, a.model || '');
       const launchd = a.launchd || {};
@@ -5609,6 +5669,7 @@
       document.getElementById('ctrl-status').textContent = 'Selected: ' + id;
       loadCtrlAgents();
       validateCliBadge(document.getElementById('c-cli-tool').value);
+      updateCliDocsLinks(document.getElementById('c-cli-tool').value);
     }
 
     function newAgentForm() {
@@ -5639,6 +5700,7 @@
       document.getElementById('ctrl-prompt-path').textContent = '-';
       document.getElementById('ctrl-docs-path').textContent = '-';
       document.getElementById('ctrl-status').textContent = 'New agent form';
+      updateCliDocsLinks('codex');
     }
 
     function clearFieldErrors() {

@@ -78,7 +78,7 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
             cmd_full = " ".join(parts[10:])
             cmd_low = cmd_full.lower()
             is_related = any(m in cmd_low for m in related_markers) or (project_hint.lower() in cmd_low)
-            if any(k in cmd_low for k in ["codex", "opencode", "claude", "gemini"]) and not is_related:
+            if any(k in cmd_low for k in ["codex", "opencode", "claude", "gemini", "copilot"]) and not is_related:
                 continue
             if not is_related:
                 continue
@@ -87,7 +87,7 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
             cpu = float(parts[2]) if parts[2].replace('.', '').isdigit() else 0
             mem = float(parts[3]) if parts[3].replace('.', '').isdigit() else 0
             info["processes"].append({"cmd": cmd_full[:90], "cpu": cpu, "mem": mem, "pid": parts[1]})
-            if any(k in cmd_low for k in ["codex", "opencode", "claude", "gemini"]):
+            if any(k in cmd_low for k in ["codex", "opencode", "claude", "gemini", "copilot"]):
                 info["cli_active"] = True
 
         info["processes"] = sorted(info["processes"], key=lambda x: x["cpu"], reverse=True)[:10]

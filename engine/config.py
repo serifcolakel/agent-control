@@ -237,7 +237,8 @@ def get_cli_tools() -> list[dict[str, str]]:
             {"id": "codex", "name": "Codex", "default_command": 'cat "{prompt_file}" | codex exec {model_arg} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -'},
             {"id": "claude", "name": "Claude", "default_command": 'cat "{prompt_file}" | claude --print {model_arg} --dangerously-skip-permissions'},
             {"id": "gemini", "name": "Gemini", "default_command": 'cat "{prompt_file}" | gemini {model_arg}'},
-            {"id": "opencode", "name": "OpenCode", "default_command": 'cat "{prompt_file}" | opencode run --pure --dangerously-skip-permissions'}
+            {"id": "opencode", "name": "OpenCode", "default_command": 'cat "{prompt_file}" | opencode run --pure --dangerously-skip-permissions'},
+            {"id": "copilot", "name": "Copilot", "default_command": 'cat "{prompt_file}" | copilot {model_arg}'}
         ]
         CLI_TOOLS_CONFIG.parent.mkdir(parents=True, exist_ok=True)
         with open(CLI_TOOLS_CONFIG, "w", encoding="utf-8") as f:

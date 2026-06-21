@@ -9,8 +9,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-SUPPORTED_TASK_SOURCES = {"linear", "github", "local", "none"}
-SUPPORTED_PROVIDERS = {"cli", "claude", "openai", "noop"}
+SUPPORTED_TASK_SOURCES = {"local", "none"}
+SUPPORTED_PROVIDERS = {"cli", "claude", "noop"}
 
 
 def _common_cli_dirs() -> list[str]:
@@ -289,7 +289,7 @@ class ControlPlane:
             if payload.get("model"):
                 agent["runtime"]["env"]["AGENT_MODEL"] = str(payload["model"])
                 agent["runtime"]["env"]["PROVIDER_MODEL"] = str(payload["model"])
-        elif provider in {"claude", "openai", "noop"}:
+        elif provider in {"claude", "noop"}:
             agent["provider"] = provider
             agent.setdefault("runtime", {}).setdefault("env", {})["PROVIDER_TYPE"] = provider
             model = payload.get("model")
