@@ -22,8 +22,12 @@ SYSINFO_CACHE_TTL: float = 4.0  # seconds
 def invalidate_services_cache() -> None:
     """Clear the cached service list and system stats to force a refresh on the next call."""
     global _services_cache, _sysinfo_cache
-    _services_cache = None
-    _sysinfo_cache = None
+    with _services_cache_lock:
+        _services_cache = None
+        _services_cache_time = 0.0
+    with _sysinfo_cache_lock:
+        _sysinfo_cache = None
+        _sysinfo_cache_time = 0.0
 
 
 def get_managed_services(service_filter: str = "agentctrl") -> list[dict[str, Any]]:
@@ -104,7 +108,7 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
     except Exception as e:
         info["error"] = str(e)
 
-        with _sysinfo_cache_lock:
-            _sysinfo_cache = info
-            _sysinfo_cache_time = now
-        return info
+    with _sysinfo_cache_lock:
+        _sysinfo_cache = info
+        _sysinfo_cache_time = now
+    return info

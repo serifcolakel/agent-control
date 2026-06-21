@@ -551,6 +551,38 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Removed unused imports
   - Verify: `python3 -m compileall migrate_launchd.py engine/office_registry.py`
 
+### P14 — Bug Fixes Round 5 (Deep Stability)
+
+- [x] **P14-A** Fix missing `return info` in `sysinfo.py` `get_system_info()`
+  - Target: `engine/sysinfo.py:103` — function fell through without returning on success path; `/api/sysinfo` returned `null`
+  - Fix: Moved `return info` outside try/except so it executes on both success and error paths
+  - Verify: `python3 -m compileall engine/sysinfo.py`
+
+- [x] **P14-B** Fix cache write only in except block in `sysinfo.py`
+  - Target: `engine/sysinfo.py:107-108` — `_sysinfo_cache` was only written in the `except` block, never on success
+  - Fix: Deduplicated cache write to single location after try/except, runs on both paths
+  - Verify: `python3 -m compileall engine/sysinfo.py`
+
+- [x] **P14-C** Add missing lock acquisition in `invalidate_services_cache()`
+  - Target: `engine/sysinfo.py:22-26` — modified cache globals without acquiring locks
+  - Fix: Added `with _services_cache_lock` and `with _sysinfo_cache_lock` for thread safety
+  - Verify: `python3 -m compileall engine/sysinfo.py`
+
+- [x] **P14-D** Fix `_timeout_happened` never reset in `provider_cli.py` `run()`
+  - Target: `engine/provider_cli.py:50` — after first timeout, flag stays `True` forever; subsequent calls skip process cleanup
+  - Fix: Added `self._timeout_happened = False` at start of `run()` to reset on each invocation
+  - Verify: `python3 -m compileall engine/provider_cli.py`
+
+- [x] **P14-E** Fix env var restoration order in `handle_post_test_notification`
+  - Target: `engine/routes.py:449-450` — `old_token`/`old_chat` saved AFTER `handler._read_json()` which can raise
+  - Fix: Moved `os.environ.get()` calls before `try` block so originals are always captured
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P14-F** Move function-local imports to module level in `routes.py`
+  - Target: `engine/routes.py:526-528` — `import subprocess`, `import shutil as _shutil`, `import tempfile as _tempfile` inside function body
+  - Fix: Added module-level imports; updated function to use module-level names
+  - Verify: `python3 -m compileall engine/routes.py`
+
 ---
 
 ## 5. Git Flow

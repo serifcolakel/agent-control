@@ -6,6 +6,9 @@ import json
 import logging
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 import time
 import urllib.request
 from contextlib import suppress
@@ -440,14 +443,12 @@ def handle_post_secrets(handler: Any, control_plane: Any) -> None:
 
 
 def handle_post_test_notification(handler: Any, control_plane: Any) -> None:
-    old_token: str | None = None
-    old_chat: str | None = None
+    old_token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    old_chat = os.environ.get("TELEGRAM_CHAT_ID")
     try:
         body = handler._read_json()
         settings = control_plane.get_settings().get("items", {})
         secrets = control_plane.get_secrets(reveal=True).get("items", {})
-        old_token = os.environ.get("TELEGRAM_BOT_TOKEN")
-        old_chat = os.environ.get("TELEGRAM_CHAT_ID")
         token = body.get("TELEGRAM_BOT_TOKEN") or secrets.get("TELEGRAM_BOT_TOKEN") or settings.get("TELEGRAM_BOT_TOKEN")
         chat = body.get("TELEGRAM_CHAT_ID") or secrets.get("TELEGRAM_CHAT_ID") or settings.get("TELEGRAM_CHAT_ID")
         if token:
@@ -523,10 +524,6 @@ def handle_post_improve_prompt(handler: Any, control_plane: Any) -> None:
 
 def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -> None:
     """Run a one-shot provider test with a minimal echo prompt and return stdout/stderr/exit code."""
-    import subprocess
-    import shutil as _shutil
-    import tempfile as _tempfile
-    import time as _time
 
     try:
         agents = control_plane.list_agents()
@@ -558,16 +555,15 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
             "Do not perform any other actions.\n"
         )
 
-        with _tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False, encoding="utf-8") as tmp:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False, encoding="utf-8") as tmp:
             tmp.write(test_prompt)
             prompt_file = tmp.name
 
         try:
-            # Resolve env PATH same as provider_cli does
             env = os.environ.copy()
             extra_paths: list[str] = []
             for tool in ("codex", "opencode", "claude", "gemini", "copilot"):
-                resolved = _shutil.which(tool)
+                resolved = shutil.which(tool)
                 if resolved:
                     extra_paths.append(str(os.path.dirname(resolved)))
             extra_paths.extend(["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])
@@ -588,7 +584,7 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
             timeout = min(int(agent.get("timeout_seconds") or 120), 120)
             working_dir = agent.get("working_dir") or "."
 
-            start = _time.perf_counter()
+            start = time.perf_counter()
             proc = subprocess.Popen(
                 ["/bin/sh", "-lc", command],
                 stdout=subprocess.PIPE,
@@ -606,7 +602,7 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
                 except Exception:
                     proc.kill()
                 stdout_raw, stderr_raw = proc.communicate()
-                elapsed = _time.perf_counter() - start
+                elapsed = time.perf_counter() - start
                 handler._send_json({
                     "ok": False,
                     "exit_code": -1,

@@ -54,6 +54,8 @@ class CliProviderAdapter(ProviderAdapter):
                 summary="CLI provider selected but SUPERVISOR_CLI_COMMAND is empty.",
             )
 
+        self._timeout_happened = False
+
         with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False, encoding="utf-8") as tmp:
             tmp.write(prompt)
             prompt_file = tmp.name
