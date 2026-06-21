@@ -182,7 +182,7 @@ def load_registry(registry_path: str | None = None) -> list[AgentConfig]:
             _load_env_file(str(env_file))
 
         configs.append(AgentConfig(
-            id=a["id"],
+            id=a.get("id", f"agent-{i}"),
             role=a.get("role", a["id"]),
             emoji=a.get("emoji", "🤖"),
             color=a.get("color", "#6366f1"),

@@ -305,7 +305,7 @@ def run_agent(cfg: AgentConfig, discovery: bool = False, log_format: str = "plai
                 logging.error("[%s] Loop error: %s", cfg.id, exc)
                 try:
                     send_telegram_message(
-                        f"🚨 *{cfg.role} Döngü Hatası*\n\n`{str(exc)[:300]}`"
+                        f"🚨 *{cfg.role} Loop Error*\n\n`{str(exc)[:300]}`"
                     )
                 except Exception:
                     pass
@@ -504,7 +504,7 @@ def _load_control_plane_env(agent_id: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Agent Control Generic Agent Runner")
-    parser.add_argument("--agent", "-a", help="Agent ID (from registry.json)")
+    parser.add_argument("--agent", "-a", help="Agent ID (from control plane DB or registry.json)")
     parser.add_argument("--list", action="store_true", help="List all registered agents")
     parser.add_argument("--discovery", action="store_true", help="Run PO discovery cycle")
     parser.add_argument("--install", action="store_true", help="Install launchd plist and start agent")

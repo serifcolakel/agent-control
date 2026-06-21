@@ -358,6 +358,53 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Added `self._timeout_happened = False` in `__init__`, simplified `finally` block
   - Verify: `python3 -m compileall engine/provider_cli.py`
 
+### P10 — Bug Fixes Round 3 (Stability & Correctness)
+
+- [x] **P10-A** Remove `HttpOnly` flag from `github_user` cookie — breaks frontend GitHub integration
+  - Target: `engine/routes.py:969`
+  - Fix: Remove `HttpOnly` so frontend JS can read the cookie via `document.cookie`
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P10-B** Translate remaining Turkish string in `runner.py` — `Döngü Hatası` → `Loop Error`
+  - Target: `runner.py:308`
+  - Fix: Changed Turkish error string to English
+  - Verify: `python3 -m compileall runner.py`
+
+- [x] **P10-C** Fix thread-unsafe `os.environ` modification in `handle_post_test_notification`
+  - Target: `engine/routes.py:441-466`
+  - Fix: Use `finally` block to ensure env vars are restored even on failure
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P10-D** Wrap Telegram notifications in `orchestrator.py` with try/except
+  - Target: `engine/orchestrator.py:140,178-179`
+  - Fix: Prevent Telegram failures from being misattributed as task failures or blocking task processing count
+  - Verify: `python3 -m compileall engine/orchestrator.py`
+
+- [x] **P10-E** Fix direct dict access without `.get()` in `agent_manager.py`
+  - Target: `engine/agent_manager.py:89,101,106`
+  - Fix: Use `.get()` with default values to prevent KeyError on missing config keys
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+
+- [x] **P10-F** Fix direct dict access without `.get()` in `config.py`
+  - Target: `engine/config.py:185`
+  - Fix: Use `.get("id", f"agent-{i}")` to prevent KeyError on corrupted data
+  - Verify: `python3 -m compileall engine/config.py`
+
+- [x] **P10-G** Remove unused `suppress` import from `office.py` and dead `test_notification` method
+  - Target: `office.py:9`, `engine/control_plane.py:720-728`
+  - Fix: Removed unused import and dead method using undocumented webhook env var
+  - Verify: `python3 -m compileall office.py engine/control_plane.py`
+
+- [x] **P10-H** Increase Telegram API timeout from 3s to 10s
+  - Target: `engine/notifications.py:52`
+  - Fix: 3 seconds was too short for external API — increased to 10s
+  - Verify: `python3 -m compileall engine/notifications.py`
+
+- [x] **P10-I** Fix outdated CLI help text in `runner.py`
+  - Target: `runner.py:507`
+  - Fix: `"from registry.json"` → `"from control plane DB or registry.json"`
+  - Verify: `python3 runner.py --help | grep registry`
+
 ---
 
 ## 5. Git Flow

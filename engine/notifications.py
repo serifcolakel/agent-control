@@ -49,7 +49,7 @@ def send_telegram_message(text: str) -> None:
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "Markdown"}
 
     try:
-        conn = http.client.HTTPSConnection("api.telegram.org", timeout=3)
+        conn = http.client.HTTPSConnection("api.telegram.org", timeout=10)
         conn.request("POST", f"/bot{token}/sendMessage", json.dumps(payload), {"Content-Type": "application/json"})
         response = conn.getresponse()
         

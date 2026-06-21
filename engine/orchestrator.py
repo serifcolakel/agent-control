@@ -136,8 +136,11 @@ class Orchestrator:
             synthetic = bool((task.metadata or {}).get("synthetic"))
             if not synthetic:
                 self.tracker.move_to_in_progress(task)
-            task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
-            send_telegram_message(f"🏗 *{self.agent_id} started*\n\n{task_link} - {task.title}")
+            try:
+                task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
+                send_telegram_message(f"🏗 *{self.agent_id} started*\n\n{task_link} - {task.title}")
+            except Exception:
+                pass
 
             context = self.memory.build_context(task)
             prompt = self.prompt_manager.build_prompt(task, context, self.agent_config)
@@ -173,11 +176,14 @@ class Orchestrator:
             status_emoji = "⚠️"
         else:
             status_emoji = "❌"
-        status_text = result.status
-        task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
-        send_telegram_message(
-            f"{status_emoji} *{self.agent_id} {status_text.upper()}*\n\n{task_link} - {result.summary}"
-        )
+        try:
+            status_text = result.status
+            task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
+            send_telegram_message(
+                f"{status_emoji} *{self.agent_id} {status_text.upper()}*\n\n{task_link} - {result.summary}"
+            )
+        except Exception:
+            pass
 
         logging.info("[%s] Task %s → status=%s", self.agent_id, task.identifier, result.status)
         return result.status == "completed"

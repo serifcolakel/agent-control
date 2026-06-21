@@ -6,7 +6,6 @@ import os
 import sys
 import time
 import threading
-from contextlib import suppress
 from socketserver import ThreadingMixIn
 from pathlib import Path
 from urllib.parse import urlparse

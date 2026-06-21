@@ -439,6 +439,8 @@ def handle_post_secrets(handler: Any, control_plane: Any) -> None:
 
 
 def handle_post_test_notification(handler: Any, control_plane: Any) -> None:
+    old_token: str | None = None
+    old_chat: str | None = None
     try:
         body = handler._read_json()
         settings = control_plane.get_settings().get("items", {})
@@ -453,6 +455,10 @@ def handle_post_test_notification(handler: Any, control_plane: Any) -> None:
             os.environ["TELEGRAM_CHAT_ID"] = chat
         from engine.notifications import send_telegram_message
         send_telegram_message(body.get("message") or "Agent Control notification test")
+        handler._send_json({"ok": True})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+    finally:
         if old_token is None:
             os.environ.pop("TELEGRAM_BOT_TOKEN", None)
         else:
@@ -461,9 +467,6 @@ def handle_post_test_notification(handler: Any, control_plane: Any) -> None:
             os.environ.pop("TELEGRAM_CHAT_ID", None)
         else:
             os.environ["TELEGRAM_CHAT_ID"] = old_chat
-        handler._send_json({"ok": True})
-    except Exception as e:
-        handler._send_json({"error": str(e)})
 
 
 def handle_post_improve_prompt(handler: Any, control_plane: Any) -> None:
@@ -966,7 +969,7 @@ def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> Non
     handler.send_response(302)
     handler.send_header("Location", "/")
     handler.send_header("Set-Cookie", "github_oauth_state=; Path=/; HttpOnly; Max-Age=0")
-    handler.send_header("Set-Cookie", f"github_user={cookie_val}; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax")
+    handler.send_header("Set-Cookie", f"github_user={cookie_val}; Path=/; Max-Age=86400; SameSite=Lax")
     handler.end_headers()
 
 

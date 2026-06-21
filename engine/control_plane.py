@@ -5,7 +5,6 @@ import os
 import re
 import sqlite3
 import shutil
-import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -717,12 +716,3 @@ class ControlPlane:
             conn.commit()
         return {"ok": True}
 
-    def test_notification(self) -> dict[str, Any]:
-        webhook = os.getenv("AGENT_CTRL_NOTIFICATION_WEBHOOK", "").strip()
-        if not webhook:
-            return {"ok": False, "error": "AGENT_CTRL_NOTIFICATION_WEBHOOK not set"}
-        data = json.dumps({"text": "agent-ctrl test notification"}).encode("utf-8")
-        req = urllib.request.Request(webhook, data=data, headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(req, timeout=8):
-            pass
-        return {"ok": True}

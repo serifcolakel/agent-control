@@ -86,7 +86,7 @@ class AgentManager:
             ])
             service_active = bool(running_labels.get(a.get("label", ""), False))
             is_active = (lock_path is not None and lock_path.exists()) or service_active
-            state = OfficeEngine.parse_db_state(str(db_path) if db_path else None, agent_id, is_active, a["rooms"])
+            state = OfficeEngine.parse_db_state(str(db_path) if db_path else None, agent_id, is_active, a.get("rooms", []))
             content = ""
             if log_path and log_path.exists():
                 try:
@@ -98,12 +98,12 @@ class AgentManager:
                 except Exception:
                     content = ""
             if state.get("status") in {"Standby"}:
-                state = OfficeEngine.parse_log(content, is_active, a["rooms"])
+                state = OfficeEngine.parse_log(content, is_active, a.get("rooms", []))
             elif content:
                 tail_lines = [l.strip() for l in content.splitlines()[-20:] if l.strip()]
                 if tail_lines:
                     state["logs"] = (tail_lines + (state.get("logs") or []))[:40]
-            state.update({"id": a["id"], "role": a["role"], "emoji": a["emoji"], "color": a["color"], "active": is_active})
+            state.update({"id": a.get("id"), "role": a.get("role"), "emoji": a.get("emoji"), "color": a.get("color"), "active": is_active})
             results.append(state)
         return results
 
