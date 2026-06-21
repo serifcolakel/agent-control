@@ -534,12 +534,14 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
             handler._send_json({"error": f"Agent '{agent_id}' not found"})
             return
 
-        command_template = agent.get("cli_command", "").strip()
+        runtime_env = agent.get("runtime", {}).get("env", {})
+        command_template = (runtime_env.get("AGENT_CLI_COMMAND") or agent.get("cli_command", "")).strip()
         if not command_template:
             # Build default from cli_tool
             from engine.control_plane import _default_cli_command
+            cli_tool = runtime_env.get("AGENT_CLI_TOOL") or agent.get("cli_tool", "codex")
             command_template = _default_cli_command(
-                agent.get("cli_tool", "codex"),
+                cli_tool,
                 agent.get("model", ""),
                 agent.get("cli_binary_path", ""),
             )

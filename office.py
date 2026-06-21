@@ -231,6 +231,7 @@ if __name__ == "__main__":
         threading.Thread(target=_watch_for_changes, daemon=True).start()
 
     with ThreadedHTTPServer((args.host, args.port), OfficeHandler) as httpd:
+        httpd.project_root = PROJECT_ROOT
         bound_host, bound_port = httpd.server_address[0], httpd.server_address[1]
         if args.api_only:
             print(json.dumps({"port": bound_port, "host": bound_host}), flush=True)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import subprocess
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -8,10 +9,12 @@ from typing import Any
 # Cache config
 _services_cache: list[dict[str, Any]] | None = None
 _services_cache_time: float = 0.0
+_services_cache_lock = threading.Lock()
 SERVICES_CACHE_TTL: float = 6.0  # seconds
 
 _sysinfo_cache: dict[str, Any] | None = None
 _sysinfo_cache_time: float = 0.0
+_sysinfo_cache_lock = threading.Lock()
 SYSINFO_CACHE_TTL: float = 4.0  # seconds
 
 
@@ -26,8 +29,9 @@ def get_managed_services(service_filter: str = "agentctrl") -> list[dict[str, An
     """Parse launchctl list to find matching managed services."""
     global _services_cache, _services_cache_time
     now = time.time()
-    if _services_cache is not None and (now - _services_cache_time) < SERVICES_CACHE_TTL:
-        return _services_cache
+    with _services_cache_lock:
+        if _services_cache is not None and (now - _services_cache_time) < SERVICES_CACHE_TTL:
+            return _services_cache
 
     try:
         result = subprocess.run(["launchctl", "list"], capture_output=True, text=True, check=False)
@@ -45,8 +49,9 @@ def get_managed_services(service_filter: str = "agentctrl") -> list[dict[str, An
                     "status": parts[1],
                     "name": name,
                 })
-        _services_cache = parsed
-        _services_cache_time = now
+        with _services_cache_lock:
+            _services_cache = parsed
+            _services_cache_time = now
         return parsed
     except Exception:
         return []
@@ -56,8 +61,9 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
     """Gather Agent Control related process info for the system monitor panel."""
     global _sysinfo_cache, _sysinfo_cache_time
     now = time.time()
-    if _sysinfo_cache is not None and (now - _sysinfo_cache_time) < SYSINFO_CACHE_TTL:
-        return _sysinfo_cache
+    with _sysinfo_cache_lock:
+        if _sysinfo_cache is not None and (now - _sysinfo_cache_time) < SYSINFO_CACHE_TTL:
+            return _sysinfo_cache
 
     info = {"processes": [], "opencode_active": False, "cpu_pct": 0, "ram_pct": 0, "native_services": []}
     try:
@@ -96,6 +102,7 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
     except Exception as e:
         info["error"] = str(e)
 
-    _sysinfo_cache = info
-    _sysinfo_cache_time = now
-    return info
+        with _sysinfo_cache_lock:
+            _sysinfo_cache = info
+            _sysinfo_cache_time = now
+        return info

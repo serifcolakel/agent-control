@@ -171,7 +171,7 @@ def load_registry(registry_path: str | None = None) -> list[AgentConfig]:
         return str(val).lower() in {"1", "true", "yes", "on"}
 
     configs: list[AgentConfig] = []
-    for a in data.get("agents", []):
+    for idx, a in enumerate(data.get("agents", [])):
         # Resolve env vars from .env in working_dir if present
         runtime = a.get("runtime", {})
         working_dir = runtime.get("working_dir", ".")
@@ -181,9 +181,10 @@ def load_registry(registry_path: str | None = None) -> list[AgentConfig]:
         if env_file.exists():
             _load_env_file(str(env_file))
 
+        agent_id = a.get("id", f"agent-{idx}")
         configs.append(AgentConfig(
-            id=a.get("id", f"agent-{i}"),
-            role=a.get("role", a["id"]),
+            id=agent_id,
+            role=a.get("role", agent_id),
             emoji=a.get("emoji", "🤖"),
             color=a.get("color", "#6366f1"),
             enabled=a.get("enabled", True),

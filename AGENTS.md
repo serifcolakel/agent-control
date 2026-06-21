@@ -442,6 +442,48 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Added `console.warn('...', e)` so errors are logged during development
   - Verify: `python3 -m compileall` (HTML is not compiled, visual verification)
 
+### P12 — Bug Fixes Round 4 (Deep Stability)
+
+- [x] **P12-A** Fix `config.py` NameError — `f"agent-{i}"` uses undefined `i`
+  - Target: `engine/config.py:185` — `for a in data.get("agents", [])` without enumerate, `i` was undefined
+  - Fix: Changed to `enumerate(data.get("agents", []))`, use `f"agent-{idx}"`, and extract `agent_id` variable for safe reuse
+  - Verify: `python3 -m compileall engine/config.py`
+
+- [x] **P12-B** Fix `config.py` eager `a["id"]` evaluation in default argument
+  - Target: `engine/config.py:186` — `role=a.get("role", a["id"])` evaluates `a["id"]` eagerly before `.get()` runs
+  - Fix: Changed to `role=a.get("role", agent_id)` using already-resolved `agent_id`
+  - Verify: `python3 -m compileall engine/config.py`
+
+- [x] **P12-C** Fix `agent_manager.py` rooms default — `[]` instead of `{}`
+  - Target: `engine/agent_manager.py:89,101` — `a.get("rooms", [])` passes a list where dict is expected
+  - Fix: Changed default to `{}` so `OfficeEngine` methods can call `.get()` on it
+  - Verify: `python3 -m pytest tests/ -v`
+
+- [x] **P12-D** Fix `routes.py` test provider using wrong `cli_command`/`cli_tool` keys
+  - Target: `engine/routes.py:537-542` — read `cli_command`/`cli_tool` from top-level agent dict instead of `runtime.env`
+  - Fix: Read from `agent["runtime"]["env"]["AGENT_CLI_COMMAND"]` and `AGENT_CLI_TOOL` first, fall back to direct keys
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P12-E** Fix `project_root` never set on ThreadedHTTPServer
+  - Target: `office.py:233` — `getattr(handler.server, "project_root", None)` always returned `None`
+  - Fix: Added `httpd.project_root = PROJECT_ROOT` after server creation
+  - Verify: `python3 -m compileall office.py engine/routes.py`
+
+- [x] **P12-F** Add thread-safe caching to `sysinfo.py`
+  - Target: `engine/sysinfo.py` — module-level caches accessed without locks from multiple threads
+  - Fix: Added `threading.Lock()` for both `_services_cache` and `_sysinfo_cache`, guard all reads/writes
+  - Verify: `python3 -m compileall engine/sysinfo.py`
+
+- [x] **P12-G** Fix `runner.py` busy-loop risk when `idle_sleep` is 0
+  - Target: `runner.py:302` — `time.sleep(0)` yields CPU but creates tight loop
+  - Fix: Changed to `max(idle_sleep, 1)` to ensure minimum 1-second sleep
+  - Verify: `python3 -m compileall runner.py`
+
+- [x] **P12-H** Fix `l` variable name readability in `agent_manager.py`
+  - Target: `engine/agent_manager.py:103` — `[l.strip() for l in content.splitlines()]` uses `l` confused with `1`
+  - Fix: Renamed to `line`
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+
 ---
 
 ## 5. Git Flow
