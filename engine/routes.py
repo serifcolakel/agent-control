@@ -8,7 +8,6 @@ import os
 import re
 import time
 import urllib.request
-import http.client
 from contextlib import suppress
 from pathlib import Path
 from typing import Any, Callable
@@ -99,7 +98,6 @@ def handle_get_agent_prompt(handler: Any, control_plane: Any, agent_id: str) -> 
 def handle_get_agent_prompt_preview(handler: Any, control_plane: Any, agent_id: str) -> None:
     """Resolve {{VAR}} template variables for the agent's prompt and return both the
     original text and the rendered text, plus a table of which variables resolved to what."""
-    import re as _re
     try:
         agents = control_plane.list_agents()
         agent = next((a for a in agents if a.get("id") == agent_id), None)
@@ -131,7 +129,7 @@ def handle_get_agent_prompt_preview(handler: Any, control_plane: Any, agent_id: 
             prompt_text = ""
 
         # Find all {{VAR}} variables in the prompt
-        var_names = list(dict.fromkeys(_re.findall(r"\{\{(\w+)\}\}", prompt_text)))
+        var_names = list(dict.fromkeys(re.findall(r"\{\{(\w+)\}\}", prompt_text)))
 
         # Build resolution table
         resolution: list[dict[str, str]] = []
@@ -155,7 +153,7 @@ def handle_get_agent_prompt_preview(handler: Any, control_plane: Any, agent_id: 
             resolution.append({"var": var, "value": value, "source": source})
 
         # Render the prompt (mask secrets in rendered text too)
-        def _replace(m: _re.Match) -> str:
+        def _replace(m: re.Match) -> str:
             key = m.group(1)
             val = merged.get(key)
             if val is not None:
@@ -164,7 +162,7 @@ def handle_get_agent_prompt_preview(handler: Any, control_plane: Any, agent_id: 
                 return val
             return m.group(0)
 
-        rendered = _re.sub(r"\{\{(\w+)\}\}", _replace, prompt_text)
+        rendered = re.sub(r"\{\{(\w+)\}\}", _replace, prompt_text)
 
         handler._send_json({
             "agent_id": agent_id,
@@ -254,7 +252,6 @@ def handle_get_cli_tools(handler: Any) -> None:
 def handle_get_agent_runs(handler: Any, manager: Any, agent_id: str, query_string: str) -> None:
     """Return the run history for a specific agent from its state.db."""
     try:
-        from urllib.parse import parse_qs
         qs = parse_qs(query_string)
         limit = int((qs.get("limit") or ["30"])[0])
         limit = max(1, min(limit, 200))
@@ -576,11 +573,10 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
             command = command_template.replace("{prompt_file}", prompt_file)
             command = command.replace("{model_arg}", model_arg_value)
             command = command.replace("{model}", model_value)
-            import re as _re
             if not model_value:
-                command = _re.sub(r"(\s)--model\s+(?=(--|$))", " ", command)
-                command = _re.sub(r"(\s)-m\s+(?=(--|$))", " ", command)
-            command = _re.sub(r"\s{2,}", " ", command).strip()
+                command = re.sub(r"(\s)--model\s+(?=(--|$))", " ", command)
+                command = re.sub(r"(\s)-m\s+(?=(--|$))", " ", command)
+            command = re.sub(r"\s{2,}", " ", command).strip()
 
             timeout = min(int(agent.get("timeout_seconds") or 120), 120)
             working_dir = agent.get("working_dir") or "."
@@ -836,19 +832,9 @@ def handle_put_update_agent(handler: Any, control_plane: Any, manager: Any, path
         handler._send_json({"error": str(e)})
 
 
-def handle_delete_agent(handler: Any, control_plane: Any, manager: Any, path: str) -> None:
-    try:
-        aid = path.split("/")[-1]
-        removed = control_plane.delete_agent(aid)
-        manager.reload_config()
-        handler._send_json({"ok": True, "agent": removed})
-    except Exception as e:
-        handler._send_json({"error": str(e)})
-
-
 # --- DELETE handlers ---
 
-def handle_delete_agent(handler, control_plane, manager, path):
+def handle_delete_agent(handler: Any, control_plane: Any, manager: Any, path: str) -> None:
     try:
         aid = path.split("/")[-1]
         removed = control_plane.delete_agent(aid)

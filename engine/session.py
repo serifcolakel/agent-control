@@ -38,7 +38,7 @@ class SessionFile:
         return SessionFile(**filtered)
 
 
-_SESSIONS_DIR = Path(__file__).parent.parent / "sessions"
+_SESSIONS_DIR = Path(__file__).parent.parent / "data" / "sessions"
 
 
 def _session_path(agent_id: str) -> Path:
