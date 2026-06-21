@@ -306,6 +306,58 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Changed to `.get("id")`
   - Verify: `python3 -m compileall engine/agent_manager.py`
 
+### P9 — Bug Fixes & Production Readiness
+
+- [x] **P9-A** Fix `tracker_local.py` status check — `result.status == "success"` never matched providers returning `"completed"`
+  - Target: `engine/tracker_local.py:103`
+  - Fix: Changed to `result.status in {"success", "completed"}`
+  - Verify: `python3 -m compileall engine/tracker_local.py`
+
+- [x] **P9-B** Fix `legacy_import.py` default task source — defaulted to `"linear"` which crashes on `upsert_agent()` validation
+  - Target: `engine/legacy_import.py:50-51`
+  - Fix: Default to `"local"`, validate against `{"local", "none"}`
+  - Verify: `python3 -m compileall engine/legacy_import.py`
+
+- [x] **P9-C** Fix `office_engine.py` CLI regex — expected `:` after identifier but real logs have `(timeout=...` between
+  - Target: `engine/office_engine.py:129`
+  - Fix: Removed trailing `:` from regex; actual log format is `CLI provider command started for IDENT (timeout=...`
+  - Verify: `python3 -m compileall engine/office_engine.py`
+
+- [x] **P9-D** Remove stale `"openai"` from `runner.py --provider` choices — module was deleted
+  - Target: `runner.py:514`
+  - Fix: Changed `choices=["cli", "claude", "openai", "noop"]` → `["cli", "claude", "noop"]`
+  - Verify: `python3 runner.py --help | grep provider`
+
+- [x] **P9-E** Remove stale `cli_binary_path` when switching provider away from `cli`
+  - Target: `engine/control_plane.py:298`
+  - Fix: Added `agent.pop("cli_binary_path", None)` in `elif provider in {"claude", "noop"}`
+  - Verify: `python3 -m compileall engine/control_plane.py`
+
+- [x] **P9-F** Pass `project_root` to `get_system_info()` from the API handler
+  - Target: `engine/routes.py:61-62`
+  - Fix: Extract `project_root` from handler server and pass to `get_system_info_func`
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P9-G** Fix inconsistent dict access in `agent_manager.py` — `a["id"]` without guard
+  - Target: `engine/agent_manager.py:76-84`
+  - Fix: Extract `agent_id = a.get("id", "unknown")` and use consistently
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+
+- [x] **P9-H** Translate Turkish notification strings to English in `agent_manager.py`
+  - Target: `engine/agent_manager.py:177,189,205,211,221,235,255`
+  - Fix: `durduruldu→stopped`, `başlatıldı→started`, `yeniden başlatıldı→restarted`, `servisi kuruldu→service installed`, `servisi kaldırıldı→service removed`, `tek döngü başlatıldı→single cycle started`, `runtime dosyaları temizlendi→runtime files cleaned`
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+
+- [x] **P9-I** Add missing `"copilot"` to `runner.py --cli-tool` choices
+  - Target: `runner.py:515`
+  - Fix: Added `"copilot"` to argparse choices
+  - Verify: `python3 runner.py --help | grep cli-tool`
+
+- [x] **P9-J** Initialize `_timeout_happened` in `provider_cli.py __init__` instead of only in exception handler
+  - Target: `engine/provider_cli.py:47`
+  - Fix: Added `self._timeout_happened = False` in `__init__`, simplified `finally` block
+  - Verify: `python3 -m compileall engine/provider_cli.py`
+
 ---
 
 ## 5. Git Flow

@@ -59,7 +59,8 @@ def handle_get_version(handler: Any, project_root: Path) -> None:
 
 
 def handle_get_sysinfo(handler: Any, get_system_info_func: Callable[..., dict[str, Any]], service_filter: str = "agentctrl") -> None:
-    handler._send_json(get_system_info_func(service_filter))
+    project_root = getattr(handler, "server", None) and getattr(handler.server, "project_root", None)
+    handler._send_json(get_system_info_func(service_filter, project_root=project_root))
 
 
 def handle_get_asset(handler: Any, project_root: Path, path: str) -> None:

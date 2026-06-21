@@ -45,6 +45,7 @@ class CliProviderAdapter(ProviderAdapter):
         self.command_template = command_template.strip()
         self.timeout_seconds = timeout_seconds
         self.target_repo_dir = target_repo_dir
+        self._timeout_happened = False
 
     def run(self, task: Task, memory: MemoryContext, prompt: str) -> ProviderResult:
         if not self.command_template:
@@ -131,7 +132,7 @@ class CliProviderAdapter(ProviderAdapter):
                 )
                 raise
             finally:
-                if not getattr(self, '_timeout_happened', False):
+                if not self._timeout_happened:
                     self._terminate_process_group(proc, graceful_only=True)
             elapsed = time.perf_counter() - start_ts
 

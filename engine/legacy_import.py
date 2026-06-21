@@ -44,11 +44,11 @@ def _build_payload(folder: Path, env: dict[str, str]) -> dict[str, Any]:
     cmd = env.get("SUPERVISOR_CLI_COMMAND") or env.get("AGENT_CLI_COMMAND") or ""
     cli_tool, cli_command = _cli_tool_from_command(cmd)
 
-    task_source_type = (env.get("TRACKER_TYPE") or "linear").strip().lower()
+    task_source_type = (env.get("TRACKER_TYPE") or "local").strip().lower()
     if task_source_type == "file":
         task_source_type = "local"
-    if task_source_type not in {"linear", "local", "github"}:
-        task_source_type = "linear"
+    if task_source_type not in {"local", "none"}:
+        task_source_type = "local"
 
     payload: dict[str, Any] = {
         "id": aid,

@@ -297,6 +297,7 @@ class ControlPlane:
                 agent["runtime"]["env"]["PROVIDER_MODEL"] = str(model_val)
         elif provider in {"claude", "noop"}:
             agent["provider"] = provider
+            agent.pop("cli_binary_path", None)
             agent.setdefault("runtime", {}).setdefault("env", {})["PROVIDER_TYPE"] = provider
             model = payload.get("model")
             if model is not None:

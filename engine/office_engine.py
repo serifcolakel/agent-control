@@ -126,7 +126,7 @@ class OfficeEngine:
 
         cli_match = None
         cli_idx = -1
-        m_cli = list(re.finditer(r"CLI provider command started for\s+([\w.-]+):", content))
+        m_cli = list(re.finditer(r"CLI provider command started for\s+([\w.-]+)", content))
         if m_cli:
             cli_match = m_cli[-1]
             cli_idx = m_cli[-1].start()

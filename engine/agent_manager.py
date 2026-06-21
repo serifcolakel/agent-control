@@ -71,21 +71,22 @@ class AgentManager:
         results: list[dict[str, Any]] = []
         running_labels = self._label_running_map()
         for a in self.agents:
+            agent_id = a.get("id", "unknown")
             lock_path = self._resolve_existing_path([
                 a.get("lock"),
-                self.project_root / f"data/agents/{a['id']}/.run.lock",
+                self.project_root / f"data/agents/{agent_id}/.run.lock",
             ])
             db_path = self._resolve_existing_path([
                 a.get("db"),
-                self.project_root / f"data/agents/{a['id']}/state.db",
+                self.project_root / f"data/agents/{agent_id}/state.db",
             ])
             log_path = self._resolve_existing_path([
                 a.get("log"),
-                self.project_root / f"data/agents/{a['id']}/{a['id']}.log",
+                self.project_root / f"data/agents/{agent_id}/{agent_id}.log",
             ])
             service_active = bool(running_labels.get(a.get("label", ""), False))
             is_active = (lock_path is not None and lock_path.exists()) or service_active
-            state = OfficeEngine.parse_db_state(str(db_path) if db_path else None, a["id"], is_active, a["rooms"])
+            state = OfficeEngine.parse_db_state(str(db_path) if db_path else None, agent_id, is_active, a["rooms"])
             content = ""
             if log_path and log_path.exists():
                 try:
@@ -174,7 +175,7 @@ class AgentManager:
                     bootout(cfg.launchd_label)
                 if lock and Path(lock).exists():
                     Path(lock).unlink()
-                send_telegram_message(f"⏹ *{role}* durduruldu.")
+                send_telegram_message(f"⏹ *{role}* stopped.")
                 return {"ok": True}
 
             elif action == "start":
@@ -186,7 +187,7 @@ class AgentManager:
                     bootstrap(cfg.plist_path, cfg.launchd_label)
                 else:
                     subprocess.Popen(agent["command"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                send_telegram_message(f"▶️ *{role}* başlatıldı.")
+                send_telegram_message(f"▶️ *{role}* started.")
                 return {"ok": True}
 
             elif action == "restart":
@@ -202,13 +203,13 @@ class AgentManager:
                     if lock and Path(lock).exists(): Path(lock).unlink()
                     subprocess.Popen(agent["command"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-                send_telegram_message(f"🔄 *{role}* yeniden başlatıldı.")
+                send_telegram_message(f"🔄 *{role}* restarted.")
                 return {"ok": True}
             elif action == "install":
                 cfg = load_agent_config(agent_id, str(self.config_path))
                 write_plist(cfg.plist_path, render_plist(cfg))
                 bootstrap(cfg.plist_path, cfg.launchd_label)
-                send_telegram_message(f"▶️ *{role}* servisi kuruldu.")
+                send_telegram_message(f"▶️ *{role}* service installed.")
                 return {"ok": True}
             elif action == "uninstall":
                 cfg = load_agent_config(agent_id, str(self.config_path))
@@ -218,7 +219,7 @@ class AgentManager:
                     plist_path.unlink()
                 if lock and Path(lock).exists():
                     Path(lock).unlink()
-                send_telegram_message(f"⏹ *{role}* servisi kaldırıldı.")
+                send_telegram_message(f"⏹ *{role}* service removed.")
                 return {"ok": True}
             elif action == "run_once":
                 cfg = load_agent_config(agent_id, str(self.config_path))
@@ -232,7 +233,7 @@ class AgentManager:
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                 )
-                send_telegram_message(f"▶️ *{role}* tek döngü başlatıldı.")
+                send_telegram_message(f"▶️ *{role}* single cycle started.")
                 return {"ok": True}
             elif action == "clear_cooldown":
                 cfg = load_agent_config(agent_id, str(self.config_path))
@@ -252,7 +253,7 @@ class AgentManager:
                 if lock and Path(lock).exists():
                     Path(lock).unlink()
                 cleared = self._clear_agent_runtime_dir(agent_id, self.project_root)
-                send_telegram_message(f"🧹 *{role}* runtime dosyaları temizlendi.")
+                send_telegram_message(f"🧹 *{role}* runtime files cleaned.")
                 return cleared
         except Exception as e:
             print(f"ERROR performing {action}: {e}")

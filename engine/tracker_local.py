@@ -100,7 +100,7 @@ class LocalTrackerAdapter(TrackerAdapter):
         if not p.exists():
             return
 
-        if result.status == "success":
+        if result.status in {"success", "completed"}:
             target_name = "done"
         elif result.status == "blocked":
             target_name = "blocked"
