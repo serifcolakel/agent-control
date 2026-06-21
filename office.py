@@ -125,6 +125,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_post_improve_prompt(self, control_plane)
         elif path.startswith("/api/agents/") and path.endswith("/test-provider"):
             routes.handle_post_test_provider(self, control_plane, path.split("/")[-2])
+        elif path == "/api/git/clone-sync":
+            routes.handle_post_git_clone_sync(self, control_plane)
         else:
             self.send_error(404)
 

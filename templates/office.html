@@ -3618,6 +3618,33 @@
                 </svg>BROWSE</button>
             </div>
           </div>
+          <!-- Git Integration Section -->
+          <div class="git-integration-container" style="margin-top: 12px; margin-bottom: 8px; padding: 12px; border: 1px dashed rgba(129,236,255,0.2); border-radius: 6px; background: rgba(23,32,44,0.3);">
+            <div style="font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+              <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+              </svg>
+              Git Repository Sync
+            </div>
+            <div class="ctrl-row" style="margin-bottom: 8px;">
+              <div class="ctrl-label">Git Repo URL</div>
+              <input id="c-git-repo" class="ctrl-input" placeholder="git@github.com:user/repo.git or HTTPS URL" />
+            </div>
+            <div class="ctrl-row" style="margin-bottom: 8px;">
+              <div class="ctrl-label">Branch</div>
+              <input id="c-git-branch" class="ctrl-input" placeholder="main" value="main" />
+            </div>
+            <div class="ctrl-row" style="margin-bottom: 8px;">
+              <div class="ctrl-label">Workspace Folder</div>
+              <input id="c-git-target-dir" class="ctrl-input" placeholder="e.g. data/agents/{id}/workspace" />
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; margin-top: 10px;">
+              <button class="btn btn-ghost" id="btn-git-sync" onclick="syncGitRepo()" type="button" style="border-color: rgba(129,236,255,0.4); color: var(--primary); font-size: 0.7rem; padding: 6px 12px;">
+                Clone / Sync Branch
+              </button>
+              <div id="git-sync-status" style="font-family: var(--font-mono); font-size: 0.65rem; color: var(--on-surface-muted);">Ready</div>
+            </div>
+          </div>
         </div>
         <div class="ctrl-col">
           <div class="ctrl-row">
@@ -5758,6 +5785,12 @@
       document.getElementById('c-cron-expression').value = launchd.cron_expression || '';
       document.getElementById('c-start-interval').value = String(a.start_interval_seconds || launchd.start_interval || '');
       document.getElementById('c-label-prefix').value = launchd.label_prefix || 'com.agentctrl';
+      const gitConfig = a.git_config || {};
+      document.getElementById('c-git-repo').value = gitConfig.repo || '';
+      document.getElementById('c-git-branch').value = gitConfig.branch || 'main';
+      document.getElementById('c-git-target-dir').value = gitConfig.target_dir || '';
+      document.getElementById('git-sync-status').textContent = 'Ready';
+      document.getElementById('git-sync-status').style.color = 'var(--on-surface-muted)';
       const rt = a.runtime || {};
       initWorkingDirOptions(rt.working_dir || a.id || '.');
       document.getElementById('c-task-source-type').value = taskSourceType;
@@ -5804,6 +5837,11 @@
       document.getElementById('c-runner-path').value = '';
       document.getElementById('c-run-without-tasks').checked = false;
       onLaunchdModeChange();
+      document.getElementById('c-git-repo').value = '';
+      document.getElementById('c-git-branch').value = 'main';
+      document.getElementById('c-git-target-dir').value = '';
+      document.getElementById('git-sync-status').textContent = 'Ready';
+      document.getElementById('git-sync-status').style.color = 'var(--on-surface-muted)';
       document.getElementById('c-prompt').value = '';
       document.getElementById('c-docs').value = '';
       document.getElementById('ctrl-prompt-path').textContent = '-';
@@ -5853,6 +5891,11 @@
       const runnerPath = document.getElementById('c-runner-path').value.trim();
       const runWithoutTasks = !!document.getElementById('c-run-without-tasks').checked;
       const prompt = document.getElementById('c-prompt').value;
+
+      const gitRepo = document.getElementById('c-git-repo').value.trim();
+      const gitBranch = document.getElementById('c-git-branch').value.trim() || 'main';
+      const gitTargetDir = document.getElementById('c-git-target-dir').value.trim();
+
       if (provider === 'cli' && !cli_command.includes('{prompt_file}')) {
         showFieldError('c-cli-command', 'CLI command must include {prompt_file}');
         hasError = true;
@@ -5903,6 +5946,7 @@
         id, role, provider, cli_tool, cli_binary_path, cli_command, model, prompt,
         instruction: prompt,
         task_source: taskSource,
+        git_config: { repo: gitRepo, branch: gitBranch, target_dir: gitTargetDir },
         states,
         runtime: {
           working_dir: workingDir,
@@ -6133,6 +6177,57 @@
           Login with GitHub
         </a>
       `;
+    async function syncGitRepo() {
+      const agentId = document.getElementById('c-id').value.trim();
+      const repo = document.getElementById('c-git-repo').value.trim();
+      const branch = document.getElementById('c-git-branch').value.trim() || 'main';
+      const targetDir = document.getElementById('c-git-target-dir').value.trim();
+      const statusEl = document.getElementById('git-sync-status');
+      const btn = document.getElementById('btn-git-sync');
+
+      if (!agentId) {
+        alert('Please specify an Agent ID first.');
+        return;
+      }
+      if (!repo) {
+        alert('Please specify a Git Repository URL.');
+        return;
+      }
+
+      statusEl.textContent = 'Syncing...';
+      statusEl.style.color = 'var(--secondary)';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/git/clone-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            agent_id: agentId,
+            repo: repo,
+            branch: branch,
+            target_dir: targetDir
+          })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          statusEl.textContent = 'Success!';
+          statusEl.style.color = 'var(--emerald)';
+          const resolvedPath = data.resolved_path;
+          initWorkingDirOptions(resolvedPath);
+          document.getElementById('c-working-dir').value = resolvedPath;
+        } else {
+          statusEl.textContent = 'Error';
+          statusEl.style.color = 'var(--error)';
+          alert('Git Sync Error: ' + data.error);
+        }
+      } catch (e) {
+        statusEl.textContent = 'Error';
+        statusEl.style.color = 'var(--error)';
+        alert('Request failed: ' + String(e));
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     document.getElementById('c-launchd-mode').addEventListener('change', onLaunchdModeChange);

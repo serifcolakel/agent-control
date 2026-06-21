@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from engine.control_plane import ControlPlane
+from engine.routes import handle_post_git_clone_sync
+
+
+class TestGitIntegration:
+    def test_upsert_agent_stores_git_config(self, tmp_path):
+        registry_path = tmp_path / "registry.json"
+        cp = ControlPlane(registry_path, tmp_path)
+        
+        payload = {
+            "id": "git-agent",
+            "role": "Git Developer",
+            "git_config": {
+                "repo": "git@github.com:test/repo.git",
+                "branch": "feature-branch",
+                "target_dir": "data/agents/git-agent/custom-workspace"
+            }
+        }
+        
+        agent = cp.upsert_agent(payload)
+        
+        assert agent["git_config"]["repo"] == "git@github.com:test/repo.git"
+        assert agent["git_config"]["branch"] == "feature-branch"
+        assert agent["git_config"]["target_dir"] == "data/agents/git-agent/custom-workspace"
+
+    @patch("engine.git_utils.clone_and_checkout_repo")
+    def test_handle_post_git_clone_sync_success(self, mock_clone_checkout):
+        mock_handler = MagicMock()
+        mock_control_plane = MagicMock()
+        mock_control_plane.project_root = Path("/fake/root")
+        
+        mock_handler._read_json.return_value = {
+            "agent_id": "test-git-agent",
+            "repo": "git@github.com:test/repo.git",
+            "branch": "main",
+            "target_dir": "custom-workspace"
+        }
+        
+        mock_clone_checkout.return_value = {
+            "ok": True,
+            "resolved_path": "/fake/root/custom-workspace"
+        }
+        
+        handle_post_git_clone_sync(mock_handler, mock_control_plane)
+        
+        mock_clone_checkout.assert_called_once_with(
+            "git@github.com:test/repo.git",
+            "main",
+            "/fake/root/custom-workspace"
+        )
+        
+        mock_handler._send_json.assert_called_once_with({
+            "ok": True,
+            "resolved_path": "custom-workspace"
+        })
+
+    @patch("engine.git_utils.clone_and_checkout_repo")
+    def test_handle_post_git_clone_sync_missing_params(self, mock_clone_checkout):
+        mock_handler = MagicMock()
+        mock_control_plane = MagicMock()
+        
+        mock_handler._read_json.return_value = {
+            "agent_id": "test-git-agent",
+            "repo": ""
+        }
+        
+        handle_post_git_clone_sync(mock_handler, mock_control_plane)
+        
+        mock_handler._send_json.assert_called_once()
+        sent_data = mock_handler._send_json.call_args[0][0]
+        assert not sent_data["ok"]
+        assert "repo (repository URL) is required" in sent_data["error"]

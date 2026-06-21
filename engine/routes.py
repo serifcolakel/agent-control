@@ -632,6 +632,42 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
         handler._send_json({"error": str(e)})
 
 
+def handle_post_git_clone_sync(handler: Any, control_plane: Any) -> None:
+    try:
+        body = handler._read_json()
+        agent_id = str(body.get("agent_id") or "").strip()
+        repo = str(body.get("repo") or "").strip()
+        branch = str(body.get("branch") or "main").strip()
+        target_dir = str(body.get("target_dir") or "").strip()
+
+        if not agent_id:
+            raise ValueError("agent_id is required")
+        if not repo:
+            raise ValueError("repo (repository URL) is required")
+
+        # Default workspace target directory
+        if not target_dir:
+            target_dir = f"data/agents/{agent_id}/workspace"
+
+        # Make absolute if relative
+        target_path = Path(target_dir)
+        if not target_path.is_absolute():
+            target_path = control_plane.project_root / target_path
+
+        from engine.git_utils import clone_and_checkout_repo
+        result = clone_and_checkout_repo(repo, branch, str(target_path))
+        # Keep relative path in resolved_path if target_dir was relative, to look nice in UI
+        if not Path(target_dir).is_absolute():
+            try:
+                rel = Path(result["resolved_path"]).relative_to(control_plane.project_root)
+                result["resolved_path"] = str(rel)
+            except Exception:
+                pass
+        handler._send_json(result)
+    except Exception as e:
+        handler._send_json({"ok": False, "error": str(e)})
+
+
 # --- PUT handlers ---
 
 def handle_put_update_agent(handler: Any, control_plane: Any, manager: Any, path: str) -> None:

@@ -250,6 +250,7 @@ class ControlPlane:
                 "python_bin": "/usr/bin/python3",
                 "plist": f"~/Library/LaunchAgents/com.agentctrl.{aid}.plist",
             },
+            "git_config": {"repo": "", "branch": "main", "target_dir": ""},
             "rooms": {"working": "Workspace", "idle": "Lobby", "waiting": "Queue"},
             "launchd": {"label_prefix": "com.agentctrl", "mode": "daemon", "keep_alive": True},
         }
@@ -380,6 +381,16 @@ class ControlPlane:
         if "launchd" in payload and isinstance(payload["launchd"], dict):
             launchd.update(payload["launchd"])
         current["launchd"] = launchd
+
+        git_config = current.get("git_config") if isinstance(current.get("git_config"), dict) else {}
+        git_config = dict(git_config)
+        default_git = self._default_agent(aid).get("git_config") or {}
+        for k, v in default_git.items():
+            git_config.setdefault(k, v)
+        if "git_config" in payload and isinstance(payload["git_config"], dict):
+            for k, v in payload["git_config"].items():
+                git_config[k] = v
+        current["git_config"] = git_config
 
         self._apply_provider(current, payload)
 
