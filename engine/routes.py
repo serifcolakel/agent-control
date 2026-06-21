@@ -805,6 +805,32 @@ def handle_put_update_agent(handler: Any, control_plane: Any, manager: Any, path
             body["id"] = aid
             agent = control_plane.upsert_agent(body)
         manager.reload_config()
+
+        # Rewrite launchd plist if it exists or if launchd mode is set
+        try:
+            from engine.config import load_agent_config
+            cfg = load_agent_config(agent.get("id") or aid, str(control_plane.registry_path))
+            if cfg.plist_path:
+                plist_path = Path(cfg.plist_path).expanduser()
+                if plist_path.parent.exists():  # e.g. ~/Library/LaunchAgents exists
+                    from engine.launchd import write_plist
+                    from engine.plist import render_plist
+                    
+                    # Check if the service was already running
+                    running_labels = manager._label_running_map()
+                    was_running = bool(running_labels.get(cfg.launchd_label, False))
+                    
+                    # Update plist on disk
+                    write_plist(cfg.plist_path, render_plist(cfg))
+                    
+                    if was_running:
+                        from engine.launchd import bootout, bootstrap
+                        bootout(cfg.launchd_label)
+                        bootstrap(cfg.plist_path, cfg.launchd_label)
+        except Exception as plist_err:
+            import logging
+            logging.warning("Failed to update plist on agent save for %s: %s", aid, plist_err)
+
         handler._send_json({"ok": True, "agent": agent})
     except Exception as e:
         handler._send_json({"error": str(e)})

@@ -148,22 +148,24 @@ class TestGitIntegration:
 
     @patch("engine.git_utils.current_branch")
     @patch("engine.git_utils.get_remote_url")
-    @patch("pathlib.Path.iterdir")
+    @patch("engine.routes._get_registered_projects")
+    @patch("engine.routes._save_registered_projects")
     @patch("pathlib.Path.exists")
     @patch("pathlib.Path.is_dir")
-    def test_handle_get_git_projects(self, mock_is_dir, mock_exists, mock_iterdir, mock_get_remote, mock_current_branch):
+    def test_handle_get_git_projects(self, mock_is_dir, mock_exists, mock_save, mock_get_projects, mock_get_remote, mock_current_branch):
         from engine.routes import handle_get_git_projects
         mock_handler = MagicMock()
         mock_control_plane = MagicMock()
         mock_control_plane.project_root = Path("/fake/root")
 
-        mock_dir = MagicMock(spec=Path)
-        mock_dir.name = "project-x"
-        mock_dir.is_dir.return_value = True
-        mock_dir.__truediv__.return_value.exists.return_value = True
-        mock_dir.relative_to.return_value = Path("data/clones/project-x")
-
-        mock_iterdir.return_value = [mock_dir]
+        mock_get_projects.return_value = [
+            {
+                "name": "project-x",
+                "repo": "git@github.com:test/project-x.git",
+                "branch": "main",
+                "path": "/fake/root/data/clones/project-x"
+            }
+        ]
         mock_exists.return_value = True
         mock_is_dir.return_value = True
 
@@ -179,10 +181,12 @@ class TestGitIntegration:
         assert sent_data["projects"][0]["name"] == "project-x"
         assert sent_data["projects"][0]["repo"] == "git@github.com:test/project-x.git"
         assert sent_data["projects"][0]["branch"] == "main"
-        assert sent_data["projects"][0]["path"] == "data/clones/project-x"
+        assert sent_data["projects"][0]["path"] == "/fake/root/data/clones/project-x"
 
+    @patch("engine.routes._get_registered_projects")
+    @patch("engine.routes._save_registered_projects")
     @patch("engine.git_utils.clone_and_checkout_repo")
-    def test_handle_post_git_project_success(self, mock_clone):
+    def test_handle_post_git_project_success(self, mock_clone, mock_save, mock_get_projects):
         from engine.routes import handle_post_git_project
         mock_handler = MagicMock()
         mock_control_plane = MagicMock()
@@ -191,13 +195,14 @@ class TestGitIntegration:
         mock_handler._read_json.return_value = {
             "repo": "git@github.com:test/repo.git",
             "branch": "main",
-            "name": "my-cloned-repo"
+            "path": "/fake/root/data/clones/my-cloned-repo"
         }
 
         mock_clone.return_value = {
             "ok": True,
             "resolved_path": "/fake/root/data/clones/my-cloned-repo"
         }
+        mock_get_projects.return_value = []
 
         handle_post_git_project(mock_handler, mock_control_plane)
 
@@ -206,10 +211,10 @@ class TestGitIntegration:
             "main",
             "/fake/root/data/clones/my-cloned-repo"
         )
-        mock_handler._send_json.assert_called_once_with({
-            "ok": True,
-            "resolved_path": "data/clones/my-cloned-repo"
-        })
+        mock_handler._send_json.assert_called_once()
+        sent_data = mock_handler._send_json.call_args[0][0]
+        assert sent_data["ok"]
+        assert sent_data["resolved_path"] == "/fake/root/data/clones/my-cloned-repo"
 
     def test_handle_post_git_project_validation(self):
         from engine.routes import handle_post_git_project
@@ -219,7 +224,7 @@ class TestGitIntegration:
         mock_handler._read_json.return_value = {
             "repo": "git@github.com:test/repo.git",
             "branch": "main",
-            "name": "../malicious"
+            "path": ""
         }
 
         handle_post_git_project(mock_handler, mock_control_plane)
@@ -227,19 +232,31 @@ class TestGitIntegration:
         mock_handler._send_json.assert_called_once()
         sent_data = mock_handler._send_json.call_args[0][0]
         assert not sent_data["ok"]
-        assert "Folder name must contain only letters" in sent_data["error"]
+        assert "path (destination folder) is required" in sent_data["error"]
 
+    @patch("engine.routes._get_registered_projects")
+    @patch("engine.routes._save_registered_projects")
     @patch("shutil.rmtree")
     @patch("pathlib.Path.exists")
-    def test_handle_delete_git_project(self, mock_exists, mock_rmtree):
+    @patch("pathlib.Path.is_dir")
+    def test_handle_delete_git_project(self, mock_is_dir, mock_exists, mock_rmtree, mock_save, mock_get_projects):
         from engine.routes import handle_delete_git_project
         mock_handler = MagicMock()
         mock_control_plane = MagicMock()
         mock_control_plane.project_root = Path("/fake/root")
 
+        mock_get_projects.return_value = [
+            {
+                "name": "my-cloned-repo",
+                "repo": "git@github.com:test/repo.git",
+                "branch": "main",
+                "path": "/fake/root/data/clones/my-cloned-repo"
+            }
+        ]
         mock_exists.return_value = True
+        mock_is_dir.return_value = True
 
-        handle_delete_git_project(mock_handler, mock_control_plane, "name=my-cloned-repo")
+        handle_delete_git_project(mock_handler, mock_control_plane, "path=/fake/root/data/clones/my-cloned-repo")
 
         mock_rmtree.assert_called_once_with(Path("/fake/root/data/clones/my-cloned-repo"))
         mock_handler._send_json.assert_called_once_with({"ok": True})

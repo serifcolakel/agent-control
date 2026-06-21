@@ -324,7 +324,7 @@ class ControlPlane:
             current["instruction"] = str(payload.get("instruction") or "")
         elif "prompt" in payload:
             current["instruction"] = str(payload.get("prompt") or "")
-        for key in ("timeout_seconds", "max_tasks_per_cycle", "cooldown_minutes_on_failure"):
+        for key in ("timeout_seconds", "max_tasks_per_cycle", "cooldown_minutes_on_failure", "start_interval_seconds"):
             if key in payload:
                 current[key] = int(payload.get(key) or current.get(key) or 0)
         if "skills" in payload and isinstance(payload["skills"], list):
@@ -420,6 +420,34 @@ class ControlPlane:
                 # Keep env TARGET_REPO_DIR aligned
                 if "env" in current["runtime"] and isinstance(current["runtime"]["env"], dict):
                     current["runtime"]["env"]["TARGET_REPO_DIR"] = resolved_str
+                
+                # Also register this in the general git_projects list
+                try:
+                    with self._conn() as conn:
+                        row = conn.execute("SELECT value FROM settings WHERE key = 'git_projects'").fetchone()
+                        projects = []
+                        if row:
+                            try:
+                                projects = json.loads(row[0])
+                            except Exception:
+                                pass
+                        
+                        # Filter out any projects that have the same resolved path
+                        projects = [p for p in projects if p.get("path") != resolved]
+                        projects.append({
+                            "name": Path(resolved).name,
+                            "repo": repo_url,
+                            "branch": git_config.get("branch", "main"),
+                            "path": resolved
+                        })
+                        
+                        val = json.dumps(projects, ensure_ascii=False)
+                        conn.execute(
+                            "INSERT OR REPLACE INTO settings(key, value, updated_at) VALUES('git_projects', ?, CURRENT_TIMESTAMP)",
+                            (val,)
+                        )
+                except Exception as ex:
+                    _logging.error("[git] Failed to register auto-cloned project in settings: %s", ex)
             else:
                 _logging.error("[git] Auto-clone failed: %s", result.get("error"))
 

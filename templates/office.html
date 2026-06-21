@@ -3645,7 +3645,14 @@
             </div>
             <div class="ctrl-row" style="margin-bottom: 8px;">
               <div class="ctrl-label">Workspace Folder</div>
-              <input id="c-git-target-dir" class="ctrl-input" placeholder="e.g. data/agents/{id}/workspace" />
+              <div style="display: flex; gap: 8px; width: 100%;">
+                <input id="c-git-target-dir" class="ctrl-input" placeholder="e.g. /Users/username/Projects/my-project" style="flex: 1;" />
+                <button class="btn btn-secondary" type="button" onclick="openFolderPicker('agent-git-target', '..')" style="padding: 0 10px;" title="Select Target Folder">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <div style="display: flex; gap: 8px; align-items: center; margin-top: 10px;">
               <button class="btn btn-ghost" id="btn-git-sync" onclick="syncGitRepo()" type="button" style="border-color: rgba(129,236,255,0.4); color: var(--primary); font-size: 0.7rem; padding: 6px 12px;">
@@ -5853,15 +5860,11 @@
         document.getElementById('c-task-source-local').value = path;
         document.getElementById('ctrl-status').textContent = 'Task source folder selected: ' + path;
       } else if (folderPickerState.target === 'clone-target') {
-        let targetName = path;
-        const prefix = 'data/clones/';
-        if (path.startsWith(prefix)) {
-          targetName = path.substring(prefix.length);
-        } else if (path.includes('/data/clones/')) {
-          targetName = path.substring(path.indexOf('/data/clones/') + '/data/clones/'.length);
-        }
-        document.getElementById('gp-folder-name').value = targetName;
-        document.getElementById('ctrl-status').textContent = 'Clone target folder selected: ' + targetName;
+        document.getElementById('gp-folder-name').value = path;
+        document.getElementById('ctrl-status').textContent = 'Clone target directory selected: ' + path;
+      } else if (folderPickerState.target === 'agent-git-target') {
+        document.getElementById('c-git-target-dir').value = path;
+        document.getElementById('ctrl-status').textContent = 'Workspace folder selected: ' + path;
       }
       closeFolderPicker();
     }
