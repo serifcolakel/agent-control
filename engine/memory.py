@@ -60,7 +60,6 @@ class MemoryStore:
             """
         )
         self.conn.commit()
-        self._add_column_if_missing("runs", "agent_id", "TEXT NOT NULL DEFAULT 'unknown'")
         self._add_column_if_missing("agent_events", "payload_json", "TEXT")
 
     def _add_column_if_missing(self, table: str, column: str, definition: str) -> None:

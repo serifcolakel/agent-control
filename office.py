@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from engine.control_plane import ControlPlane
-from engine.sysinfo import get_system_info, get_managed_services
+from engine.sysinfo import get_system_info
 from engine.agent_manager import AgentManager
 from engine import routes
 
@@ -61,7 +61,7 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
         elif path == "/api/version":
             routes.handle_get_version(self, PROJECT_ROOT)
         elif path == "/api/sysinfo":
-            routes.handle_get_sysinfo(self, get_system_info)
+            routes.handle_get_sysinfo(self, get_system_info, SERVICE_FILTER)
         elif path.startswith("/assets/"):
             routes.handle_get_asset(self, PROJECT_ROOT, path)
         elif path == "/api/agents":

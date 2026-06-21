@@ -85,7 +85,7 @@ class TestLabelRunningMap:
     def test_handles_missing_pid_key(self, mock_gms):
         mock_gms.return_value = [{"name": "com.agentctrl.test"}]
         result = AgentManager._label_running_map()
-        assert result["com.agentctrl.test"] is True
+        assert result["com.agentctrl.test"] is False
 
 
 class TestClearAgentRuntimeDir:

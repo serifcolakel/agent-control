@@ -22,7 +22,7 @@ def invalidate_services_cache() -> None:
     _sysinfo_cache = None
 
 
-def get_managed_services(service_filter: str = "agentctrl", project_root: Path | None = None) -> list[dict[str, Any]]:
+def get_managed_services(service_filter: str = "agentctrl") -> list[dict[str, Any]]:
     """Parse launchctl list to find matching managed services."""
     global _services_cache, _services_cache_time
     now = time.time()
@@ -61,7 +61,7 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
 
     info = {"processes": [], "cli_active": False, "cpu_pct": 0, "ram_pct": 0, "native_services": []}
     try:
-        info["native_services"] = get_managed_services(service_filter, project_root)
+        info["native_services"] = get_managed_services(service_filter)
         active_labels = {s.get("name", "") for s in info["native_services"] if s.get("pid") != "-"}
 
         result = subprocess.run(

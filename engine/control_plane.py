@@ -287,9 +287,11 @@ class ControlPlane:
             })
             if cli_tool:
                 agent["runtime"]["env"]["AGENT_CLI_TOOL"] = cli_tool
-            if payload.get("model"):
-                agent["runtime"]["env"]["AGENT_MODEL"] = str(payload["model"])
-                agent["runtime"]["env"]["PROVIDER_MODEL"] = str(payload["model"])
+            model_val = payload.get("model")
+            if model_val is not None:
+                agent["model"] = str(model_val)
+                agent["runtime"]["env"]["AGENT_MODEL"] = str(model_val)
+                agent["runtime"]["env"]["PROVIDER_MODEL"] = str(model_val)
         elif provider in {"claude", "noop"}:
             agent["provider"] = provider
             agent.setdefault("runtime", {}).setdefault("env", {})["PROVIDER_TYPE"] = provider

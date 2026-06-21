@@ -43,7 +43,8 @@ class AgentManager:
         running: dict[str, bool] = {}
         for s in get_managed_services():
             name = s.get("name", "")
-            running[name] = (s.get("pid") != "-")
+            pid = s.get("pid")
+            running[name] = pid is not None and pid != "-"
         return running
 
     @staticmethod

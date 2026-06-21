@@ -58,8 +58,8 @@ def handle_get_version(handler: Any, project_root: Path) -> None:
     handler._send_json({"version": office_mtime})
 
 
-def handle_get_sysinfo(handler: Any, get_system_info_func: Callable[[], dict[str, Any]]) -> None:
-    handler._send_json(get_system_info_func())
+def handle_get_sysinfo(handler: Any, get_system_info_func: Callable[..., dict[str, Any]], service_filter: str = "agentctrl") -> None:
+    handler._send_json(get_system_info_func(service_filter))
 
 
 def handle_get_asset(handler: Any, project_root: Path, path: str) -> None:
@@ -258,7 +258,7 @@ def handle_get_agent_runs(handler: Any, manager: Any, agent_id: str, query_strin
 
         # Find the agent's db path via the manager's inspector
         inspector = manager.get_runtime_inspector()
-        agent_info = next((a for a in inspector.get("agents", []) if a.get("agent_id") == agent_id), None)
+        agent_info = next((a for a in inspector.get("items", []) if a.get("id") == agent_id), None)
         db_path = agent_info.get("db_path") if agent_info else None
 
         if not db_path or not Path(db_path).exists():
@@ -383,7 +383,8 @@ def handle_post_create_agent(handler: Any, control_plane: Any, manager: Any) -> 
         body = handler._read_json()
         agent = control_plane.upsert_agent(body)
         manager.reload_config()
-        handler._send_json({"ok": True, "agent": agent})
+        fresh = control_plane.find_agent(agent.get("id", ""))
+        handler._send_json({"ok": True, "agent": fresh or agent})
     except Exception as e:
         handler._send_json({"error": str(e)})
 
@@ -668,7 +669,6 @@ def _get_registered_projects(control_plane: Any) -> list[dict[str, Any]]:
     with control_plane._conn() as conn:
         row = conn.execute("SELECT value FROM settings WHERE key = 'git_projects'").fetchone()
         if row:
-            import json
             try:
                 return json.loads(row[0])
             except Exception:
@@ -677,7 +677,6 @@ def _get_registered_projects(control_plane: Any) -> list[dict[str, Any]]:
 
 
 def _save_registered_projects(control_plane: Any, projects: list[dict[str, Any]]) -> None:
-    import json
     val = json.dumps(projects, ensure_ascii=False)
     with control_plane._conn() as conn:
         conn.execute(
@@ -875,9 +874,7 @@ def handle_github_login(handler: Any, control_plane: Any) -> None:
 
 
 def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> None:
-    from urllib.parse import parse_qs, urlencode
-    import urllib.request
-    import json
+    from urllib.parse import urlencode
     import base64
 
     qs = parse_qs(parsed.query)

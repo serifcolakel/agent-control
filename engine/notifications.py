@@ -1,13 +1,14 @@
+from __future__ import annotations
+
 import http.client
 import json
 import logging
 import os
 import sqlite3
 from pathlib import Path
-from typing import Optional, Tuple
 
 
-def _load_telegram_secrets() -> Tuple[Optional[str], Optional[str]]:
+def _load_telegram_secrets() -> tuple[str | None, str | None]:
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
     if token and chat_id:
@@ -15,7 +16,7 @@ def _load_telegram_secrets() -> Tuple[Optional[str], Optional[str]]:
 
     db_candidates = [
         Path(__file__).resolve().parent / "data" / "agentctrl.db",
-        Path(__file__).resolve().parents[2] / "engine" / "data" / "agentctrl.db",
+        Path(__file__).resolve().parents[1] / "engine" / "data" / "agentctrl.db",
     ]
 
     for db_path in db_candidates:
