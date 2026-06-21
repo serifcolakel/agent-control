@@ -265,8 +265,8 @@ class CliProviderAdapter(ProviderAdapter):
                 time.sleep(0.3)
                 if proc.poll() is None:
                     os.killpg(pgid, signal.SIGKILL)
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.warning("CLI provider: terminate process group error for pid %s: %s", proc.pid, exc)
 
     def preflight_check(self) -> ProviderResult:
         if not self.command_template:

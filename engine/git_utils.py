@@ -7,8 +7,11 @@ from pathlib import Path
 from typing import Any
 
 
+_GIT_TIMEOUT = 60
+
+
 def _run(args: list[str], cwd: str | None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(args, capture_output=True, text=True, check=False, cwd=cwd)
+    return subprocess.run(args, capture_output=True, text=True, check=False, cwd=cwd, timeout=_GIT_TIMEOUT)
 
 
 def current_branch(repo_dir: str = ".") -> str:

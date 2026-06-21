@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import subprocess
 from pathlib import Path
 
@@ -19,7 +18,7 @@ LEGACY_LABELS = [
 
 
 def _run(cmd: list[str]) -> tuple[int, str, str]:
-    p = subprocess.run(cmd, capture_output=True, text=True)
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
     return p.returncode, p.stdout.strip(), p.stderr.strip()
 
 

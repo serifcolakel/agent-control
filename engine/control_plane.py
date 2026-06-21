@@ -414,7 +414,7 @@ class ControlPlane:
             _logging.info("[git] Auto-cloning repository on save: %s to %s", repo_url, target_dir)
             result = clone_and_checkout_repo(repo_url, git_config.get("branch", "main"), str(target_path))
             if result.get("ok"):
-                resolved = result["resolved_path"]
+                resolved = result.get("resolved_path", "")
                 try:
                     rel = Path(resolved).relative_to(self.project_root)
                     resolved_str = str(rel)

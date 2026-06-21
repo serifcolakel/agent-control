@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import sqlite3
 import shutil
@@ -95,7 +96,8 @@ class AgentManager:
                         size = f.tell()
                         f.seek(max(0, size - 20000), os.SEEK_SET)
                         content = f.read().decode("utf-8", errors="replace")
-                except Exception:
+                except Exception as exc:
+                    logging.warning("AgentManager: failed to read log %s: %s", log_path, exc)
                     content = ""
             if state.get("status") in {"Standby"}:
                 state = OfficeEngine.parse_log(content, is_active, a.get("rooms", {}))
@@ -128,7 +130,8 @@ class AgentManager:
                         for t in ("runs", "handoffs", "cooldowns", "agent_events", "kv_store"):
                             try:
                                 c = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-                            except Exception:
+                            except Exception as exc:
+                                logging.warning("AgentManager: table count failed for %s: %s", a.get("id", "?"), exc)
                                 c = None
                             row["db"]["tables"][t] = c
                         try:
@@ -139,7 +142,8 @@ class AgentManager:
                                 """
                             ).fetchall()
                             row["db"]["last_events"] = [dict(x) for x in ev]
-                        except Exception:
+                        except Exception as exc:
+                            logging.warning("AgentManager: last events query failed for %s: %s", a.get("id", "?"), exc)
                             row["db"]["last_events"] = []
                 except Exception as exc:
                     row["db"]["error"] = str(exc)
@@ -186,7 +190,7 @@ class AgentManager:
                     write_plist(cfg.plist_path, render_plist(cfg))
                     bootstrap(cfg.plist_path, cfg.launchd_label)
                 else:
-                    subprocess.Popen(agent["command"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.Popen(agent.get("command", []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 send_telegram_message(f"▶️ *{role}* started.")
                 return {"ok": True}
 
@@ -199,9 +203,9 @@ class AgentManager:
                     write_plist(cfg.plist_path, render_plist(cfg))
                     bootstrap(cfg.plist_path, cfg.launchd_label)
                 else:
-                    print(f"RESTARTING via process: {agent['command']}")
+                    print(f"RESTARTING via process: {agent.get('command', [])}")
                     if lock and Path(lock).exists(): Path(lock).unlink()
-                    subprocess.Popen(agent["command"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    subprocess.Popen(agent.get("command", []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
                 send_telegram_message(f"🔄 *{role}* restarted.")
                 return {"ok": True}

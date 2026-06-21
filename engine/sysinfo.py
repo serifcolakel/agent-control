@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import subprocess
 import threading
 import time
@@ -53,7 +54,8 @@ def get_managed_services(service_filter: str = "agentctrl") -> list[dict[str, An
             _services_cache = parsed
             _services_cache_time = now
         return parsed
-    except Exception:
+    except Exception as exc:
+        logging.warning("sysinfo: launchctl list failed: %s", exc)
         return []
 
 

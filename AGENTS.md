@@ -484,6 +484,73 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Renamed to `line`
   - Verify: `python3 -m compileall engine/agent_manager.py`
 
+### P13 — Code Quality, Type Safety & Logging Improvements
+
+- [x] **P13-A** Add type annotations to `OfficeEngine.parse_db_state` and `parse_log`
+  - Target: `engine/office_engine.py:9,99` — fully untyped public methods
+  - Fix: Added `from __future__ import annotations`, parameter/return types
+  - Verify: `python3 -m compileall engine/office_engine.py`
+
+- [x] **P13-B** Add logging to bare except in `office_engine.py`
+  - Target: `engine/office_engine.py:43,75` — silent exception swallowing
+  - Fix: Added `logging.warning(...)` with context in both bare except blocks
+  - Verify: `python3 -m compileall engine/office_engine.py`
+
+- [x] **P13-C** Fix `l` variable name readability in `office_engine.py`
+  - Target: `engine/office_engine.py:108` — `[l.strip() for l in lines[-40:]]`
+  - Fix: Renamed `l` to `line`
+  - Verify: `python3 -m compileall engine/office_engine.py`
+
+- [x] **P13-D** Add logging to bare except in `agent_manager.py`
+  - Target: `engine/agent_manager.py:98,131,142` — 3 silent except blocks
+  - Fix: Added `logging.warning(...)` with agent_id context to each
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+
+- [x] **P13-E** Fix `agent["command"]` KeyError risk in `agent_manager.py`
+  - Target: `engine/agent_manager.py:189,202,204` — direct `agent["command"]` without `.get()`
+  - Fix: Changed all 3 to `agent.get("command", [])`
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+
+- [x] **P13-F** Add logging to bare except in `sysinfo.py`
+  - Target: `engine/sysinfo.py:56` — silent exception swallowing in `get_managed_services`
+  - Fix: Added `logging.warning(...)` with exception context
+  - Verify: `python3 -m compileall engine/sysinfo.py`
+
+- [x] **P13-G** Add logging to bare except in `provider_cli.py`
+  - Target: `engine/provider_cli.py:268` — `_terminate_process_group` silent `except Exception: pass`
+  - Fix: Added `logging.warning(...)` with pid context
+  - Verify: `python3 -m compileall engine/provider_cli.py`
+
+- [x] **P13-H** Raise `logging.debug` → `logging.warning` in `notifications.py`
+  - Target: `engine/notifications.py:36` — Telegram secrets load failure logged at debug level
+  - Fix: Changed to `logging.warning` so failures are visible in production logs
+  - Verify: `python3 -m compileall engine/notifications.py`
+
+- [x] **P13-I** Add logging to bare excepts in `routes.py`
+  - Target: `engine/routes.py:56,631,679` — 3 silent `except Exception: pass` blocks
+  - Fix: Added `logging.warning(...)` with context to each
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P13-J** Fix `result["resolved_path"]` without `.get()` across codebase
+  - Target: `engine/control_plane.py:417`, `engine/routes.py:664,744` — KeyError risk if result dict is missing key
+  - Fix: Changed all 3 to `result.get("resolved_path", "")`
+  - Verify: `python3 -m compileall engine/control_plane.py engine/routes.py`
+
+- [x] **P13-K** Add timeout to `git_utils._run` and `migrate_launchd._run`
+  - Target: `engine/git_utils.py:11`, `migrate_launchd.py:22` — subprocess calls could hang indefinitely
+  - Fix: Added `timeout=60` to git operations, `timeout=10` to launchctl
+  - Verify: `python3 -m compileall engine/git_utils.py migrate_launchd.py`
+
+- [x] **P13-L** Add type annotations to `runner.py` public functions
+  - Target: `runner.py:49,64,94` — `signal_handler`, `build_provider`, `build_tracker` missing types
+  - Fix: Added parameter/return types; added `TrackerAdapter` import
+  - Verify: `python3 -m compileall runner.py`
+
+- [x] **P13-M** Remove unused imports
+  - Target: `migrate_launchd.py:5` (`json`), `office_registry.py:4` (`AgentConfig`)
+  - Fix: Removed unused imports
+  - Verify: `python3 -m compileall migrate_launchd.py engine/office_registry.py`
+
 ---
 
 ## 5. Git Flow

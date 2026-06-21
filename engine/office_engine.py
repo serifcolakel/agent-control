@@ -1,13 +1,17 @@
+from __future__ import annotations
+
+import logging
 import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 
 class OfficeEngine:
     @staticmethod
-    def parse_db_state(db_path, agent_id, is_active, rooms):
-        state = {"status": "Standby", "room": "Home", "task": "Awaiting next directive", "task_id": None, "history": [], "logs": []}
+    def parse_db_state(db_path: str | None, agent_id: str, is_active: bool, rooms: dict[str, str]) -> dict[str, Any]:
+        state: dict[str, Any] = {"status": "Standby", "room": "Home", "task": "Awaiting next directive", "task_id": None, "history": [], "logs": []}
         if not db_path or not Path(db_path).exists():
             return state
         try:
@@ -40,7 +44,8 @@ class OfficeEngine:
                     """,
                     (agent_id,),
                 ).fetchall()
-        except Exception:
+        except Exception as exc:
+            logging.warning("OfficeEngine.parse_db_state db query failed for %s: %s", agent_id, exc)
             return state
 
         if recent:
@@ -72,8 +77,8 @@ class OfficeEngine:
         last_age_sec = None
         try:
             last_age_sec = (datetime.now(timezone.utc) - datetime.fromisoformat(created_at)).total_seconds()
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.warning("OfficeEngine.parse_db_state date parsing error for %s: %s", agent_id, exc)
 
         if et in {"task_start"}:
             state.update({"status": "Working", "room": rooms.get("working", "Office"), "task_id": tid or None, "task": task_text})
@@ -97,15 +102,15 @@ class OfficeEngine:
         return state
 
     @staticmethod
-    def parse_log(content, is_active, rooms):
-        state = {"status": "Standby", "room": "Home", "task": "Awaiting next directive", "task_id": None, "history": [], "logs": []}
+    def parse_log(content: str | None, is_active: bool, rooms: dict[str, str]) -> dict[str, Any]:
+        state: dict[str, Any] = {"status": "Standby", "room": "Home", "task": "Awaiting next directive", "task_id": None, "history": [], "logs": []}
         if not is_active:
             state.update({"status": "Offline", "room": "Lobby", "task": "Node inactive"})
             return state
         if not content:
             return state
         lines = content.splitlines()
-        state["logs"] = [l.strip() for l in lines[-40:] if l.strip()]
+        state["logs"] = [line.strip() for line in lines[-40:] if line.strip()]
         completed = re.findall(r"Task ([\w.-]+) completed with status=(?:completed|success)", content)
         completed += re.findall(r"Task ([\w.-]+)\s+→\s+status=(?:completed|success)", content)
         state["history"] = list(dict.fromkeys(completed).keys())[-10:]

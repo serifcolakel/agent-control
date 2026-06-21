@@ -53,7 +53,8 @@ def handle_get_health(handler: Any, server_start_time: float, control_plane: Any
 def handle_get_version(handler: Any, project_root: Path) -> None:
     try:
         office_mtime = int((project_root / "office.py").stat().st_mtime)
-    except Exception:
+    except Exception as exc:
+        logging.warning("routes: stat office.py failed: %s", exc)
         office_mtime = 0
     handler._send_json({"version": office_mtime})
 
@@ -628,8 +629,8 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
         finally:
             try:
                 Path(prompt_file).unlink(missing_ok=True)
-            except Exception:
-                pass
+            except Exception as exc:
+                logging.warning("routes: temp file cleanup failed: %s", exc)
     except Exception as e:
         handler._send_json({"error": str(e)})
 
@@ -661,7 +662,7 @@ def handle_post_git_clone_sync(handler: Any, control_plane: Any) -> None:
         # Keep relative path in resolved_path if target_dir was relative, to look nice in UI
         if not Path(target_dir).is_absolute():
             try:
-                rel = Path(result["resolved_path"]).relative_to(control_plane.project_root)
+                rel = Path(result.get("resolved_path", "")).relative_to(control_plane.project_root)
                 result["resolved_path"] = str(rel)
             except Exception:
                 pass
@@ -676,8 +677,8 @@ def _get_registered_projects(control_plane: Any) -> list[dict[str, Any]]:
         if row:
             try:
                 return json.loads(row[0])
-            except Exception:
-                pass
+            except Exception as exc:
+                logging.warning("routes: failed to parse git_projects JSON: %s", exc)
     return []
 
 
@@ -741,7 +742,7 @@ def handle_post_git_project(handler: Any, control_plane: Any) -> None:
         result = clone_and_checkout_repo(repo, branch, str(target_path))
         
         if result.get("ok"):
-            resolved = result["resolved_path"]
+            resolved = result.get("resolved_path", "")
             projects = _get_registered_projects(control_plane)
             projects = [p for p in projects if p.get("path") != resolved]
             projects.append({

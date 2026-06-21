@@ -1,7 +1,7 @@
 """Map central registry.json into Office dashboard agent rows."""
 from __future__ import annotations
 
-from .config import AgentConfig, load_registry
+from .config import load_registry
 
 
 def dashboard_agents(registry_path: str | None = None) -> list[dict]:

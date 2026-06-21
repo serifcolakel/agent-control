@@ -34,7 +34,7 @@ def _load_telegram_secrets() -> tuple[str | None, str | None]:
             if token and chat_id:
                 break
         except Exception as exc:
-            logging.debug("Telegram secrets load failed from %s: %s", db_path, exc)
+            logging.warning("Telegram secrets load failed from %s: %s", db_path, exc)
 
     return token, chat_id
 

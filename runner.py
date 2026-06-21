@@ -34,6 +34,7 @@ from engine.models import MemoryContext, Task
 from engine.notifications import send_telegram_message
 from engine.orchestrator import Orchestrator
 from engine.strategies import PromptManager
+from engine.tracker_base import TrackerAdapter
 from engine.tracker_local import LocalTrackerAdapter
 
 
@@ -46,7 +47,7 @@ RUNNER_DEFAULTS = {
 }
 
 
-def signal_handler(sig, frame):
+def signal_handler(sig: int, frame: object | None) -> None:
     global _SHUTTING_DOWN
     if _SHUTTING_DOWN:
         return
@@ -61,7 +62,7 @@ signal.signal(signal.SIGINT, signal_handler)
 
 # ── Provider factory ─────────────────────────────────────────────────────────
 
-def build_provider(cfg: AgentConfig):
+def build_provider(cfg: AgentConfig) -> object:
     from engine.provider_noop import NoopProviderAdapter
 
     t = cfg.provider
