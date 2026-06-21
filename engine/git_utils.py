@@ -92,3 +92,10 @@ def clone_and_checkout_repo(repo_url: str, branch: str, target_dir: str) -> dict
 
     return {"ok": True, "resolved_path": str(path.resolve())}
 
+
+def get_remote_url(repo_dir: str = ".") -> str:
+    """Retrieve the remote origin URL of a cloned git repository."""
+    r = _run(["git", "config", "--get", "remote.origin.url"], cwd=repo_dir)
+    return r.stdout.strip()
+
+

@@ -668,6 +668,85 @@ def handle_post_git_clone_sync(handler: Any, control_plane: Any) -> None:
         handler._send_json({"ok": False, "error": str(e)})
 
 
+def handle_get_git_projects(handler: Any, control_plane: Any) -> None:
+    try:
+        from engine.git_utils import current_branch, get_remote_url
+        clones_dir = control_plane.project_root / "data" / "clones"
+        projects = []
+        if clones_dir.exists() and clones_dir.is_dir():
+            for child in clones_dir.iterdir():
+                if child.is_dir() and (child / ".git").exists():
+                    name = child.name
+                    path_str = str(child.relative_to(control_plane.project_root))
+                    repo = get_remote_url(str(child))
+                    branch = current_branch(str(child))
+                    projects.append({
+                        "name": name,
+                        "repo": repo,
+                        "branch": branch,
+                        "path": path_str
+                    })
+        handler._send_json({"ok": True, "projects": projects})
+    except Exception as e:
+        handler._send_json({"ok": False, "error": str(e)})
+
+
+def handle_post_git_project(handler: Any, control_plane: Any) -> None:
+    try:
+        body = handler._read_json()
+        repo = str(body.get("repo") or "").strip()
+        branch = str(body.get("branch") or "main").strip()
+        name = str(body.get("name") or "").strip()
+
+        if not repo:
+            raise ValueError("repo (repository URL) is required")
+        if not name:
+            raise ValueError("name (folder name) is required")
+        
+        import re
+        if not re.match(r"^[a-zA-Z0-9_\-]+$", name):
+            raise ValueError("Folder name must contain only letters, numbers, underscores, and hyphens")
+
+        target_dir = control_plane.project_root / "data" / "clones" / name
+
+        from engine.git_utils import clone_and_checkout_repo
+        result = clone_and_checkout_repo(repo, branch, str(target_dir))
+        
+        if result.get("ok"):
+            try:
+                rel = Path(result["resolved_path"]).relative_to(control_plane.project_root)
+                result["resolved_path"] = str(rel)
+            except Exception:
+                pass
+        handler._send_json(result)
+    except Exception as e:
+        handler._send_json({"ok": False, "error": str(e)})
+
+
+def handle_delete_git_project(handler: Any, control_plane: Any, query: str) -> None:
+    try:
+        from urllib.parse import parse_qs
+        qs = parse_qs(query)
+        name = qs.get("name", [None])[0]
+        if not name:
+            raise ValueError("name parameter is required")
+
+        import re
+        if not re.match(r"^[a-zA-Z0-9_\-]+$", name):
+            raise ValueError("Invalid project name")
+
+        target_dir = control_plane.project_root / "data" / "clones" / name
+        if not target_dir.exists():
+            raise ValueError(f"Project '{name}' does not exist")
+
+        import shutil
+        shutil.rmtree(target_dir)
+        handler._send_json({"ok": True})
+    except Exception as e:
+        handler._send_json({"ok": False, "error": str(e)})
+
+
+
 # --- PUT handlers ---
 
 def handle_put_update_agent(handler: Any, control_plane: Any, manager: Any, path: str) -> None:
@@ -826,7 +905,8 @@ def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> Non
     user_profile = {
         "login": user_data.get("login"),
         "name": user_data.get("name") or user_data.get("login"),
-        "avatar": user_data.get("avatar_url")
+        "avatar": user_data.get("avatar_url"),
+        "access_token": access_token
     }
     user_json = json.dumps(user_profile, ensure_ascii=False)
     cookie_val = base64.b64encode(user_json.encode("utf-8")).decode("utf-8")

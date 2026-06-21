@@ -3072,6 +3072,15 @@
               data-tip="Prompt dosyalarını, suggestion havuzunu ve AI iyileştirme akışını yönetir."><img
                 src="/assets/info-badge.svg" class="info-tip" alt="" /></span>
           </button>
+          <button class="btn btn-ghost" onclick="openGitProjectsModal()">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M8 7H5a2 2 0 00-2 2v6a2 2 0 002 2h3m0-10h8a2 2 0 012 2v6a2 2 0 01-2 2h-3m3-10V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2" />
+            </svg>
+            GIT PROJECTS
+            <span class="info-tip-wrap" tabindex="0"
+              data-tip="Genel klonlama klasöründeki Git projelerini yönetir."><img src="/assets/info-badge.svg"
+                class="info-tip" alt="" /></span>
+          </button>
           <button class="btn btn-secondary" onclick="resetDashboard()">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" stroke-linecap="round" />
@@ -3859,6 +3868,69 @@
       </div>
       <div class="folder-body">
         <div id="folder-list" class="folder-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GIT PROJECTS MODAL -->
+  <div class="ctrl-backdrop" id="git-projects-backdrop" onclick="closeGitProjectsModal()">
+    <div class="ctrl-modal" onclick="event.stopPropagation()" style="max-width: 900px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
+      <div class="ctrl-head">
+        <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)">
+          GIT PROJECTS MANAGER
+          <span class="info-tip-wrap" tabindex="0" data-tip="Decoupled repository management. Clone repos to data/clones/ and assign to agents.">
+            <img src="/assets/info-badge.svg" class="info-tip" alt="" />
+          </span>
+        </div>
+        <button class="btn btn-secondary" onclick="closeGitProjectsModal()">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>CLOSE
+        </button>
+      </div>
+
+      <div style="flex: 1; overflow-y: auto; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <!-- Left Side: Clone & Register Form -->
+        <div class="ctrl-col" style="border-right: 1px dashed rgba(129,236,255,0.1); padding-right: 20px;">
+          <div style="font-weight:700; color:var(--primary); font-size:0.75rem; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.05em;">Clone & Register Project</div>
+          
+          <!-- GitHub repositories browser (shows only if logged in) -->
+          <div id="git-github-repos-container" style="display:none; margin-bottom:12px; padding:10px; background:rgba(129,236,255,0.05); border:1px solid rgba(129,236,255,0.15); border-radius:4px;">
+            <div class="ctrl-label" style="font-size:0.65rem; color:var(--primary);">Your GitHub Repositories</div>
+            <select id="git-github-repos-select" class="ctrl-select" style="width:100%; margin-top:4px;" onchange="onSelectGitHubRepo(this.value)">
+              <option value="">-- Choose a Repository --</option>
+            </select>
+          </div>
+          <div id="git-github-repos-fallback" style="margin-bottom:12px; font-size:0.65rem; color:var(--on-surface-muted);">
+            💡 <em>Login with GitHub in the left panel to browse your repositories here.</em>
+          </div>
+
+          <div class="ctrl-label">Git Repository URL</div>
+          <input id="gp-repo-url" class="ctrl-input" placeholder="e.g. https://github.com/user/repo.git" style="width:100%; margin-bottom:10px;" oninput="onRepoUrlInput(this.value)" />
+
+          <div class="ctrl-label">Branch</div>
+          <input id="gp-branch" class="ctrl-input" placeholder="main" style="width:100%; margin-bottom:10px;" value="main" />
+
+          <div class="ctrl-label">Target Folder Name (under data/clones/)</div>
+          <input id="gp-folder-name" class="ctrl-input" placeholder="e.g. my-project-main" style="width:100%; margin-bottom:15px;" />
+
+          <button class="btn btn-primary" id="btn-gp-clone" onclick="cloneGitProject()" style="width:100%; justify-content:center;">
+            <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            CLONE & REGISTER
+          </button>
+          
+          <div id="gp-clone-status" style="margin-top:10px; font-family:var(--font-mono); font-size:0.65rem; text-align:center;"></div>
+        </div>
+
+        <!-- Right Side: Cloned Projects List -->
+        <div class="ctrl-col" style="display:flex; flex-direction:column; min-height:300px;">
+          <div style="font-weight:700; color:var(--primary); font-size:0.75rem; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.05em;">Registered Git Projects</div>
+          <div id="gp-list-container" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
+            <!-- Will be populated dynamically -->
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -5134,10 +5206,22 @@
       }
     }
 
-    function initWorkingDirOptions(selected = '') {
+    async function initWorkingDirOptions(selected = '') {
       const select = document.getElementById('c-working-dir');
       select.innerHTML = '';
-      const options = Array.from(new Set([...DEFAULT_WORKING_DIR_OPTIONS, selected].filter(Boolean)));
+      
+      let gitProjects = [];
+      try {
+        const res = await fetch('/api/git/projects');
+        const data = await res.json();
+        if (data.ok && data.projects) {
+          gitProjects = data.projects.map(p => p.path);
+        }
+      } catch (e) {
+        console.error("Failed to load git projects for dropdown", e);
+      }
+
+      const options = Array.from(new Set([...DEFAULT_WORKING_DIR_OPTIONS, ...gitProjects, selected].filter(Boolean)));
       if (!options.includes('[Clone from Git...]')) {
         options.push('[Clone from Git...]');
       }
@@ -5810,7 +5894,7 @@
       document.getElementById('git-sync-status').textContent = 'Ready';
       document.getElementById('git-sync-status').style.color = 'var(--on-surface-muted)';
       const rt = a.runtime || {};
-      initWorkingDirOptions(rt.working_dir || a.id || '.');
+      await initWorkingDirOptions(rt.working_dir || a.id || '.');
       document.getElementById('c-task-source-type').value = taskSourceType;
       document.getElementById('c-task-source-local').value = taskSource.path || '';
       document.getElementById('c-task-source-github').value = taskSource.repo || '';
@@ -5833,7 +5917,7 @@
       checkGitPanelVisibility();
     }
 
-    function newAgentForm() {
+    async function newAgentForm() {
       selectedAgentId = null;
       document.getElementById('c-id').value = '';
       document.getElementById('c-role').value = '';
@@ -5846,7 +5930,7 @@
       document.getElementById('c-cron-expression').value = '';
       document.getElementById('c-start-interval').value = '';
       document.getElementById('c-label-prefix').value = 'com.agentctrl';
-      initWorkingDirOptions('.');
+      await initWorkingDirOptions('.');
       document.getElementById('c-task-source-type').value = 'local';
       document.getElementById('c-task-source-local').value = '';
       document.getElementById('c-task-source-github').value = '';
@@ -6236,7 +6320,7 @@
           statusEl.textContent = 'Success!';
           statusEl.style.color = 'var(--emerald)';
           const resolvedPath = data.resolved_path;
-          initWorkingDirOptions(resolvedPath);
+          await initWorkingDirOptions(resolvedPath);
           document.getElementById('c-working-dir').value = resolvedPath;
         } else {
           statusEl.textContent = 'Error';
@@ -6259,6 +6343,218 @@
     document.getElementById('c-model').addEventListener('change', () => refreshCliCommand(false));
     loadCliTools();
     bindInfoTooltips();
+    updateGithubAuthUI();
+
+    function openGitProjectsModal() {
+      document.getElementById('git-projects-backdrop').classList.add('open');
+      loadGitProjects();
+      loadGitHubReposBrowser();
+    }
+
+    function closeGitProjectsModal() {
+      document.getElementById('git-projects-backdrop').classList.remove('open');
+    }
+
+    async function loadGitProjects() {
+      const container = document.getElementById('gp-list-container');
+      if (!container) return;
+      container.innerHTML = '<div style="font-size:0.65rem; color:var(--on-surface-muted);">Loading projects...</div>';
+
+      try {
+        const res = await fetch('/api/git/projects');
+        const data = await res.json();
+        if (data.ok && data.projects) {
+          if (data.projects.length === 0) {
+            container.innerHTML = '<div style="font-size:0.65rem; color:var(--on-surface-muted);">No Git projects registered yet. Use the form on the left to clone one.</div>';
+            return;
+          }
+          container.innerHTML = data.projects.map(p => `
+            <div style="padding:10px; background:rgba(23,32,44,0.4); border:1px solid rgba(129,236,255,0.15); border-radius:4px; margin-bottom:8px; display:flex; flex-direction:column; gap:4px; min-width:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span style="font-family:var(--font-mono); font-size:0.75rem; font-weight:700; color:var(--primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</span>
+                <span style="font-family:var(--font-mono); font-size:0.6rem; padding:2px 6px; background:rgba(129,236,255,0.1); border:1px solid rgba(129,236,255,0.2); border-radius:3px; color:var(--secondary);">${p.branch}</span>
+              </div>
+              <div style="font-size:0.6rem; color:var(--on-surface-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Repo: ${p.repo}</div>
+              <div style="font-size:0.6rem; color:var(--on-surface-muted); font-family:var(--font-mono);">Path: ${p.path}</div>
+              <div style="margin-top:6px; display:flex; gap:8px; justify-content:flex-end;">
+                <button class="btn btn-ghost" onclick="syncClonedProject('${p.name}', '${p.repo}', '${p.branch}')" style="padding:4px 8px; font-size:0.6rem; border-color:rgba(129,236,255,0.2);">
+                  SYNC
+                </button>
+                <button class="btn btn-ghost" onclick="deleteClonedProject('${p.name}')" style="padding:4px 8px; font-size:0.6rem; border-color:rgba(255,107,107,0.2); color:var(--error);">
+                  DELETE
+                </button>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          container.innerHTML = `<div style="font-size:0.65rem; color:var(--error);">Error: ${data.error}</div>`;
+        }
+      } catch (e) {
+        container.innerHTML = `<div style="font-size:0.65rem; color:var(--error);">Failed to fetch: ${e}</div>`;
+      }
+    }
+
+    async function loadGitHubReposBrowser() {
+      const selectContainer = document.getElementById('git-github-repos-container');
+      const fallbackContainer = document.getElementById('git-github-repos-fallback');
+      const select = document.getElementById('git-github-repos-select');
+
+      const userCookie = getCookie('github_user');
+      if (!userCookie) {
+        if (selectContainer) selectContainer.style.display = 'none';
+        if (fallbackContainer) fallbackContainer.style.display = 'block';
+        return;
+      }
+
+      try {
+        const user = JSON.parse(atob(userCookie));
+        const token = user.access_token;
+        if (!token) {
+          if (selectContainer) selectContainer.style.display = 'none';
+          if (fallbackContainer) fallbackContainer.style.display = 'block';
+          return;
+        }
+
+        if (selectContainer) selectContainer.style.display = 'block';
+        if (fallbackContainer) fallbackContainer.style.display = 'none';
+
+        select.innerHTML = '<option value="">Loading repositories...</option>';
+
+        const res = await fetch('https://api.github.com/user/repos?per_page=100&sort=updated', {
+          headers: {
+            'Authorization': 'Bearer ' + token,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+
+        if (!res.ok) throw new Error('GitHub API responded with status ' + res.status);
+
+        const repos = await res.json();
+        select.innerHTML = '<option value="">-- Choose a Repository --</option>';
+        repos.forEach(repo => {
+          const opt = document.createElement('option');
+          opt.value = repo.clone_url;
+          opt.textContent = repo.full_name + (repo.private ? ' (Private)' : '');
+          select.appendChild(opt);
+        });
+      } catch (e) {
+        console.error("Failed to load user repositories", e);
+        if (selectContainer) selectContainer.style.display = 'none';
+        if (fallbackContainer) {
+          fallbackContainer.style.display = 'block';
+          fallbackContainer.innerHTML = `⚠️ <em>Failed to load GitHub repos: ${e.message}</em>`;
+        }
+      }
+    }
+
+    function onSelectGitHubRepo(url) {
+      if (!url) return;
+      document.getElementById('gp-repo-url').value = url;
+      onRepoUrlInput(url);
+    }
+
+    function onRepoUrlInput(url) {
+      if (!url) return;
+      let name = url.trim().split('/').pop();
+      if (name.endsWith('.git')) {
+        name = name.slice(0, -4);
+      }
+      name = name.replace(/[^a-zA-Z0-9_\-]/g, '');
+      if (name) {
+        const branch = document.getElementById('gp-branch').value.trim() || 'main';
+        document.getElementById('gp-folder-name').value = `${name}-${branch}`;
+      }
+    }
+
+    async function cloneGitProject() {
+      const repo = document.getElementById('gp-repo-url').value.trim();
+      const branch = document.getElementById('gp-branch').value.trim() || 'main';
+      const name = document.getElementById('gp-folder-name').value.trim();
+      const statusEl = document.getElementById('gp-clone-status');
+      const btn = document.getElementById('btn-gp-clone');
+
+      if (!repo || !name) {
+        alert('Please fill out both Repository URL and Target Folder Name.');
+        return;
+      }
+
+      statusEl.textContent = 'Cloning project...';
+      statusEl.style.color = 'var(--secondary)';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/git/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ repo, branch, name })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          statusEl.textContent = 'Project Cloned Successfully!';
+          statusEl.style.color = 'var(--emerald)';
+          document.getElementById('gp-repo-url').value = '';
+          document.getElementById('gp-folder-name').value = '';
+          loadGitProjects();
+          
+          const activeWorkingDir = document.getElementById('c-working-dir').value;
+          await initWorkingDirOptions(activeWorkingDir);
+        } else {
+          statusEl.textContent = 'Clone Error';
+          statusEl.style.color = 'var(--error)';
+          alert('Failed to clone project: ' + data.error);
+        }
+      } catch (e) {
+        statusEl.textContent = 'Request Failed';
+        statusEl.style.color = 'var(--error)';
+        alert('Request failed: ' + String(e));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function syncClonedProject(name, repo, branch) {
+      if (!confirm(`Sync project "${name}" by pulling latest changes from remote?`)) return;
+
+      try {
+        const res = await fetch('/api/git/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ repo, branch, name })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          alert(`Project "${name}" synchronized successfully!`);
+          loadGitProjects();
+        } else {
+          alert('Sync failed: ' + data.error);
+        }
+      } catch (e) {
+        alert('Request failed: ' + String(e));
+      }
+    }
+
+    async function deleteClonedProject(name) {
+      if (!confirm(`Are you sure you want to delete project "${name}"? This will permanently delete the folder under data/clones/${name}!`)) return;
+
+      try {
+        const res = await fetch(`/api/git/projects?name=${encodeURIComponent(name)}`, {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (data.ok) {
+          alert(`Project "${name}" deleted.`);
+          loadGitProjects();
+          
+          const activeWorkingDir = document.getElementById('c-working-dir').value;
+          await initWorkingDirOptions(activeWorkingDir);
+        } else {
+          alert('Delete failed: ' + data.error);
+        }
+      } catch (e) {
+        alert('Request failed: ' + String(e));
+      }
+    }
+
     updateGithubAuthUI();
   </script>
 </body>

@@ -92,6 +92,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_runtime_inspector(self, manager)
         elif path == "/api/resolve-cli-path":
             routes.handle_get_resolve_cli_path(self, parsed.query)
+        elif path == "/api/git/projects":
+            routes.handle_get_git_projects(self, control_plane)
         elif path == "/auth/github":
             routes.handle_github_login(self, control_plane)
         elif path == "/auth/github/callback":
@@ -127,6 +129,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_post_test_provider(self, control_plane, path.split("/")[-2])
         elif path == "/api/git/clone-sync":
             routes.handle_post_git_clone_sync(self, control_plane)
+        elif path == "/api/git/projects":
+            routes.handle_post_git_project(self, control_plane)
         else:
             self.send_error(404)
 
@@ -137,8 +141,12 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_DELETE(self):
-        if self.path.startswith("/api/agents/"):
+        parsed = urlparse(self.path)
+        path = parsed.path
+        if path.startswith("/api/agents/"):
             routes.handle_delete_agent(self, control_plane, manager, self.path)
+        elif path == "/api/git/projects":
+            routes.handle_delete_git_project(self, control_plane, parsed.query)
         else:
             self.send_error(404)
 

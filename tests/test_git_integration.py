@@ -145,3 +145,101 @@ class TestGitIntegration:
         
         mock_clone_checkout.assert_called_once()
         assert agent["runtime"]["working_dir"] == "[Clone from Git...]"
+
+    @patch("engine.git_utils.current_branch")
+    @patch("engine.git_utils.get_remote_url")
+    @patch("pathlib.Path.iterdir")
+    @patch("pathlib.Path.exists")
+    @patch("pathlib.Path.is_dir")
+    def test_handle_get_git_projects(self, mock_is_dir, mock_exists, mock_iterdir, mock_get_remote, mock_current_branch):
+        from engine.routes import handle_get_git_projects
+        mock_handler = MagicMock()
+        mock_control_plane = MagicMock()
+        mock_control_plane.project_root = Path("/fake/root")
+
+        mock_dir = MagicMock(spec=Path)
+        mock_dir.name = "project-x"
+        mock_dir.is_dir.return_value = True
+        mock_dir.__truediv__.return_value.exists.return_value = True
+        mock_dir.relative_to.return_value = Path("data/clones/project-x")
+
+        mock_iterdir.return_value = [mock_dir]
+        mock_exists.return_value = True
+        mock_is_dir.return_value = True
+
+        mock_get_remote.return_value = "git@github.com:test/project-x.git"
+        mock_current_branch.return_value = "main"
+
+        handle_get_git_projects(mock_handler, mock_control_plane)
+
+        mock_handler._send_json.assert_called_once()
+        sent_data = mock_handler._send_json.call_args[0][0]
+        assert sent_data["ok"]
+        assert len(sent_data["projects"]) == 1
+        assert sent_data["projects"][0]["name"] == "project-x"
+        assert sent_data["projects"][0]["repo"] == "git@github.com:test/project-x.git"
+        assert sent_data["projects"][0]["branch"] == "main"
+        assert sent_data["projects"][0]["path"] == "data/clones/project-x"
+
+    @patch("engine.git_utils.clone_and_checkout_repo")
+    def test_handle_post_git_project_success(self, mock_clone):
+        from engine.routes import handle_post_git_project
+        mock_handler = MagicMock()
+        mock_control_plane = MagicMock()
+        mock_control_plane.project_root = Path("/fake/root")
+
+        mock_handler._read_json.return_value = {
+            "repo": "git@github.com:test/repo.git",
+            "branch": "main",
+            "name": "my-cloned-repo"
+        }
+
+        mock_clone.return_value = {
+            "ok": True,
+            "resolved_path": "/fake/root/data/clones/my-cloned-repo"
+        }
+
+        handle_post_git_project(mock_handler, mock_control_plane)
+
+        mock_clone.assert_called_once_with(
+            "git@github.com:test/repo.git",
+            "main",
+            "/fake/root/data/clones/my-cloned-repo"
+        )
+        mock_handler._send_json.assert_called_once_with({
+            "ok": True,
+            "resolved_path": "data/clones/my-cloned-repo"
+        })
+
+    def test_handle_post_git_project_validation(self):
+        from engine.routes import handle_post_git_project
+        mock_handler = MagicMock()
+        mock_control_plane = MagicMock()
+
+        mock_handler._read_json.return_value = {
+            "repo": "git@github.com:test/repo.git",
+            "branch": "main",
+            "name": "../malicious"
+        }
+
+        handle_post_git_project(mock_handler, mock_control_plane)
+
+        mock_handler._send_json.assert_called_once()
+        sent_data = mock_handler._send_json.call_args[0][0]
+        assert not sent_data["ok"]
+        assert "Folder name must contain only letters" in sent_data["error"]
+
+    @patch("shutil.rmtree")
+    @patch("pathlib.Path.exists")
+    def test_handle_delete_git_project(self, mock_exists, mock_rmtree):
+        from engine.routes import handle_delete_git_project
+        mock_handler = MagicMock()
+        mock_control_plane = MagicMock()
+        mock_control_plane.project_root = Path("/fake/root")
+
+        mock_exists.return_value = True
+
+        handle_delete_git_project(mock_handler, mock_control_plane, "name=my-cloned-repo")
+
+        mock_rmtree.assert_called_once_with(Path("/fake/root/data/clones/my-cloned-repo"))
+        mock_handler._send_json.assert_called_once_with({"ok": True})
