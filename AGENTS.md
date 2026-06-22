@@ -961,6 +961,78 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Wrapped in `with self._lock:` for consistency with other methods
   - Verify: `python3 -m compileall engine/memory.py`
 
+### P22 — Security, Windows Compatibility & Card Selection Fixes
+
+- [x] **P22-A** Remove dead code block in `templates/office.html` — orphaned `saveAgent()` body outside function at line 6246
+  - Target: `templates/office.html:6246-6277`
+  - Fix: Removed duplicate `saveAgent()` code that was outside function scope and causing runtime errors
+  - Verify: Page loads without JS error on `payload` reference
+
+- [x] **P22-B** Fix `selectAgent()` not updating card/desk visual selection
+  - Target: `templates/office.html:6041`
+  - Fix: Added `_dossierId = id; renderCards(); renderDesks();` at end of `selectAgent()` so card highlights immediately on agent select
+  - Verify: Visual check — card shows `.selected` class when agent is clicked in control plane
+
+- [x] **P22-C** Fix XSS in git project onclick handlers (`syncClonedProject`, `deleteClonedProject`)
+  - Target: `templates/office.html:6542,6545`
+  - Fix: Added `encodeURIComponent()` to all onclick interpolated parameters
+  - Verify: `python3 -m compileall` (HTML is not compiled)
+
+- [x] **P22-D** Fix XSS in git projects innerHTML (`p.name`, `p.branch`, `p.repo`, `p.path`)
+  - Target: `templates/office.html:6533-6550`
+  - Fix: Wrapped all user-controlled values in `escapeHtml()`
+  - Verify: HTML inspection
+
+- [x] **P22-E** Fix XSS in `pollSysInfo()` process/services innerHTML
+  - Target: `templates/office.html:4749-4781`
+  - Fix: Wrapped `p.cmd`, `p.pid`, `p.cpu`, `p.mem`, `s.name`, `s.pid`, `s.status` in `escapeHtml()`
+  - Verify: HTML inspection
+
+- [x] **P22-F** Fix XSS in `renderDesks()` — escape user-controlled fields
+  - Target: `templates/office.html:4512-4541`
+  - Fix: Escaped `a.id`, `a.task`, `a.task_id`, `a.status` in tooltip/screen/avatar rendering
+  - Verify: HTML inspection
+
+- [x] **P22-G** Fix XSS in `renderCards()` — escape user-controlled fields
+  - Target: `templates/office.html:4602-4627`
+  - Fix: Escaped `a.id`, `a.role`, `a.task`, `a.task_id`, `a.room`, `a.status` in card rendering
+  - Verify: HTML inspection
+
+- [x] **P22-H** Fix XSS in GitHub cookie innerHTML (`name`, `login`, `avatarUrl`)
+  - Target: `templates/office.html:6407-6410`
+  - Fix: Wrapped in `escapeHtml()` for defense-in-depth
+  - Verify: HTML inspection
+
+- [x] **P22-I** Fix XSS in folder picker innerHTML (`dir.name`, `dir.path`, `data.path`)
+  - Target: `templates/office.html:5933-5934`, `5915`
+  - Fix: Wrapped in `escapeHtml()` for all user-controlled values
+  - Verify: HTML inspection
+
+- [x] **P22-J** Add escapeHtml to dossier stats status display
+  - Target: `templates/office.html:4857`
+  - Fix: Wrapped `a.status` in `escapeHtml()` for defense-in-depth
+  - Verify: HTML inspection
+
+- [x] **P22-K** Add `newAgentForm()` clearing card/dossier selection state
+  - Target: `templates/office.html:6058`
+  - Fix: Added `_dossierId = null; renderCards(); renderDesks()` when creating new agent form
+  - Verify: Visual check — card selection clears on new agent form
+
+- [x] **P22-L** Add Windows platform compatibility to `engine/sysinfo.py`
+  - Target: `engine/sysinfo.py:33-63,66-113`
+  - Fix: Added `platform.system()` checks; skip `launchctl list` on non-Darwin; skip `ps aux` on non-Darwin with graceful logging
+  - Verify: `python3 -m compileall engine/sysinfo.py`
+
+- [x] **P22-M** Add Windows platform compatibility to `engine/launchd.py`
+  - Target: `engine/launchd.py:30-40`
+  - Fix: Added `platform.system()` guards in `bootstrap()` and `bootout()` — log warning and return on non-Darwin
+  - Verify: `python3 -m compileall engine/launchd.py`
+
+- [x] **P22-N** Add platform-aware plist path in `engine/control_plane.py`
+  - Target: `engine/control_plane.py:254`
+  - Fix: Use `data/agents/{aid}/service.{aid}.json` fallback on non-Darwin platforms
+  - Verify: `python3 -m compileall engine/control_plane.py`
+
 ## 5. Git Flow
 
 Mandatory sequence — deviation is a BLOCKER:

@@ -1,6 +1,9 @@
-"""launchd lifecycle helpers for Agent Control agents."""
+"""launchd lifecycle helpers for Agent Control agents.
+   Falls back gracefully on non-macOS platforms."""
 from __future__ import annotations
 
+import logging
+import platform
 import subprocess
 from pathlib import Path
 
@@ -28,6 +31,9 @@ def write_plist(plist_path: str, content: str) -> Path:
 
 
 def bootstrap(plist_path: str, label: str) -> None:
+    if platform.system() != "Darwin":
+        logging.warning("launchd.bootstrap skipped on %s", platform.system())
+        return
     p = str(Path(plist_path).expanduser())
     uid = subprocess.check_output(["id", "-u"], text=True, timeout=10).strip()
     target = _domain_target(label)
@@ -37,4 +43,7 @@ def bootstrap(plist_path: str, label: str) -> None:
 
 
 def bootout(label: str) -> None:
+    if platform.system() != "Darwin":
+        logging.warning("launchd.bootout skipped on %s", platform.system())
+        return
     _run_launchctl(["bootout", _domain_target(label)])

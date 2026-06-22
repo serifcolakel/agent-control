@@ -4509,14 +4509,17 @@
         el.style.animationDelay = `${idx * -1.7}s`;
         el.onclick = () => openDossier(a.id);
 
-        const taskShort = (a.task || 'Awaiting directive').slice(0, 60);
+        const taskShort = escapeHtml((a.task || 'Awaiting directive').slice(0, 60));
+        const safeId = escapeHtml(a.id || '');
+        const safeTaskId = escapeHtml(a.task_id || '');
         const taskIdHtml = a.task_id
-          ? `<div class="tooltip-id"><span style="opacity:0.5">&gt;_</span> ${a.task_id}</div>`
+          ? `<div class="tooltip-id"><span style="opacity:0.5">&gt;_</span> ${safeTaskId}</div>`
           : '';
+        const safeStatus = escapeHtml(a.status || '').toUpperCase();
 
         const screenLines = isActive
-          ? [`▶ ${a.id}`, `▸ WORKING`, a.task_id || 'SYS_OK']
-          : [`■ ${a.id}`, `  STANDBY`, '-------'];
+          ? [`▶ ${safeId}`, `▸ WORKING`, safeTaskId || 'SYS_OK']
+          : [`■ ${safeId}`, `  STANDBY`, '-------'];
 
         el.innerHTML = `
           <!-- hover tooltip: what am I working on? -->
@@ -4526,9 +4529,18 @@
             ${taskIdHtml}
             <div class="tooltip-status">
               <div class="tooltip-dot" style="background:${isActive ? a.color : '#444'};box-shadow:${isActive ? '0 0 6px ' + a.color : 'none'}"></div>
-              <span class="tooltip-status-text" style="color:${isActive ? a.color : 'var(--on-surface-muted)'}">${(a.status || '').toUpperCase()}</span>
+              <span class="tooltip-status-text" style="color:${isActive ? a.color : 'var(--on-surface-muted)'}">${safeStatus}</span>
               <span style="margin-left:auto;font-family:var(--font-mono);font-size:0.5rem;color:var(--on-surface-muted)">${(a.history || []).length} tasks done</span>
             </div>
+
+          <!-- DiceBear Bottts avatar — neon glow matches sidebar color -->
+          <div class="ws-agent-avatar"
+               style="${isActive
+            ? 'background:rgba(0,0,0,0.25);padding:6px;border-radius:6px;box-shadow:0 0 22px ' + a.color + '55, 0 0 6px ' + a.color + '99, inset 0 0 12px rgba(0,0,0,0.4)'
+            : 'padding:6px'}">
+            ${agentAvatar(a, 64, isActive)}
+            <div class="ws-id" style="color:${isActive ? a.color : 'var(--on-surface-muted)'}">${safeId}</div>
+          </div>
           </div>
 
           <!-- DiceBear Bottts avatar — neon glow matches sidebar color -->
@@ -4605,23 +4617,23 @@
              <div class="card-top">
               ${agentAvatar(a, 42, a.active)}
               <div class="card-info">
-                <div class="card-name">${a.id || '???'}</div>
-                <div class="card-role">${a.role || ''}</div>
+                <div class="card-name">${escapeHtml(a.id || '???')}</div>
+                <div class="card-role">${escapeHtml(a.role || '')}</div>
                 <div class="card-badges">${badgeHtml}</div>
               </div>
             </div>
             <div class="card-task">
-              <span class="card-arrow">▹</span><span>${a.task || 'Awaiting directive'}</span>
+              <span class="card-arrow">▹</span><span>${escapeHtml(a.task || 'Awaiting directive')}</span>
             </div>
-            ${a.active && a.task_id ? `<div class="card-file"><span class="card-file-prompt">&gt;_</span>${a.task_id}</div>` : ''}
+            ${a.active && a.task_id ? `<div class="card-file"><span class="card-file-prompt">&gt;_</span>${escapeHtml(a.task_id)}</div>` : ''}
             <div class="card-icon-row">
               <div class="icon-stat ${a.active ? 'active' : ''}">${netIcon} ${a.active ? 'ACTIVE' : 'OFFLINE'}</div>
               <div class="icon-stat ${(a.history || []).length ? 'green' : ''}">${taskIcon} ${(a.history || []).length} done</div>
               <div class="icon-stat ${a.active ? 'gold' : ''}">${lockIcon} ${a.active ? 'LOCK_OK' : 'UNSECURED'}</div>
             </div>
             <div class="card-meta-row">
-                <span>ROOM: ${(a.room || '').toUpperCase()}</span>
-                <span>CMD: ${(a.status || '').toUpperCase()}</span>
+                <span>ROOM: ${escapeHtml(a.room || '').toUpperCase()}</span>
+                <span>CMD: ${escapeHtml(a.status || '').toUpperCase()}</span>
             </div>
           </div>
         `;
@@ -4695,11 +4707,11 @@
       allLogRows = limited;
       body.innerHTML = limited.map((r, i) => {
         const ts = new Date().toTimeString().slice(0, 8);
-        return `<div class="log-row" data-tag="${r.tagClass}" data-msg="${r.m.toLowerCase()}" data-id="${(r.id || '').toLowerCase()}">
+        return `<div class="log-row" data-tag="${r.tagClass}" data-msg="${escapeHtml(r.m).toLowerCase()}" data-id="${(r.id || '').toLowerCase()}">
           <span class="log-ts">${ts}</span>
           <span class="log-tag ${r.tagClass}">${r.tagText}</span>
           <span class="log-agent">@${r.id}...</span>
-          <span class="log-msg">${r.m}</span>
+          <span class="log-msg">${escapeHtml(r.m)}</span>
         </div>`;
       }).join('');
       document.getElementById('log-count').textContent = `${limited.length} events`;
@@ -4756,8 +4768,8 @@
             return `<div class="proc-item">
               <span class="proc-icon">${icon}</span>
               <div class="proc-info">
-                <div class="proc-name">${p.cmd}</div>
-                <div class="proc-cpu">PID:${p.pid} · CPU:${p.cpu}% · MEM:${p.mem}%</div>
+                <div class="proc-name">${escapeHtml(p.cmd)}</div>
+                <div class="proc-cpu">PID:${escapeHtml(p.pid)} · CPU:${escapeHtml(p.cpu)}% · MEM:${escapeHtml(p.mem)}%</div>
               </div>
               <span class="proc-badge ${bClass}">${bLabel}</span>
             </div>`;
@@ -4773,8 +4785,8 @@
               <div class="proc-item">
                 <div class="proc-badge ${isActive ? 'active' : 'idle'}">${isActive ? 'RUNNING' : 'STOPPED'}</div>
                 <div class="proc-info">
-                  <div class="proc-name">${s.name}</div>
-                  <div class="proc-cpu">${isActive ? 'PID: ' + s.pid : 'Exit Code: ' + s.status}</div>
+                  <div class="proc-name">${escapeHtml(s.name)}</div>
+                  <div class="proc-cpu">${isActive ? 'PID: ' + escapeHtml(s.pid) : 'Exit Code: ' + escapeHtml(s.status)}</div>
                 </div>
               </div>
             `;
@@ -4842,7 +4854,7 @@
 
       document.getElementById('d-stats').innerHTML = `
         <div class="stat-box"><div class="stat-box-bg">✓</div><div class="stat-label">Tasks Completed</div><div class="stat-value">${(a.history || []).length}</div></div>
-        <div class="stat-box"><div class="stat-box-bg">◎</div><div class="stat-label">Current Status</div><div class="stat-value cyan">${(a.status || '').toUpperCase()}</div></div>
+        <div class="stat-box"><div class="stat-box-bg">◎</div><div class="stat-label">Current Status</div><div class="stat-value cyan">${escapeHtml(a.status || '').toUpperCase()}</div></div>
         <div class="stat-box"><div class="stat-box-bg">⚡</div><div class="stat-label">Node State</div><div class="stat-value ${a.active ? 'cyan' : 'gold'}">${a.active ? 'ACTIVE' : 'HALTED'}</div></div>
       `;
 
@@ -4850,10 +4862,10 @@
       document.getElementById('d-timeline').innerHTML = items.length
         ? items.map(h => {
           const isActive = h === a.task_id;
-          return `<div class="tl-item" onclick="openTask('${h}')">
+          return `<div class="tl-item" onclick="openTask('${encodeURIComponent(h)}')">
               <div class="tl-dot ${isActive ? 'gold' : ''}"></div>
               <div class="tl-card">
-                <div class="tl-id">${h}</div>
+                <div class="tl-id">${escapeHtml(h)}</div>
                 <div class="tl-status"><span class="tl-dot-inline" style="background:${isActive ? 'var(--secondary)' : 'var(--primary)'}"></span>${isActive ? 'IN PROGRESS' : 'COMPLETED'}</div>
               </div>
             </div>`;
@@ -4935,13 +4947,13 @@
           const ts = r.started_at ? r.started_at.replace('T', ' ').slice(0, 19) : '';
           const summary = (r.summary || '').slice(0, 100);
           return `<div style="display:grid;grid-template-columns:80px 1fr auto;gap:6px;align-items:center;padding:5px 6px;border-bottom:1px solid rgba(255,255,255,0.04)">
-            <span style="color:${sc};font-weight:700;font-size:0.55rem">${(r.status || '').toUpperCase()}</span>
+            <span style="color:${sc};font-weight:700;font-size:0.55rem">${escapeHtml(r.status || '').toUpperCase()}</span>
             <div>
-              <div style="color:var(--primary);font-size:0.6rem;font-weight:600">${r.task_identifier || '—'}</div>
-              <div style="color:var(--on-surface-muted);font-size:0.55rem">${summary}</div>
-              <div style="color:rgba(255,255,255,0.2);font-size:0.5rem">${ts}</div>
+              <div style="color:var(--primary);font-size:0.6rem;font-weight:600">${escapeHtml(r.task_identifier || '—')}</div>
+              <div style="color:var(--on-surface-muted);font-size:0.55rem">${escapeHtml(summary)}</div>
+              <div style="color:rgba(255,255,255,0.2);font-size:0.5rem">${escapeHtml(ts)}</div>
             </div>
-            <span style="color:var(--on-surface-muted);font-size:0.55rem;white-space:nowrap">${dur}</span>
+            <span style="color:var(--on-surface-muted);font-size:0.55rem;white-space:nowrap">${escapeHtml(dur)}</span>
           </div>`;
         }).join('');
       } catch (e) {
@@ -5042,11 +5054,11 @@
         }
 
         // Populate Details box
-        let detailsHtml = `<strong>Source Type:</strong> ${(data.source || '').toUpperCase()}`;
+        let detailsHtml = `<strong>Source Type:</strong> ${escapeHtml(data.source || '').toUpperCase()}`;
         if (data.source === 'local') {
-          detailsHtml += ` | <strong>Path:</strong> ${data.path}`;
+          detailsHtml += ` | <strong>Path:</strong> ${escapeHtml(data.path)}`;
         } else if (data.source === 'github') {
-          detailsHtml += ` | <strong>Repository:</strong> ${data.repo}`;
+          detailsHtml += ` | <strong>Repository:</strong> ${escapeHtml(data.repo)}`;
         }
         document.getElementById('tp-details').innerHTML = detailsHtml;
 
@@ -5078,10 +5090,10 @@
               return `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);border-radius:4px">
                   <div style="flex:1">
-                    <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--on-surface);font-weight:600">${t.title}</div>
-                    <div style="font-family:var(--font-mono);font-size:0.55rem;color:var(--on-surface-muted);margin-top:2px">File: ${t.id}.md (${sizeKB} KB)</div>
+                    <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--on-surface);font-weight:600">${escapeHtml(t.title)}</div>
+                    <div style="font-family:var(--font-mono);font-size:0.55rem;color:var(--on-surface-muted);margin-top:2px">File: ${escapeHtml(t.id)}.md (${escapeHtml(sizeKB)} KB)</div>
                   </div>
-                  <span style="font-family:var(--font-mono);font-size:0.55rem;font-weight:bold;color:${color};text-transform:uppercase;padding:2px 6px;background:rgba(255,255,255,0.02);border:1px solid ${color}33;border-radius:3px">${t.bucket}</span>
+                  <span style="font-family:var(--font-mono);font-size:0.55rem;font-weight:bold;color:${color};text-transform:uppercase;padding:2px 6px;background:rgba(255,255,255,0.02);border:1px solid ${color}33;border-radius:3px">${escapeHtml(t.bucket)}</span>
                 </div>
               `;
             }).join('');
@@ -5892,7 +5904,7 @@
       }
       folderPickerState.path = data.path || path || '.';
       folderPickerState.parent = data.parent || null;
-      document.getElementById('folder-current-path').textContent = folderPickerState.path;
+      document.getElementById('folder-current-path').textContent = folderPickerState.path || '.';
       const list = document.getElementById('folder-list');
       list.innerHTML = '';
       const head = document.createElement('div');
@@ -5900,7 +5912,7 @@
       head.style.cursor = 'default';
       head.innerHTML = `
         <div class="folder-item-name">Current folder</div>
-        <div class="folder-item-meta">${data.path || '.'}</div>
+        <div class="folder-item-meta">${escapeHtml(data.path || '.')}</div>
       `;
       list.appendChild(head);
 
@@ -5918,8 +5930,8 @@
         item.className = 'folder-item';
         item.innerHTML = `
           <div>
-            <div class="folder-item-name">${dir.name}</div>
-            <div class="folder-item-meta">${dir.path}</div>
+            <div class="folder-item-name">${escapeHtml(dir.name)}</div>
+            <div class="folder-item-meta">${escapeHtml(dir.path)}</div>
           </div>
           <div class="folder-item-meta">ENTER</div>
         `;
@@ -5966,8 +5978,8 @@
       }
       list.innerHTML = ctrlAgents.map(a => `
         <div class="ctrl-list-item ${selectedAgentId === a.id ? 'active' : ''}" onclick="selectAgent('${encodeURIComponent(a.id)}')">
-          <div style="font-weight:700">${a.id}</div>
-          <div class="ctrl-mini">${a.role || ''} · ${(a.provider || 'cli')}</div>
+          <div style="font-weight:700">${escapeHtml(a.id)}</div>
+          <div class="ctrl-mini">${escapeHtml(a.role || '')} · ${escapeHtml(a.provider || 'cli')}</div>
         </div>`).join('');
       if (!selectedAgentId) await selectAgent(ctrlAgents[0].id);
     }
@@ -6034,6 +6046,9 @@
         document.getElementById('ctrl-docs-path').textContent = '-';
       }
       document.getElementById('ctrl-status').textContent = 'Selected: ' + id;
+      _dossierId = id;
+      renderCards();
+      renderDesks();
       await loadCtrlAgents();
       validateCliBadge(document.getElementById('c-cli-tool').value);
       updateCliDocsLinks(document.getElementById('c-cli-tool').value);
@@ -6042,6 +6057,7 @@
 
     async function newAgentForm() {
       selectedAgentId = null;
+      if (_dossierId !== null) { _dossierId = null; renderCards(); renderDesks(); }
       document.getElementById('c-id').value = '';
       document.getElementById('c-role').value = '';
       document.getElementById('c-provider').value = 'cli';
@@ -6243,38 +6259,6 @@
         updateDossierData(_dossierId);
       }
     }
-      const isUpdate = !!selectedAgentId;
-      const url = isUpdate ? '/api/agents/' + selectedAgentId : '/api/agents';
-      const method = isUpdate ? 'PUT' : 'POST';
-      const res = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
-      const data = await res.json();
-      if (data.error) {
-        document.getElementById('ctrl-status').textContent = 'Error: ' + data.error;
-        return;
-      }
-      if (payload.prompt !== undefined) {
-        await fetch('/api/agents/' + (selectedAgentId || payload.id) + '/prompt', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ prompt: payload.prompt }),
-        });
-      }
-      const docs = document.getElementById('c-docs').value;
-      await fetch('/api/agents/' + (selectedAgentId || payload.id) + '/docs', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ docs }),
-      });
-      selectedAgentId = (data.agent || {}).id || payload.id;
-      document.getElementById('ctrl-status').textContent = 'Saved: ' + selectedAgentId;
-      await loadCtrlAgents();
-      if (selectedAgentId) await selectAgent(selectedAgentId);
-      renderCards();
-      renderDesks();
-      if (_dossierId) {
-        updateDossierData(_dossierId);
-      }
-    }
 
     async function deleteAgent() {
       if (!selectedAgentId) return;
@@ -6433,10 +6417,10 @@
               GitHub Session
             </div>
             <div class="github-profile-container">
-              <img class="github-avatar" src="${avatarUrl}" alt="${login}" />
+              <img class="github-avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(login)}" />
               <div class="github-info">
-                <div class="github-name">${name}</div>
-                <div class="github-login">@${login}</div>
+                <div class="github-name">${escapeHtml(name)}</div>
+                <div class="github-login">@${escapeHtml(login)}</div>
               </div>
               <a href="/auth/logout" class="github-logout-btn">Logout</a>
             </div>
@@ -6533,16 +6517,16 @@
           container.innerHTML = data.projects.map(p => `
             <div style="padding:10px; background:rgba(23,32,44,0.4); border:1px solid rgba(129,236,255,0.15); border-radius:4px; margin-bottom:8px; display:flex; flex-direction:column; gap:4px; min-width:0;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <span style="font-family:var(--font-mono); font-size:0.75rem; font-weight:700; color:var(--primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name}</span>
-                <span style="font-family:var(--font-mono); font-size:0.6rem; padding:2px 6px; background:rgba(129,236,255,0.1); border:1px solid rgba(129,236,255,0.2); border-radius:3px; color:var(--secondary);">${p.branch}</span>
+                <span style="font-family:var(--font-mono); font-size:0.75rem; font-weight:700; color:var(--primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.name)}</span>
+                <span style="font-family:var(--font-mono); font-size:0.6rem; padding:2px 6px; background:rgba(129,236,255,0.1); border:1px solid rgba(129,236,255,0.2); border-radius:3px; color:var(--secondary);">${escapeHtml(p.branch)}</span>
               </div>
-              <div style="font-size:0.6rem; color:var(--on-surface-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Repo: ${p.repo}</div>
-              <div style="font-size:0.6rem; color:var(--on-surface-muted); font-family:var(--font-mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${p.path}">Path: ${p.path}</div>
+              <div style="font-size:0.6rem; color:var(--on-surface-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Repo: ${escapeHtml(p.repo)}</div>
+              <div style="font-size:0.6rem; color:var(--on-surface-muted); font-family:var(--font-mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(p.path)}">Path: ${escapeHtml(p.path)}</div>
               <div style="margin-top:6px; display:flex; gap:8px; justify-content:flex-end;">
-                <button class="btn btn-ghost" onclick="syncClonedProject('${p.path}', '${p.repo}', '${p.branch}')" style="padding:4px 8px; font-size:0.6rem; border-color:rgba(129,236,255,0.2);">
+                <button class="btn btn-ghost" onclick="syncClonedProject('${encodeURIComponent(p.path)}', '${encodeURIComponent(p.repo)}', '${encodeURIComponent(p.branch)}')" style="padding:4px 8px; font-size:0.6rem; border-color:rgba(129,236,255,0.2);">
                   SYNC
                 </button>
-                <button class="btn btn-ghost" onclick="deleteClonedProject('${p.path}')" style="padding:4px 8px; font-size:0.6rem; border-color:rgba(255,107,107,0.2); color:var(--error);">
+                <button class="btn btn-ghost" onclick="deleteClonedProject('${encodeURIComponent(p.path)}')" style="padding:4px 8px; font-size:0.6rem; border-color:rgba(255,107,107,0.2); color:var(--error);">
                   DELETE
                 </button>
               </div>

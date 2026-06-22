@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import platform
 import re
 import sqlite3
 import shutil
@@ -251,7 +252,7 @@ class ControlPlane:
                 "db": f"data/agents/{aid}/state.db",
                 "runner_path": "runner.py",
                 "python_bin": "/usr/bin/python3",
-                "plist": f"~/Library/LaunchAgents/com.agentctrl.{aid}.plist",
+                "plist": f"~/Library/LaunchAgents/com.agentctrl.{aid}.plist" if platform.system() == "Darwin" else f"data/agents/{aid}/service.{aid}.json",
             },
             "git_config": {"repo": "", "branch": "main", "target_dir": ""},
             "rooms": {"working": "Workspace", "idle": "Lobby", "waiting": "Queue"},
