@@ -1033,6 +1033,88 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Use `data/agents/{aid}/service.{aid}.json` fallback on non-Darwin platforms
   - Verify: `python3 -m compileall engine/control_plane.py`
 
+### P23 — Path Traversal Hardening, Windows Compatibility & Frontend Stability (16 fixes)
+
+- [x] **P23-A** Remove unused `import platform` in `engine/config.py`
+  - Target: `engine/config.py:7`
+  - Fix: Removed `import platform` — used nowhere in the file
+  - Verify: `python3 -m compileall engine/config.py`
+
+- [x] **P23-B** Fix path traversal in `routes.py` git clone handler
+  - Target: `engine/routes.py:660-662`
+  - Fix: Added `.resolve()` + `startswith(project_root)` guard for `target_dir`
+  - Verify: `python3 -m pytest tests/test_git_integration.py -v`
+
+- [x] **P23-C** Fix path traversal in `routes.py` git project handler
+  - Target: `engine/routes.py:741-743`
+  - Fix: Added `.resolve()` + `startswith(project_root)` guard for `path_str`
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P23-D** Fix path traversal in `control_plane.py` auto-clone
+  - Target: `engine/control_plane.py:410-412`
+  - Fix: Added `.resolve()` + `startswith(project_root)` guard for `target_dir`
+  - Verify: `python3 -m pytest tests/test_git_integration.py -v`
+
+- [x] **P23-E** Fix Windows PATH separator in `routes.py`
+  - Target: `engine/routes.py:578`
+  - Fix: Changed `":".join(path_entries)` → `os.pathsep.join(path_entries)`
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P23-F** Fix Windows PATH separator in `provider_cli.py`
+  - Target: `engine/provider_cli.py:104`
+  - Fix: Changed `":".join(path_entries)` → `os.pathsep.join(path_entries)`
+  - Verify: `python3 -m compileall engine/provider_cli.py`
+
+- [x] **P23-G** Fix dead parameter in `strategies.py`
+  - Target: `engine/strategies.py:109-110`
+  - Fix: Changed `agent_type: str` → `agent_type: str | None = None`
+  - Verify: `python3 -m compileall engine/strategies.py`
+
+- [x] **P23-H** Add Darwin guard in `migrate_launchd.py`
+  - Target: `migrate_launchd.py:36`
+  - Fix: Added `platform.system() != "Darwin"` early return guard
+  - Verify: `python3 -m compileall migrate_launchd.py`
+
+- [x] **P23-I** Remove duplicate avatar block in `renderDesks()` — fixes XSS
+  - Target: `templates/office.html:4546-4553`
+  - Fix: Removed orphaned duplicate avatar div that used unescaped `${a.id}`
+  - Verify: Visual check of desk rendering
+
+- [x] **P23-J** Fix XSS in dossier status badge — `escapeHtml(a.status)`
+  - Target: `templates/office.html:4842`
+  - Fix: Changed to `escapeHtml((a.status || '').toUpperCase())`
+  - Verify: Visual check of dossier status display
+
+- [x] **P23-K** Fix XSS in dossier clear_cooldown onclick — `encodeURIComponent(a.task_id)`
+  - Target: `templates/office.html:4901`
+  - Fix: Changed to `encodeURIComponent(a.task_id || '')`
+  - Verify: HTML inspection
+
+- [x] **P23-L** Fix CSS injection via `a.color` in `renderDesks()`
+  - Target: `templates/office.html:4503,4531,4538-4539,4542`
+  - Fix: Added `const color = a.color || '#81ecff'` fallback; use `color` instead of `a.color` in inline styles
+  - Verify: Visual check of desk rendering with missing color
+
+- [x] **P23-M** Fix `closeCtrl()` missing async/await
+  - Target: `templates/office.html:5477`
+  - Fix: Made `async` and added `await` on `openDossier()`
+  - Verify: Visual check of dossier state after control plane close
+
+- [x] **P23-N** Fix `folderUp()` missing async/await
+  - Target: `templates/office.html:5943`
+  - Fix: Made `async` and added `await` on `renderFolderPicker()`
+  - Verify: Visual check of folder picker navigation
+
+- [x] **P23-O** Fix `addKvRow()` use `escapeHtml()` for safety
+  - Target: `templates/office.html:5355`
+  - Fix: Changed to `escapeHtml(String(value))` instead of only `replace(/"/g, ...)`
+  - Verify: `python3 -m compileall` (HTML is not compiled)
+
+- [x] **P23-P** Add try/catch to `deleteAgent()`, `duplicateAgent()`, `loadRuntimeConfig()`, `browseDirs()`, `persistPromptSuggestions()`
+  - Target: 5 functions across `templates/office.html`
+  - Fix: Wrapped all fetch calls in try/catch with `console.warn`
+  - Verify: Visual check of error handling in control plane
+
 ## 5. Git Flow
 
 Mandatory sequence — deviation is a BLOCKER:

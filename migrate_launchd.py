@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
+import platform
 import subprocess
 from pathlib import Path
 
@@ -30,6 +32,10 @@ def main() -> None:
     args = parser.parse_args()
 
     cfgs = load_registry(args.registry)
+
+    if platform.system() != "Darwin":
+        logging.warning("launchd migration is only supported on macOS (Darwin), skipping")
+        return
 
     logging.info("Legacy labels status:")
     for label in LEGACY_LABELS:

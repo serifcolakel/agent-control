@@ -101,7 +101,7 @@ class CliProviderAdapter(ProviderAdapter):
                     extra_paths.append(str(p))
             extra_paths.extend(["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"])
             path_entries = list(dict.fromkeys([p for p in extra_paths + [env.get("PATH", "")] if p]))
-            env["PATH"] = ":".join(path_entries)
+            env["PATH"] = os.pathsep.join(path_entries)
             env["SUPERVISOR_TASK_JSON"] = json.dumps(asdict(task), ensure_ascii=False)
             env["SUPERVISOR_MEMORY_JSON"] = json.dumps(
                 {

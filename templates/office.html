@@ -4500,7 +4500,8 @@
       container.innerHTML = '';
       agentData.forEach((a, idx) => {
         const isActive = a.active;
-        const rgb = hexToRgb(a.color);
+        const color = a.color || '#81ecff';
+        const rgb = hexToRgb(color);
         const el = document.createElement('div');
         el.className = 'desk-3d';
         if (a.id === _dossierId) {
@@ -4528,28 +4529,19 @@
             <div class="tooltip-task">${taskShort}</div>
             ${taskIdHtml}
             <div class="tooltip-status">
-              <div class="tooltip-dot" style="background:${isActive ? a.color : '#444'};box-shadow:${isActive ? '0 0 6px ' + a.color : 'none'}"></div>
-              <span class="tooltip-status-text" style="color:${isActive ? a.color : 'var(--on-surface-muted)'}">${safeStatus}</span>
+              <div class="tooltip-dot" style="background:${isActive ? color : '#444'};box-shadow:${isActive ? '0 0 6px ' + color : 'none'}"></div>
+              <span class="tooltip-status-text" style="color:${isActive ? color : 'var(--on-surface-muted)'}">${safeStatus}</span>
               <span style="margin-left:auto;font-family:var(--font-mono);font-size:0.5rem;color:var(--on-surface-muted)">${(a.history || []).length} tasks done</span>
             </div>
 
           <!-- DiceBear Bottts avatar — neon glow matches sidebar color -->
           <div class="ws-agent-avatar"
                style="${isActive
-            ? 'background:rgba(0,0,0,0.25);padding:6px;border-radius:6px;box-shadow:0 0 22px ' + a.color + '55, 0 0 6px ' + a.color + '99, inset 0 0 12px rgba(0,0,0,0.4)'
+             ? 'background:rgba(0,0,0,0.25);padding:6px;border-radius:6px;box-shadow:0 0 22px ' + color + '55, 0 0 6px ' + color + '99, inset 0 0 12px rgba(0,0,0,0.4)'
             : 'padding:6px'}">
             ${agentAvatar(a, 64, isActive)}
-            <div class="ws-id" style="color:${isActive ? a.color : 'var(--on-surface-muted)'}">${safeId}</div>
+            <div class="ws-id" style="color:${isActive ? color : 'var(--on-surface-muted)'}">${safeId}</div>
           </div>
-          </div>
-
-          <!-- DiceBear Bottts avatar — neon glow matches sidebar color -->
-          <div class="ws-agent-avatar"
-               style="${isActive
-            ? 'background:rgba(0,0,0,0.25);padding:6px;border-radius:6px;box-shadow:0 0 22px ' + a.color + '55, 0 0 6px ' + a.color + '99, inset 0 0 12px rgba(0,0,0,0.4)'
-            : 'padding:6px'}">
-            ${agentAvatar(a, 64, isActive)}
-            <div class="ws-id" style="color:${isActive ? a.color : 'var(--on-surface-muted)'}">${a.id}</div>
           </div>
 
           <!-- workstation card -->
@@ -4839,7 +4831,7 @@
       if (!a.active) statusCls = 'badge badge-offline';
       else if (st === 'working') statusCls = 'badge badge-working';
       else if (st === 'blocked') statusCls = 'badge badge-blocked';
-      document.getElementById('d-status-badge').innerHTML = `<span class="${statusCls}">${(a.status || '').toUpperCase()}</span>`;
+      document.getElementById('d-status-badge').innerHTML = `<span class="${statusCls}">${escapeHtml((a.status || '').toUpperCase())}</span>`;
 
       // Update Warning Banner
       const warnEl = document.getElementById('d-warning-banner');
@@ -4898,7 +4890,7 @@
           <div class="dropdown-content">
             <button class="btn btn-primary" onclick="editAgentFromDossier('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>EDIT AGENT</button>
             <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','run_once')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>RUN ONCE</button>
-            <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','clear_cooldown','${a.task_id || ''}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>CLEAR COOLDOWN</button>
+            <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','clear_cooldown','${encodeURIComponent(a.task_id || '')}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>CLEAR COOLDOWN</button>
             <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','stop')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/></svg>HALT NODE</button>
             <button class="btn btn-secondary" onclick="clearAgentRuntime('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
             <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
@@ -5352,7 +5344,7 @@
       row.dataset.locked = lockedKey ? '1' : '0';
       row.innerHTML = `
         <input class="ctrl-input kv-key ${lockedKey ? 'kv-key-locked' : ''}" placeholder="KEY"/>
-        <input class="ctrl-input kv-value" placeholder="VALUE" value="${String(value).replace(/"/g, '&quot;')}"/>
+         <input class="ctrl-input kv-value" placeholder="VALUE" value="${escapeHtml(String(value))}"/>
         <button class="btn btn-secondary kv-del" type="button">${lockedKey ? 'LOCK' : 'DEL'}</button>
       `;
       const keyInput = row.querySelector('.kv-key');
@@ -5474,9 +5466,9 @@
       await loadCtrlAgents();
       await loadRuntimeConfig();
     }
-    function closeCtrl() {
+    async function closeCtrl() {
       if (_lastEditedAgentId) {
-        openDossier(_lastEditedAgentId);
+        await openDossier(_lastEditedAgentId);
         _lastEditedAgentId = null;
       } else {
         renderCards();
@@ -5638,11 +5630,15 @@
       initPromptSuggestions();
     }
     async function persistPromptSuggestions() {
-      await fetch('/api/settings', {
+      try {
+        await fetch('/api/settings', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ items: { PROMPT_SUGGESTIONS_JSON: JSON.stringify(promptSuggestions) } })
-      });
+        });
+      } catch (e) {
+        console.warn('persistPromptSuggestions error:', e);
+      }
     }
     function newPromptSuggestion() {
       promptSuggestions.push({ name: `Suggestion ${promptSuggestions.length + 1}`, text: '' });
@@ -5940,8 +5936,8 @@
       });
     }
 
-    function folderUp() {
-      renderFolderPicker(folderPickerState.parent || '.');
+    async function folderUp() {
+      await renderFolderPicker(folderPickerState.parent || '.');
     }
 
     function selectCurrentFolder() {
@@ -6263,49 +6259,64 @@
     async function deleteAgent() {
       if (!selectedAgentId) return;
       if (!confirm('Delete agent ' + selectedAgentId + '?')) return;
-      const res = await fetch('/api/agents/' + selectedAgentId, { method: 'DELETE' });
-      const data = await res.json();
-      if (data.error) {
-        document.getElementById('ctrl-status').textContent = 'Error: ' + data.error;
-        return;
+      try {
+        const res = await fetch('/api/agents/' + selectedAgentId, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.error) {
+          document.getElementById('ctrl-status').textContent = 'Error: ' + data.error;
+          return;
+        }
+        document.getElementById('ctrl-status').textContent = 'Deleted: ' + selectedAgentId;
+        if (_dossierId === selectedAgentId) {
+          closeDossier();
+        }
+        newAgentForm();
+        await loadCtrlAgents();
+        renderCards();
+        renderDesks();
+      } catch (e) {
+        console.warn('deleteAgent error:', e);
+        document.getElementById('ctrl-status').textContent = 'Network error: ' + (e?.message || String(e));
       }
-      document.getElementById('ctrl-status').textContent = 'Deleted: ' + selectedAgentId;
-      if (_dossierId === selectedAgentId) {
-        closeDossier();
-      }
-      newAgentForm();
-      await loadCtrlAgents();
-      renderCards();
-      renderDesks();
     }
     async function duplicateAgent() {
       if (!selectedAgentId) return;
       const newId = prompt('Enter new ID for duplicate:', selectedAgentId + '-copy');
       if (!newId) return;
-      const res = await fetch('/api/agents/' + selectedAgentId + '/duplicate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ new_id: newId })
-      });
-      const data = await res.json();
-      if (data.error) {
-        alert('Error: ' + data.error);
-        return;
+      try {
+        const res = await fetch('/api/agents/' + selectedAgentId + '/duplicate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ new_id: newId })
+        });
+        const data = await res.json();
+        if (data.error) {
+          alert('Error: ' + data.error);
+          return;
+        }
+        document.getElementById('ctrl-status').textContent = 'Duplicated: ' + (data.id || '');
+        await loadCtrlAgents();
+        if (data.id) await selectAgent(data.id);
+        renderCards();
+        renderDesks();
+      } catch (e) {
+        console.warn('duplicateAgent error:', e);
+        document.getElementById('ctrl-status').textContent = 'Network error: ' + (e?.message || String(e));
       }
-      document.getElementById('ctrl-status').textContent = 'Duplicated: ' + (data.id || '');
-      await loadCtrlAgents();
-      if (data.id) await selectAgent(data.id);
-      renderCards();
-      renderDesks();
     }
 
     async function loadRuntimeConfig() {
-      const settings = await fetch('/api/settings').then(r => r.json());
-      const secrets = await fetch('/api/secrets').then(r => r.json());
-      setKvRows('ctrl-settings-list', settings.items || {}, DEFAULT_RUNTIME_SETTINGS);
-      setKvRows('ctrl-secrets-list', secrets.items || {}, DEFAULT_RUNTIME_SECRETS);
-      document.getElementById('ctrl-status').textContent = 'Runtime config loaded';
-      await loadRuntimeInspector();
+      try {
+        const settings = await fetch('/api/settings').then(r => r.json());
+        const secrets = await fetch('/api/secrets').then(r => r.json());
+        setKvRows('ctrl-settings-list', settings.items || {}, DEFAULT_RUNTIME_SETTINGS);
+        setKvRows('ctrl-secrets-list', secrets.items || {}, DEFAULT_RUNTIME_SECRETS);
+        document.getElementById('ctrl-status').textContent = 'Runtime config loaded';
+        await loadRuntimeInspector();
+      } catch (e) {
+        console.warn('loadRuntimeConfig error:', e);
+        document.getElementById('ctrl-status').textContent = 'Failed to load runtime config';
+      }
     }
     async function saveRuntimeConfig() {
       try {
@@ -6377,9 +6388,14 @@
       }).join('');
     }
     async function browseDirs(path) {
-      const q = path ? ('?path=' + encodeURIComponent(path)) : '';
-      const res = await fetch('/api/fs/dirs' + q);
-      return await res.json();
+      try {
+        const q = path ? ('?path=' + encodeURIComponent(path)) : '';
+        const res = await fetch('/api/fs/dirs' + q);
+        return await res.json();
+      } catch (e) {
+        console.warn('browseDirs error:', e);
+        return { error: String(e), items: [] };
+      }
     }
     async function pickWorkingDir() {
       const cur = document.getElementById('c-working-dir').value.trim() || '.';

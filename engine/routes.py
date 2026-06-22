@@ -575,7 +575,7 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
                     extra_paths.append(str(os.path.dirname(resolved)))
             extra_paths.extend(["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])
             path_entries = list(dict.fromkeys([p for p in extra_paths + [env.get("PATH", "")] if p]))
-            env["PATH"] = ":".join(path_entries)
+            env["PATH"] = os.pathsep.join(path_entries)
 
             model_value = (agent.get("model") or "").strip()
             model_arg_value = f"-m {model_value}" if model_value else ""
@@ -660,6 +660,10 @@ def handle_post_git_clone_sync(handler: Any, control_plane: Any) -> None:
         target_path = Path(target_dir)
         if not target_path.is_absolute():
             target_path = control_plane.project_root / target_path
+        target_resolved = target_path.resolve()
+        project_resolved = control_plane.project_root.resolve()
+        if not str(target_resolved).startswith(str(project_resolved)):
+            raise ValueError("target_dir must be within the project root")
 
         from engine.git_utils import clone_and_checkout_repo
         result = clone_and_checkout_repo(repo, branch, str(target_path))
@@ -741,6 +745,10 @@ def handle_post_git_project(handler: Any, control_plane: Any) -> None:
         target_path = Path(path_str).expanduser()
         if not target_path.is_absolute():
             target_path = control_plane.project_root / target_path
+        target_resolved = target_path.resolve()
+        project_resolved = control_plane.project_root.resolve()
+        if not str(target_resolved).startswith(str(project_resolved)):
+            raise ValueError("path must be within the project root")
 
         from engine.git_utils import clone_and_checkout_repo
         result = clone_and_checkout_repo(repo, branch, str(target_path))

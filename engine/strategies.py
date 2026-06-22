@@ -106,5 +106,5 @@ class PromptManager:
         return _resolve_template_vars(prompt, agent_config)
 
 
-def get_strategy(agent_type: str):
+def get_strategy(agent_type: str | None = None):
     return PromptManager()

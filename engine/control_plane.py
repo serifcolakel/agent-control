@@ -410,6 +410,10 @@ class ControlPlane:
             target_path = Path(target_dir)
             if not target_path.is_absolute():
                 target_path = self.project_root / target_path
+            target_resolved = target_path.resolve()
+            project_resolved = self.project_root.resolve()
+            if not str(target_resolved).startswith(str(project_resolved)):
+                raise ValueError("target_dir must be within the project root")
 
             from engine.git_utils import clone_and_checkout_repo
             logging.info("[git] Auto-cloning repository on save: %s to %s", repo_url, target_dir)
