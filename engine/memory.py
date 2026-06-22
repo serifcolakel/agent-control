@@ -234,37 +234,40 @@ class MemoryStore:
             self.conn.commit()
 
     def get_agent_latest_event(self, agent_id: str) -> dict | None:
-        row = self.conn.execute(
-            """
-            SELECT event_type, task_identifier, task_title, created_at
-            FROM agent_events WHERE agent_id = ?
-            ORDER BY id DESC LIMIT 1
-            """,
-            (agent_id,),
-        ).fetchone()
+        with self._lock:
+            row = self.conn.execute(
+                """
+                SELECT event_type, task_identifier, task_title, created_at
+                FROM agent_events WHERE agent_id = ?
+                ORDER BY id DESC LIMIT 1
+                """,
+                (agent_id,),
+            ).fetchone()
         return dict(row) if row else None
 
     def get_recent_runs(self, limit: int = 50) -> list[dict]:
-        rows = self.conn.execute(
-            """
-            SELECT agent_id, task_identifier, provider, status, summary, started_at, finished_at
-            FROM runs ORDER BY id DESC LIMIT ?
-            """,
-            (limit,),
-        ).fetchall()
+        with self._lock:
+            rows = self.conn.execute(
+                """
+                SELECT agent_id, task_identifier, provider, status, summary, started_at, finished_at
+                FROM runs ORDER BY id DESC LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
         return [dict(row) for row in rows]
 
     def get_metrics(self) -> dict:
-        row = self.conn.execute(
-            """
-            SELECT
-                COUNT(*) as total,
-                SUM(CASE WHEN status IN ('success', 'completed') THEN 1 ELSE 0 END) as success_count,
-                SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) as failed_count,
-                AVG(
-                    (julianday(finished_at) - julianday(started_at)) * 86400
-                ) as avg_duration_seconds
-            FROM runs
-            """
-        ).fetchone()
+        with self._lock:
+            row = self.conn.execute(
+                """
+                SELECT
+                    COUNT(*) as total,
+                    SUM(CASE WHEN status IN ('success', 'completed') THEN 1 ELSE 0 END) as success_count,
+                    SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) as failed_count,
+                    AVG(
+                        (julianday(finished_at) - julianday(started_at)) * 86400
+                    ) as avg_duration_seconds
+                FROM runs
+                """
+            ).fetchone()
         return dict(row) if row else {}

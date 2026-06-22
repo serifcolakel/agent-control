@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-import sqlite3
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -225,15 +225,23 @@ def load_agent_config(agent_id: str, registry_path: str | None = None) -> AgentC
     raise ValueError(f"Agent '{agent_id}' not found in registry. Available: {available}")
 
 
+_environ_lock = threading.Lock()
+
 def _load_env_file(path: str) -> None:
     with open(path, encoding="utf-8") as f:
+        entries: list[tuple[str, str]] = []
         for line in f:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 key, val = line.split("=", 1)
                 key = key.strip()
                 if key not in os.environ:
-                    os.environ[key] = val.strip().strip('"').strip("'")
+                    entries.append((key, val.strip().strip('"').strip("'")))
+    if entries:
+        with _environ_lock:
+            for key, val in entries:
+                if key not in os.environ:
+                    os.environ[key] = val
 
 def get_cli_tools() -> list[dict[str, str]]:
     if not CLI_TOOLS_CONFIG.exists():

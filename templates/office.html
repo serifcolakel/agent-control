@@ -30,6 +30,8 @@
       --error: #FF716C;
       --emerald: #10B981;
       --gold: #f4a261;
+      --danger: #e74c3c;
+      --success: #27ae60;
       --on-surface: #E8EEFC;
       --on-surface-dim: #A5ABB8;
       --on-surface-muted: #6F7682;
@@ -3472,7 +3474,7 @@
           <div>
             <div class="section-heading" style="margin-bottom:6px">STDERR</div>
             <pre id="pt-stderr"
-              style="font-family:var(--font-mono);font-size:0.6rem;color:var(--accent-orange,#f4a261);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:160px;white-space:pre-wrap">—</pre>
+              style="font-family:var(--font-mono);font-size:0.6rem;color:var(--gold,#f4a261);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:160px;white-space:pre-wrap">—</pre>
           </div>
         </div>
       </div>
@@ -4285,7 +4287,7 @@
     sse.onmessage = e => {
       let next;
       try { next = JSON.parse(e.data); } catch (ex) { console.warn('SSE parse error:', ex); return; }
-      next.forEach(a => {
+      (next || []).filter(Boolean).forEach(a => {
         const prev = _prevStates[a.id];
         if (prev) {
           if (!prev.active && a.active) sfx.taskStart();
@@ -4361,9 +4363,11 @@
 
     // Returns DiceBear Bottts avatar with status ring + dot
     // glow: adds strong drop-shadow using agent color (for desk scene)
+    function isValidHex(c) { return /^#[0-9a-f]{6}$/i.test(c); }
     function agentAvatar(a, size = 64, isActive = false, glow = false) {
       if (!a) return '<div class="avatar-wrap" style="width:' + size + 'px;height:' + size + 'px">N/A</div>';
-      const color = a.color || '#81ecff';
+      const rawColor = a.color || '#81ecff';
+      const color = isValidHex(rawColor) ? rawColor : '#81ecff';
       const seed = encodeURIComponent(a.id || 'unknown');
       const src = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${seed}&backgroundColor=0a1520&radius=4&size=${size}`;
       const ringClass = isActive ? 'active' : 'idle';
@@ -4372,7 +4376,7 @@
         ? `filter:drop-shadow(0 0 14px ${color}) drop-shadow(0 0 28px ${color}55);`
         : '';
       return `<div class="avatar-wrap" style="color:${color};width:${size}px;height:${size}px;${glowStyle}">
-  <img src="${src}" width="${size}" height="${size}" alt="${a.id || 'unknown'}"
+  <img src="${src}" width="${size}" height="${size}" alt="${escapeHtml(a.id || 'unknown')}"
        style="background:#0a1520;border-radius:4px;display:block">
   <div class="avatar-ring ${ringClass}"></div>
   <div class="avatar-dot ${dotClass}"></div>
@@ -4407,45 +4411,7 @@
       if (eventsEl) eventsEl.textContent = String(events);
     }
 
-    // ── SVG AGENT PORTRAIT GENERATOR ────────────────
-    // Returns an inline SVG robot face unique to each agent role
-    function agentSVG(a, size = 64, isActive = false) {
-      const c = a.color || '#81ecff';         // primary accent
-      const dim = isActive ? 'ff' : '44'; // eye brightness hex
-      const eyeGlow = isActive ? `filter:drop-shadow(0 0 3px ${c})` : '';
-      const role = (a.role || '').toLowerCase();
 
-      // ── Analyst face (round visor, data-bar forehead) ──
-      if (role.includes('analyst') || role.includes('po') || (a.id || '').toLowerCase().includes('analyst')) {
-        return `<svg class="agent-portrait ${isActive ? 'active' : ''}" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:${c}">
-  <!-- Head -->
-  <rect x="10" y="8" width="44" height="40" rx="4" fill="#0a1520" stroke="${c}" stroke-width="1.5" opacity="0.9"/>
-  <!-- Forehead data bars -->
-  <rect x="14" y="12" width="6" height="3" fill="${c}" opacity="0.6"/>
-  <rect x="22" y="12" width="10" height="3" fill="${c}" opacity="0.4"/>
-  <rect x="34" y="12" width="4" height="3" fill="${c}" opacity="0.7"/>
-  <rect x="40" y="12" width="8" height="3" fill="${c}" opacity="0.3"/>
-  <!-- Visor panel -->
-  <rect x="13" y="20" width="38" height="18" rx="2" fill="${c}" stroke="${c}" stroke-width="0.8" opacity="0.06"/>
-  <!-- LED Eyes -->
-  <ellipse class="port-eye" cx="23" cy="29" rx="5" ry="5" fill="${c}" opacity="${isActive ? '0.9' : '0.2'}" style="${eyeGlow}"/>
-  <ellipse cx="23" cy="29" rx="2" ry="2" fill="#fff" opacity="${isActive ? '0.6' : '0.1'}"/>
-  <ellipse class="port-eye" cx="41" cy="29" rx="5" ry="5" fill="${c}" opacity="${isActive ? '0.9' : '0.2'}" style="${eyeGlow}"/>
-  <ellipse cx="41" cy="29" rx="2" ry="2" fill="#fff" opacity="${isActive ? '0.6' : '0.1'}"/>
-  <!-- Speaker grill / mouth -->
-  <rect x="18" y="41" width="28" height="2" rx="1" fill="${c}" opacity="0.3"/>
-  <rect x="22" y="44" width="20" height="1.5" rx="0.75" fill="${c}" opacity="0.2"/>
-  <!-- Ear ports -->
-  <rect x="5" y="22" width="5" height="10" rx="1" fill="#0a1520" stroke="${c}" stroke-width="1" opacity="0.7"/>
-  <rect x="54" y="22" width="5" height="10" rx="1" fill="#0a1520" stroke="${c}" stroke-width="1" opacity="0.7"/>
-  <!-- Antenna -->
-  <line x1="32" y1="8" x2="32" y2="2" stroke="${c}" stroke-width="1.5" opacity="0.6"/>
-  <circle cx="32" cy="1.5" r="1.5" fill="${c}" opacity="${isActive ? '1' : '0.3'}" ${isActive ? 'style="animation:pulse-cyan 1s infinite"' : ''}/>
-  <!-- Badge -->
-  <rect x="26" y="48" width="12" height="5" rx="1" fill="${c}" opacity="0.15" stroke="${c}" stroke-width="0.5"/>
-  <text x="32" y="52.5" text-anchor="middle" font-size="3" fill="${c}" opacity="0.8" font-family="monospace">PO</text>
-</svg>`;
-      }
 
       // ── Developer face (angular head, code brackets on visor) ──
       if (role.includes('dev') || (a.id || '').toLowerCase().includes('developer')) {
@@ -4499,6 +4465,7 @@
       const container = document.getElementById('desk-container');
       container.innerHTML = '';
       agentData.forEach((a, idx) => {
+        if (!a) return;
         const isActive = a.active;
         const color = a.color || '#81ecff';
         const rgb = hexToRgb(color);
@@ -4582,6 +4549,7 @@
       const list = document.getElementById('agents-list');
       list.innerHTML = '';
       agentData.forEach((a, idx) => {
+        if (!a) return;
         const card = document.createElement('div');
         card.className = 'agent-card';
         if ((a.status || '').toLowerCase() === 'blocked') {
@@ -4702,7 +4670,7 @@
         return `<div class="log-row" data-tag="${r.tagClass}" data-msg="${escapeHtml(r.m).toLowerCase()}" data-id="${(r.id || '').toLowerCase()}">
           <span class="log-ts">${ts}</span>
           <span class="log-tag ${r.tagClass}">${r.tagText}</span>
-          <span class="log-agent">@${r.id}...</span>
+          <span class="log-agent">@${escapeHtml(r.id || '')}...</span>
           <span class="log-msg">${escapeHtml(r.m)}</span>
         </div>`;
       }).join('');
@@ -4824,7 +4792,7 @@
       document.getElementById('d-name').textContent = `${a.id}${taskHeader}`;
 
       const taskSubtitle = a.task_id ? `${a.task_id} · ${a.task || ''}` : (a.task || 'Awaiting next directive');
-      document.getElementById('d-uid').textContent = 'IDENT_UID: ' + id.replace('-', '') + '-SYS-V6 · ' + taskSubtitle.slice(0, 120);
+      document.getElementById('d-uid').textContent = 'IDENT_UID: ' + id.replace(/-/g, '') + '-SYS-V6 · ' + taskSubtitle.slice(0, 120);
 
       const st = (a.status || '').toLowerCase();
       let statusCls = 'badge badge-idle';
@@ -4854,7 +4822,7 @@
       document.getElementById('d-timeline').innerHTML = items.length
         ? items.map(h => {
           const isActive = h === a.task_id;
-          return `<div class="tl-item" onclick="openTask('${encodeURIComponent(h)}')">
+          return `<div class="tl-item" onclick="openTask('${encodeURIComponent(String(h))}')">
               <div class="tl-dot ${isActive ? 'gold' : ''}"></div>
               <div class="tl-card">
                 <div class="tl-id">${escapeHtml(h)}</div>
@@ -4950,7 +4918,7 @@
         }).join('');
       } catch (e) {
         console.warn('loadRunHistory error:', e);
-        el.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Error: ${e.message}</div>`;
+        el.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Error: ${escapeHtml(e.message)}</div>`;
       }
     }
     function openProviderTest(agentId, label) {
@@ -4986,7 +4954,7 @@
         const data = await res.json();
         const elapsed = ((Date.now() - start) / 1000).toFixed(1);
         if (data.error) {
-          document.getElementById('pt-status').innerHTML = `<span style="color:var(--danger,#e74c3c)">✖</span>&nbsp;Error: ${data.error}`;
+          document.getElementById('pt-status').innerHTML = `<span style="color:var(--danger,#e74c3c)">✖</span>&nbsp;Error: ${escapeHtml(data.error)}`;
           document.getElementById('pt-result').textContent = 'ERROR';
           document.getElementById('pt-result').style.color = 'var(--danger,#e74c3c)';
           document.getElementById('pt-exit-code').textContent = '—';
@@ -5008,7 +4976,7 @@
         }
       } catch (e) {
         console.warn('runProviderTest error:', e);
-        document.getElementById('pt-status').innerHTML = `<span style="color:var(--danger,#e74c3c)">✖</span>&nbsp;Request failed: ${e.message}`;
+        document.getElementById('pt-status').innerHTML = `<span style="color:var(--danger,#e74c3c)">✖</span>&nbsp;Request failed: ${escapeHtml(e.message)}`;
       } finally {
         btn.disabled = false;
         btn.textContent = 'RUN AGAIN';
@@ -5127,11 +5095,11 @@
       } catch (e) {
         console.warn('openTaskPreview error:', e);
         document.getElementById('tp-list').innerHTML = `
-          <div style="color:var(--danger);font-family:var(--font-mono);font-size:0.65rem;padding:12px;background:rgba(231,76,60,0.05);border:1px solid rgba(231,76,60,0.15);border-radius:4px">
-            <strong>Fetch Error:</strong> ${e.message}
+          <div style="color:var(--danger,#e74c3c);font-family:var(--font-mono);font-size:0.65rem;padding:12px;background:rgba(231,76,60,0.05);border:1px solid rgba(231,76,60,0.15);border-radius:4px">
+            <strong>Fetch Error:</strong> ${escapeHtml(e.message)}
           </div>
         `;
-        document.getElementById('tp-status').innerHTML = '<span style="color:var(--danger)">●</span>&nbsp;Task fetch aborted.';
+          document.getElementById('tp-status').innerHTML = '<span style="color:var(--danger,#e74c3c)">●</span>&nbsp;Task fetch aborted.';
       } finally {
         btn.disabled = false;
         btn.textContent = '↻ REFRESH';
@@ -5156,7 +5124,7 @@
     async function openTask(id) {
       document.getElementById('task-backdrop').classList.add('open');
       document.getElementById('t-id').textContent = id;
-      document.getElementById('t-body').innerHTML = `<div style="color:var(--on-surface-muted);font-family:var(--font-mono)">ISSUE: ${id}<br><br>Task detail viewer not available — Linear integration has been removed.<br><span class="blink">_</span></div>`;
+      document.getElementById('t-body').innerHTML = `<div style="color:var(--on-surface-muted);font-family:var(--font-mono)">ISSUE: ${escapeHtml(id)}<br><br>Task detail viewer not available — Linear integration has been removed.<br><span class="blink">_</span></div>`;
       document.getElementById('t-linear-link').href = '#';
     }
     function closeTask() { document.getElementById('task-backdrop').classList.remove('open'); }
@@ -5541,7 +5509,7 @@
         const res = await fetch(`/api/agents/${agentId}/preview-prompt`);
         const data = await res.json();
         if (data.error) {
-          tableEl.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Error: ${data.error}</div>`;
+          tableEl.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Error: ${escapeHtml(data.error)}</div>`;
           return;
         }
         const SOURCE_COLOR = { 'agent.runtime.env': 'var(--primary)', 'secret': 'var(--gold,#f4a261)', 'setting': 'var(--secondary)', 'os.environ': 'var(--emerald,#2ecc71)', 'unresolved': 'var(--danger,#e74c3c)' };
@@ -5557,16 +5525,16 @@
               const sc = SOURCE_COLOR[v.source] || 'var(--on-surface-muted)';
               const val = v.value ? v.value.slice(0, 60) : '(unresolved)';
               return `<div style="display:grid;grid-template-columns:130px 1fr 110px;border-top:1px solid rgba(255,255,255,0.04)">`
-                + `<div style="padding:4px 8px;color:var(--primary)">{{${v.var}}}</div>`
-                + `<div style="padding:4px 8px;color:var(--on-surface-muted);word-break:break-all">${val}</div>`
-                + `<div style="padding:4px 8px;color:${sc};font-size:0.52rem">${v.source}</div></div>`;
+                + `<div style="padding:4px 8px;color:var(--primary)">{{${escapeHtml(v.var)}}}</div>`
+                + `<div style="padding:4px 8px;color:var(--on-surface-muted);word-break:break-all">${escapeHtml(val)}</div>`
+                + `<div style="padding:4px 8px;color:${sc};font-size:0.52rem">${escapeHtml(v.source)}</div></div>`;
             })
           ].join('');
         }
         renderedEl.textContent = (data.prompt_rendered || '').slice(0, 800);
       } catch (e) {
         console.warn('loadPromptLibrary error:', e);
-        tableEl.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Request failed: ${e.message}</div>`;
+        tableEl.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Request failed: ${escapeHtml(e.message)}</div>`;
       }
     }
     async function openRuntimeInspector() {
@@ -5585,7 +5553,7 @@
     function initPromptSuggestions() {
       const sel = document.getElementById('prompt-suggestion-select');
       if (!sel) return;
-      sel.innerHTML = promptSuggestions.map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
+      sel.innerHTML = promptSuggestions.map((s, i) => `<option value="${i}">${escapeHtml(s.name)}</option>`).join('');
       sel.onchange = updateSuggestionPreview;
       updateSuggestionPreview();
     }
@@ -5733,8 +5701,8 @@
       }
       list.innerHTML = promptLibrary.map((p, i) => `
         <div class="prompt-list-item ${selectedPromptLibraryIdx === i ? 'active' : ''}" onclick="usePromptLibraryItem(${i})">
-          <div style="font-weight:700">${p.name}</div>
-          <div class="ctrl-mini">${p.path}</div>
+          <div style="font-weight:700">${escapeHtml(p.name)}</div>
+          <div class="ctrl-mini">${escapeHtml(p.path)}</div>
         </div>
       `).join('');
     }
@@ -5824,12 +5792,12 @@
       const labelLink = document.getElementById('c-cli-command-label-link');
       if (labelLink) {
         labelLink.href = url;
-        labelLink.textContent = tool.toUpperCase() + ' DOCS ↗';
+        labelLink.textContent = (tool || '').toUpperCase() + ' DOCS ↗';
       }
       const inputLink = document.getElementById('c-cli-command-input-link');
       if (inputLink) {
         inputLink.href = url;
-        inputLink.textContent = tool.toUpperCase() + ' DOCS ↗';
+        inputLink.textContent = (tool || '').toUpperCase() + ' DOCS ↗';
       }
     }
 
@@ -6346,7 +6314,7 @@
       box.innerHTML = '<div class="ctrl-mini">Loading...</div>';
       const data = await fetch('/api/runtime-inspector').then(r => r.json()).catch(e => ({ error: String(e) }));
       if (data.error) {
-        box.innerHTML = `<div class="ctrl-mini">Inspector error: ${String(data.error)}</div>`;
+        box.innerHTML = `<div class="ctrl-mini">Inspector error: ${escapeHtml(String(data.error))}</div>`;
         return;
       }
       const items = data.items || [];
@@ -6354,30 +6322,29 @@
         box.innerHTML = '<div class="ctrl-mini">No runtime data</div>';
         return;
       }
-      const esc = (s) => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
       box.innerHTML = items.map(a => {
         const t = a.db?.tables || {};
-        const events = (a.db?.last_events || []).map(e => {
+        const events = (a.db?.last_events || []).filter(Boolean).map(e => {
           const ts = (e.created_at || '').split('T')[1]?.slice(0, 8) || '';
           const tid = e.task_identifier || '-';
           const title = e.task_title || '';
-          return `<div class="ins-event">[${esc(ts)}] ${esc(e.event_type)} · ${esc(tid)} ${esc(title)}</div>`;
+          return `<div class="ins-event">[${escapeHtml(ts)}] ${escapeHtml(e.event_type)} · ${escapeHtml(tid)} ${escapeHtml(title)}</div>`;
         }).join('') || '<div class="ins-event">No events</div>';
-        const lockContent = a.lock?.exists ? esc(a.lock?.content || '') : 'No lock file';
+        const lockContent = a.lock?.exists ? escapeHtml(a.lock?.content || '') : 'No lock file';
         return `
           <div class="ins-card">
             <div class="ins-card-head">
-              <div class="ins-card-title">${esc(a.id)}</div>
+              <div class="ins-card-title">${escapeHtml(a.id)}</div>
               <div class="ins-pill">${a.db?.exists ? 'DB OK' : 'DB MISS'}</div>
             </div>
-            <div class="ins-meta">DB: ${esc(a.db_path || '-')}</div>
-            <div class="ins-meta">LOCK: ${esc(a.lock_path || '-')}</div>
+            <div class="ins-meta">DB: ${escapeHtml(a.db_path || '-')}</div>
+            <div class="ins-meta">LOCK: ${escapeHtml(a.lock_path || '-')}</div>
             <div class="ins-kv">
-              <div class="ins-kv-key">runs</div><div class="ins-kv-val">${esc(t.runs ?? '-')}</div>
-              <div class="ins-kv-key">handoffs</div><div class="ins-kv-val">${esc(t.handoffs ?? '-')}</div>
-              <div class="ins-kv-key">cooldowns</div><div class="ins-kv-val">${esc(t.cooldowns ?? '-')}</div>
-              <div class="ins-kv-key">agent_events</div><div class="ins-kv-val">${esc(t.agent_events ?? '-')}</div>
-              <div class="ins-kv-key">kv_store</div><div class="ins-kv-val">${esc(t.kv_store ?? '-')}</div>
+              <div class="ins-kv-key">runs</div><div class="ins-kv-val">${escapeHtml(t.runs ?? '-')}</div>
+              <div class="ins-kv-key">handoffs</div><div class="ins-kv-val">${escapeHtml(t.handoffs ?? '-')}</div>
+              <div class="ins-kv-key">cooldowns</div><div class="ins-kv-val">${escapeHtml(t.cooldowns ?? '-')}</div>
+              <div class="ins-kv-key">agent_events</div><div class="ins-kv-val">${escapeHtml(t.agent_events ?? '-')}</div>
+              <div class="ins-kv-key">kv_store</div><div class="ins-kv-val">${escapeHtml(t.kv_store ?? '-')}</div>
             </div>
             <div class="ins-sub">Last Events</div>
             <div class="ins-events">${events}</div>
@@ -6549,11 +6516,11 @@
             </div>
           `).join('');
         } else {
-          container.innerHTML = `<div style="font-size:0.65rem; color:var(--error);">Error: ${data.error}</div>`;
+          container.innerHTML = `<div style="font-size:0.65rem; color:var(--error);">Error: ${escapeHtml(data.error)}</div>`;
         }
       } catch (e) {
         console.warn('loadGitProjects error:', e);
-        container.innerHTML = `<div style="font-size:0.65rem; color:var(--error);">Failed to fetch: ${e}</div>`;
+        container.innerHTML = `<div style="font-size:0.65rem; color:var(--error);">Failed to fetch: ${escapeHtml(String(e))}</div>`;
       }
     }
 
@@ -6605,7 +6572,7 @@
         if (selectContainer) selectContainer.style.display = 'none';
         if (fallbackContainer) {
           fallbackContainer.style.display = 'block';
-          fallbackContainer.innerHTML = `⚠️ <em>Failed to load GitHub repos: ${e.message}</em>`;
+          fallbackContainer.innerHTML = `⚠️ <em>Failed to load GitHub repos: ${escapeHtml(e.message)}</em>`;
         }
       }
     }
@@ -6625,7 +6592,8 @@
       name = name.replace(/[^a-zA-Z0-9_\-]/g, '');
       if (name) {
         const branch = document.getElementById('gp-branch').value.trim() || 'main';
-        const parent = defaultProjectsParentPath || '.';
+        const parentInput = document.getElementById('git-projects-parent-path');
+        const parent = parentInput ? parentInput.value.trim() : '.';
         const separator = (parent && !parent.endsWith('/')) ? '/' : '';
         document.getElementById('gp-folder-name').value = `${parent}${separator}${name}-${branch}`;
       }

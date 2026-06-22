@@ -520,12 +520,12 @@ def main() -> None:
 
     if args.list:
         configs = load_registry(args.registry)
-        print(f"\n{'ID':<12} {'Role':<18} {'Type':<12} {'Provider':<10} {'Enabled'}")
-        print("─" * 60)
+        logging.info("\n%-12s %-18s %-12s %-10s %s", 'ID', 'Role', 'Type', 'Provider', 'Enabled')
+        logging.info("%s", "─" * 60)
         for c in configs:
             status = "✓" if c.enabled else "✗"
-            print(f"{c.id:<12} {c.role:<18} {c.agent_type:<12} {c.provider:<10} {status}")
-        print()
+            logging.info("%-12s %-18s %-12s %-10s %s", c.id, c.role, c.agent_type, c.provider, status)
+        logging.info("")
         return
 
     if not args.agent:

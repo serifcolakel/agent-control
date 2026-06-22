@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import logging
 import os
+import signal
 import sqlite3
 import shutil
 import subprocess
 import threading
+import time
 from contextlib import suppress
 from pathlib import Path
 from typing import Any
@@ -17,6 +19,24 @@ from engine.office_engine import OfficeEngine
 from engine.office_registry import dashboard_agents
 from engine.plist import render_plist
 from engine.sysinfo import get_managed_services, invalidate_services_cache
+
+
+def _terminate_process_group(proc: subprocess.Popen, graceful_only: bool = False) -> None:
+    try:
+        if proc.poll() is not None:
+            return
+        pgid = os.getpgid(proc.pid)
+        os.killpg(pgid, signal.SIGTERM)
+        if graceful_only:
+            time.sleep(0.15)
+            if proc.poll() is None:
+                os.killpg(pgid, signal.SIGKILL)
+        else:
+            time.sleep(0.3)
+            if proc.poll() is None:
+                os.killpg(pgid, signal.SIGKILL)
+    except Exception as exc:
+        logging.warning("AgentManager: terminate process group error for pid %s: %s", proc.pid, exc)
 
 
 class AgentManager:
@@ -198,7 +218,12 @@ class AgentManager:
                     write_plist(cfg.plist_path, render_plist(cfg))
                     bootstrap(cfg.plist_path, cfg.launchd_label)
                 else:
-                    subprocess.Popen(agent.get("command", []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    proc = subprocess.Popen(agent.get("command", []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    try:
+                        proc.communicate(timeout=30)
+                    except subprocess.TimeoutExpired:
+                        logging.warning("AgentManager: start command timed out for %s", agent_id)
+                        _terminate_process_group(proc)
                 send_telegram_message(f"▶️ *{role}* started.")
                 return {"ok": True}
 
@@ -213,7 +238,12 @@ class AgentManager:
                 else:
                     logging.info("AgentManager: restarting via process: %s", agent.get('command', []))
                     if lock and Path(lock).exists(): Path(lock).unlink()
-                    subprocess.Popen(agent.get("command", []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    proc = subprocess.Popen(agent.get("command", []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    try:
+                        proc.communicate(timeout=30)
+                    except subprocess.TimeoutExpired:
+                        logging.warning("AgentManager: restart command timed out for %s", agent_id)
+                        _terminate_process_group(proc)
 
                 send_telegram_message(f"🔄 *{role}* restarted.")
                 return {"ok": True}
@@ -239,12 +269,17 @@ class AgentManager:
                 if not runner_path.exists():
                     raw_runner = cfg.runtime.get("runner_path", "runner.py")
                     runner_path = self.project_root / raw_runner
-                subprocess.Popen(
+                proc = subprocess.Popen(
                     [cfg.python_bin, str(runner_path), "--agent", cfg.id, "--once"],
                     cwd=str(self.project_root),
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                 )
+                try:
+                    proc.communicate(timeout=300)
+                except subprocess.TimeoutExpired:
+                    logging.warning("AgentManager: run_once timed out for %s", agent_id)
+                    _terminate_process_group(proc)
                 send_telegram_message(f"▶️ *{role}* single cycle started.")
                 return {"ok": True}
             elif action == "clear_cooldown":
@@ -260,8 +295,10 @@ class AgentManager:
             elif action == "clear_agent_runtime":
                 if plist:
                     cfg = load_agent_config(agent_id, str(self.config_path))
-                    with suppress(Exception):
+                    try:
                         bootout(cfg.launchd_label)
+                    except Exception:
+                        logging.warning("AgentManager: bootout failed for %s", agent_id, exc_info=True)
                 if lock and Path(lock).exists():
                     Path(lock).unlink()
                 cleared = self._clear_agent_runtime_dir(agent_id, self.project_root)

@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 import threading
@@ -42,7 +43,7 @@ def handle_get_stream(handler: Any, manager: Any) -> None:
     except (ConnectionResetError, BrokenPipeError):
         logging.debug("Stream connection closed by peer.")
     except Exception as e:
-        logging.debug(f"Stream exception: {e}")
+        logging.debug("Stream exception: %s", e)
 
 
 def handle_get_health(handler: Any, server_start_time: float, control_plane: Any) -> None:
@@ -273,9 +274,8 @@ def handle_get_agent_runs(handler: Any, manager: Any, agent_id: str, query_strin
             handler._send_json({"items": [], "agent_id": agent_id, "db_found": False})
             return
 
-        import sqlite3 as _sqlite3
-        with _sqlite3.connect(db_path) as conn:
-            conn.row_factory = _sqlite3.Row
+        with sqlite3.connect(db_path) as conn:
+            conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """
                 SELECT task_identifier, provider, status, summary, error_text,
@@ -900,11 +900,13 @@ def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> Non
     expected_state = ""
     if cookie_header:
         from http.cookies import SimpleCookie
-        with suppress(Exception):
+        try:
             cookie = SimpleCookie()
             cookie.load(cookie_header)
-            if "github_oauth_state" in cookie:
-                expected_state = cookie["github_oauth_state"].value
+        except Exception:
+            logging.warning("OAuth: failed to parse cookie header", exc_info=True)
+        if cookie and "github_oauth_state" in cookie:
+            expected_state = cookie["github_oauth_state"].value
 
     if not state or not expected_state or state != expected_state:
         handler.send_error(400, "CSRF verification failed: State mismatch or expired.")

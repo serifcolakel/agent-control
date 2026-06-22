@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import time
 from pathlib import Path
@@ -26,4 +27,4 @@ class LockFile:
         try:
             self.path.unlink(missing_ok=True)
         except OSError:
-            pass
+            logging.warning("LockFile release failed for %s", self.path)

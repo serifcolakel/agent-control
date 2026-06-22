@@ -1115,6 +1115,166 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Wrapped all fetch calls in try/catch with `console.warn`
   - Verify: Visual check of error handling in control plane
 
+### P24 — Stability, XSS Hardening & Production Readiness (38 fixes)
+
+- [x] **P24-A** Fix `defaultProjectsParentPath` ReferenceError in `onRepoUrlInput()` — undefined variable crashed repo URL auto-folder-name
+  - Target: `templates/office.html:6628`
+  - Fix: Read parent path from `git-projects-parent-path` input element instead of undefined variable
+  - Verify: `python3 -m compileall`
+
+- [x] **P24-B** Add null guard in SSE `onmessage` — `.filter(Boolean)` before forEach prevents crash on null entries
+  - Target: `templates/office.html:4288`
+  - Fix: Added `(next || []).filter(Boolean).forEach(...)` so null array entries don't crash
+  - Verify: Visual check of SSE handler with malformed data
+
+- [x] **P24-C** Add null guard in `renderDesks()` — `if (!a) return` prevents crash on null agentData entries
+  - Target: `templates/office.html:4501`
+  - Fix: Added early return for null entries at loop top
+
+- [x] **P24-D** Add null guard in `renderCards()` — `if (!a) return` prevents crash on null agentData entries
+  - Target: `templates/office.html:4584`
+  - Fix: Added early return for null entries at loop top
+
+- [x] **P24-E** Fix XSS in log row — `r.id` not escaped in agent span and data-id attribute
+  - Target: `templates/office.html:4702-4705`
+  - Fix: Wrapped `r.id` in `escapeHtml()` for both innerHTML and data attribute
+  - Severity: **HIGH**
+
+- [x] **P24-F** Fix XSS in prompt suggestion select — `s.name` rendered without escape
+  - Target: `templates/office.html:5588`
+  - Fix: Changed to `escapeHtml(s.name)` in innerHTML
+  - Severity: **HIGH**
+
+- [x] **P24-G** Fix XSS in prompt library list — `p.name` and `p.path` not escaped
+  - Target: `templates/office.html:5736-5737`
+  - Fix: Wrapped in `escapeHtml()`
+  - Severity: **HIGH**
+
+- [x] **P24-H** Fix XSS in task modal — `id` not escaped in innerHTML
+  - Target: `templates/office.html:5159`
+  - Fix: Changed to `escapeHtml(id)`
+  - Severity: **HIGH**
+
+- [x] **P24-I** Fix XSS in git projects error — `data.error` and `e` not escaped
+  - Target: `templates/office.html:6552,6556`
+  - Fix: Wrapped in `escapeHtml()`
+  - Severity: **HIGH**
+
+- [x] **P24-J** Fix XSS in provider test error — `data.error` and `e.message` not escaped
+  - Target: `templates/office.html:4991,5013`
+  - Fix: Wrapped in `escapeHtml()`
+  - Severity: **HIGH**
+
+- [x] **P24-K** Fix XSS in prompt var preview error — `data.error` and `e.message` not escaped
+  - Target: `templates/office.html:5546,5571`
+  - Fix: Wrapped in `escapeHtml()`
+  - Severity: **HIGH**
+
+- [x] **P24-L** Fix XSS in prompt variable rendering — `v.var`, `val`, `v.source` not escaped
+  - Target: `templates/office.html:5526-5528`
+  - Fix: Wrapped all 3 variables in `escapeHtml()`
+  - Severity: **HIGH**
+
+- [x] **P24-M** Fix XSS in run history error — `e.message` not escaped
+  - Target: `templates/office.html:4953`
+  - Fix: Changed to `escapeHtml(e.message)`
+  - Severity: **HIGH**
+
+- [x] **P24-N** Fix XSS in GitHub repos error — `e.message` not escaped
+  - Target: `templates/office.html:6608`
+  - Fix: Changed to `escapeHtml(e.message)`
+  - Severity: **HIGH**
+
+- [x] **P24-O** Fix XSS in runtime inspector error — `data.error` not escaped
+  - Target: `templates/office.html:6349`
+  - Fix: Changed to `escapeHtml(String(data.error))`
+  - Severity: **HIGH**
+
+- [x] **P24-P** Fix CSS injection via `a.color` in `agentAvatar()` — color used directly in inline style
+  - Target: `templates/office.html:4366-4379`
+  - Fix: Added `isValidHex()` validation function; fallback to `#81ecff` for invalid colors; `escapeHtml()` for alt text
+  - Severity: **HIGH**
+
+- [x] **P24-Q** Fix unguarded `tool.toUpperCase()` in `updateCliDocsLinks()` — crashes if tool is undefined
+  - Target: `templates/office.html:5827,5832`
+  - Fix: Changed to `(tool || '').toUpperCase()`
+  - Severity: MEDIUM
+
+- [x] **P24-R** Fix `id.replace('-', '')` only replacing first dash in dossier UID
+  - Target: `templates/office.html:4831`
+  - Fix: Changed to `id.replace(/-/g, '')` for global replace
+  - Severity: LOW
+
+- [x] **P24-S** Fix `--danger` and `--accent-orange` CSS variables not defined in `:root`
+  - Target: `templates/office.html:19-40`
+  - Fix: Added `--danger: #e74c3c` and `--success: #27ae60` to `:root`; changed `--accent-orange` reference to `--gold`
+  - Severity: MEDIUM
+
+- [x] **P24-T** Remove dead code `agentSVG()` function — never called anywhere
+  - Target: `templates/office.html:4412-4496`
+  - Fix: Removed entire dead function (221 lines)
+  - Severity: LOW
+
+- [x] **P24-U** Replace local `esc()` function with global `escapeHtml()` in `loadRuntimeInspector()`
+  - Target: `templates/office.html:6323-6353`
+  - Fix: Replaced inline `esc` with `escapeHtml` for full XSS protection (including `'` escaping); added `.filter(Boolean)` guard for null events
+  - Severity: MEDIUM
+
+- [x] **P24-V** Fix duplicate `@dataclass`/`field` import missing in `config.py` — pre-existing bug causing ImportError
+  - Target: `engine/config.py:9`
+  - Fix: Added `from dataclasses import dataclass, field`
+  - Verify: `python3 -m pytest tests/ -v`
+
+- [x] **P24-W** Fix missing timeout on `subprocess.Popen` in `agent_manager.py` — 3 Popen calls without timeout
+  - Target: `engine/agent_manager.py:201,216,242`
+  - Fix: Added `proc.communicate(timeout=N)` with `subprocess.TimeoutExpired` handler + `_terminate_process_group()`; added module-level `_terminate_process_group` helper function
+  - Severity: **CRITICAL**
+
+- [x] **P24-X** Fix missing thread-safe lock on `MemoryStore` read methods
+  - Target: `engine/memory.py:236-273`
+  - Fix: Wrapped `get_agent_latest_event()`, `get_recent_runs()`, `get_metrics()` in `with self._lock:`
+  - Severity: **HIGH**
+
+- [x] **P24-Y** Fix bare `except OSError: pass` in `lockfile.py` — silent error swallowing
+  - Target: `engine/lockfile.py:28-29`
+  - Fix: Added `logging.warning()` with context; added `import logging`
+  - Severity: **HIGH**
+
+- [x] **P24-Z** Fix `suppress(Exception)` in `agent_manager.py` bootout — swallows all errors silently
+  - Target: `engine/agent_manager.py:298`
+  - Fix: Replaced with try/except + `logging.warning(..., exc_info=True)`
+  - Severity: HIGH
+
+- [x] **P24-AA** Fix `suppress(Exception)` in `routes.py` OAuth cookie parser — swallows all parse errors
+  - Target: `engine/routes.py:903`
+  - Fix: Replaced with try/except + `logging.warning(..., exc_info=True)`
+  - Severity: HIGH
+
+- [x] **P24-AB** Fix function-local `import sqlite3` in `routes.py:handle_get_agent_runs()`
+  - Target: `engine/routes.py:276`
+  - Fix: Moved to module-level imports
+  - Severity: MEDIUM
+
+- [x] **P24-AC** Fix f-string in `logging.debug()` in `handle_get_stream()` — always-formatted string
+  - Target: `engine/routes.py:44-45`
+  - Fix: Changed to lazy `%s` formatting
+  - Severity: LOW
+
+- [x] **P24-AD** Fix thread-unsafe `os.environ` mutation in `config.py:_load_env_file()`
+  - Target: `engine/config.py:228-236`
+  - Fix: Added `_environ_lock = threading.Lock()`; batch-read env file first, then write under lock
+  - Severity: **HIGH**
+
+- [x] **P24-AE** Fix `print()` → `logging.info()` in `runner.py --list` output
+  - Target: `runner.py:523-528`
+  - Fix: Changed format-string print to `logging.info()` with `%s` format
+  - Severity: LOW
+
+- [x] **P24-AF** Fix unguarded `encodeURIComponent(h)` in timeline — null history entries produce "null" string
+  - Target: `templates/office.html:4857`
+  - Fix: Changed to `encodeURIComponent(String(h))`
+  - Severity: LOW
+
 ## 5. Git Flow
 
 Mandatory sequence — deviation is a BLOCKER:
