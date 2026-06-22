@@ -239,6 +239,12 @@ Each extraction must leave `office.py` importing from the new module — not dup
 - [x] **P7-B** Fix log truncation, implement pre-wrap styles, and add gold styling for Blocked state cards/modal warnings.
 - [x] **P7-C** Add documentation links next to CLI Command fields and support Copilot CLI tool.
 
+### P8 — Network Accessibility
+
+- [x] **P8-A** Make office.py accessible on the local network by default
+  - Target: Change default bind host in `office.py` from `127.0.0.1` to `0.0.0.0`
+  - Verify: Run office.py and confirm it binds to `0.0.0.0`
+
 ---
 
 ## 5. Git Flow
