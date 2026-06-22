@@ -145,6 +145,14 @@ class MemoryStore:
                     finished_at.isoformat(),
                 ),
             )
+            self.conn.execute(
+                """
+                DELETE FROM runs
+                WHERE id NOT IN (
+                    SELECT id FROM runs ORDER BY id DESC LIMIT 1000
+                )
+                """
+            )
             self.conn.commit()
 
     def save_handoff(self, task: Task, result: ProviderResult) -> None:
@@ -233,6 +241,15 @@ class MemoryStore:
                     json.dumps(payload, ensure_ascii=False) if payload else None,
                     datetime.now(timezone.utc).isoformat()
                 ),
+            )
+            self.conn.execute(
+                """
+                DELETE FROM agent_events
+                WHERE agent_id = ? AND id NOT IN (
+                    SELECT id FROM agent_events WHERE agent_id = ? ORDER BY id DESC LIMIT 2000
+                )
+                """,
+                (agent_id, agent_id),
             )
             self.conn.commit()
 
