@@ -625,12 +625,37 @@
     .desk-container {
       position: absolute;
       bottom: 18%;
-      left: 50%;
-      transform: translateX(-50%);
+      left: 0;
+      right: 0;
       display: flex;
-      gap: 48px;
+      gap: 32px;
       align-items: flex-end;
+      justify-content: center;
       perspective: 900px;
+      overflow-x: auto;
+      overflow-y: visible;
+      padding: 0 24px 4px;
+      /* hide scrollbar visually but keep functional */
+      scrollbar-width: thin;
+      scrollbar-color: rgba(129,236,255,0.2) transparent;
+    }
+    .desk-container::-webkit-scrollbar {
+      height: 4px;
+    }
+    .desk-container::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .desk-container::-webkit-scrollbar-thumb {
+      background: rgba(129, 236, 255, 0.2);
+      border-radius: 2px;
+    }
+
+    /* Desktop: extra top padding so inline tooltips don't clip */
+    @media (min-width: 768px) {
+      .desk-container {
+        bottom: 10%;
+        align-items: flex-end;
+      }
     }
 
     /* Outer wrapper — gentle float, click target */
@@ -643,15 +668,16 @@
       animation: float-desk 5s ease-in-out infinite;
       transition: filter 0.25s, transform 0.2s;
       z-index: 5;
+      flex-shrink: 0; /* don't compress — let container scroll instead */
     }
 
-    .desk-3d:nth-child(2) {
-      animation-delay: -1.7s;
-    }
-
-    .desk-3d:nth-child(3) {
-      animation-delay: -3.4s;
-    }
+    .desk-3d:nth-child(2) { animation-delay: -1.7s; }
+    .desk-3d:nth-child(3) { animation-delay: -3.4s; }
+    .desk-3d:nth-child(4) { animation-delay: -0.8s; }
+    .desk-3d:nth-child(5) { animation-delay: -2.5s; }
+    .desk-3d:nth-child(6) { animation-delay: -4.1s; }
+    .desk-3d:nth-child(7) { animation-delay: -1.2s; }
+    .desk-3d:nth-child(8) { animation-delay: -3.0s; }
 
     .desk-3d:hover {
       filter: brightness(1.2);
@@ -686,7 +712,8 @@
       z-index: 50;
     }
 
-    .desk-3d:hover .desk-tooltip {
+    .desk-3d:hover .desk-tooltip,
+    .desk-3d.selected .desk-tooltip {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
@@ -2175,9 +2202,11 @@
       }
 
       .desk-container {
-        transform: translateX(-50%) scale(0.62) !important;
+        transform: scale(0.62) !important;
+        transform-origin: center bottom !important;
         bottom: 8% !important;
         gap: 16px !important;
+        justify-content: center !important;
       }
 
       .sys-badge {
