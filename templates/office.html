@@ -4251,7 +4251,8 @@
       _sseReconnectTimer = setTimeout(() => { banner.style.display = 'none'; }, 10000);
     };
     sse.onmessage = e => {
-      const next = JSON.parse(e.data);
+      let next;
+      try { next = JSON.parse(e.data); } catch (ex) { console.warn('SSE parse error:', ex); return; }
       next.forEach(a => {
         const prev = _prevStates[a.id];
         if (prev) {
@@ -4329,6 +4330,7 @@
     // Returns DiceBear Bottts avatar with status ring + dot
     // glow: adds strong drop-shadow using agent color (for desk scene)
     function agentAvatar(a, size = 64, isActive = false, glow = false) {
+      if (!a) return '<div class="avatar-wrap" style="width:' + size + 'px;height:' + size + 'px">N/A</div>';
       const seed = encodeURIComponent(a.id);
       const src = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${seed}&backgroundColor=0a1520&radius=4&size=${size}`;
       const ringClass = isActive ? 'active' : 'idle';
@@ -4381,7 +4383,7 @@
       const role = (a.role || '').toLowerCase();
 
       // ── Analyst face (round visor, data-bar forehead) ──
-      if (role.includes('analyst') || role.includes('po') || a.id.toLowerCase().includes('analyst')) {
+      if (role.includes('analyst') || role.includes('po') || (a.id || '').toLowerCase().includes('analyst')) {
         return `<svg class="agent-portrait ${isActive ? 'active' : ''}" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:${c}">
   <!-- Head -->
   <rect x="10" y="8" width="44" height="40" rx="4" fill="#0a1520" stroke="${c}" stroke-width="1.5" opacity="0.9"/>
@@ -4413,7 +4415,7 @@
       }
 
       // ── Developer face (angular head, code brackets on visor) ──
-      if (role.includes('dev') || a.id.toLowerCase().includes('developer')) {
+      if (role.includes('dev') || (a.id || '').toLowerCase().includes('developer')) {
         return `<svg class="agent-portrait ${isActive ? 'active' : ''}" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:${c}">
   <!-- Head (angular) -->
   <polygon points="12,10 52,10 56,16 56,44 52,50 12,50 8,44 8,16" fill="#081510" stroke="${c}" stroke-width="1.5"/>
@@ -4577,8 +4579,8 @@
               <div class="icon-stat ${a.active ? 'gold' : ''}">${lockIcon} ${a.active ? 'LOCK_OK' : 'UNSECURED'}</div>
             </div>
             <div class="card-meta-row">
-                <span>ROOM: ${a.room.toUpperCase()}</span>
-                <span>CMD: ${a.status.toUpperCase()}</span>
+                <span>ROOM: ${(a.room || '').toUpperCase()}</span>
+                <span>CMD: ${(a.status || '').toUpperCase()}</span>
             </div>
           </div>
         `;
@@ -4704,8 +4706,9 @@
           pl.innerHTML = '<div class="no-proc">No active processes found</div>';
         } else {
           pl.innerHTML = info.processes.map(p => {
-            const isOC = p.cmd.toLowerCase().includes('opencode') || p.cmd.toLowerCase().includes('codex');
-            const isSupv = p.cmd.toLowerCase().includes('supervisor') || p.cmd.toLowerCase().includes('office.py') || p.cmd.toLowerCase().includes('main.py');
+            const cmdLower = (p.cmd || '').toLowerCase();
+            const isOC = cmdLower.includes('opencode') || cmdLower.includes('codex');
+            const isSupv = cmdLower.includes('supervisor') || cmdLower.includes('office.py') || cmdLower.includes('main.py');
             const icon = isOC ? '🤖' : isSupv ? '🔧' : '⚙️';
             const bClass = p.cpu > 5 ? 'active' : 'idle';
             const bLabel = p.cpu > 5 ? 'ACTIVE' : 'IDLE';
@@ -4782,7 +4785,7 @@
       if (!a.active) statusCls = 'badge badge-offline';
       else if (a.status === 'Working') statusCls = 'badge badge-working';
       else if (a.status === 'Blocked') statusCls = 'badge badge-blocked';
-      document.getElementById('d-status-badge').innerHTML = `<span class="${statusCls}">${a.status.toUpperCase()}</span>`;
+      document.getElementById('d-status-badge').innerHTML = `<span class="${statusCls}">${(a.status || '').toUpperCase()}</span>`;
 
       // Update Warning Banner
       const warnEl = document.getElementById('d-warning-banner');
@@ -4990,7 +4993,7 @@
         }
 
         // Populate Details box
-        let detailsHtml = `<strong>Source Type:</strong> ${data.source.toUpperCase()}`;
+        let detailsHtml = `<strong>Source Type:</strong> ${(data.source || '').toUpperCase()}`;
         if (data.source === 'local') {
           detailsHtml += ` | <strong>Path:</strong> ${data.path}`;
         } else if (data.source === 'github') {
@@ -5402,16 +5405,16 @@
       }
     }
 
-    function openCtrl() {
+    async function openCtrl() {
       document.getElementById('ctrl-backdrop').classList.add('open');
-      loadCtrlAgents();
-      loadRuntimeConfig();
+      await loadCtrlAgents();
+      await loadRuntimeConfig();
     }
     function closeCtrl() { document.getElementById('ctrl-backdrop').classList.remove('open'); }
-    function openConfigModal() {
+    async function openConfigModal() {
       document.getElementById('cfg-backdrop').classList.add('open');
-      loadRuntimeConfig();
-      loadRuntimeInspector(true);
+      await loadRuntimeConfig();
+      await loadRuntimeInspector(true);
     }
     function closeConfigModal() {
       document.getElementById('cfg-backdrop').classList.remove('open');
@@ -5419,7 +5422,7 @@
     let currentEditorTarget = 'prompt';
     let _promptPreviewOpen = false;
     let _promptPreviewDebounceTimer = null;
-    function openPromptEditor(target = 'prompt') {
+    async function openPromptEditor(target = 'prompt') {
       currentEditorTarget = target;
       const targetId = (target === 'docs') ? 'c-docs' : 'c-prompt';
       const src = document.getElementById(targetId).value || '';
@@ -5432,8 +5435,8 @@
       const previewPanel = document.getElementById('prompt-var-preview');
       if (previewPanel) { previewPanel.style.display = 'none'; _promptPreviewOpen = false; }
       initPromptSuggestions();
-      loadPromptLibrary();
-      loadPromptSuggestions();
+      await loadPromptLibrary();
+      await loadPromptSuggestions();
       document.getElementById('prompt-backdrop').classList.add('open');
     }
     function closePromptEditor() {
@@ -5500,9 +5503,9 @@
         tableEl.innerHTML = `<div style="color:var(--danger,#e74c3c);padding:8px">Request failed: ${e.message}</div>`;
       }
     }
-    function openRuntimeInspector() {
+    async function openRuntimeInspector() {
       document.getElementById('ins-backdrop').classList.add('open');
-      loadRuntimeInspector();
+      await loadRuntimeInspector();
     }
     function closeRuntimeInspector() {
       document.getElementById('ins-backdrop').classList.remove('open');
@@ -6390,15 +6393,15 @@
       })
       .catch(e => console.error("Failed to load default projects parent path", e));
 
-    function openGitProjectsModal() {
+    async function openGitProjectsModal() {
       const userCookie = getCookie('github_user');
       if (!userCookie) {
         alert('Please login with GitHub in the left panel first.');
         return;
       }
       document.getElementById('git-projects-backdrop').classList.add('open');
-      loadGitProjects();
-      loadGitHubReposBrowser();
+      await loadGitProjects();
+      await loadGitHubReposBrowser();
     }
 
     function closeGitProjectsModal() {
@@ -6546,8 +6549,8 @@
           statusEl.style.color = 'var(--emerald)';
           document.getElementById('gp-repo-url').value = '';
           document.getElementById('gp-folder-name').value = '';
-          loadGitProjects();
-          
+          await loadGitProjects();
+
           const activeWorkingDir = document.getElementById('c-working-dir').value;
           await initWorkingDirOptions(activeWorkingDir);
         } else {
@@ -6576,7 +6579,7 @@
         const data = await res.json();
         if (data.ok) {
           alert(`Project synchronized successfully!`);
-          loadGitProjects();
+          await loadGitProjects();
         } else {
           alert('Sync failed: ' + data.error);
         }
@@ -6595,7 +6598,7 @@
         const data = await res.json();
         if (data.ok) {
           alert(`Project deleted successfully.`);
-          loadGitProjects();
+          await loadGitProjects();
           
           const activeWorkingDir = document.getElementById('c-working-dir').value;
           await initWorkingDirOptions(activeWorkingDir);

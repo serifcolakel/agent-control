@@ -582,7 +582,7 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
             command = re.sub(r"\s{2,}", " ", command).strip()
 
             timeout = min(int(agent.get("timeout_seconds") or 120), 120)
-            working_dir = agent.get("working_dir") or "."
+            working_dir = agent.get("runtime", {}).get("working_dir", ".") or "."
 
             start = time.perf_counter()
             proc = subprocess.Popen(
@@ -612,7 +612,7 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
                     "error": f"Timed out after {timeout}s",
                 })
                 return
-            elapsed = _time.perf_counter() - start
+            elapsed = time.perf_counter() - start
 
             handler._send_json({
                 "ok": proc.returncode == 0,

@@ -99,7 +99,7 @@ class AgentManager:
                 except Exception as exc:
                     logging.warning("AgentManager: failed to read log %s: %s", log_path, exc)
                     content = ""
-            if state.get("status") in {"Standby"}:
+            if (state.get("status") or "").lower() == "standby":
                 state = OfficeEngine.parse_log(content, is_active, a.get("rooms", {}))
             elif content:
                 tail_lines = [line.strip() for line in content.splitlines()[-20:] if line.strip()]
