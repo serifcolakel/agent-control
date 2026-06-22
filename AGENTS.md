@@ -245,6 +245,10 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Target: Change default bind host in `office.py` from `127.0.0.1` to `0.0.0.0`
   - Verify: Run office.py and confirm it binds to `0.0.0.0`
 
+- [x] **P8-B** Fix mobile design and responsiveness in templates/office.html
+  - Target: Optimize modal layouts (grid layout to 1fr), scale desks, fix header spacing, and improve event log layout on screens under 600px
+  - Verify: Load page in browser subagent with viewport 375x812, verify no horizontal overflows and modals are fully usable
+
 ---
 
 ## 5. Git Flow

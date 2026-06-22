@@ -2097,8 +2097,20 @@
         display: none;
       }
 
-      .header-actions>button {
-        padding: 5px 10px;
+      .brand-sep {
+        display: none !important;
+      }
+
+      .menu-btn-text {
+        display: none;
+      }
+
+      .header-actions > div:not(.actions-dropdown) {
+        display: none !important;
+      }
+
+      .header-actions {
+        gap: 6px;
       }
 
       .sidebar-left {
@@ -2110,6 +2122,35 @@
         height: 260px;
       }
 
+      .panel-resizer {
+        display: none !important;
+      }
+
+      .agents-list {
+        flex-direction: column !important;
+        padding: 8px !important;
+        gap: 8px !important;
+      }
+
+      .agent-card {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: none !important;
+      }
+
+      .desk-container {
+        transform: translateX(-50%) scale(0.62) !important;
+        bottom: 8% !important;
+        gap: 16px !important;
+      }
+
+      .sys-badge {
+        top: 8px !important;
+        left: 8px !important;
+        padding: 4px 8px !important;
+        font-size: 0.55rem !important;
+      }
+
       .app-footer {
         padding: 0 12px;
       }
@@ -2118,18 +2159,56 @@
         display: none;
       }
 
-      .dossier-modal {
-        width: 100%;
-        max-width: 100%;
-        max-height: 95vh;
-        margin: 10px;
+      /* Modals general & Backdrops */
+      .modal-backdrop,
+      .task-backdrop,
+      .ctrl-backdrop,
+      .prompt-backdrop,
+      .ins-backdrop,
+      .folder-backdrop {
+        align-items: flex-start !important;
+        overflow-y: auto !important;
+        padding: 16px 8px !important;
       }
 
-      .task-modal {
-        width: 100%;
-        max-width: 100%;
-        max-height: 95vh;
-        margin: 10px;
+      .dossier-modal,
+      .task-modal,
+      .ctrl-modal,
+      .prompt-modal,
+      .ins-modal,
+      .folder-modal {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        margin: 0 !important;
+      }
+
+      .ctrl-grid,
+      .prompt-grid {
+        grid-template-columns: 1fr !important;
+        height: auto !important;
+        min-height: auto !important;
+      }
+
+      .ctrl-col,
+      .prompt-col {
+        border-right: none !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+        overflow: visible !important;
+        min-height: auto !important;
+        height: auto !important;
+        padding: 12px !important;
+      }
+
+      .prompt-editor {
+        min-height: 250px !important;
+        height: auto !important;
+      }
+
+      .prompt-quick {
+        min-height: 120px !important;
+        height: auto !important;
       }
 
       .modal-header {
@@ -2163,12 +2242,24 @@
         grid-template-columns: 1fr;
       }
 
+      .log-header {
+        height: auto !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        padding: 10px 16px !important;
+        gap: 8px !important;
+      }
+
       .log-controls {
-        gap: 4px;
+        width: 100% !important;
+        justify-content: flex-start !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
       }
 
       .log-search {
-        width: 100px;
+        width: 100% !important;
+        margin-top: 4px !important;
       }
 
       .clock-widget {
@@ -3039,7 +3130,7 @@
         <button class="btn btn-secondary dropdown-trigger" onclick="toggleDropdown(event, 'header-actions-dropdown')">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 6h16M4 12h16M4 18h16" />
-          </svg> CONSOLE MENU ▾
+          </svg> <span class="menu-btn-text">CONSOLE MENU ▾</span>
         </button>
         <div class="dropdown-content">
           <button class="btn btn-ghost" onclick="openCtrl()">
