@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 from pathlib import Path
 from typing import Any
@@ -57,6 +58,7 @@ class LocalTrackerAdapter(TrackerAdapter):
             try:
                 content = file.read_text(encoding="utf-8")
             except Exception:
+                logging.warning("Failed to read task file: %s", file)
                 content = ""
             fm, description = _parse_frontmatter(content)
             task_title = fm.get("title") or fm.get("Title") or title

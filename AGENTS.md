@@ -758,6 +758,53 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: `clearAgentRuntime()` is now `async` with `await` on `agentAction()`; `agentAction()` catch block logs via `console.warn`
   - Verify: Runtime clearing operations and agent actions have proper error visibility
 
+### P18 — Frontend Selection State, Silent Logging & Code Quality
+
+- [x] **P18-A** Fix `openDossier()` missing `renderCards()`/`renderDesks()` call after setting `_dossierId`
+  - Target: `templates/office.html:4892-4897`
+  - Fix: Added `renderCards()` and `renderDesks()` calls so card/desk visual `.selected` class updates immediately on click (not just on next SSE push)
+  - Verify: Visual check — selected card highlights with cyan border on click
+
+- [x] **P18-B** Fix `closeDossier()` missing `renderCards()`/`renderDesks()` call after clearing `_dossierId`
+  - Target: `templates/office.html:4898-4901`
+  - Fix: Added `renderCards()` and `renderDesks()` calls so `.selected` class is removed from previous card/desk when dossier modal closes
+  - Verify: Visual check — card selection clears on dossier close
+
+- [x] **P18-C** Fix unguarded `a.task` rendering "undefined" in card template
+  - Target: `templates/office.html:4605`
+  - Fix: Changed `${a.task}` to `${a.task || 'Awaiting directive'}` to match `renderDesks()` behavior
+  - Verify: Card task text shows "Awaiting directive" instead of "▹ undefined" when task is null
+
+- [x] **P18-D** Fix `.desk-3d.selected` z-index lower than hover (visual stacking)
+  - Target: `templates/office.html:657-660`
+  - Fix: Changed z-index from `50` to `101` so selected desks stack above hovered desks; added `.desk-3d.selected:hover` rule
+  - Verify: Visual check — selected desk stays on top when hovering other desks
+
+- [x] **P18-E** Add `console.warn` to silent catch blocks in `loadPromptSuggestions()`, `validateCliBadge()`, `saveRuntimeConfig()`
+  - Target: `templates/office.html:5593,5836,6247`
+  - Fix: Added `console.warn(...)` with error context to each silent catch block
+  - Verify: JS errors visible in browser console during development
+
+- [x] **P18-F** Remove redundant function-local imports in `routes.py`
+  - Target: `engine/routes.py:779,829`
+  - Fix: Removed `import shutil` and `import logging` from function bodies (already at module level)
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P18-G** Add logging to silent `except Exception: pass` blocks across engine
+  - Target: `engine/routes.py:663`, `engine/config.py:154,254`, `engine/control_plane.py:437`, `engine/orchestrator.py:142,185`, `engine/tracker_local.py:59`
+  - Fix: Added `logging.warning(...)` to each silent except block so errors are visible in production logs
+  - Verify: `python3 -m compileall engine/`
+
+- [x] **P18-H** Add `import logging` to module level in `control_plane.py`, `config.py`, `tracker_local.py`
+  - Target: `engine/control_plane.py:4`, `engine/config.py:6`, `engine/tracker_local.py:4`
+  - Fix: Added missing `import logging` at module level; removed function-local `import logging as _logging` in `control_plane.py`
+  - Verify: `python3 -m compileall engine/`
+
+- [x] **P18-I** Fix `print()` → `logging.info()` in `office.py` and remove duplicate `import sys` from method body
+  - Target: `office.py:165,239`
+  - Fix: Changed `print(f"Agent Control Office Ready at...")` to `logging.info(...)`; removed redundant `import sys` from `handle_error()` method body
+  - Verify: `python3 -m compileall office.py`
+
 ## 5. Git Flow
 
 Mandatory sequence — deviation is a BLOCKER:

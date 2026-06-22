@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import sqlite3
@@ -410,8 +411,7 @@ class ControlPlane:
                 target_path = self.project_root / target_path
 
             from engine.git_utils import clone_and_checkout_repo
-            import logging as _logging
-            _logging.info("[git] Auto-cloning repository on save: %s to %s", repo_url, target_dir)
+            logging.info("[git] Auto-cloning repository on save: %s to %s", repo_url, target_dir)
             result = clone_and_checkout_repo(repo_url, git_config.get("branch", "main"), str(target_path))
             if result.get("ok"):
                 resolved = result.get("resolved_path", "")
@@ -435,7 +435,7 @@ class ControlPlane:
                             try:
                                 projects = json.loads(row[0])
                             except Exception:
-                                pass
+                                logging.warning("Failed to parse git_projects from DB")
                         
                         # Filter out any projects that have the same resolved path
                         projects = [p for p in projects if p.get("path") != resolved]
@@ -452,9 +452,9 @@ class ControlPlane:
                             (val,)
                         )
                 except Exception as ex:
-                    _logging.error("[git] Failed to register auto-cloned project in settings: %s", ex)
+                    logging.error("[git] Failed to register auto-cloned project in settings: %s", ex)
             else:
-                _logging.error("[git] Auto-clone failed: %s", result.get("error"))
+                logging.error("[git] Auto-clone failed: %s", result.get("error"))
 
         self._apply_provider(current, payload)
 

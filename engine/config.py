@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sqlite3
 from dataclasses import dataclass, field
@@ -152,7 +153,7 @@ def load_registry(registry_path: str | None = None) -> list[AgentConfig]:
                 if rows:
                     data["agents"] = [json.loads(r[0]) for r in rows if r and r[0]]
         except Exception:
-            pass
+            logging.warning("Failed to load agents from control plane DB")
 
     # Fallback: registry.json (legacy compatibility)
     if not data["agents"]:
@@ -252,4 +253,5 @@ def get_cli_tools() -> list[dict[str, str]]:
         with open(CLI_TOOLS_CONFIG, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception:
+        logging.warning("Failed to load CLI tools config from %s", CLI_TOOLS_CONFIG)
         return []

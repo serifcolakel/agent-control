@@ -140,7 +140,7 @@ class Orchestrator:
                 task_link = f"[{task.identifier}]({task.url})" if task.url else task.identifier
                 send_telegram_message(f"🏗 *{self.agent_id} started*\n\n{task_link} - {task.title}")
             except Exception:
-                pass
+                logging.warning("[%s] Telegram task_start notification failed", self.agent_id)
 
             context = self.memory.build_context(task)
             prompt = self.prompt_manager.build_prompt(task, context, self.agent_config)
@@ -183,7 +183,7 @@ class Orchestrator:
                 f"{status_emoji} *{self.agent_id} {status_text.upper()}*\n\n{task_link} - {result.summary}"
             )
         except Exception:
-            pass
+            logging.warning("[%s] Telegram task_result notification failed", self.agent_id)
 
         logging.info("[%s] Task %s → status=%s", self.agent_id, task.identifier, result.status)
         return result.status == "completed"

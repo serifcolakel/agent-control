@@ -661,7 +661,7 @@ def handle_post_git_clone_sync(handler: Any, control_plane: Any) -> None:
                 rel = Path(result.get("resolved_path", "")).relative_to(control_plane.project_root)
                 result["resolved_path"] = str(rel)
             except Exception:
-                pass
+                logging.warning("Failed to resolve relative path for cloned repo: %s", result.get("resolved_path", ""))
         handler._send_json(result)
     except Exception as e:
         handler._send_json({"ok": False, "error": str(e)})
@@ -776,7 +776,6 @@ def handle_delete_git_project(handler: Any, control_plane: Any, query: str) -> N
         if not str(resolved).startswith(str(control_plane.project_root)):
             raise ValueError(f"Project path '{path_str}' is outside project root")
         if resolved.exists() and resolved.is_dir():
-            import shutil
             shutil.rmtree(resolved)
 
         projects = [p for p in projects if p.get("path") != path_str]
@@ -826,7 +825,6 @@ def handle_put_update_agent(handler: Any, control_plane: Any, manager: Any, path
                         bootout(cfg.launchd_label)
                         bootstrap(cfg.plist_path, cfg.launchd_label)
         except Exception as plist_err:
-            import logging
             logging.warning("Failed to update plist on agent save for %s: %s", aid, plist_err)
 
         handler._send_json({"ok": True, "agent": agent})

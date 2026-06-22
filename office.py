@@ -162,7 +162,6 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
 class ThreadedHTTPServer(ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     def handle_error(self, request, client_address):
-        import sys
         exctype, value = sys.exc_info()[:2]
         if exctype is ConnectionResetError or (isinstance(value, OSError) and getattr(value, 'errno', None) == 54):
             return
@@ -236,5 +235,5 @@ if __name__ == "__main__":
         if args.api_only:
             print(json.dumps({"port": bound_port, "host": bound_host}), flush=True)
         else:
-            print(f"Agent Control Office Ready at http://{bound_host}:{bound_port}", flush=True)
+            logging.info("Agent Control Office Ready at http://%s:%s", bound_host, bound_port)
         httpd.serve_forever()
