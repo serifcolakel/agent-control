@@ -668,6 +668,53 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Target: `templates/office.html:6601`
   - Fix: Added `await`
 
+### P16 — Frontend Stability & Visual Selection State
+
+- [x] **P16-A** Add `.agent-card.selected` CSS with cyan border glow
+  - Target: `templates/office.html:1449`
+  - Fix: Added `.agent-card.selected` and `.agent-card.selected:hover` with primary-color border and box-shadow glow
+  - Verify: visual check of card click highlight
+
+- [x] **P16-B** Add `.desk-3d.selected` CSS for 3D desk visual selection
+  - Target: `templates/office.html:654`
+  - Fix: Added `.desk-3d.selected` with brightness boost and z-index
+  - Verify: visual check of desk highlight when dossier is open
+
+- [x] **P16-C** Apply selected class in `renderCards()` based on `_dossierId`
+  - Target: `templates/office.html:4565`
+  - Fix: Added `if (a.id === _dossierId) card.classList.add('selected')` so cards show selection state across SSE re-renders
+  - Verify: selected card persists after SSE push
+
+- [x] **P16-D** Apply selected class in `renderDesks()` based on `_dossierId`
+  - Target: `templates/office.html:4488`
+  - Fix: Added `if (a.id === _dossierId) el.classList.add('selected')` so 3D desks show selection state
+  - Verify: visual check of desk highlight
+
+- [x] **P16-E** Always update `agentData` from SSE even when `hasStateChanged` is false
+  - Target: `templates/office.html:4281`
+  - Fix: Moved `agentData = next` outside `if (changed)` block so dossier refreshes always use latest data
+  - Verify: `python3 -m compileall` (no Python changes)
+
+- [x] **P16-F** Fix `hexToRgb()` crash when color is null/missing
+  - Target: `templates/office.html:4551`
+  - Fix: Added null/type/length validation guards, returns fallback `'8,180,220'` on invalid input
+  - Verify: `renderDesks()` no longer crashes on missing agent color
+
+- [x] **P16-G** Add default color fallback in `agent_manager.py` `get_all_states()`
+  - Target: `engine/agent_manager.py:108`
+  - Fix: Changed `a.get("color")` to `a.get("color", "#81ecff")` so frontend always receives a valid color
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+
+- [x] **P16-H** Add fallback color in `agentSVG()` inline SVG generator
+  - Target: `templates/office.html:4394`
+  - Fix: Changed `const c = a.color` to `const c = a.color || '#81ecff'`
+  - Verify: SVGs render with default cyan color when agent has no configured color
+
+- [x] **P16-I** Add null guards in `agentAvatar()` for `a.id` and `a.color`
+  - Target: `templates/office.html:4346-4356`
+  - Fix: Added `color` and `seed` local variables with fallbacks, used them instead of raw `a.color`/`a.id`
+  - Verify: DiceBear avatars render without JS errors
+
 ## 5. Git Flow
 
 Mandatory sequence — deviation is a BLOCKER:

@@ -105,7 +105,7 @@ class AgentManager:
                 tail_lines = [line.strip() for line in content.splitlines()[-20:] if line.strip()]
                 if tail_lines:
                     state["logs"] = (tail_lines + (state.get("logs") or []))[:40]
-            state.update({"id": a.get("id"), "role": a.get("role"), "emoji": a.get("emoji"), "color": a.get("color"), "active": is_active})
+            state.update({"id": a.get("id"), "role": a.get("role"), "emoji": a.get("emoji"), "color": a.get("color", "#81ecff"), "active": is_active})
             results.append(state)
         return results
 
