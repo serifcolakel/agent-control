@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import platform
 import re
 import subprocess
 import tempfile
@@ -14,6 +15,39 @@ from pathlib import Path
 
 from .models import MemoryContext, ProviderResult, Task
 from .provider_base import ProviderAdapter
+
+
+def _shell_command(command: str) -> list[str]:
+    if platform.system() == "Windows":
+        return ["cmd", "/c", command]
+    return ["/bin/sh", "-lc", command]
+
+
+def _terminate_process_platform(
+    proc: subprocess.Popen,
+    graceful_only: bool = False,
+) -> None:
+    try:
+        if proc.poll() is not None:
+            return
+        if platform.system() == "Windows":
+            if graceful_only:
+                proc.terminate()
+            else:
+                proc.kill()
+            return
+        pgid = os.getpgid(proc.pid)
+        os.killpg(pgid, signal.SIGTERM)
+        if graceful_only:
+            time.sleep(0.15)
+            if proc.poll() is None:
+                os.killpg(pgid, signal.SIGKILL)
+        else:
+            time.sleep(0.3)
+            if proc.poll() is None:
+                os.killpg(pgid, signal.SIGKILL)
+    except Exception as exc:
+        logging.warning("CLI provider: terminate process group error for pid %s: %s", proc.pid, exc)
 
 
 def _pin_cli_binary(command_template: str) -> str:
@@ -66,7 +100,10 @@ class CliProviderAdapter(ProviderAdapter):
         try:
             template = _pin_cli_binary(self.command_template)
             if "{prompt_file}" not in template:
-                template = f'{template} "$(/bin/cat {{prompt_file}})"'
+                if platform.system() == "Windows":
+                    template = f'{template} "$(type "{{prompt_file}}")"'
+                else:
+                    template = f'{template} "$(/bin/cat "{{prompt_file}}")"'
             model_value = (os.getenv("AGENT_MODEL") or os.getenv("PROVIDER_MODEL") or "").strip()
             model_arg_value = f"-m {model_value}" if model_value else ""
             command = template.replace("{prompt_file}", prompt_file)
@@ -114,13 +151,13 @@ class CliProviderAdapter(ProviderAdapter):
 
             start_ts = time.perf_counter()
             proc = subprocess.Popen(
-                ["/bin/sh", "-lc", command],
+                _shell_command(command),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
                 env=env,
                 cwd=self.target_repo_dir,
-                start_new_session=True,  # dedicated process group for cleanup
+                start_new_session=platform.system() != "Windows",  # dedicated process group for cleanup
             )
             try:
                 stdout_raw, stderr_raw = proc.communicate(timeout=self.timeout_seconds)
@@ -253,22 +290,7 @@ class CliProviderAdapter(ProviderAdapter):
         return meta
 
     def _terminate_process_group(self, proc: subprocess.Popen, graceful_only: bool = False) -> None:
-        try:
-            if proc.poll() is not None:
-                return
-            pgid = os.getpgid(proc.pid)
-            os.killpg(pgid, signal.SIGTERM)
-            if graceful_only:
-                # Keep this non-blocking and light; if still alive, escalate quickly.
-                time.sleep(0.15)
-                if proc.poll() is None:
-                    os.killpg(pgid, signal.SIGKILL)
-            else:
-                time.sleep(0.3)
-                if proc.poll() is None:
-                    os.killpg(pgid, signal.SIGKILL)
-        except Exception as exc:
-            logging.warning("CLI provider: terminate process group error for pid %s: %s", proc.pid, exc)
+        _terminate_process_platform(proc, graceful_only)
 
     def preflight_check(self) -> ProviderResult:
         if not self.command_template:

@@ -1275,6 +1275,88 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Changed to `encodeURIComponent(String(h))`
   - Severity: LOW
 
+### P25 — Stability, Windows Compatibility & Card Selection Fixes (18 fixes)
+
+- [x] **P25-A** Fix missing `import sqlite3` in `config.py` — CRITICAL NameError at runtime
+  - Target: `engine/config.py:151`
+  - Fix: Added `import sqlite3` at module level
+  - Verify: `python3 -c "from engine.config import load_registry"`
+
+- [x] **P25-B** Fix path traversal for relative paths in `control_plane.py:list_directories()`
+  - Target: `engine/control_plane.py:667-672`
+  - Fix: Moved `.resolve()` startswith guard to apply to both absolute and relative paths
+  - Verify: `python3 -m compileall engine/control_plane.py`
+
+- [x] **P25-C** Add missing thread locks to `memory.py:is_in_cooldown()`, `get_kv()`, `close()`
+  - Target: `engine/memory.py:75,186-198`
+  - Fix: Wrapped all 3 methods in `with self._lock:`
+  - Verify: `python3 -m compileall engine/memory.py`
+
+- [x] **P25-D** Fix `routes.py` OAuth cookie parser — `cookie` variable undefined after bare except
+  - Target: `engine/routes.py:903-909`
+  - Fix: Moved `cookie = None` init outside try block
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P25-E** Fix `session.py:_write()` thread safety — add `threading.Lock()`
+  - Target: `engine/session.py:151-157`
+  - Fix: Added `self._lock = threading.Lock()` and wrapped `_write()` body
+  - Verify: `python3 -m compileall engine/session.py`
+
+- [x] **P25-F** Fix `notifications.py` retry reused HTTP connection after partial read
+  - Target: `engine/notifications.py:56-60`
+  - Fix: Added `conn.close()` and create new connection for retry
+  - Verify: `python3 -m compileall engine/notifications.py`
+
+- [x] **P25-G** Fix Windows compatibility in `provider_cli.py` — `/bin/sh`, `os.getpgid`, `os.killpg`
+  - Target: `engine/provider_cli.py:69,117,259-265`
+  - Fix: Added `_shell_command()` helper, `_terminate_process_platform()` with `platform.system()` guards
+  - Verify: `python3 -m compileall engine/provider_cli.py`
+
+- [x] **P25-H** Fix Windows compatibility in `routes.py` — `/bin/sh`, `os.killpg`
+  - Target: `engine/routes.py:596,608`
+  - Fix: Added `_shell_command()` and `_kill_process_platform()` with Windows fallback
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P25-I** Fix Windows compatibility in `agent_manager.py` — `os.getpgid`, `os.killpg`
+  - Target: `engine/agent_manager.py:28-33`
+  - Fix: Added `platform.system() == "Windows"` guard with `proc.terminate()`/`proc.kill()` fallback
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+
+- [x] **P25-J** Add refreshAgentStates() API + frontend handler for immediate card update after save
+  - Target: `engine/routes.py:121-123`, `templates/office.html:6218-6228`
+  - Fix: Added `GET /api/agents/states` endpoint and `refreshAgentStates()` function
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P25-K** Add `refreshAgentStates()` calls to `closeCtrl()`, `deleteAgent()`, `duplicateAgent()`
+  - Target: `templates/office.html:5439,6255,6280`
+  - Fix: Main UI cards update immediately after CRUD operations, not just on next SSE push
+  - Verify: Visual check of card state after control plane operations
+
+- [x] **P25-L** Increase `ps aux` timeout from 3s to 10s in `sysinfo.py`
+  - Target: `engine/sysinfo.py:86`
+  - Fix: Changed from `timeout=3` to `timeout=10` to prevent TimeoutExpired on loaded systems
+  - Verify: `python3 -m compileall engine/sysinfo.py`
+
+- [x] **P25-M** Fix `plist.py` keep_alive_dict — infinite restart loop when `keep_alive=True`
+  - Target: `engine/plist.py:83-89`
+  - Fix: Use `<true/>` for True, `<false/>` for False, only use SuccessfulExit for dict configs
+  - Verify: `python3 -m compileall engine/plist.py`
+
+- [x] **P25-N** Fix `provider_claude.py:_build_command()` passing entire prompt as CLI arg (ARG_MAX risk)
+  - Target: `engine/provider_claude.py:42,122-134`
+  - Fix: Use `input=prompt` in subprocess.run() instead of appending to command list
+  - Verify: `python3 -m compileall engine/provider_claude.py`
+
+- [x] **P25-O** Fix hardcoded `:` PATH separator in `provider_claude.py:_build_env()`
+  - Target: `engine/provider_claude.py:138`
+  - Fix: Changed to `os.pathsep.join()` for Windows compatibility
+  - Verify: `python3 -m compileall engine/provider_claude.py`
+
+- [x] **P25-P** Fix `orchestrator.py:_run_git()` empty cwd fallback
+  - Target: `engine/orchestrator.py:251-258`
+  - Fix: Fall back to `None` (default cwd) when `target_repo_dir` is empty/`.`
+  - Verify: `python3 -m compileall engine/orchestrator.py`
+
 ## 5. Git Flow
 
 Mandatory sequence — deviation is a BLOCKER:

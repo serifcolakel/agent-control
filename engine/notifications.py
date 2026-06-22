@@ -55,7 +55,9 @@ def send_telegram_message(text: str) -> None:
         
         if response.status == 400 and "parse_mode" in payload:
             response.read()
+            conn.close()
             payload.pop("parse_mode")
+            conn = http.client.HTTPSConnection("api.telegram.org", timeout=10)
             conn.request("POST", f"/bot{token}/sendMessage", json.dumps(payload), {"Content-Type": "application/json"})
             response = conn.getresponse()
 

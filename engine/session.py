@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import time
+import threading
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -54,6 +55,7 @@ class SessionManager:
         self._path = self._dir / f"{agent_id}.json"
         self._fd: int | None = None
         self.session: SessionFile | None = None
+        self._lock = threading.Lock()
 
     # ── Acquire (lock) ────────────────────────────────────────────────────────
 
@@ -151,7 +153,8 @@ class SessionManager:
     def _write(self) -> None:
         if self.session is None or self._fd is None:
             return
-        payload = json.dumps(self.session.to_dict(), indent=2).encode("utf-8")
-        os.lseek(self._fd, 0, os.SEEK_SET)
-        os.ftruncate(self._fd, 0)
-        os.write(self._fd, payload)
+        with self._lock:
+            payload = json.dumps(self.session.to_dict(), indent=2).encode("utf-8")
+            os.lseek(self._fd, 0, os.SEEK_SET)
+            os.ftruncate(self._fd, 0)
+            os.write(self._fd, payload)

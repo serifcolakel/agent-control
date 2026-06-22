@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import logging
 import os
+import platform
 import re
 import shutil
+import signal
 import sqlite3
 import subprocess
 import tempfile
@@ -17,6 +19,28 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlencode
+
+
+def _shell_command(command: str) -> list[str]:
+    if platform.system() == "Windows":
+        return ["cmd", "/c", command]
+    return ["/bin/sh", "-lc", command]
+
+
+def _kill_process_platform(proc: subprocess.Popen) -> None:
+    try:
+        if proc.poll() is not None:
+            return
+        if platform.system() == "Windows":
+            proc.kill()
+        else:
+            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+    except Exception as exc:
+        logging.warning("routes: kill process failed for pid %s: %s", proc.pid, exc)
+        try:
+            proc.kill()
+        except Exception:
+            pass
 
 
 # --- GET handlers ---
@@ -93,6 +117,10 @@ def handle_get_asset(handler: Any, project_root: Path, path: str) -> None:
 
 def handle_get_agents(handler: Any, control_plane: Any) -> None:
     handler._send_json({"items": control_plane.list_agents()})
+
+
+def handle_get_agent_states(handler: Any, manager: Any) -> None:
+    handler._send_json(manager.get_all_states())
 
 
 def handle_get_agent_prompt(handler: Any, control_plane: Any, agent_id: str) -> None:
@@ -593,22 +621,18 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
 
             start = time.perf_counter()
             proc = subprocess.Popen(
-                ["/bin/sh", "-lc", command],
+                _shell_command(command),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
                 env=env,
                 cwd=working_dir,
-                start_new_session=True,
+                start_new_session=platform.system() != "Windows",
             )
             try:
                 stdout_raw, stderr_raw = proc.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(os.getpgid(proc.pid), 15)
-                except Exception as kill_exc:
-                    logging.warning("handle_post_test_provider: killpg failed for pid %s: %s", proc.pid, kill_exc)
-                    proc.kill()
+                _kill_process_platform(proc)
                 stdout_raw, stderr_raw = proc.communicate()
                 elapsed = time.perf_counter() - start
                 handler._send_json({
@@ -898,6 +922,7 @@ def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> Non
 
     cookie_header = handler.headers.get("Cookie", "")
     expected_state = ""
+    cookie = None
     if cookie_header:
         from http.cookies import SimpleCookie
         try:
@@ -905,8 +930,8 @@ def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> Non
             cookie.load(cookie_header)
         except Exception:
             logging.warning("OAuth: failed to parse cookie header", exc_info=True)
-        if cookie and "github_oauth_state" in cookie:
-            expected_state = cookie["github_oauth_state"].value
+    if cookie and "github_oauth_state" in cookie:
+        expected_state = cookie["github_oauth_state"].value
 
     if not state or not expected_state or state != expected_state:
         handler.send_error(400, "CSRF verification failed: State mismatch or expired.")

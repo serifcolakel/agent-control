@@ -250,12 +250,15 @@ class Orchestrator:
 
     def _run_git(self, args: list[str], context: str) -> subprocess.CompletedProcess[str]:
         cmd = ["git", *args]
+        cwd = self.target_repo_dir
+        if not cwd or cwd == ".":
+            cwd = None
         completed = subprocess.run(
             cmd,
             capture_output=True,
             text=True,
             check=False,
-            cwd=self.target_repo_dir,
+            cwd=cwd,
             timeout=30,
         )
         if completed.returncode != 0:

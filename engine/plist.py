@@ -80,13 +80,16 @@ def render_plist(cfg: AgentConfig) -> str:
     log_out = cfg.log_path.replace(".log", ".out.log")
     log_err = cfg.log_path.replace(".log", ".err.log")
     label = cfg.launchd_label
-    keep_alive_dict = """<dict>
+    keep_alive = cfg.launchd.get("keep_alive", True)
+    if keep_alive is True:
+        keep_alive_dict = """<true/>"""
+    elif keep_alive is False:
+        keep_alive_dict = """<false/>"""
+    else:
+        keep_alive_dict = """<dict>
         <key>SuccessfulExit</key>
         <false/>
     </dict>"""
-    keep_alive = cfg.launchd.get("keep_alive", True)
-    if not keep_alive:
-        keep_alive_dict = "<false/>"
 
     launchd_mode = cfg.launchd_mode
     schedule_block = ""

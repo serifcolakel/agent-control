@@ -73,7 +73,8 @@ class MemoryStore:
                 self.conn.commit()
 
     def close(self) -> None:
-        self.conn.close()
+        with self._lock:
+            self.conn.close()
 
     # ── Context ──────────────────────────────────────────────────────────────
 
@@ -184,9 +185,10 @@ class MemoryStore:
             self.conn.commit()
 
     def is_in_cooldown(self, task_id: str) -> bool:
-        row = self.conn.execute(
-            "SELECT retry_after FROM cooldowns WHERE task_id = ?", (task_id,)
-        ).fetchone()
+        with self._lock:
+            row = self.conn.execute(
+                "SELECT retry_after FROM cooldowns WHERE task_id = ?", (task_id,)
+            ).fetchone()
         if not row:
             return False
         return datetime.fromisoformat(row["retry_after"]) > datetime.now(timezone.utc)
@@ -194,7 +196,8 @@ class MemoryStore:
     # ── KV Store ─────────────────────────────────────────────────────────────
 
     def get_kv(self, key: str, default: str | None = None) -> str | None:
-        row = self.conn.execute("SELECT value FROM kv_store WHERE key = ?", (key,)).fetchone()
+        with self._lock:
+            row = self.conn.execute("SELECT value FROM kv_store WHERE key = ?", (key,)).fetchone()
         return row["value"] if row else default
 
     def set_kv(self, key: str, value: str) -> None:

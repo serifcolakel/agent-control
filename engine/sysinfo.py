@@ -84,7 +84,7 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
         if system == "Darwin":
             result = subprocess.run(
                 ["ps", "aux"],
-                capture_output=True, text=True, timeout=3
+                capture_output=True, text=True, timeout=10
             )
             project_hint = str(project_root) if project_root else ""
             related_markers = ["agent-ctrl", "office.py", "runner.py", "com.agentctrl."]

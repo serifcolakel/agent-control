@@ -5,7 +5,6 @@ import logging
 import os
 import re
 import subprocess
-import tempfile
 import time
 from dataclasses import asdict
 
@@ -32,14 +31,7 @@ class ClaudeProviderAdapter(ProviderAdapter):
         self._claude_bin = os.getenv("AGENT_BIN", os.getenv("CLAUDE_BIN", "claude"))
 
     def run(self, task: Task, memory: MemoryContext, prompt: str) -> ProviderResult:
-
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".md", delete=False, encoding="utf-8"
-        ) as tmp:
-            tmp.write(prompt)
-            prompt_file = tmp.name
-
-        cmd = self._build_command(prompt_file)
+        cmd = self._build_command()
         env = self._build_env(task, memory)
 
         logging.info("Claude provider starting for %s (model=%s)", task.identifier, self.model)
@@ -48,6 +40,7 @@ class ClaudeProviderAdapter(ProviderAdapter):
         try:
             completed = subprocess.run(
                 cmd,
+                input=prompt,
                 capture_output=True,
                 text=True,
                 timeout=self.timeout_seconds,
@@ -113,13 +106,8 @@ class ClaudeProviderAdapter(ProviderAdapter):
                 status="blocked",
                 summary=f"Claude binary not found at '{self._claude_bin}'. Set CLAUDE_BIN env var.",
             )
-        finally:
-            try:
-                os.remove(prompt_file)
-            except OSError:
-                pass
 
-    def _build_command(self, prompt_file: str) -> list[str]:
+    def _build_command(self) -> list[str]:
         cmd = [
             self._claude_bin,
             "--print",
@@ -129,13 +117,11 @@ class ClaudeProviderAdapter(ProviderAdapter):
         if self.dangerously_skip_permissions:
             cmd.append("--dangerously-skip-permissions")
         cmd.extend(self.extra_args)
-        with open(prompt_file, encoding="utf-8") as f:
-            cmd.append(f.read())
         return cmd
 
     def _build_env(self, task: Task, memory: MemoryContext) -> dict[str, str]:
         env = os.environ.copy()
-        env["PATH"] = f"/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:{env.get('PATH', '')}"
+        env["PATH"] = os.pathsep.join(["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin", env.get("PATH", "")])
         env["SUPERVISOR_TASK_JSON"] = json.dumps(asdict(task), ensure_ascii=False)
         env["SUPERVISOR_MEMORY_JSON"] = json.dumps(
             {

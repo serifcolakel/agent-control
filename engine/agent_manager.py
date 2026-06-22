@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import os
+import platform
 import signal
 import sqlite3
 import shutil
@@ -24,6 +25,12 @@ from engine.sysinfo import get_managed_services, invalidate_services_cache
 def _terminate_process_group(proc: subprocess.Popen, graceful_only: bool = False) -> None:
     try:
         if proc.poll() is not None:
+            return
+        if platform.system() == "Windows":
+            if graceful_only:
+                proc.terminate()
+            else:
+                proc.kill()
             return
         pgid = os.getpgid(proc.pid)
         os.killpg(pgid, signal.SIGTERM)

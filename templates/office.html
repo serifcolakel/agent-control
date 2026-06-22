@@ -5435,6 +5435,7 @@
       await loadRuntimeConfig();
     }
     async function closeCtrl() {
+      await refreshAgentStates();
       if (_lastEditedAgentId) {
         await openDossier(_lastEditedAgentId);
         _lastEditedAgentId = null;
@@ -6217,10 +6218,22 @@
       }
       await loadCtrlAgents();
       if (selectedAgentId) await selectAgent(selectedAgentId);
+      // Refresh agentData from API so main UI cards reflect changes immediately
+      await refreshAgentStates();
       renderCards();
       renderDesks();
       if (_dossierId) {
         updateDossierData(_dossierId);
+      }
+    }
+
+    async function refreshAgentStates() {
+      try {
+        const res = await fetch('/api/agents/states');
+        const data = await res.json();
+        if (Array.isArray(data)) agentData = data;
+      } catch (e) {
+        console.warn('refreshAgentStates error:', e);
       }
     }
 
@@ -6240,6 +6253,7 @@
         }
         newAgentForm();
         await loadCtrlAgents();
+        await refreshAgentStates();
         renderCards();
         renderDesks();
       } catch (e) {
@@ -6265,6 +6279,7 @@
         document.getElementById('ctrl-status').textContent = 'Duplicated: ' + (data.id || '');
         await loadCtrlAgents();
         if (data.id) await selectAgent(data.id);
+        await refreshAgentStates();
         renderCards();
         renderDesks();
       } catch (e) {
