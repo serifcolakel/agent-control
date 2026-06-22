@@ -805,6 +805,28 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Changed `print(f"Agent Control Office Ready at...")` to `logging.info(...)`; removed redundant `import sys` from `handle_error()` method body
   - Verify: `python3 -m compileall office.py`
 
+### P19 — Frontend Stability, Null Safety & Error Logging
+
+- [x] **P19-A** Fix `hasStateChanged()` crash when agent ID is missing from prevMap
+  - Target: `templates/office.html:4242`
+  - Fix: Added `if (!p) return true;` guard after `const p = prevMap[n?.id]` — `p` is undefined when a new agent appears mid-array at equal length
+  - Verify: State diff no longer crashes on agent list changes
+
+- [x] **P19-B** Fix unguarded `r.id.toLowerCase()` crash in log row rendering
+  - Target: `templates/office.html:4693`
+  - Fix: Changed `r.id.toLowerCase()` to `(r.id || '').toLowerCase()` so null agent IDs don't crash log rendering
+  - Verify: Log rows render without JS errors when agent ID is null
+
+- [x] **P19-C** Fix unguarded `a.id` and `a.role` in card template rendering "undefined"
+  - Target: `templates/office.html:4603-4604`
+  - Fix: Changed `${a.id}` to `${a.id || '???'}` and `${a.role}` to `${a.role || ''}` so missing values don't render "undefined"
+  - Verify: Cards render with fallback text instead of "undefined"
+
+- [x] **P19-D** Add `console.warn` to all catch blocks that only showed user feedback
+  - Target: `templates/office.html:4941,4998,5115,5544,6178,6434,6512,6628,6653,6675`
+  - Fix: Added `console.warn(...)` to 10 catch blocks that previously only showed user-visible errors (innerHTML/alert) without console logging
+  - Verify: All API error catch blocks log to console for debugging
+
 ## 5. Git Flow
 
 Mandatory sequence — deviation is a BLOCKER:
