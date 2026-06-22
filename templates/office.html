@@ -136,7 +136,7 @@
       }
 
       50% {
-        transform: translateY(-3px);
+        transform: translateY(-2px);
       }
     }
 
@@ -622,40 +622,36 @@
     }
 
     /* ══ 3D WORKSTATION DESKS (front-facing perspective) ══ */
-    .desk-container {
+    /* Scrollable strip that holds the desk row.
+       Top padding reserves space for hover tooltips so they are not clipped. */
+    .desk-scroll-wrapper {
       position: absolute;
-      bottom: 18%;
+      bottom: 14%;
       left: 0;
       right: 0;
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      overflow-y: visible;
+      padding: 220px 24px 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(129, 236, 255, 0.2) transparent;
+    }
+    .desk-scroll-wrapper::-webkit-scrollbar { height: 4px; }
+    .desk-scroll-wrapper::-webkit-scrollbar-track { background: transparent; }
+    .desk-scroll-wrapper::-webkit-scrollbar-thumb {
+      background: rgba(129, 236, 255, 0.2);
+      border-radius: 2px;
+    }
+
+    .desk-container {
+      position: relative;
       display: flex;
       gap: 32px;
       align-items: flex-end;
       justify-content: center;
       perspective: 900px;
-      overflow-x: auto;
-      overflow-y: visible;
-      padding: 0 24px 4px;
-      /* hide scrollbar visually but keep functional */
-      scrollbar-width: thin;
-      scrollbar-color: rgba(129,236,255,0.2) transparent;
-    }
-    .desk-container::-webkit-scrollbar {
-      height: 4px;
-    }
-    .desk-container::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .desk-container::-webkit-scrollbar-thumb {
-      background: rgba(129, 236, 255, 0.2);
-      border-radius: 2px;
-    }
-
-    /* Desktop: extra top padding so inline tooltips don't clip */
-    @media (min-width: 768px) {
-      .desk-container {
-        bottom: 10%;
-        align-items: flex-end;
-      }
+      overflow: visible;
     }
 
     /* Outer wrapper — gentle float, click target */
@@ -734,6 +730,12 @@
       line-height: 1.45;
       margin-bottom: 8px;
       font-weight: 500;
+      max-height: 3.6em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
     }
 
     .tooltip-id {
@@ -2121,7 +2123,7 @@
       }
 
       .scene-area {
-        min-height: 200px;
+        min-height: 260px;
       }
 
       .event-log {
@@ -2201,12 +2203,20 @@
         flex: none !important;
       }
 
+      .desk-scroll-wrapper {
+        bottom: 6% !important;
+        padding: 160px 16px 4px !important;
+        justify-content: flex-start !important;
+      }
+
       .desk-container {
-        transform: scale(0.62) !important;
+        transform: scale(0.85) !important;
         transform-origin: center bottom !important;
-        bottom: 8% !important;
-        gap: 16px !important;
-        justify-content: center !important;
+        gap: 20px !important;
+      }
+
+      .desk-3d {
+        transform: scale(0.92);
       }
 
       .sys-badge {
@@ -3400,8 +3410,10 @@
         </div>
 
         <!-- 3D Desk cluster -->
-        <div class="desk-container" id="desk-container">
-          <!-- Desks rendered by JS -->
+        <div class="desk-scroll-wrapper" id="desk-scroll-wrapper">
+          <div class="desk-container" id="desk-container">
+            <!-- Desks rendered by JS -->
+          </div>
         </div>
 
         <!-- Rest area (couch + plant) -->
@@ -5111,6 +5123,7 @@
               <span class="tooltip-status-text" style="color:${isActive ? color : 'var(--on-surface-muted)'}">${safeStatus}</span>
               <span style="margin-left:auto;font-family:var(--font-mono);font-size:0.5rem;color:var(--on-surface-muted)">${(a.history || []).length} tasks done</span>
             </div>
+          </div>
 
           <!-- DiceBear Bottts avatar — neon glow matches sidebar color -->
           <div class="ws-agent-avatar"
@@ -5119,7 +5132,6 @@
             : 'padding:6px'}">
             ${agentAvatar(a, 64, isActive)}
             <div class="ws-id" style="color:${isActive ? color : 'var(--on-surface-muted)'}">${safeId}</div>
-          </div>
           </div>
 
           <!-- workstation card -->
