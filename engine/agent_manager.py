@@ -161,7 +161,7 @@ class AgentManager:
     def perform_action(self, agent_id: str, action: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         agent = next((a for a in self.agents if a.get("id") == agent_id), None)
         if not agent:
-            print(f"FAILED: Agent {agent_id} not found.")
+            logging.warning("AgentManager: agent %s not found", agent_id)
             return {"error": "NotFound"}
         invalidate_services_cache()
         payload = payload or {}
@@ -170,7 +170,7 @@ class AgentManager:
         lock = agent.get("lock")
         role = agent.get("role", agent_id)
 
-        print(f"ACTION: {action} on {agent_id} (plist: {plist})")
+        logging.info("AgentManager: action %s on %s (plist: %s)", action, agent_id, plist)
 
         try:
             if action == "stop":
@@ -196,14 +196,14 @@ class AgentManager:
 
             elif action == "restart":
                 if plist:
-                    print(f"RESTARTING via plist: {plist}")
+                    logging.info("AgentManager: restarting via plist: %s", plist)
                     cfg = load_agent_config(agent_id, str(self.config_path))
                     bootout(cfg.launchd_label)
                     if lock and Path(lock).exists(): Path(lock).unlink()
                     write_plist(cfg.plist_path, render_plist(cfg))
                     bootstrap(cfg.plist_path, cfg.launchd_label)
                 else:
-                    print(f"RESTARTING via process: {agent.get('command', [])}")
+                    logging.info("AgentManager: restarting via process: %s", agent.get('command', []))
                     if lock and Path(lock).exists(): Path(lock).unlink()
                     subprocess.Popen(agent.get("command", []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -260,7 +260,7 @@ class AgentManager:
                 send_telegram_message(f"🧹 *{role}* runtime files cleaned.")
                 return cleared
         except Exception as e:
-            print(f"ERROR performing {action}: {e}")
+            logging.error("AgentManager: error performing %s: %s", action, e)
             return {"error": str(e)}
 
         return {"error": "Invalid"}

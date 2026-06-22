@@ -74,7 +74,6 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
     info = {"processes": [], "opencode_active": False, "cpu_pct": 0, "ram_pct": 0, "native_services": []}
     try:
         info["native_services"] = get_managed_services(service_filter)
-        active_labels = {s.get("name", "") for s in info["native_services"] if s.get("pid") != "-"}
 
         result = subprocess.run(
             ["ps", "aux"],

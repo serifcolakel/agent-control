@@ -715,6 +715,49 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Added `color` and `seed` local variables with fallbacks, used them instead of raw `a.color`/`a.id`
   - Verify: DiceBear avatars render without JS errors
 
+### P17 — Stability & Error Handling (Frontend + Backend)
+
+- [x] **P17-A** Fix null log entry crash in `updateDossierData()`
+  - Target: `templates/office.html:4846-4852`
+  - Fix: Added `if (!l) return ''` guard and `const msg = String(l)` to safely handle null/undefined log entries
+  - Verify: Visual check of dossier terminal rendering with null log entries
+- [x] **P17-B** Add try/catch to `testNotification()` and unhandled fetch calls
+  - Target: `templates/office.html:6222-6226`
+  - Fix: Wrapped `testNotification()` fetch in try/catch with `console.warn` and user-visible error message
+  - Verify: Notification test handles network errors gracefully
+- [x] **P17-C** Add SSE `onopen` handler to dismiss reconnection banner immediately
+  - Target: `templates/office.html:4254-4266`
+  - Fix: Added `_dismissSseWarning()` helper called from both `onopen` and the error timer; banner disappears instantly on reconnect
+  - Verify: Reconnection banner dismissed on successful reconnect
+- [x] **P17-D** Fix `hasStateChanged()` to compare by agent ID, not array index
+  - Target: `templates/office.html:4227-4248`
+  - Fix: Build `prevMap` keyed by `a.id` before iterating, so reordered agent arrays don't trigger false state changes
+  - Verify: SSE state diff correctly detects changes regardless of agent order
+- [x] **P17-E** Fix `_dossierId` overwrite in `loadRunHistory()`
+  - Target: `templates/office.html:4892-4893`
+  - Fix: Removed redundant `_dossierId = agentId` since it's already set by `openDossier()` caller
+  - Verify: Dossier selection state consistent after run history load
+- [x] **P17-F** Add try/catch and proper `await` to `selectAgent()` fetch calls
+  - Target: `templates/office.html:5928-5977`
+  - Fix: Wrapped prompt/docs fetches in try/catch with fallback values; `loadCtrlAgents()` call now properly awaited
+  - Verify: Agent selection in control plane handles API failures gracefully
+- [x] **P17-G** Add `.agent-card.selected.blocked` CSS rule
+  - Target: `templates/office.html:1460-1467`
+  - Fix: Added dedicated CSS rule for cards that are both selected and blocked — uses primary border color with gold-tinted shadow
+  - Verify: Blocked agent cards show proper visual selection state
+- [x] **P17-H** Replace `print()` with `logging` in `agent_manager.py`
+  - Target: `engine/agent_manager.py:164,173,199,206,263`
+  - Fix: Changed 5 `print()` calls to `logging.info()`/`logging.warning()`/`logging.error()` with structured format strings
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+- [x] **P17-I** Remove unused `active_labels` variable in `sysinfo.py`
+  - Target: `engine/sysinfo.py:77`
+  - Fix: Removed dead code — `active_labels` was computed but never read
+  - Verify: `python3 -m compileall engine/sysinfo.py`
+- [x] **P17-J** Fix `clearAgentRuntime()` async + `agentAction()` catch logging
+  - Target: `templates/office.html:5109-5113, 5154-5159`
+  - Fix: `clearAgentRuntime()` is now `async` with `await` on `agentAction()`; `agentAction()` catch block logs via `console.warn`
+  - Verify: Runtime clearing operations and agent actions have proper error visibility
+
 ## 5. Git Flow
 
 Mandatory sequence — deviation is a BLOCKER:
