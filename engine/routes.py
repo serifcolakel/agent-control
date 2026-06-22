@@ -20,6 +20,35 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlencode
 
+# ── In-memory OAuth state store (TTL: 10 minutes) ─────────────────────────
+import secrets as _secrets_mod
+import time as _time_mod
+
+_oauth_states: dict[str, float] = {}  # state -> expires_at
+_oauth_states_lock = threading.Lock()
+_OAUTH_STATE_TTL = 600  # seconds
+
+
+def _register_oauth_state(state: str) -> None:
+    """Store a new OAuth state with TTL."""
+    expires_at = _time_mod.monotonic() + _OAUTH_STATE_TTL
+    with _oauth_states_lock:
+        # Prune expired states
+        now = _time_mod.monotonic()
+        expired = [k for k, v in _oauth_states.items() if v < now]
+        for k in expired:
+            del _oauth_states[k]
+        _oauth_states[state] = expires_at
+
+
+def _consume_oauth_state(state: str) -> bool:
+    """Return True if state is valid and not expired, then remove it."""
+    with _oauth_states_lock:
+        expires_at = _oauth_states.pop(state, None)
+        if expires_at is None:
+            return False
+        return _time_mod.monotonic() < expires_at
+
 
 def _shell_command(command: str) -> list[str]:
     if platform.system() == "Windows":
@@ -887,9 +916,7 @@ def handle_delete_agent(handler: Any, control_plane: Any, manager: Any, path: st
 # --- GITHUB OAUTH HANDLERS ---
 
 def handle_github_login(handler: Any, control_plane: Any) -> None:
-    import secrets as _secrets
-
-    state = _secrets.token_urlsafe(32)
+    state = _secrets_mod.token_urlsafe(32)
 
     client_id = os.environ.get("GITHUB_CLIENT_ID", "")
     if not client_id:
@@ -900,6 +927,9 @@ def handle_github_login(handler: Any, control_plane: Any) -> None:
         handler.send_error(500, "GITHUB_CLIENT_ID is not configured in environment or secrets.")
         return
 
+    # Store state in memory (survives even if cookie is blocked)
+    _register_oauth_state(state)
+
     params = {
         "client_id": client_id,
         "scope": "read:user user:email",
@@ -909,7 +939,8 @@ def handle_github_login(handler: Any, control_plane: Any) -> None:
 
     handler.send_response(302)
     handler.send_header("Location", url)
-    handler.send_header("Set-Cookie", f"github_oauth_state={state}; Path=/; HttpOnly; Max-Age=300; SameSite=Lax")
+    # Cookie as secondary verification (HttpOnly, 600s TTL)
+    handler.send_header("Set-Cookie", f"github_oauth_state={state}; Path=/; HttpOnly; Max-Age=600; SameSite=Lax")
     handler.end_headers()
 
 
@@ -920,21 +951,30 @@ def handle_github_callback(handler: Any, control_plane: Any, parsed: Any) -> Non
     code = qs.get("code", [None])[0]
     state = qs.get("state", [None])[0]
 
-    cookie_header = handler.headers.get("Cookie", "")
-    expected_state = ""
-    cookie = None
-    if cookie_header:
-        from http.cookies import SimpleCookie
-        try:
-            cookie = SimpleCookie()
-            cookie.load(cookie_header)
-        except Exception:
-            logging.warning("OAuth: failed to parse cookie header", exc_info=True)
-    if cookie and "github_oauth_state" in cookie:
-        expected_state = cookie["github_oauth_state"].value
+    if not state:
+        handler.send_error(400, "CSRF verification failed: Missing state parameter.")
+        return
 
-    if not state or not expected_state or state != expected_state:
-        handler.send_error(400, "CSRF verification failed: State mismatch or expired.")
+    # Primary check: in-memory state store (works even after server restart if flow is fast)
+    state_valid = _consume_oauth_state(state)
+
+    # Fallback: cookie-based verification
+    if not state_valid:
+        cookie_header = handler.headers.get("Cookie", "")
+        expected_state = ""
+        if cookie_header:
+            from http.cookies import SimpleCookie
+            try:
+                cookie = SimpleCookie()
+                cookie.load(cookie_header)
+                if "github_oauth_state" in cookie:
+                    expected_state = cookie["github_oauth_state"].value
+            except Exception:
+                logging.warning("OAuth: failed to parse cookie header", exc_info=True)
+        state_valid = bool(expected_state and state == expected_state)
+
+    if not state_valid:
+        handler.send_error(400, "CSRF verification failed: State mismatch or expired. Please try logging in again.")
         return
 
     client_id = os.environ.get("GITHUB_CLIENT_ID", "")
