@@ -583,7 +583,90 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Added module-level imports; updated function to use module-level names
   - Verify: `python3 -m compileall engine/routes.py`
 
----
+### P15 — Stability & Crash Fixes (22 fixes)
+
+- [x] **P15-A** Fix `_time` NameError in `routes.py` — `_time.perf_counter()` crashes test provider endpoint
+  - Target: `engine/routes.py:615`
+  - Fix: Changed to `time.perf_counter()`
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P15-B** Fix `working_dir` resolution in `routes.py` — read from top-level dict instead of `runtime.working_dir`
+  - Target: `engine/routes.py:585`
+  - Fix: Changed to `agent.get("runtime", {}).get("working_dir", ".")`
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P15-C** Fix unguarded `a.room.toUpperCase()` in `office.html` — crashes `renderCards()` if room is null
+  - Target: `templates/office.html:4580`
+  - Fix: Changed to `(a.room || '').toUpperCase()`
+  - Verify: Visual check of card rendering
+
+- [x] **P15-D** Fix unguarded `a.status.toUpperCase()` in `office.html` — crashes `renderCards()` if status is null
+  - Target: `templates/office.html:4581`
+  - Fix: Changed to `(a.status || '').toUpperCase()`
+
+- [x] **P15-E** Fix unguarded `a.status.toUpperCase()` in `updateDossierData()` — crashes dossier modal
+  - Target: `templates/office.html:4785`
+  - Fix: Changed to `(a.status || '').toUpperCase()`
+
+- [x] **P15-F** Fix unguarded `a.id.toLowerCase()` in `agentSVG()` — crashes analyst face rendering
+  - Target: `templates/office.html:4385`
+  - Fix: Changed to `(a.id || '').toLowerCase()`
+
+- [x] **P15-G** Fix unguarded `a.id.toLowerCase()` in `agentSVG()` — crashes developer face rendering
+  - Target: `templates/office.html:4417`
+  - Fix: Changed to `(a.id || '').toLowerCase()`
+
+- [x] **P15-H** Fix unguarded `p.cmd.toLowerCase()` in sysinfo — crashes process list rendering
+  - Target: `templates/office.html:4707-4708`
+  - Fix: Hoisted to `const cmdLower = (p.cmd || '').toLowerCase()`
+
+- [x] **P15-I** Fix `JSON.parse(e.data)` without try/catch — crashes SSE handler on malformed data
+  - Target: `templates/office.html:4253`
+  - Fix: Wrapped in try/catch with `console.warn`
+
+- [x] **P15-J** Fix unguarded `data.source.toUpperCase()` — crashes task preview
+  - Target: `templates/office.html:4993`
+  - Fix: Changed to `(data.source || '').toUpperCase()`
+
+- [x] **P15-K** Add null guard to `agentAvatar()` — returns N/A placeholder for missing agent
+  - Target: `templates/office.html:4332`
+  - Fix: Added `if (!a) return ...` at top
+
+- [x] **P15-L** Fix case-sensitive status check in `agent_manager.py` — only matched exact capital-S "Standby"
+  - Target: `engine/agent_manager.py:102`
+  - Fix: Changed to `(state.get("status") or "").lower() == "standby"`
+
+- [x] **P15-M** Fix missing `await` on `loadCtrlAgents()`/`loadRuntimeConfig()` in `openCtrl()`
+  - Target: `templates/office.html:5408-5411`
+  - Fix: Made `openCtrl()` async, added `await`
+
+- [x] **P15-N** Fix missing `await` on `loadRuntimeConfig()`/`loadRuntimeInspector()` in `openConfigModal()`
+  - Target: `templates/office.html:5414-5417`
+  - Fix: Made `openConfigModal()` async, added `await`
+
+- [x] **P15-O** Fix missing `await` on `loadPromptLibrary()`/`loadPromptSuggestions()` in `openPromptEditor()`
+  - Target: `templates/office.html:5425`
+  - Fix: Made `openPromptEditor()` async, added `await`
+
+- [x] **P15-P** Fix missing `await` on `loadRuntimeInspector()` in `openRuntimeInspector()`
+  - Target: `templates/office.html:5506-5508`
+  - Fix: Made `openRuntimeInspector()` async, added `await`
+
+- [x] **P15-Q** Fix missing `await` on `loadGitProjects()`/`loadGitHubReposBrowser()` in `openGitProjectsModal()`
+  - Target: `templates/office.html:6396`
+  - Fix: Made `openGitProjectsModal()` async, added `await`
+
+- [x] **P15-R** Fix missing `await` on `loadGitProjects()` in `cloneGitProject()`
+  - Target: `templates/office.html:6552`
+  - Fix: Added `await`
+
+- [x] **P15-S** Fix missing `await` on `loadGitProjects()` in `syncClonedProject()`
+  - Target: `templates/office.html:6582`
+  - Fix: Added `await`
+
+- [x] **P15-T** Fix missing `await` on `loadGitProjects()` in `deleteClonedProject()`
+  - Target: `templates/office.html:6601`
+  - Fix: Added `await`
 
 ## 5. Git Flow
 
