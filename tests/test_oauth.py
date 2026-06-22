@@ -83,7 +83,7 @@ class TestGithubOAuth:
         handle_github_callback(mock_handler, mock_control_plane, parsed_url)
         
         mock_handler.send_error.assert_called_once_with(
-            400, "CSRF verification failed: State mismatch or expired."
+            400, "CSRF verification failed: State mismatch or expired. Please try logging in again."
         )
 
     @patch.dict(os.environ, {
