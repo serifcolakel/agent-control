@@ -662,6 +662,7 @@
       filter: brightness(1.15);
       z-index: 101 !important;
     }
+
     .desk-3d.selected:hover {
       filter: brightness(1.3);
       z-index: 101 !important;
@@ -1469,10 +1470,12 @@
       border-color: var(--primary);
       box-shadow: 0 0 12px rgba(129, 236, 255, 0.15), inset 0 0 12px rgba(129, 236, 255, 0.03);
     }
+
     .agent-card.selected:hover {
       border-color: var(--primary);
       box-shadow: 0 0 18px rgba(129, 236, 255, 0.25), inset 0 0 12px rgba(129, 236, 255, 0.05);
     }
+
     .agent-card.selected.blocked {
       border-color: var(--primary);
       box-shadow: 0 0 12px rgba(129, 236, 255, 0.15), inset 0 0 12px rgba(244, 162, 97, 0.08);
@@ -2138,7 +2141,7 @@
         display: none;
       }
 
-      .header-actions > div:not(.actions-dropdown) {
+      .header-actions>div:not(.actions-dropdown) {
         display: none !important;
       }
 
@@ -3053,7 +3056,7 @@
       border-radius: 6px;
       margin-bottom: 4px;
     }
-    
+
     .github-avatar {
       width: 32px;
       height: 32px;
@@ -3061,12 +3064,12 @@
       border: 2px solid var(--primary);
       box-shadow: 0 0 8px var(--primary-glow);
     }
-    
+
     .github-info {
       flex: 1;
       min-width: 0;
     }
-    
+
     .github-name {
       font-size: 0.8rem;
       font-weight: 600;
@@ -3076,7 +3079,7 @@
       text-overflow: ellipsis;
       font-family: var(--font-head);
     }
-    
+
     .github-login {
       font-size: 0.7rem;
       color: var(--on-surface-muted);
@@ -3085,7 +3088,7 @@
       text-overflow: ellipsis;
       font-family: var(--font-mono);
     }
-    
+
     .github-logout-btn {
       background: transparent;
       border: 1px solid rgba(255, 113, 108, 0.3);
@@ -3102,7 +3105,7 @@
       display: inline-block;
       text-align: center;
     }
-    
+
     .github-logout-btn:hover {
       background: rgba(255, 113, 108, 0.15);
       border-color: var(--error);
@@ -3126,9 +3129,9 @@
       text-decoration: none;
       cursor: pointer;
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     }
-    
+
     .github-login-btn:hover {
       background: #2f363d;
       border-color: var(--primary);
@@ -3139,7 +3142,7 @@
     .github-login-btn:active {
       transform: translateY(0);
     }
-    
+
     .github-login-btn svg {
       width: 16px;
       height: 16px;
@@ -3161,9 +3164,9 @@
     <div class="header-actions">
       <button class="btn btn-secondary" onclick="toggleLanguage()" title="Toggle Language">
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
-          <path d="M2 12h20"/>
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
+          <path d="M2 12h20" />
         </svg>
         <span id="lang-label">EN</span>
       </button>
@@ -3179,9 +3182,8 @@
               <path d="M3 12h18M12 3v18" />
             </svg>
             <span data-i18n="control_plane">CONTROL PLANE</span>
-            <span class="info-tip-wrap" tabindex="0"
-              data-i18n-tip="tip_control_plane"><img
-                src="/assets/info-badge.svg" class="info-tip" alt="" /></span>
+            <span class="info-tip-wrap" tabindex="0" data-i18n-tip="tip_control_plane"><img src="/assets/info-badge.svg"
+                class="info-tip" alt="" /></span>
           </button>
           <button class="btn btn-ghost" onclick="openConfigModal()">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -3190,8 +3192,7 @@
                 d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 01-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.2a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 01-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.2a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 012.8-2.8l.1.1a1.7 1.7 0 001.9.3h.1A1.7 1.7 0 0010.2 3V3a2 2 0 114 0v.2a1.7 1.7 0 001 1.5h.1a1.7 1.7 0 001.9-.3l.1-.1a2 2 0 012.8 2.8l-.1-.1a1.7 1.7 0 00-.3 1.9v.1a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.2a1.7 1.7 0 00-1.5 1z" />
             </svg>
             <span data-i18n="configure">CONFIGURE</span>
-            <span class="info-tip-wrap" tabindex="0"
-              data-i18n-tip="tip_configure"><img src="/assets/info-badge.svg"
+            <span class="info-tip-wrap" tabindex="0" data-i18n-tip="tip_configure"><img src="/assets/info-badge.svg"
                 class="info-tip" alt="" /></span>
           </button>
           <button class="btn btn-ghost" onclick="openPromptEditor()">
@@ -3200,17 +3201,16 @@
               <path d="M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4z" />
             </svg>
             <span data-i18n="prompt_editor">PROMPT EDITOR</span>
-            <span class="info-tip-wrap" tabindex="0"
-              data-i18n-tip="tip_prompt_editor"><img
-                src="/assets/info-badge.svg" class="info-tip" alt="" /></span>
+            <span class="info-tip-wrap" tabindex="0" data-i18n-tip="tip_prompt_editor"><img src="/assets/info-badge.svg"
+                class="info-tip" alt="" /></span>
           </button>
           <button class="btn btn-ghost" onclick="openGitProjectsModal()">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M8 7H5a2 2 0 00-2 2v6a2 2 0 002 2h3m0-10h8a2 2 0 012 2v6a2 2 0 01-2 2h-3m3-10V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2" />
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M8 7H5a2 2 0 00-2 2v6a2 2 0 002 2h3m0-10h8a2 2 0 012 2v6a2 2 0 01-2 2h-3m3-10V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2" />
             </svg>
             <span data-i18n="git_projects">GIT PROJECTS</span>
-            <span class="info-tip-wrap" tabindex="0"
-              data-i18n-tip="tip_git_projects"><img src="/assets/info-badge.svg"
+            <span class="info-tip-wrap" tabindex="0" data-i18n-tip="tip_git_projects"><img src="/assets/info-badge.svg"
                 class="info-tip" alt="" /></span>
           </button>
           <button class="btn btn-secondary" onclick="resetDashboard()">
@@ -3317,7 +3317,8 @@
         <div class="session-item active">
           <div class="session-name" data-i18n="simulation">Simulation</div>
           <div class="session-id">sim_session_123</div>
-          <div class="session-meta"><span data-i18n="events_30">30 events</span><span data-i18n="time_1m_ago">1m ago</span></div>
+          <div class="session-meta"><span data-i18n="events_30">30 events</span><span data-i18n="time_1m_ago">1m
+              ago</span></div>
         </div>
         <div class="session-item">
           <div class="session-name" style="font-style:italic;color:var(--on-surface-muted)">voxel-world</div>
@@ -3424,12 +3425,17 @@
           </div>
           <div class="log-controls">
             <!-- Filter pills -->
-            <button class="filter-pill active" data-filter="all" onclick="setFilter('all',this)" data-i18n="filter_all">ALL</button>
-            <button class="filter-pill yellow" data-filter="pre" onclick="setFilter('pre',this)" data-i18n="filter_pre">PRE</button>
-            <button class="filter-pill green" data-filter="post" onclick="setFilter('post',this)" data-i18n="filter_post">POST</button>
-            <button class="filter-pill blue" data-filter="sub" onclick="setFilter('sub',this)" data-i18n="filter_agent">AGENT</button>
+            <button class="filter-pill active" data-filter="all" onclick="setFilter('all',this)"
+              data-i18n="filter_all">ALL</button>
+            <button class="filter-pill yellow" data-filter="pre" onclick="setFilter('pre',this)"
+              data-i18n="filter_pre">PRE</button>
+            <button class="filter-pill green" data-filter="post" onclick="setFilter('post',this)"
+              data-i18n="filter_post">POST</button>
+            <button class="filter-pill blue" data-filter="sub" onclick="setFilter('sub',this)"
+              data-i18n="filter_agent">AGENT</button>
             <!-- Search -->
-            <input class="log-search" id="log-search" data-i18n-placeholder="filter_placeholder" placeholder="🔍 filter logs..." oninput="applyLogFilter()" />
+            <input class="log-search" id="log-search" data-i18n-placeholder="filter_placeholder"
+              placeholder="🔍 filter logs..." oninput="applyLogFilter()" />
           </div>
         </div>
         <div class="log-body" id="log-body"></div>
@@ -3455,15 +3461,17 @@
   <!-- FOOTER -->
   <footer class="app-footer">
     <div style="display:flex;align-items:center;gap:20px">
-      <div class="footer-stat"><span data-i18n="health_label">HEALTH</span>: <span class="footer-val green" id="footer-health"
-          style="margin-left:6px" data-i18n="optimal">OPTIMAL</span></div>
-      <div class="footer-stat"><span data-i18n="active_label">ACTIVE</span>: <span class="footer-val cyan" id="footer-active" style="margin-left:6px">0</span>
+      <div class="footer-stat"><span data-i18n="health_label">HEALTH</span>: <span class="footer-val green"
+          id="footer-health" style="margin-left:6px" data-i18n="optimal">OPTIMAL</span></div>
+      <div class="footer-stat"><span data-i18n="active_label">ACTIVE</span>: <span class="footer-val cyan"
+          id="footer-active" style="margin-left:6px">0</span>
       </div>
-      <div class="footer-stat"><span data-i18n="working_label">WORKING</span>: <span class="footer-val white" id="footer-working"
-          style="margin-left:6px">0</span></div>
-      <div class="footer-stat"><span data-i18n="blocked_label">BLOCKED</span>: <span class="footer-val white" id="footer-blocked"
-          style="margin-left:6px">0</span></div>
-      <div class="footer-stat"><span data-i18n="events_label">EVENTS</span>: <span class="footer-val cyan" id="footer-events" style="margin-left:6px">0</span>
+      <div class="footer-stat"><span data-i18n="working_label">WORKING</span>: <span class="footer-val white"
+          id="footer-working" style="margin-left:6px">0</span></div>
+      <div class="footer-stat"><span data-i18n="blocked_label">BLOCKED</span>: <span class="footer-val white"
+          id="footer-blocked" style="margin-left:6px">0</span></div>
+      <div class="footer-stat"><span data-i18n="events_label">EVENTS</span>: <span class="footer-val cyan"
+          id="footer-events" style="margin-left:6px">0</span>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
@@ -3476,8 +3484,8 @@
         <span class="footer-val green" style="margin-left:6px" data-i18n="minimal">MINIMAL</span>
       </div>
       <div style="width:1px;height:12px;background:var(--surface-highest)"></div>
-      <div class="footer-stat"><span data-i18n="contact_label">CONTACT</span>: <a href="mailto:serifcolakel0@gmail.com" class="footer-val white"
-          style="margin-left:6px;text-decoration:none">serifcolakel0@gmail.com</a></div>
+      <div class="footer-stat"><span data-i18n="contact_label">CONTACT</span>: <a href="mailto:serifcolakel0@gmail.com"
+          class="footer-val white" style="margin-left:6px;text-decoration:none">serifcolakel0@gmail.com</a></div>
       <div style="width:1px;height:12px;background:var(--surface-highest)"></div>
       <div class="footer-stat">UTC: <span class="footer-val white" id="footer-utc"
           style="margin-left:6px">00:00:00</span></div>
@@ -3659,9 +3667,9 @@
   <div class="ctrl-backdrop" id="ctrl-backdrop" onclick="closeCtrl()">
     <div class="ctrl-modal" onclick="event.stopPropagation()">
       <div class="ctrl-head">
-        <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)"><span data-i18n="title_control_plane">AGENT CONTROL PLANE</span> <span class="info-tip-wrap" tabindex="0"
-            data-i18n-tip="tip_control_plane"><img
-              src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
+        <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)"><span
+            data-i18n="title_control_plane">AGENT CONTROL PLANE</span> <span class="info-tip-wrap" tabindex="0"
+            data-i18n-tip="tip_control_plane"><img src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
         <button class="btn btn-secondary" onclick="closeCtrl()"><svg width="10" height="10" viewBox="0 0 24 24"
             fill="none" stroke="currentColor" stroke-width="2">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -3696,7 +3704,7 @@
               <option value="noop">noop</option>
             </select>
           </div>
-           <div class="ctrl-row">
+          <div class="ctrl-row">
             <div class="ctrl-label" data-i18n="field_cli_tool">CLI Tool</div>
             <div style="display:flex;align-items:center;gap:8px;flex:1">
               <select id="c-cli-tool" class="ctrl-select" style="flex:1">
@@ -3718,16 +3726,22 @@
           <div class="ctrl-row">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
               <div class="ctrl-label" style="margin-bottom:0" data-i18n="field_cli_cmd">CLI Command</div>
-              <a id="c-cli-command-label-link" href="#" target="_blank" style="font-family:var(--font-mono);font-size:0.55rem;color:var(--primary);text-decoration:none;" data-i18n="docs_btn">DOCS ↗</a>
+              <a id="c-cli-command-label-link" href="#" target="_blank"
+                style="font-family:var(--font-mono);font-size:0.55rem;color:var(--primary);text-decoration:none;"
+                data-i18n="docs_btn">DOCS ↗</a>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
-              <input id="c-cli-command" class="ctrl-input" placeholder='codex exec "$(cat {prompt_file})"' style="flex:1" />
-              <a id="c-cli-command-input-link" class="btn btn-ghost" href="#" target="_blank" style="font-size:0.55rem;padding:6px 10px;text-decoration:none;white-space:nowrap;display:flex;align-items:center;height:32px;" data-i18n="docs_btn">DOCS ↗</a>
+              <input id="c-cli-command" class="ctrl-input" placeholder='codex exec "$(cat {prompt_file})"'
+                style="flex:1" />
+              <a id="c-cli-command-input-link" class="btn btn-ghost" href="#" target="_blank"
+                style="font-size:0.55rem;padding:6px 10px;text-decoration:none;white-space:nowrap;display:flex;align-items:center;height:32px;"
+                data-i18n="docs_btn">DOCS ↗</a>
             </div>
             <div class="ctrl-mini" data-i18n="msg_prompt_file_required">{prompt_file} zorunlu</div>
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label" data-i18n="field_model">Model</div><input id="c-model" class="ctrl-input" placeholder="optional" />
+            <div class="ctrl-label" data-i18n="field_model">Model</div><input id="c-model" class="ctrl-input"
+              placeholder="optional" />
           </div>
           <div class="ctrl-row">
             <div class="ctrl-label" data-i18n="field_launchd_mode">Launchd Mode</div>
@@ -3738,16 +3752,16 @@
             </select>
           </div>
           <div class="ctrl-row" id="row-start-interval">
-            <div class="ctrl-label" data-i18n="field_interval">Interval (sec)</div><input id="c-start-interval" class="ctrl-input" type="number"
-              min="0" step="1" placeholder="60" value="60" />
+            <div class="ctrl-label" data-i18n="field_interval">Interval (sec)</div><input id="c-start-interval"
+              class="ctrl-input" type="number" min="0" step="1" placeholder="60" value="60" />
           </div>
           <div class="ctrl-row" id="row-cron-expression" style="display:none">
-            <div class="ctrl-label" data-i18n="field_cron">Cron Expression</div><input id="c-cron-expression" class="ctrl-input"
-              placeholder="*/5 * * * *" />
+            <div class="ctrl-label" data-i18n="field_cron">Cron Expression</div><input id="c-cron-expression"
+              class="ctrl-input" placeholder="*/5 * * * *" />
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label" data-i18n="field_prefix">Launchd Label Prefix</div><input id="c-label-prefix" class="ctrl-input"
-              placeholder="com.agentctrl" />
+            <div class="ctrl-label" data-i18n="field_prefix">Launchd Label Prefix</div><input id="c-label-prefix"
+              class="ctrl-input" placeholder="com.agentctrl" />
           </div>
           <div class="ctrl-row">
             <div class="ctrl-label" data-i18n="field_working_dir">Working Dir</div>
@@ -3760,8 +3774,10 @@
             </div>
           </div>
           <!-- Git Integration Section -->
-          <div class="git-integration-container" style="display: none; margin-top: 12px; margin-bottom: 8px; padding: 12px; border: 1px dashed rgba(129,236,255,0.2); border-radius: 6px; background: rgba(23,32,44,0.3);">
-            <div style="font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+          <div class="git-integration-container"
+            style="display: none; margin-top: 12px; margin-bottom: 8px; padding: 12px; border: 1px dashed rgba(129,236,255,0.2); border-radius: 6px; background: rgba(23,32,44,0.3);">
+            <div
+              style="font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
               <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
               </svg>
@@ -3778,8 +3794,10 @@
             <div class="ctrl-row" style="margin-bottom: 8px;">
               <div class="ctrl-label" data-i18n="field_workspace_folder">Workspace Folder</div>
               <div style="display: flex; gap: 8px; width: 100%;">
-                <input id="c-git-target-dir" class="ctrl-input" placeholder="e.g. /Users/username/Projects/my-project" style="flex: 1;" />
-                <button class="btn btn-secondary" type="button" onclick="openFolderPicker('agent-git-target', '..')" style="padding: 0 10px;" title="Select Target Folder">
+                <input id="c-git-target-dir" class="ctrl-input" placeholder="e.g. /Users/username/Projects/my-project"
+                  style="flex: 1;" />
+                <button class="btn btn-secondary" type="button" onclick="openFolderPicker('agent-git-target', '..')"
+                  style="padding: 0 10px;" title="Select Target Folder">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                   </svg>
@@ -3787,10 +3805,13 @@
               </div>
             </div>
             <div style="display: flex; gap: 8px; align-items: center; margin-top: 10px;">
-              <button class="btn btn-ghost" id="btn-git-sync" onclick="syncGitRepo()" type="button" style="border-color: rgba(129,236,255,0.4); color: var(--primary); font-size: 0.7rem; padding: 6px 12px;">
+              <button class="btn btn-ghost" id="btn-git-sync" onclick="syncGitRepo()" type="button"
+                style="border-color: rgba(129,236,255,0.4); color: var(--primary); font-size: 0.7rem; padding: 6px 12px;">
                 <span data-i18n="clone_sync_btn">Clone / Sync Branch</span>
               </button>
-              <div id="git-sync-status" style="font-family: var(--font-mono); font-size: 0.65rem; color: var(--on-surface-muted);" data-i18n="ready">Ready</div>
+              <div id="git-sync-status"
+                style="font-family: var(--font-mono); font-size: 0.65rem; color: var(--on-surface-muted);"
+                data-i18n="ready">Ready</div>
             </div>
           </div>
         </div>
@@ -3824,18 +3845,17 @@
             </div>
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label" data-i18n="field_python_bin">Python Bin</div><input id="c-python-bin" class="ctrl-input"
-              placeholder="/usr/bin/python3" />
+            <div class="ctrl-label" data-i18n="field_python_bin">Python Bin</div><input id="c-python-bin"
+              class="ctrl-input" placeholder="/usr/bin/python3" />
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label" data-i18n="field_runner_path">Runner Path</div><input id="c-runner-path" class="ctrl-input"
-              placeholder="/abs/path/runner.py" />
+            <div class="ctrl-label" data-i18n="field_runner_path">Runner Path</div><input id="c-runner-path"
+              class="ctrl-input" placeholder="/abs/path/runner.py" />
           </div>
           <div class="ctrl-row">
             <div class="ctrl-label">
               <span data-i18n="field_run_without_tasks">Run Without Tasks</span>
-              <span class="info-tip-wrap" tabindex="0"
-                data-i18n-tip="tip_run_without_tasks"><img
+              <span class="info-tip-wrap" tabindex="0" data-i18n-tip="tip_run_without_tasks"><img
                   src="/assets/info-badge.svg" class="info-tip" alt="" /></span>
             </div>
             <label
@@ -3845,8 +3865,8 @@
             </label>
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label"><span data-i18n="field_prompt_file">Prompt File</span> <span class="info-tip-wrap" tabindex="0"
-                data-i18n-tip="tip_prompt_file"><img src="/assets/info-badge.svg" class="info-tip"
+            <div class="ctrl-label"><span data-i18n="field_prompt_file">Prompt File</span> <span class="info-tip-wrap"
+                tabindex="0" data-i18n-tip="tip_prompt_file"><img src="/assets/info-badge.svg" class="info-tip"
                   alt="" /></span></div>
             <div id="ctrl-prompt-path" class="ctrl-mini"
               style="margin-bottom:8px; word-break:break-all; color:var(--primary)">-</div>
@@ -3862,7 +3882,8 @@
             </div>
             <div id="ctrl-docs-path" class="ctrl-mini"
               style="margin-bottom:8px; word-break:break-all; color:var(--primary)">-</div>
-            <textarea id="c-docs" class="ctrl-text prompt-quick" data-i18n-placeholder="placeholder_docs" placeholder="AGENTS.md içeriği..."></textarea>
+            <textarea id="c-docs" class="ctrl-text prompt-quick" data-i18n-placeholder="placeholder_docs"
+              placeholder="AGENTS.md içeriği..."></textarea>
           </div>
           <div class="ctrl-row">
             <div class="prompt-row-head">
@@ -3873,7 +3894,8 @@
                   <path d="M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4z" />
                 </svg><span data-i18n="editor_btn">EDITOR</span></button>
             </div>
-            <textarea id="c-prompt" class="ctrl-text prompt-quick" data-i18n-placeholder="placeholder_prompt" placeholder="Prompt özeti..."></textarea>
+            <textarea id="c-prompt" class="ctrl-text prompt-quick" data-i18n-placeholder="placeholder_prompt"
+              placeholder="Prompt özeti..."></textarea>
           </div>
           <div class="ctrl-actions" style="margin-top:15px">
             <button class="btn btn-primary" onclick="saveAgent()"><svg width="10" height="10" viewBox="0 0 24 24"
@@ -3902,8 +3924,8 @@
       <div class="ctrl-head">
         <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)">
           <span data-i18n="title_configure">CONFIGURATION</span> <span class="info-tip-wrap" tabindex="0"
-            data-i18n-tip="tip_configure"><img src="/assets/info-badge.svg"
-              class="info-tip" alt="" /></span></div>
+            data-i18n-tip="tip_configure"><img src="/assets/info-badge.svg" class="info-tip" alt="" /></span>
+        </div>
         <button class="btn btn-secondary" onclick="closeConfigModal()"><svg width="10" height="10" viewBox="0 0 24 24"
             fill="none" stroke="currentColor" stroke-width="2">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -3911,10 +3933,11 @@
       </div>
       <div class="ctrl-grid" style="grid-template-columns:1fr 1fr;">
         <div class="ctrl-col">
-          <div class="ctrl-label"><span data-i18n="runtime_settings">Runtime Settings</span> <span class="info-tip-wrap" tabindex="0"
-              data-i18n-tip="tip_runtime_settings"><img src="/assets/info-badge.svg"
-                class="info-tip" alt="" /></span></div>
-          <div class="ctrl-mini" style="margin-bottom:8px; color:var(--on-surface-muted);" data-i18n-html="msg_runtime_settings_desc">
+          <div class="ctrl-label"><span data-i18n="runtime_settings">Runtime Settings</span> <span class="info-tip-wrap"
+              tabindex="0" data-i18n-tip="tip_runtime_settings"><img src="/assets/info-badge.svg" class="info-tip"
+                alt="" /></span></div>
+          <div class="ctrl-mini" style="margin-bottom:8px; color:var(--on-surface-muted);"
+            data-i18n-html="msg_runtime_settings_desc">
             <p style="margin: 0 0 4px 0">Only the following core settings are used internally by the system:</p>
             <ul style="margin: 0 0 8px 16px; padding: 0">
               <li><code>TARGET_REPO_DIR</code>: Determines the working directory for agents.</li>
@@ -3935,9 +3958,9 @@
                 <path d="M12 5v14M5 12h14" />
               </svg><span data-i18n="add_setting">ADD SETTING</span></button>
           </div>
-          <div class="ctrl-label" style="margin-top:12px"><span data-i18n="title_secrets_label">Secrets</span> <span class="info-tip-wrap" tabindex="0"
-              data-i18n-tip="tip_secrets"><img src="/assets/info-badge.svg" class="info-tip"
-                alt="" /></span></div>
+          <div class="ctrl-label" style="margin-top:12px"><span data-i18n="title_secrets_label">Secrets</span> <span
+              class="info-tip-wrap" tabindex="0" data-i18n-tip="tip_secrets"><img src="/assets/info-badge.svg"
+                class="info-tip" alt="" /></span></div>
           <div id="ctrl-secrets-list" class="kv-list"></div>
           <div class="ctrl-actions" style="margin-top:6px">
             <button class="btn btn-ghost" onclick="addKvRow('ctrl-secrets-list')"><svg width="10" height="10"
@@ -3962,8 +3985,8 @@
           </div>
         </div>
         <div class="ctrl-col">
-          <div class="ctrl-label"><span data-i18n="title_inspector_label">Runtime Inspector</span> <span class="info-tip-wrap" tabindex="0"
-              data-i18n-tip="tip_inspector"><img src="/assets/info-badge.svg"
+          <div class="ctrl-label"><span data-i18n="title_inspector_label">Runtime Inspector</span> <span
+              class="info-tip-wrap" tabindex="0" data-i18n-tip="tip_inspector"><img src="/assets/info-badge.svg"
                 class="info-tip" alt="" /></span></div>
           <div class="ctrl-actions" style="margin-bottom:8px">
             <button class="btn btn-ghost" onclick="openRuntimeInspector()"><svg width="10" height="10"
@@ -3976,7 +3999,8 @@
                 <path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" />
               </svg><span data-i18n="refresh">REFRESH</span></button>
           </div>
-          <div id="ctrl-runtime-inspector-inline" class="ctrl-pre" style="max-height:520px" data-i18n="no_data">No data</div>
+          <div id="ctrl-runtime-inspector-inline" class="ctrl-pre" style="max-height:520px" data-i18n="no_data">No data
+          </div>
         </div>
       </div>
     </div>
@@ -3987,7 +4011,8 @@
     <div class="folder-modal" onclick="event.stopPropagation()">
       <div class="folder-head">
         <div style="min-width:0">
-          <div style="font-family:var(--font-head);font-weight:700;color:var(--primary)" data-i18n="title_folder">FOLDER PICKER</div>
+          <div style="font-family:var(--font-head);font-weight:700;color:var(--primary)" data-i18n="title_folder">FOLDER
+            PICKER</div>
           <div class="folder-path" id="folder-current-path">/</div>
         </div>
         <div class="folder-toolbar">
@@ -4013,7 +4038,8 @@
 
   <!-- GIT PROJECTS MODAL -->
   <div class="ctrl-backdrop" id="git-projects-backdrop" onclick="closeGitProjectsModal()">
-    <div class="ctrl-modal" onclick="event.stopPropagation()" style="max-width: 900px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
+    <div class="ctrl-modal" onclick="event.stopPropagation()"
+      style="max-width: 900px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
       <div class="ctrl-head">
         <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)">
           <span data-i18n="title_git_projects">GIT PROJECTS MANAGER</span>
@@ -4031,48 +4057,64 @@
       <div style="flex: 1; overflow-y: auto; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
         <!-- Left Side: Clone & Register Form -->
         <div class="ctrl-col" style="border-right: 1px dashed rgba(129,236,255,0.1); padding-right: 20px;">
-          <div style="font-weight:700; color:var(--primary); font-size:0.75rem; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.05em;" data-i18n="title_clone_register">Clone & Register Project</div>
-          
+          <div
+            style="font-weight:700; color:var(--primary); font-size:0.75rem; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.05em;"
+            data-i18n="title_clone_register">Clone & Register Project</div>
+
           <!-- GitHub repositories browser (shows only if logged in) -->
-          <div id="git-github-repos-container" style="display:none; margin-bottom:12px; padding:10px; background:rgba(129,236,255,0.05); border:1px solid rgba(129,236,255,0.15); border-radius:4px;">
-            <div class="ctrl-label" style="font-size:0.65rem; color:var(--primary);" data-i18n="title_your_github_repos">Your GitHub Repositories</div>
-            <select id="git-github-repos-select" class="ctrl-select" style="width:100%; margin-top:4px;" onchange="onSelectGitHubRepo(this.value)">
+          <div id="git-github-repos-container"
+            style="display:none; margin-bottom:12px; padding:10px; background:rgba(129,236,255,0.05); border:1px solid rgba(129,236,255,0.15); border-radius:4px;">
+            <div class="ctrl-label" style="font-size:0.65rem; color:var(--primary);"
+              data-i18n="title_your_github_repos">Your GitHub Repositories</div>
+            <select id="git-github-repos-select" class="ctrl-select" style="width:100%; margin-top:4px;"
+              onchange="onSelectGitHubRepo(this.value)">
               <option value="" data-i18n="option_choose_repo">-- Choose a Repository --</option>
             </select>
           </div>
-          <div id="git-github-repos-fallback" style="margin-bottom:12px; font-size:0.65rem; color:var(--on-surface-muted);" data-i18n-html="msg_github_browse_tip">
+          <div id="git-github-repos-fallback"
+            style="margin-bottom:12px; font-size:0.65rem; color:var(--on-surface-muted);"
+            data-i18n-html="msg_github_browse_tip">
             💡 <em>Login with GitHub in the left panel to browse your repositories here.</em>
           </div>
 
           <div class="ctrl-label" data-i18n="field_git_url">Git Repository URL</div>
-          <input id="gp-repo-url" class="ctrl-input" placeholder="e.g. https://github.com/user/repo.git" style="width:100%; margin-bottom:10px;" oninput="onRepoUrlInput(this.value)" />
+          <input id="gp-repo-url" class="ctrl-input" placeholder="e.g. https://github.com/user/repo.git"
+            style="width:100%; margin-bottom:10px;" oninput="onRepoUrlInput(this.value)" />
 
           <div class="ctrl-label" data-i18n="field_branch">Branch</div>
-          <input id="gp-branch" class="ctrl-input" placeholder="main" style="width:100%; margin-bottom:10px;" value="main" />
+          <input id="gp-branch" class="ctrl-input" placeholder="main" style="width:100%; margin-bottom:10px;"
+            value="main" />
 
           <div class="ctrl-label" data-i18n="field_target_dir">Target Directory (Absolute Path)</div>
           <div style="display: flex; gap: 8px; margin-bottom: 15px;">
-            <input id="gp-folder-name" class="ctrl-input" placeholder="e.g. /Users/username/Projects/my-project" style="flex: 1;" />
-            <button class="btn btn-secondary" type="button" onclick="openFolderPicker('clone-target', '..')" style="padding: 0 10px;" title="Select Target Folder">
+            <input id="gp-folder-name" class="ctrl-input" placeholder="e.g. /Users/username/Projects/my-project"
+              style="flex: 1;" />
+            <button class="btn btn-secondary" type="button" onclick="openFolderPicker('clone-target', '..')"
+              style="padding: 0 10px;" title="Select Target Folder">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
               </svg>
             </button>
           </div>
 
-          <button class="btn btn-primary" id="btn-gp-clone" onclick="cloneGitProject()" style="width:100%; justify-content:center;">
+          <button class="btn btn-primary" id="btn-gp-clone" onclick="cloneGitProject()"
+            style="width:100%; justify-content:center;">
             <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
             <span data-i18n="clone_register_btn">CLONE & REGISTER</span>
           </button>
-          
-          <div id="gp-clone-status" style="margin-top:10px; font-family:var(--font-mono); font-size:0.65rem; text-align:center;"></div>
+
+          <div id="gp-clone-status"
+            style="margin-top:10px; font-family:var(--font-mono); font-size:0.65rem; text-align:center;"></div>
         </div>
 
         <!-- Right Side: Cloned Projects List -->
         <div class="ctrl-col" style="display:flex; flex-direction:column; min-height:300px;">
-          <div style="font-weight:700; color:var(--primary); font-size:0.75rem; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.05em;" data-i18n="title_registered_projects">Registered Git Projects</div>
+          <div
+            style="font-weight:700; color:var(--primary); font-size:0.75rem; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.05em;"
+            data-i18n="title_registered_projects">Registered Git Projects</div>
           <div id="gp-list-container" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
             <!-- Will be populated dynamically -->
           </div>
@@ -4087,8 +4129,8 @@
       <div class="prompt-head">
         <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)">
           <span data-i18n="title_prompt_editor">PROMPT EDITOR</span> <span class="info-tip-wrap" tabindex="0"
-            data-i18n-tip="tip_prompt_editor"><img
-              src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
+            data-i18n-tip="tip_prompt_editor"><img src="/assets/info-badge.svg" class="info-tip" alt="" /></span>
+        </div>
         <div class="ctrl-actions">
           <button class="btn btn-secondary" onclick="applyPromptEditor()"><svg width="10" height="10"
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -4103,14 +4145,15 @@
       <div class="prompt-grid">
         <div class="prompt-col">
           <div class="ctrl-label" data-i18n="title_existing_prompts">Existing Prompt Files</div>
-          <div class="prompt-help" data-i18n="msg_select_prompt_load">Bir dosya seçtiğinde içerik editöre yüklenir.</div>
+          <div class="prompt-help" data-i18n="msg_select_prompt_load">Bir dosya seçtiğinde içerik editöre yüklenir.
+          </div>
           <div id="prompt-library-list"></div>
         </div>
         <div class="prompt-col">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-            <div class="ctrl-label"><span data-i18n="editor_label">Editor</span> <span class="info-tip-wrap" tabindex="0"
-                data-i18n-tip="tip_variable_resolution"><img
-                  src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
+            <div class="ctrl-label"><span data-i18n="editor_label">Editor</span> <span class="info-tip-wrap"
+                tabindex="0" data-i18n-tip="tip_variable_resolution"><img src="/assets/info-badge.svg" class="info-tip"
+                  alt="" /></span></div>
             <button class="btn btn-ghost" id="prompt-preview-btn" style="font-size:0.55rem;padding:2px 8px"
               onclick="togglePromptPreview()">⬡ <span data-i18n="var_preview_btn">VAR PREVIEW</span></button>
           </div>
@@ -4118,16 +4161,19 @@
           <!-- Variable Preview Panel -->
           <div id="prompt-var-preview" style="display:none;margin-top:8px">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-              <div class="section-heading" style="margin:0" data-i18n="title_variable_resolution">VARIABLE RESOLUTION</div>
+              <div class="section-heading" style="margin:0" data-i18n="title_variable_resolution">VARIABLE RESOLUTION
+              </div>
               <button class="btn btn-ghost" style="font-size:0.5rem;padding:2px 6px"
                 onclick="loadPromptVarPreview()">↻</button>
             </div>
             <div id="prompt-var-table"
               style="font-family:var(--font-mono);font-size:0.6rem;border:1px solid rgba(255,255,255,0.06);border-radius:4px;overflow:hidden">
-              <div style="color:var(--on-surface-muted);padding:8px" data-i18n="msg_no_variables">No {{variables}} detected in prompt.</div>
+              <div style="color:var(--on-surface-muted);padding:8px" data-i18n="msg_no_variables">No {{variables}}
+                detected in prompt.</div>
             </div>
             <div style="margin-top:8px">
-              <div class="section-heading" style="margin-bottom:4px" data-i18n="title_rendered_preview">RENDERED PREVIEW</div>
+              <div class="section-heading" style="margin-bottom:4px" data-i18n="title_rendered_preview">RENDERED PREVIEW
+              </div>
               <pre id="prompt-rendered-text"
                 style="font-family:var(--font-mono);font-size:0.58rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:140px;white-space:pre-wrap">(no variables)</pre>
             </div>
@@ -4135,7 +4181,8 @@
         </div>
         <div class="prompt-col">
           <div class="ctrl-label" data-i18n="title_suggestions">Suggestions</div>
-          <div class="prompt-help" data-i18n="msg_suggestions_help">Suggestion seç, metni düzenle, kaydet veya AI ile iyileştir.</div>
+          <div class="prompt-help" data-i18n="msg_suggestions_help">Suggestion seç, metni düzenle, kaydet veya AI ile
+            iyileştir.</div>
           <select id="prompt-suggestion-select" class="prompt-suggest"></select>
           <div class="ctrl-actions" style="margin-top:8px">
             <button class="btn btn-secondary" onclick="newPromptSuggestion()"><svg width="10" height="10"
@@ -4163,7 +4210,8 @@
           <div class="ctrl-row" style="margin-top:8px">
             <div class="ctrl-label" data-i18n="field_improve_instruction">Improve Instruction</div>
             <textarea id="prompt-improve-instruction" class="ctrl-text" style="min-height:90px"></textarea>
-            <div class="prompt-help" data-i18n="msg_improve_instruction_help">AI iyileştirme çağrısında system instruction olarak gönderilir.</div>
+            <div class="prompt-help" data-i18n="msg_improve_instruction_help">AI iyileştirme çağrısında system
+              instruction olarak gönderilir.</div>
           </div>
           <div class="ctrl-actions" style="margin-top:8px">
             <button class="btn btn-ghost" onclick="insertSuggestion()"><svg width="10" height="10" viewBox="0 0 24 24"
@@ -4190,7 +4238,8 @@
   <div class="ins-backdrop" id="ins-backdrop" onclick="closeRuntimeInspector()">
     <div class="ins-modal" onclick="event.stopPropagation()">
       <div class="ins-head">
-        <div style="font-family:var(--font-head);font-weight:700;color:var(--primary)" data-i18n="title_inspector">RUNTIME INSPECTOR</div>
+        <div style="font-family:var(--font-head);font-weight:700;color:var(--primary)" data-i18n="title_inspector">
+          RUNTIME INSPECTOR</div>
         <div class="ctrl-actions">
           <button class="btn btn-secondary" onclick="loadRuntimeInspector()"><svg width="10" height="10"
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -4679,7 +4728,7 @@
       if (typeof renderAll === 'function') renderAll();
       if (typeof updateDossierData === 'function' && _dossierId) updateDossierData(_dossierId);
       if (typeof loadCtrlAgents === 'function') loadCtrlAgents();
-      
+
       const countEl = document.getElementById('log-count');
       const count = countEl ? countEl.textContent : '0';
       const logTitleEl = document.querySelector('.log-title');
@@ -4994,55 +5043,6 @@
     }
 
 
-
-      // ── Developer face (angular head, code brackets on visor) ──
-      if (role.includes('dev') || (a.id || '').toLowerCase().includes('developer')) {
-        return `<svg class="agent-portrait ${isActive ? 'active' : ''}" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:${c}">
-  <!-- Head (angular) -->
-  <polygon points="12,10 52,10 56,16 56,44 52,50 12,50 8,44 8,16" fill="#081510" stroke="${c}" stroke-width="1.5"/>
-  <!-- Circuit lines on head -->
-  <line x1="12" y1="10" x2="18" y2="16" stroke="${c}" stroke-width="0.5" opacity="0.3"/>
-  <line x1="52" y1="10" x2="46" y2="16" stroke="${c}" stroke-width="0.5" opacity="0.3"/>
-  <line x1="18" y1="16" x2="46" y2="16" stroke="${c}" stroke-width="0.5" opacity="0.2"/>
-  <!-- Code brackets visor -->
-  <text x="14" y="32" font-size="10" fill="${c}" opacity="${isActive ? '0.7' : '0.2'}" font-family="monospace" font-weight="bold">&lt;</text>
-  <text x="47" y="32" font-size="10" fill="${c}" opacity="${isActive ? '0.7' : '0.2'}" font-family="monospace" font-weight="bold">&gt;</text>
-  <!-- Square LED eyes -->
-  <rect class="port-eye" x="19" y="23" width="9" height="9" rx="1" fill="${c}" opacity="${isActive ? '0.85' : '0.2'}" style="${eyeGlow}"/>
-  <rect x="21" y="25" width="5" height="5" rx="0.5" fill="#fff" opacity="${isActive ? '0.5' : '0.05'}"/>
-  <rect class="port-eye" x="36" y="23" width="9" height="9" rx="1" fill="${c}" opacity="${isActive ? '0.85' : '0.2'}" style="${eyeGlow}"/>
-  <rect x="38" y="25" width="5" height="5" rx="0.5" fill="#fff" opacity="${isActive ? '0.5' : '0.05'}"/>
-  <!-- Keypad mouth -->
-  <rect x="22" y="40" width="4" height="3" rx="0.5" fill="${c}" opacity="0.3"/>
-  <rect x="28" y="40" width="4" height="3" rx="0.5" fill="${c}" opacity="0.5"/>
-  <rect x="34" y="40" width="4" height="3" rx="0.5" fill="${c}" opacity="0.3"/>
-  <rect x="40" y="40" width="4" height="3" rx="0.5" fill="${c}" opacity="0.2"/>
-  <!-- Side vents -->
-  <rect x="5" y="20" width="3" height="2" fill="${c}" opacity="0.4"/>
-  <rect x="5" y="24" width="3" height="2" fill="${c}" opacity="0.3"/>
-  <rect x="5" y="28" width="3" height="2" fill="${c}" opacity="0.4"/>
-  <rect x="56" y="20" width="3" height="2" fill="${c}" opacity="0.4"/>
-  <rect x="56" y="24" width="3" height="2" fill="${c}" opacity="0.3"/>
-  <rect x="56" y="28" width="3" height="2" fill="${c}" opacity="0.4"/>
-  <!-- Dev badge -->
-  <rect x="24" y="46" width="16" height="5" rx="1" fill="${c}" opacity="0.1" stroke="${c}" stroke-width="0.5"/>
-  <text x="32" y="50.5" text-anchor="middle" font-size="3" fill="${c}" opacity="0.8" font-family="monospace">DEV</text>
-</svg>`;
-      }
-
-      // ── Generic agent face (rounded, one cycloptic eye) ──
-      return `<svg class="agent-portrait ${isActive ? 'active' : ''}" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:${c}">
-  <rect x="10" y="8" width="44" height="44" rx="8" fill="#0a1520" stroke="${c}" stroke-width="1.5"/>
-  <circle class="port-eye" cx="32" cy="26" r="10" fill="${c}" opacity="${isActive ? '0.8' : '0.15'}" style="${eyeGlow}"/>
-  <circle cx="32" cy="26" r="4" fill="#fff" opacity="${isActive ? '0.5' : '0.05'}"/>
-  <circle cx="34" cy="24" r="1.5" fill="#fff" opacity="${isActive ? '0.8' : '0.1'}"/>
-  <rect x="16" y="41" width="32" height="2" rx="1" fill="${c}" opacity="0.4"/>
-  <rect x="22" y="45" width="20" height="1.5" rx="0.75" fill="${c}" opacity="0.25"/>
-  <rect x="5" y="22" width="5" height="12" rx="2" fill="#0a1520" stroke="${c}" stroke-width="1"/>
-  <rect x="54" y="22" width="5" height="12" rx="2" fill="#0a1520" stroke="${c}" stroke-width="1"/>
-</svg>`;
-    }
-
     function renderDesks() {
       const container = document.getElementById('desk-container');
       container.innerHTML = '';
@@ -5086,7 +5086,7 @@
           <!-- DiceBear Bottts avatar — neon glow matches sidebar color -->
           <div class="ws-agent-avatar"
                style="${isActive
-             ? 'background:rgba(0,0,0,0.25);padding:6px;border-radius:6px;box-shadow:0 0 22px ' + color + '55, 0 0 6px ' + color + '99, inset 0 0 12px rgba(0,0,0,0.4)'
+            ? 'background:rgba(0,0,0,0.25);padding:6px;border-radius:6px;box-shadow:0 0 22px ' + color + '55, 0 0 6px ' + color + '99, inset 0 0 12px rgba(0,0,0,0.4)'
             : 'padding:6px'}">
             ${agentAvatar(a, 64, isActive)}
             <div class="ws-id" style="color:${isActive ? color : 'var(--on-surface-muted)'}">${safeId}</div>
@@ -5452,7 +5452,6 @@
             <button class="btn btn-primary" onclick="agentAction('${encodeURIComponent(a.id)}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
           </div>
         `;
-      }
     }
 
     async function openDossier(id) {
@@ -5683,7 +5682,7 @@
             <strong>Fetch Error:</strong> ${escapeHtml(e.message)}
           </div>
         `;
-          document.getElementById('tp-status').innerHTML = '<span style="color:var(--danger,#e74c3c)">●</span>&nbsp;Task fetch aborted.';
+        document.getElementById('tp-status').innerHTML = '<span style="color:var(--danger,#e74c3c)">●</span>&nbsp;Task fetch aborted.';
       } finally {
         btn.disabled = false;
         btn.textContent = '↻ REFRESH';
@@ -5849,7 +5848,7 @@
     async function initWorkingDirOptions(selected = '') {
       const select = document.getElementById('c-working-dir');
       select.innerHTML = '';
-      
+
       let gitProjects = [];
       try {
         const res = await fetch('/api/git/projects');
@@ -6185,9 +6184,9 @@
     async function persistPromptSuggestions() {
       try {
         await fetch('/api/settings', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ items: { PROMPT_SUGGESTIONS_JSON: JSON.stringify(promptSuggestions) } })
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ items: { PROMPT_SUGGESTIONS_JSON: JSON.stringify(promptSuggestions) } })
         });
       } catch (e) {
         console.warn('persistPromptSuggestions error:', e);
@@ -7278,7 +7277,7 @@
         if (data.ok) {
           alert(`Project deleted successfully.`);
           await loadGitProjects();
-          
+
           const activeWorkingDir = document.getElementById('c-working-dir').value;
           await initWorkingDirOptions(activeWorkingDir);
         } else {
