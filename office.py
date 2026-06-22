@@ -178,7 +178,7 @@ TEMPLATE = (PROJECT_ROOT / "templates" / "office.html").read_text(encoding="utf-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Agent Control Office server")
     parser.add_argument("--api-only", action="store_true", help="Run API/server only without browser-oriented startup noise")
-    parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    parser.add_argument("--host", default="0.0.0.0", help="Bind host (default: 0.0.0.0)")
     parser.add_argument("--port", type=int, default=8080, help="Bind port (default: 8080, use 0 for ephemeral)")
     args = parser.parse_args()
 
