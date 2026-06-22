@@ -253,6 +253,12 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Target: Make dossier dropdown open upward, improve click-outside drop handler to avoid premature closing, and implement safe-area insets in header/footer styles.
   - Verify: Run office.py and check layout on mobile simulator/browser subagent.
 
+### P9 — Internationalization (i18n)
+
+- [x] **P9-A** Implement client-side translation system (TR/EN selector) in templates/office.html
+  - Target: Create translation mapping, i18n helper function, data-i18n attribute bindings, and dynamic toggle UI in header.
+  - Verify: Click language selector, check if all static/dynamic titles, tooltips, placeholders, and buttons switch language.
+
 ---
 
 ## 5. Git Flow

@@ -3134,20 +3134,28 @@
       <span class="brand-sub">Operations Console <span style="opacity:0.5;font-size:0.55rem">v0.1</span></span>
     </div>
     <div class="header-actions">
+      <button class="btn btn-secondary" onclick="toggleLanguage()" title="Toggle Language">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+          <path d="M2 12h20"/>
+        </svg>
+        <span id="lang-label">EN</span>
+      </button>
       <div class="actions-dropdown" id="header-actions-dropdown">
         <button class="btn btn-secondary dropdown-trigger" onclick="toggleDropdown(event, 'header-actions-dropdown')">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 6h16M4 12h16M4 18h16" />
-          </svg> <span class="menu-btn-text">CONSOLE MENU ▾</span>
+          </svg> <span class="menu-btn-text" data-i18n="console_menu">CONSOLE MENU ▾</span>
         </button>
         <div class="dropdown-content">
           <button class="btn btn-ghost" onclick="openCtrl()">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <path d="M3 12h18M12 3v18" />
             </svg>
-            CONTROL PLANE
+            <span data-i18n="control_plane">CONTROL PLANE</span>
             <span class="info-tip-wrap" tabindex="0"
-              data-tip="Agent tanımı, provider, görev kaynağı ve prompt ayarlarını yönetir."><img
+              data-i18n-tip="tip_control_plane"><img
                 src="/assets/info-badge.svg" class="info-tip" alt="" /></span>
           </button>
           <button class="btn btn-ghost" onclick="openConfigModal()">
@@ -3156,9 +3164,9 @@
               <path
                 d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 01-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.2a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 01-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.2a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 012.8-2.8l.1.1a1.7 1.7 0 001.9.3h.1A1.7 1.7 0 0010.2 3V3a2 2 0 114 0v.2a1.7 1.7 0 001 1.5h.1a1.7 1.7 0 001.9-.3l.1-.1a2 2 0 012.8 2.8l-.1-.1a1.7 1.7 0 00-.3 1.9v.1a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.2a1.7 1.7 0 00-1.5 1z" />
             </svg>
-            CONFIGURE
+            <span data-i18n="configure">CONFIGURE</span>
             <span class="info-tip-wrap" tabindex="0"
-              data-tip="Runtime settings, secrets ve inspector alanlarını açar."><img src="/assets/info-badge.svg"
+              data-i18n-tip="tip_configure"><img src="/assets/info-badge.svg"
                 class="info-tip" alt="" /></span>
           </button>
           <button class="btn btn-ghost" onclick="openPromptEditor()">
@@ -3166,37 +3174,37 @@
               <path d="M12 20h9" />
               <path d="M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4z" />
             </svg>
-            PROMPT EDITOR
+            <span data-i18n="prompt_editor">PROMPT EDITOR</span>
             <span class="info-tip-wrap" tabindex="0"
-              data-tip="Prompt dosyalarını, suggestion havuzunu ve AI iyileştirme akışını yönetir."><img
+              data-i18n-tip="tip_prompt_editor"><img
                 src="/assets/info-badge.svg" class="info-tip" alt="" /></span>
           </button>
           <button class="btn btn-ghost" onclick="openGitProjectsModal()">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M8 7H5a2 2 0 00-2 2v6a2 2 0 002 2h3m0-10h8a2 2 0 012 2v6a2 2 0 01-2 2h-3m3-10V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2" />
             </svg>
-            GIT PROJECTS
+            <span data-i18n="git_projects">GIT PROJECTS</span>
             <span class="info-tip-wrap" tabindex="0"
-              data-tip="Genel klonlama klasöründeki Git projelerini yönetir."><img src="/assets/info-badge.svg"
+              data-i18n-tip="tip_git_projects"><img src="/assets/info-badge.svg"
                 class="info-tip" alt="" /></span>
           </button>
           <button class="btn btn-secondary" onclick="resetDashboard()">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" stroke-linecap="round" />
             </svg>
-            RESET
+            <span data-i18n="reset">RESET</span>
           </button>
           <button class="btn btn-ghost" onclick="togglePanel('left')">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M15 6l-6 6 6 6" />
             </svg>
-            LEFT PANEL
+            <span data-i18n="left_panel">LEFT PANEL</span>
           </button>
           <button class="btn btn-ghost" onclick="togglePanel('right')">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 6l6 6-6 6" />
             </svg>
-            RIGHT PANEL
+            <span data-i18n="right_panel">RIGHT PANEL</span>
           </button>
         </div>
       </div>
@@ -3227,7 +3235,7 @@
               d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
               stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          System Monitor
+          <span data-i18n="system_monitor">System Monitor</span>
         </div>
         <div class="monitor-item">
           <div class="monitor-row"><span class="monitor-key">RAM</span><span class="monitor-val" id="sys-ram"
@@ -3251,12 +3259,12 @@
           <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
             <path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" stroke-linecap="round" />
           </svg>
-          Agent Processes
+          <span data-i18n="agent_processes">Agent Processes</span>
           <span id="oc-indicator"
             style="margin-left:auto;width:6px;height:6px;background:var(--on-surface-muted);border-radius:50%;display:inline-block"></span>
         </div>
         <div class="proc-list" id="proc-list">
-          <div class="no-proc">Scanning processes...</div>
+          <div class="no-proc" data-i18n="scanning_processes">Scanning processes...</div>
         </div>
       </div>
 
@@ -3266,10 +3274,10 @@
           <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
             <path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          Native Services
+          <span data-i18n="native_services">Native Services</span>
         </div>
         <div class="proc-list" id="native-services">
-          <div class="no-proc">Monitoring launchctl...</div>
+          <div class="no-proc" data-i18n="monitoring_launchctl">Monitoring launchctl...</div>
         </div>
       </div>
 
@@ -3279,12 +3287,12 @@
           <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
             <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" />
           </svg>
-          Sessions <span style="color:var(--primary);margin-left:4px">(3)</span>
+          <span data-i18n="sessions">Sessions</span> <span style="color:var(--primary);margin-left:4px">(3)</span>
         </div>
         <div class="session-item active">
-          <div class="session-name">Simulation</div>
+          <div class="session-name" data-i18n="simulation">Simulation</div>
           <div class="session-id">sim_session_123</div>
-          <div class="session-meta"><span>30 events</span><span>1m ago</span></div>
+          <div class="session-meta"><span data-i18n="events_30">30 events</span><span data-i18n="time_1m_ago">1m ago</span></div>
         </div>
         <div class="session-item">
           <div class="session-name" style="font-style:italic;color:var(--on-surface-muted)">voxel-world</div>
@@ -3298,7 +3306,7 @@
           <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
             <path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" stroke-linecap="round" />
           </svg>
-          Git Status
+          <span data-i18n="git_status">Git Status</span>
         </div>
         <div class="git-box">
           <div class="git-branch">main</div>
@@ -3324,7 +3332,7 @@
 
         <!-- 3D Clock Widget (top right) -->
         <div class="clock-widget">
-          <div class="clock-label">UTC TIME</div>
+          <div class="clock-label" data-i18n="utc_time">UTC TIME</div>
           <div class="clock-time" id="clock-time">00:00:00</div>
           <div class="clock-date" id="clock-date">SUN · APR 12 · 2026</div>
         </div>
@@ -3333,7 +3341,7 @@
         <div class="sys-badge">
           <span
             style="width:6px;height:6px;background:var(--primary);border-radius:50%;animation:pulse-cyan 1.5s infinite"></span>
-          SYS_ACTIVE: TRUE
+          <span data-i18n="sys_active">SYS_ACTIVE</span>: TRUE
         </div>
 
         <!-- 3D Desk cluster -->
@@ -3346,7 +3354,8 @@
           <div class="plant">🌿</div>
           <div class="couch"></div>
           <div
-            style="font-family:var(--font-mono);font-size:0.4rem;color:rgba(100,80,160,0.5);margin-top:4px;text-align:center">
+            style="font-family:var(--font-mono);font-size:0.4rem;color:rgba(100,80,160,0.5);margin-top:4px;text-align:center"
+            data-i18n="break_zone">
             BREAK ZONE</div>
         </div>
 
@@ -3362,7 +3371,7 @@
             <div id="music-progress-fill"></div>
           </div>
           <div class="music-track-info">
-            <div class="music-track-label">▸ NOW PLAYING · FOCUS MODE</div>
+            <div class="music-track-label" data-i18n="now_playing">▸ NOW PLAYING · FOCUS MODE</div>
             <div class="music-track-name" id="music-track-name">Lofi Hip Hop Radio — beats to relax / study 🎧</div>
           </div>
           <div class="music-controls">
@@ -3375,7 +3384,7 @@
         </div>
         <div id="music-toggle" onclick="toggleMusic()">
           <div class="music-dot paused" id="music-dot"></div>
-          <span id="music-toggle-label">FOCUS MUSIC</span>
+          <span id="music-toggle-label" data-i18n="focus_music">FOCUS MUSIC</span>
           <span style="margin-left:auto;opacity:0.4;font-size:0.55rem" id="music-chevron">▲</span>
         </div>
       </div>
@@ -3384,18 +3393,18 @@
       <div class="event-log">
         <div class="log-header">
           <div class="log-title">
-            <span style="color:var(--primary)">⚡</span> Event Log
+            <span style="color:var(--primary)">⚡</span> <span data-i18n="event_log">Event Log</span>
             <span id="log-count"
               style="color:var(--on-surface-muted);font-weight:400;font-family:var(--font-mono);font-size:0.55rem">0</span>
           </div>
           <div class="log-controls">
             <!-- Filter pills -->
-            <button class="filter-pill active" data-filter="all" onclick="setFilter('all',this)">ALL</button>
-            <button class="filter-pill yellow" data-filter="pre" onclick="setFilter('pre',this)">PRE</button>
-            <button class="filter-pill green" data-filter="post" onclick="setFilter('post',this)">POST</button>
-            <button class="filter-pill blue" data-filter="sub" onclick="setFilter('sub',this)">AGENT</button>
+            <button class="filter-pill active" data-filter="all" onclick="setFilter('all',this)" data-i18n="filter_all">ALL</button>
+            <button class="filter-pill yellow" data-filter="pre" onclick="setFilter('pre',this)" data-i18n="filter_pre">PRE</button>
+            <button class="filter-pill green" data-filter="post" onclick="setFilter('post',this)" data-i18n="filter_post">POST</button>
+            <button class="filter-pill blue" data-filter="sub" onclick="setFilter('sub',this)" data-i18n="filter_agent">AGENT</button>
             <!-- Search -->
-            <input class="log-search" id="log-search" placeholder="🔍 filter logs..." oninput="applyLogFilter()" />
+            <input class="log-search" id="log-search" data-i18n-placeholder="filter_placeholder" placeholder="🔍 filter logs..." oninput="applyLogFilter()" />
           </div>
         </div>
         <div class="log-body" id="log-body"></div>
@@ -3410,9 +3419,9 @@
           <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
             <path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          Agent State
+          <span data-i18n="agent_state">Agent State</span>
         </div>
-        <div class="agent-count"><span id="agent-count">0</span> active</div>
+        <div class="agent-count"><span id="agent-count">0</span> <span data-i18n="active_lc">active</span></div>
       </div>
       <div class="agents-list" id="agents-list"></div>
     </aside>
@@ -3421,28 +3430,28 @@
   <!-- FOOTER -->
   <footer class="app-footer">
     <div style="display:flex;align-items:center;gap:20px">
-      <div class="footer-stat">HEALTH: <span class="footer-val green" id="footer-health"
-          style="margin-left:6px">OPTIMAL</span></div>
-      <div class="footer-stat">ACTIVE: <span class="footer-val cyan" id="footer-active" style="margin-left:6px">0</span>
+      <div class="footer-stat"><span data-i18n="health_label">HEALTH</span>: <span class="footer-val green" id="footer-health"
+          style="margin-left:6px" data-i18n="optimal">OPTIMAL</span></div>
+      <div class="footer-stat"><span data-i18n="active_label">ACTIVE</span>: <span class="footer-val cyan" id="footer-active" style="margin-left:6px">0</span>
       </div>
-      <div class="footer-stat">WORKING: <span class="footer-val white" id="footer-working"
+      <div class="footer-stat"><span data-i18n="working_label">WORKING</span>: <span class="footer-val white" id="footer-working"
           style="margin-left:6px">0</span></div>
-      <div class="footer-stat">BLOCKED: <span class="footer-val white" id="footer-blocked"
+      <div class="footer-stat"><span data-i18n="blocked_label">BLOCKED</span>: <span class="footer-val white" id="footer-blocked"
           style="margin-left:6px">0</span></div>
-      <div class="footer-stat">EVENTS: <span class="footer-val cyan" id="footer-events" style="margin-left:6px">0</span>
+      <div class="footer-stat"><span data-i18n="events_label">EVENTS</span>: <span class="footer-val cyan" id="footer-events" style="margin-left:6px">0</span>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:16px">
-      <div class="footer-stat">THREAT:
+      <div class="footer-stat"><span data-i18n="threat_label">THREAT</span>:
         <div class="threat-bars" style="margin-left:6px">
           <div class="t-bar on"></div>
           <div class="t-bar off"></div>
           <div class="t-bar off"></div>
         </div>
-        <span class="footer-val green" style="margin-left:6px">MINIMAL</span>
+        <span class="footer-val green" style="margin-left:6px" data-i18n="minimal">MINIMAL</span>
       </div>
       <div style="width:1px;height:12px;background:var(--surface-highest)"></div>
-      <div class="footer-stat">CONTACT: <a href="mailto:serifcolakel0@gmail.com" class="footer-val white"
+      <div class="footer-stat"><span data-i18n="contact_label">CONTACT</span>: <a href="mailto:serifcolakel0@gmail.com" class="footer-val white"
           style="margin-left:6px;text-decoration:none">serifcolakel0@gmail.com</a></div>
       <div style="width:1px;height:12px;background:var(--surface-highest)"></div>
       <div class="footer-stat">UTC: <span class="footer-val white" id="footer-utc"
@@ -3625,14 +3634,13 @@
   <div class="ctrl-backdrop" id="ctrl-backdrop" onclick="closeCtrl()">
     <div class="ctrl-modal" onclick="event.stopPropagation()">
       <div class="ctrl-head">
-        <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)">AGENT
-          CONTROL PLANE <span class="info-tip-wrap" tabindex="0"
-            data-tip="Agent konfigürasyonlarını düzenleyip servis aksiyonlarını tetikleyin."><img
+        <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)"><span data-i18n="title_control_plane">AGENT CONTROL PLANE</span> <span class="info-tip-wrap" tabindex="0"
+            data-i18n-tip="tip_control_plane"><img
               src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
         <button class="btn btn-secondary" onclick="closeCtrl()"><svg width="10" height="10" viewBox="0 0 24 24"
             fill="none" stroke="currentColor" stroke-width="2">
             <path d="M6 6l12 12M18 6L6 18" />
-          </svg>CLOSE</button>
+          </svg><span data-i18n="close">CLOSE</span></button>
       </div>
       <div class="ctrl-grid">
         <div class="ctrl-col">
@@ -3640,23 +3648,23 @@
             <button class="btn btn-primary" onclick="newAgentForm()"><svg width="10" height="10" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 5v14M5 12h14" />
-              </svg>NEW</button>
+              </svg><span data-i18n="new_btn">NEW</span></button>
             <button class="btn btn-secondary" onclick="loadCtrlAgents()"><svg width="10" height="10" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" />
-              </svg>REFRESH</button>
+              </svg><span data-i18n="refresh">REFRESH</span></button>
           </div>
           <div id="ctrl-agent-list"></div>
         </div>
         <div class="ctrl-col">
           <div class="ctrl-row">
-            <div class="ctrl-label">ID</div><input id="c-id" class="ctrl-input" />
+            <div class="ctrl-label" data-i18n="field_id">ID</div><input id="c-id" class="ctrl-input" />
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">Role</div><input id="c-role" class="ctrl-input" />
+            <div class="ctrl-label" data-i18n="field_role">Role</div><input id="c-role" class="ctrl-input" />
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">Provider</div>
+            <div class="ctrl-label" data-i18n="field_provider">Provider</div>
             <select id="c-provider" class="ctrl-select">
               <option value="cli">cli</option>
               <option value="claude">claude</option>
@@ -3664,7 +3672,7 @@
             </select>
           </div>
            <div class="ctrl-row">
-            <div class="ctrl-label">CLI Tool</div>
+            <div class="ctrl-label" data-i18n="field_cli_tool">CLI Tool</div>
             <div style="display:flex;align-items:center;gap:8px;flex:1">
               <select id="c-cli-tool" class="ctrl-select" style="flex:1">
                 <option value="codex">codex</option>
@@ -3679,25 +3687,25 @@
             </div>
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">CLI Binary Path</div>
+            <div class="ctrl-label" data-i18n="field_cli_path">CLI Binary Path</div>
             <input id="c-cli-binary-path" class="ctrl-input" placeholder="/opt/homebrew/bin/opencode (optional)" />
           </div>
           <div class="ctrl-row">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-              <div class="ctrl-label" style="margin-bottom:0">CLI Command</div>
-              <a id="c-cli-command-label-link" href="#" target="_blank" style="font-family:var(--font-mono);font-size:0.55rem;color:var(--primary);text-decoration:none;">DOCS ↗</a>
+              <div class="ctrl-label" style="margin-bottom:0" data-i18n="field_cli_cmd">CLI Command</div>
+              <a id="c-cli-command-label-link" href="#" target="_blank" style="font-family:var(--font-mono);font-size:0.55rem;color:var(--primary);text-decoration:none;" data-i18n="docs_btn">DOCS ↗</a>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
               <input id="c-cli-command" class="ctrl-input" placeholder='codex exec "$(cat {prompt_file})"' style="flex:1" />
-              <a id="c-cli-command-input-link" class="btn btn-ghost" href="#" target="_blank" style="font-size:0.55rem;padding:6px 10px;text-decoration:none;white-space:nowrap;display:flex;align-items:center;height:32px;">DOCS ↗</a>
+              <a id="c-cli-command-input-link" class="btn btn-ghost" href="#" target="_blank" style="font-size:0.55rem;padding:6px 10px;text-decoration:none;white-space:nowrap;display:flex;align-items:center;height:32px;" data-i18n="docs_btn">DOCS ↗</a>
             </div>
-            <div class="ctrl-mini">{prompt_file} zorunlu</div>
+            <div class="ctrl-mini" data-i18n="msg_prompt_file_required">{prompt_file} zorunlu</div>
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">Model</div><input id="c-model" class="ctrl-input" placeholder="optional" />
+            <div class="ctrl-label" data-i18n="field_model">Model</div><input id="c-model" class="ctrl-input" placeholder="optional" />
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">Launchd Mode</div>
+            <div class="ctrl-label" data-i18n="field_launchd_mode">Launchd Mode</div>
             <select id="c-launchd-mode" class="ctrl-select">
               <option value="daemon">daemon</option>
               <option value="job">job</option>
@@ -3705,25 +3713,25 @@
             </select>
           </div>
           <div class="ctrl-row" id="row-start-interval">
-            <div class="ctrl-label">Interval (sec)</div><input id="c-start-interval" class="ctrl-input" type="number"
+            <div class="ctrl-label" data-i18n="field_interval">Interval (sec)</div><input id="c-start-interval" class="ctrl-input" type="number"
               min="0" step="1" placeholder="60" value="60" />
           </div>
           <div class="ctrl-row" id="row-cron-expression" style="display:none">
-            <div class="ctrl-label">Cron Expression</div><input id="c-cron-expression" class="ctrl-input"
+            <div class="ctrl-label" data-i18n="field_cron">Cron Expression</div><input id="c-cron-expression" class="ctrl-input"
               placeholder="*/5 * * * *" />
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">Launchd Label Prefix</div><input id="c-label-prefix" class="ctrl-input"
+            <div class="ctrl-label" data-i18n="field_prefix">Launchd Label Prefix</div><input id="c-label-prefix" class="ctrl-input"
               placeholder="com.agentctrl" />
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">Working Dir</div>
+            <div class="ctrl-label" data-i18n="field_working_dir">Working Dir</div>
             <div class="working-dir-row">
               <select id="c-working-dir" class="ctrl-select"></select>
               <button class="btn btn-ghost" onclick="pickWorkingDir()"><svg width="10" height="10" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z" />
-                </svg>BROWSE</button>
+                </svg><span data-i18n="browse_btn">BROWSE</span></button>
             </div>
           </div>
           <!-- Git Integration Section -->
@@ -3732,18 +3740,18 @@
               <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
               </svg>
-              Git Repository Sync
+              <span data-i18n="field_git_sync">Git Repository Sync</span>
             </div>
             <div class="ctrl-row" style="margin-bottom: 8px;">
-              <div class="ctrl-label">Git Repo URL</div>
+              <div class="ctrl-label" data-i18n="field_git_url">Git Repo URL</div>
               <input id="c-git-repo" class="ctrl-input" placeholder="git@github.com:user/repo.git or HTTPS URL" />
             </div>
             <div class="ctrl-row" style="margin-bottom: 8px;">
-              <div class="ctrl-label">Branch</div>
+              <div class="ctrl-label" data-i18n="field_branch">Branch</div>
               <input id="c-git-branch" class="ctrl-input" placeholder="main" value="main" />
             </div>
             <div class="ctrl-row" style="margin-bottom: 8px;">
-              <div class="ctrl-label">Workspace Folder</div>
+              <div class="ctrl-label" data-i18n="field_workspace_folder">Workspace Folder</div>
               <div style="display: flex; gap: 8px; width: 100%;">
                 <input id="c-git-target-dir" class="ctrl-input" placeholder="e.g. /Users/username/Projects/my-project" style="flex: 1;" />
                 <button class="btn btn-secondary" type="button" onclick="openFolderPicker('agent-git-target', '..')" style="padding: 0 10px;" title="Select Target Folder">
@@ -3755,28 +3763,28 @@
             </div>
             <div style="display: flex; gap: 8px; align-items: center; margin-top: 10px;">
               <button class="btn btn-ghost" id="btn-git-sync" onclick="syncGitRepo()" type="button" style="border-color: rgba(129,236,255,0.4); color: var(--primary); font-size: 0.7rem; padding: 6px 12px;">
-                Clone / Sync Branch
+                <span data-i18n="clone_sync_btn">Clone / Sync Branch</span>
               </button>
-              <div id="git-sync-status" style="font-family: var(--font-mono); font-size: 0.65rem; color: var(--on-surface-muted);">Ready</div>
+              <div id="git-sync-status" style="font-family: var(--font-mono); font-size: 0.65rem; color: var(--on-surface-muted);" data-i18n="ready">Ready</div>
             </div>
           </div>
         </div>
         <div class="ctrl-col">
           <div class="ctrl-row">
-            <div class="ctrl-label">Task Source</div>
+            <div class="ctrl-label" data-i18n="field_task_source">Task Source</div>
             <select id="c-task-source-type" class="ctrl-select" onchange="onTaskSourceTypeChange()">
               <option value="local">local</option>
               <option value="none">none</option>
             </select>
           </div>
           <div class="ctrl-row" id="row-task-source-local">
-            <div class="ctrl-label">Task Source Folder</div>
+            <div class="ctrl-label" data-i18n="field_task_folder">Task Source Folder</div>
             <div class="working-dir-row">
               <input id="c-task-source-local" class="ctrl-input" placeholder="./tasks" />
               <button class="btn btn-ghost" onclick="pickTaskSourceDir()"><svg width="10" height="10"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M21 21l-4.35-4.35M10 18a8 8 0 100-16 8 8 0 000 16z" />
-                </svg>BROWSE</button>
+                </svg><span data-i18n="browse_btn">BROWSE</span></button>
             </div>
           </div>
           <!-- Hidden task source legacy fields to prevent JS reference errors -->
@@ -3791,71 +3799,71 @@
             </div>
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">Python Bin</div><input id="c-python-bin" class="ctrl-input"
+            <div class="ctrl-label" data-i18n="field_python_bin">Python Bin</div><input id="c-python-bin" class="ctrl-input"
               placeholder="/usr/bin/python3" />
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">Runner Path</div><input id="c-runner-path" class="ctrl-input"
+            <div class="ctrl-label" data-i18n="field_runner_path">Runner Path</div><input id="c-runner-path" class="ctrl-input"
               placeholder="/abs/path/runner.py" />
           </div>
           <div class="ctrl-row">
             <div class="ctrl-label">
-              Run Without Tasks
+              <span data-i18n="field_run_without_tasks">Run Without Tasks</span>
               <span class="info-tip-wrap" tabindex="0"
-                data-tip="Aktifse tracker task bulamasa bile agent prompt-only cycle çalıştırır. Bunun çalışması için agent prompt/instruction alanı dolu olmalıdır. Agent bazlıdır."><img
+                data-i18n-tip="tip_run_without_tasks"><img
                   src="/assets/info-badge.svg" class="info-tip" alt="" /></span>
             </div>
             <label
               style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:0.7rem;color:var(--on-surface-muted);">
               <input id="c-run-without-tasks" type="checkbox" />
-              Autonomous prompt cycle
+              <span data-i18n="field_autonomous_cycle">Autonomous prompt cycle</span>
             </label>
           </div>
           <div class="ctrl-row">
-            <div class="ctrl-label">Prompt File <span class="info-tip-wrap" tabindex="0"
-                data-tip="Seçili agent için prompt dosyası yolu."><img src="/assets/info-badge.svg" class="info-tip"
+            <div class="ctrl-label"><span data-i18n="field_prompt_file">Prompt File</span> <span class="info-tip-wrap" tabindex="0"
+                data-i18n-tip="tip_prompt_file"><img src="/assets/info-badge.svg" class="info-tip"
                   alt="" /></span></div>
             <div id="ctrl-prompt-path" class="ctrl-mini"
               style="margin-bottom:8px; word-break:break-all; color:var(--primary)">-</div>
           </div>
           <div class="ctrl-row">
             <div class="prompt-row-head">
-              <div class="ctrl-label" style="margin:0">Agent Docs (AGENTS.md)</div>
+              <div class="ctrl-label" style="margin:0" data-i18n="field_agent_docs">Agent Docs (AGENTS.md)</div>
               <button class="btn btn-ghost" onclick="openPromptEditor('docs')"><svg width="10" height="10"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 20h9" />
                   <path d="M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4z" />
-                </svg>EDITOR</button>
+                </svg><span data-i18n="editor_btn">EDITOR</span></button>
             </div>
             <div id="ctrl-docs-path" class="ctrl-mini"
               style="margin-bottom:8px; word-break:break-all; color:var(--primary)">-</div>
-            <textarea id="c-docs" class="ctrl-text prompt-quick" placeholder="AGENTS.md içeriği..."></textarea>
+            <textarea id="c-docs" class="ctrl-text prompt-quick" data-i18n-placeholder="placeholder_docs" placeholder="AGENTS.md içeriği..."></textarea>
           </div>
           <div class="ctrl-row">
             <div class="prompt-row-head">
-              <div class="ctrl-label" style="margin:0">Prompt Instruction</div>
+              <div class="ctrl-label" style="margin:0" data-i18n="field_prompt_instruction">Prompt Instruction</div>
               <button class="btn btn-ghost" onclick="openPromptEditor()"><svg width="10" height="10" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 20h9" />
                   <path d="M16.5 3.5a2.1 2.1 0 113 3L7 19l-4 1 1-4z" />
-                </svg>EDITOR</button>
+                </svg><span data-i18n="editor_btn">EDITOR</span></button>
             </div>
-            <textarea id="c-prompt" class="ctrl-text prompt-quick" placeholder="Prompt özeti..."></textarea>
+            <textarea id="c-prompt" class="ctrl-text prompt-quick" data-i18n-placeholder="placeholder_prompt" placeholder="Prompt özeti..."></textarea>
           </div>
           <div class="ctrl-actions" style="margin-top:15px">
             <button class="btn btn-primary" onclick="saveAgent()"><svg width="10" height="10" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M5 12l5 5L20 7" />
-              </svg>SAVE</button>
+              </svg><span data-i18n="save">SAVE</span></button>
             <button class="btn btn-secondary" onclick="duplicateAgent()"><svg width="10" height="10" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                 <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
-              </svg>DUPLICATE</button>
+              </svg><span data-i18n="duplicate">DUPLICATE</span></button>
             <button class="btn btn-secondary" onclick="deleteAgent()"><svg width="10" height="10" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6" />
-              </svg>DELETE</button>
+              </svg><span data-i18n="delete">DELETE</span></button>
           </div>
           <div id="ctrl-status" class="ctrl-mini" style="margin-top:10px"></div>
         </div>
@@ -3868,20 +3876,20 @@
     <div class="ctrl-modal" onclick="event.stopPropagation()">
       <div class="ctrl-head">
         <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)">
-          CONFIGURATION <span class="info-tip-wrap" tabindex="0"
-            data-tip="Sistem genelinde runtime/secrets ayarlarını yönetir."><img src="/assets/info-badge.svg"
+          <span data-i18n="title_configure">CONFIGURATION</span> <span class="info-tip-wrap" tabindex="0"
+            data-i18n-tip="tip_configure"><img src="/assets/info-badge.svg"
               class="info-tip" alt="" /></span></div>
         <button class="btn btn-secondary" onclick="closeConfigModal()"><svg width="10" height="10" viewBox="0 0 24 24"
             fill="none" stroke="currentColor" stroke-width="2">
             <path d="M6 6l12 12M18 6L6 18" />
-          </svg>CLOSE</button>
+          </svg><span data-i18n="close">CLOSE</span></button>
       </div>
       <div class="ctrl-grid" style="grid-template-columns:1fr 1fr;">
         <div class="ctrl-col">
-          <div class="ctrl-label">Runtime Settings <span class="info-tip-wrap" tabindex="0"
-              data-tip="Global environment variables injected into all agents."><img src="/assets/info-badge.svg"
+          <div class="ctrl-label"><span data-i18n="runtime_settings">Runtime Settings</span> <span class="info-tip-wrap" tabindex="0"
+              data-i18n-tip="tip_runtime_settings"><img src="/assets/info-badge.svg"
                 class="info-tip" alt="" /></span></div>
-          <div class="ctrl-mini" style="margin-bottom:8px; color:var(--on-surface-muted);">
+          <div class="ctrl-mini" style="margin-bottom:8px; color:var(--on-surface-muted);" data-i18n-html="msg_runtime_settings_desc">
             <p style="margin: 0 0 4px 0">Only the following core settings are used internally by the system:</p>
             <ul style="margin: 0 0 8px 16px; padding: 0">
               <li><code>TARGET_REPO_DIR</code>: Determines the working directory for agents.</li>
@@ -3900,50 +3908,50 @@
             <button class="btn btn-ghost" onclick="addKvRow('ctrl-settings-list')"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 5v14M5 12h14" />
-              </svg>ADD SETTING</button>
+              </svg><span data-i18n="add_setting">ADD SETTING</span></button>
           </div>
-          <div class="ctrl-label" style="margin-top:12px">Secrets <span class="info-tip-wrap" tabindex="0"
-              data-tip="API keys and sensitive information."><img src="/assets/info-badge.svg" class="info-tip"
+          <div class="ctrl-label" style="margin-top:12px"><span data-i18n="title_secrets_label">Secrets</span> <span class="info-tip-wrap" tabindex="0"
+              data-i18n-tip="tip_secrets"><img src="/assets/info-badge.svg" class="info-tip"
                 alt="" /></span></div>
           <div id="ctrl-secrets-list" class="kv-list"></div>
           <div class="ctrl-actions" style="margin-top:6px">
             <button class="btn btn-ghost" onclick="addKvRow('ctrl-secrets-list')"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 5v14M5 12h14" />
-              </svg>ADD SECRET</button>
+              </svg><span data-i18n="add_secret">ADD SECRET</span></button>
           </div>
           <div class="ctrl-actions" style="margin-top:10px">
             <button class="btn btn-secondary" onclick="loadRuntimeConfig()"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16" />
-              </svg>LOAD</button>
+              </svg><span data-i18n="load">LOAD</span></button>
             <button class="btn btn-primary" onclick="saveRuntimeConfig()"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M5 12l5 5L20 7" />
-              </svg>SAVE</button>
+              </svg><span data-i18n="save">SAVE</span></button>
             <button class="btn btn-ghost" onclick="testNotification()"><svg width="10" height="10" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2">
                 <path
                   d="M15 17h5l-1.4-1.4a2 2 0 01-.6-1.4V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 11-6 0" />
-              </svg>TEST NOTIFY</button>
+              </svg><span data-i18n="test_notify">TEST NOTIFY</span></button>
           </div>
         </div>
         <div class="ctrl-col">
-          <div class="ctrl-label">Runtime Inspector <span class="info-tip-wrap" tabindex="0"
-              data-tip="Agent state.db tables, latest events, and lock contents."><img src="/assets/info-badge.svg"
+          <div class="ctrl-label"><span data-i18n="title_inspector_label">Runtime Inspector</span> <span class="info-tip-wrap" tabindex="0"
+              data-i18n-tip="tip_inspector"><img src="/assets/info-badge.svg"
                 class="info-tip" alt="" /></span></div>
           <div class="ctrl-actions" style="margin-bottom:8px">
             <button class="btn btn-ghost" onclick="openRuntimeInspector()"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z" />
                 <circle cx="12" cy="12" r="2.5" />
-              </svg>OPEN INSPECTOR</button>
+              </svg><span data-i18n="open_inspector">OPEN INSPECTOR</span></button>
             <button class="btn btn-secondary" onclick="loadRuntimeInspector()"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" />
-              </svg>REFRESH</button>
+              </svg><span data-i18n="refresh">REFRESH</span></button>
           </div>
-          <div id="ctrl-runtime-inspector-inline" class="ctrl-pre" style="max-height:520px">No data</div>
+          <div id="ctrl-runtime-inspector-inline" class="ctrl-pre" style="max-height:520px" data-i18n="no_data">No data</div>
         </div>
       </div>
     </div>
@@ -3954,22 +3962,22 @@
     <div class="folder-modal" onclick="event.stopPropagation()">
       <div class="folder-head">
         <div style="min-width:0">
-          <div style="font-family:var(--font-head);font-weight:700;color:var(--primary)">FOLDER PICKER</div>
+          <div style="font-family:var(--font-head);font-weight:700;color:var(--primary)" data-i18n="title_folder">FOLDER PICKER</div>
           <div class="folder-path" id="folder-current-path">/</div>
         </div>
         <div class="folder-toolbar">
           <button class="btn btn-primary" onclick="selectCurrentFolder()"><svg width="10" height="10"
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M5 12l5 5L20 7" />
-            </svg>SELECT</button>
+            </svg><span data-i18n="select_btn">SELECT</span></button>
           <button class="btn btn-secondary" onclick="folderUp()"><svg width="10" height="10" viewBox="0 0 24 24"
               fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 19V5M5 12l7-7 7 7" />
-            </svg>UP</button>
+            </svg><span data-i18n="up_btn">UP</span></button>
           <button class="btn btn-secondary" onclick="closeFolderPicker()"><svg width="10" height="10"
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M6 6l12 12M18 6L6 18" />
-            </svg>CLOSE</button>
+            </svg><span data-i18n="close">CLOSE</span></button>
         </div>
       </div>
       <div class="folder-body">
@@ -3983,41 +3991,41 @@
     <div class="ctrl-modal" onclick="event.stopPropagation()" style="max-width: 900px; width: 90%; max-height: 85vh; display: flex; flex-direction: column;">
       <div class="ctrl-head">
         <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)">
-          GIT PROJECTS MANAGER
-          <span class="info-tip-wrap" tabindex="0" data-tip="Decoupled repository management. Clone repos to data/clones/ and assign to agents.">
+          <span data-i18n="title_git_projects">GIT PROJECTS MANAGER</span>
+          <span class="info-tip-wrap" tabindex="0" data-i18n-tip="tip_git_projects">
             <img src="/assets/info-badge.svg" class="info-tip" alt="" />
           </span>
         </div>
         <button class="btn btn-secondary" onclick="closeGitProjectsModal()">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M6 6l12 12M18 6L6 18" />
-          </svg>CLOSE
+          </svg><span data-i18n="close">CLOSE</span>
         </button>
       </div>
 
       <div style="flex: 1; overflow-y: auto; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
         <!-- Left Side: Clone & Register Form -->
         <div class="ctrl-col" style="border-right: 1px dashed rgba(129,236,255,0.1); padding-right: 20px;">
-          <div style="font-weight:700; color:var(--primary); font-size:0.75rem; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.05em;">Clone & Register Project</div>
+          <div style="font-weight:700; color:var(--primary); font-size:0.75rem; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.05em;" data-i18n="title_clone_register">Clone & Register Project</div>
           
           <!-- GitHub repositories browser (shows only if logged in) -->
           <div id="git-github-repos-container" style="display:none; margin-bottom:12px; padding:10px; background:rgba(129,236,255,0.05); border:1px solid rgba(129,236,255,0.15); border-radius:4px;">
-            <div class="ctrl-label" style="font-size:0.65rem; color:var(--primary);">Your GitHub Repositories</div>
+            <div class="ctrl-label" style="font-size:0.65rem; color:var(--primary);" data-i18n="title_your_github_repos">Your GitHub Repositories</div>
             <select id="git-github-repos-select" class="ctrl-select" style="width:100%; margin-top:4px;" onchange="onSelectGitHubRepo(this.value)">
-              <option value="">-- Choose a Repository --</option>
+              <option value="" data-i18n="option_choose_repo">-- Choose a Repository --</option>
             </select>
           </div>
-          <div id="git-github-repos-fallback" style="margin-bottom:12px; font-size:0.65rem; color:var(--on-surface-muted);">
+          <div id="git-github-repos-fallback" style="margin-bottom:12px; font-size:0.65rem; color:var(--on-surface-muted);" data-i18n-html="msg_github_browse_tip">
             💡 <em>Login with GitHub in the left panel to browse your repositories here.</em>
           </div>
 
-          <div class="ctrl-label">Git Repository URL</div>
+          <div class="ctrl-label" data-i18n="field_git_url">Git Repository URL</div>
           <input id="gp-repo-url" class="ctrl-input" placeholder="e.g. https://github.com/user/repo.git" style="width:100%; margin-bottom:10px;" oninput="onRepoUrlInput(this.value)" />
 
-          <div class="ctrl-label">Branch</div>
+          <div class="ctrl-label" data-i18n="field_branch">Branch</div>
           <input id="gp-branch" class="ctrl-input" placeholder="main" style="width:100%; margin-bottom:10px;" value="main" />
 
-          <div class="ctrl-label">Target Directory (Absolute Path)</div>
+          <div class="ctrl-label" data-i18n="field_target_dir">Target Directory (Absolute Path)</div>
           <div style="display: flex; gap: 8px; margin-bottom: 15px;">
             <input id="gp-folder-name" class="ctrl-input" placeholder="e.g. /Users/username/Projects/my-project" style="flex: 1;" />
             <button class="btn btn-secondary" type="button" onclick="openFolderPicker('clone-target', '..')" style="padding: 0 10px;" title="Select Target Folder">
@@ -4031,7 +4039,7 @@
             <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            CLONE & REGISTER
+            <span data-i18n="clone_register_btn">CLONE & REGISTER</span>
           </button>
           
           <div id="gp-clone-status" style="margin-top:10px; font-family:var(--font-mono); font-size:0.65rem; text-align:center;"></div>
@@ -4039,7 +4047,7 @@
 
         <!-- Right Side: Cloned Projects List -->
         <div class="ctrl-col" style="display:flex; flex-direction:column; min-height:300px;">
-          <div style="font-weight:700; color:var(--primary); font-size:0.75rem; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.05em;">Registered Git Projects</div>
+          <div style="font-weight:700; color:var(--primary); font-size:0.75rem; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.05em;" data-i18n="title_registered_projects">Registered Git Projects</div>
           <div id="gp-list-container" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
             <!-- Will be populated dynamically -->
           </div>
@@ -4052,99 +4060,99 @@
   <div class="prompt-backdrop" id="prompt-backdrop" onclick="closePromptEditor()">
     <div class="prompt-modal" onclick="event.stopPropagation()">
       <div class="prompt-head">
-        <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)">PROMPT
-          EDITOR <span class="info-tip-wrap" tabindex="0"
-            data-tip="Prompt dosyalarını, suggestion havuzunu ve AI iyileştirme akışını yönetir."><img
+        <div class="label-with-tip" style="font-family:var(--font-head);font-weight:700;color:var(--primary)">
+          <span data-i18n="title_prompt_editor">PROMPT EDITOR</span> <span class="info-tip-wrap" tabindex="0"
+            data-i18n-tip="tip_prompt_editor"><img
               src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
         <div class="ctrl-actions">
           <button class="btn btn-secondary" onclick="applyPromptEditor()"><svg width="10" height="10"
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M5 12l5 5L20 7" />
-            </svg>APPLY</button>
+            </svg><span data-i18n="apply_btn">APPLY</span></button>
           <button class="btn btn-primary" onclick="closePromptEditor()"><svg width="10" height="10" viewBox="0 0 24 24"
               fill="none" stroke="currentColor" stroke-width="2">
               <path d="M6 6l12 12M18 6L6 18" />
-            </svg>CLOSE</button>
+            </svg><span data-i18n="close">CLOSE</span></button>
         </div>
       </div>
       <div class="prompt-grid">
         <div class="prompt-col">
-          <div class="ctrl-label">Existing Prompt Files</div>
-          <div class="prompt-help">Bir dosya seçtiğinde içerik editöre yüklenir.</div>
+          <div class="ctrl-label" data-i18n="title_existing_prompts">Existing Prompt Files</div>
+          <div class="prompt-help" data-i18n="msg_select_prompt_load">Bir dosya seçtiğinde içerik editöre yüklenir.</div>
           <div id="prompt-library-list"></div>
         </div>
         <div class="prompt-col">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-            <div class="ctrl-label">Editor <span class="info-tip-wrap" tabindex="0"
-                data-tip="Use {{KEY}} format in prompts. Variables are resolved from agent runtime.env → secrets → settings → os.environ at runtime."><img
+            <div class="ctrl-label"><span data-i18n="editor_label">Editor</span> <span class="info-tip-wrap" tabindex="0"
+                data-i18n-tip="tip_variable_resolution"><img
                   src="/assets/info-badge.svg" class="info-tip" alt="" /></span></div>
             <button class="btn btn-ghost" id="prompt-preview-btn" style="font-size:0.55rem;padding:2px 8px"
-              onclick="togglePromptPreview()">⬡ VAR PREVIEW</button>
+              onclick="togglePromptPreview()">⬡ <span data-i18n="var_preview_btn">VAR PREVIEW</span></button>
           </div>
           <textarea id="prompt-editor-text" class="prompt-editor" oninput="debouncedPromptPreview()"></textarea>
           <!-- Variable Preview Panel -->
           <div id="prompt-var-preview" style="display:none;margin-top:8px">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-              <div class="section-heading" style="margin:0">VARIABLE RESOLUTION</div>
+              <div class="section-heading" style="margin:0" data-i18n="title_variable_resolution">VARIABLE RESOLUTION</div>
               <button class="btn btn-ghost" style="font-size:0.5rem;padding:2px 6px"
                 onclick="loadPromptVarPreview()">↻</button>
             </div>
             <div id="prompt-var-table"
               style="font-family:var(--font-mono);font-size:0.6rem;border:1px solid rgba(255,255,255,0.06);border-radius:4px;overflow:hidden">
-              <div style="color:var(--on-surface-muted);padding:8px">No {{variables}} detected in prompt.</div>
+              <div style="color:var(--on-surface-muted);padding:8px" data-i18n="msg_no_variables">No {{variables}} detected in prompt.</div>
             </div>
             <div style="margin-top:8px">
-              <div class="section-heading" style="margin-bottom:4px">RENDERED PREVIEW</div>
+              <div class="section-heading" style="margin-bottom:4px" data-i18n="title_rendered_preview">RENDERED PREVIEW</div>
               <pre id="prompt-rendered-text"
                 style="font-family:var(--font-mono);font-size:0.58rem;color:var(--on-surface-muted);background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:4px;margin:0;overflow-y:auto;max-height:140px;white-space:pre-wrap">(no variables)</pre>
             </div>
           </div>
         </div>
         <div class="prompt-col">
-          <div class="ctrl-label">Suggestions</div>
-          <div class="prompt-help">Suggestion seç, metni düzenle, kaydet veya AI ile iyileştir.</div>
+          <div class="ctrl-label" data-i18n="title_suggestions">Suggestions</div>
+          <div class="prompt-help" data-i18n="msg_suggestions_help">Suggestion seç, metni düzenle, kaydet veya AI ile iyileştir.</div>
           <select id="prompt-suggestion-select" class="prompt-suggest"></select>
           <div class="ctrl-actions" style="margin-top:8px">
             <button class="btn btn-secondary" onclick="newPromptSuggestion()"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 5v14M5 12h14" />
-              </svg>NEW</button>
+              </svg><span data-i18n="new_btn">NEW</span></button>
             <button class="btn btn-secondary" onclick="savePromptSuggestion()"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M5 12l5 5L20 7" />
-              </svg>SAVE ITEM</button>
+              </svg><span data-i18n="save_item_btn">SAVE ITEM</span></button>
             <button class="btn btn-secondary" onclick="deletePromptSuggestion()"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6" />
-              </svg>DELETE ITEM</button>
+              </svg><span data-i18n="delete_item_btn">DELETE ITEM</span></button>
           </div>
           <div class="ctrl-row" style="margin-top:8px">
-            <div class="ctrl-label">Suggestion Name</div>
+            <div class="ctrl-label" data-i18n="field_suggestion_name">Suggestion Name</div>
             <input id="prompt-suggestion-name" class="ctrl-input" placeholder="Suggestion name" />
           </div>
           <div class="ctrl-row" style="margin-top:8px">
-            <div class="ctrl-label">OpenRouter Model</div>
+            <div class="ctrl-label" data-i18n="field_or_model">OpenRouter Model</div>
             <input id="prompt-or-model" class="ctrl-input" value="openrouter/auto" />
-            <div class="prompt-help">Örn: `openrouter/auto` veya belirli model.</div>
+            <div class="prompt-help" data-i18n="msg_or_model_help">Örn: `openrouter/auto` veya belirli model.</div>
           </div>
           <div class="ctrl-row" style="margin-top:8px">
-            <div class="ctrl-label">Improve Instruction</div>
+            <div class="ctrl-label" data-i18n="field_improve_instruction">Improve Instruction</div>
             <textarea id="prompt-improve-instruction" class="ctrl-text" style="min-height:90px"></textarea>
-            <div class="prompt-help">AI iyileştirme çağrısında system instruction olarak gönderilir.</div>
+            <div class="prompt-help" data-i18n="msg_improve_instruction_help">AI iyileştirme çağrısında system instruction olarak gönderilir.</div>
           </div>
           <div class="ctrl-actions" style="margin-top:8px">
             <button class="btn btn-ghost" onclick="insertSuggestion()"><svg width="10" height="10" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 5v14M5 12h14" />
-              </svg>INSERT</button>
+              </svg><span data-i18n="insert_btn">INSERT</span></button>
             <button class="btn btn-ghost" onclick="replaceWithSuggestion()"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>REPLACE</button>
+              </svg><span data-i18n="replace_btn">REPLACE</span></button>
             <button class="btn btn-primary" onclick="improvePromptWithAI()"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 16l-4.9 2.2.9-5.5-4-3.9 5.5-.8L12 3z" />
-              </svg>IMPROVE (AI)</button>
+              </svg><span data-i18n="improve_ai_btn">IMPROVE (AI)</span></button>
           </div>
           <textarea id="prompt-suggestion-preview" class="ctrl-text"
             style="margin-top:8px;min-height:280px;max-height:430px"></textarea>
@@ -4157,16 +4165,16 @@
   <div class="ins-backdrop" id="ins-backdrop" onclick="closeRuntimeInspector()">
     <div class="ins-modal" onclick="event.stopPropagation()">
       <div class="ins-head">
-        <div style="font-family:var(--font-head);font-weight:700;color:var(--primary)">RUNTIME INSPECTOR</div>
+        <div style="font-family:var(--font-head);font-weight:700;color:var(--primary)" data-i18n="title_inspector">RUNTIME INSPECTOR</div>
         <div class="ctrl-actions">
           <button class="btn btn-secondary" onclick="loadRuntimeInspector()"><svg width="10" height="10"
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" />
-            </svg>REFRESH</button>
+            </svg><span data-i18n="refresh">REFRESH</span></button>
           <button class="btn btn-primary" onclick="closeRuntimeInspector()"><svg width="10" height="10"
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M6 6l12 12M18 6L6 18" />
-            </svg>CLOSE</button>
+            </svg><span data-i18n="close">CLOSE</span></button>
         </div>
       </div>
       <div class="ins-body">
@@ -4182,6 +4190,470 @@
        ║      AGENT CONTROL MISSION v0.1                  ║
        ║   The Neon Terminal · Cyber-Bureaucrat Edition   ║
        ╚══════════════════════════════════════════════════╝ */
+
+    const LOCALES = {
+      en: {
+        control_plane: "CONTROL PLANE",
+        configure: "CONFIGURE",
+        prompt_editor: "PROMPT EDITOR",
+        git_projects: "GIT PROJECTS",
+        reset: "RESET",
+        left_panel: "LEFT PANEL",
+        right_panel: "RIGHT PANEL",
+        system_monitor: "System Monitor",
+        agent_processes: "Agent Processes",
+        native_services: "Native Services",
+        sessions: "Sessions",
+        git_status: "Git Status",
+        utc_time: "UTC TIME",
+        sys_active: "SYS_ACTIVE",
+        focus_music: "FOCUS MUSIC",
+        now_playing: "▸ NOW PLAYING · FOCUS MODE",
+        event_log: "Event Log",
+        filter_all: "ALL",
+        filter_pre: "PRE",
+        filter_post: "POST",
+        filter_agent: "AGENT",
+        filter_placeholder: "🔍 filter logs...",
+        agent_state: "Agent State",
+        active: "ACTIVE",
+        working: "WORKING",
+        blocked: "BLOCKED",
+        idle: "IDLE",
+        offline: "OFFLINE",
+        tasks_completed: "Tasks Completed",
+        current_status: "Current Status",
+        node_state: "Node State",
+        halted: "HALTED",
+        in_progress: "IN PROGRESS",
+        completed: "COMPLETED",
+        loading: "Loading...",
+        error: "Error",
+        close: "CLOSE",
+        save: "SAVE",
+        duplicate: "DUPLICATE",
+        delete: "DELETE",
+        refresh: "REFRESH",
+        new_btn: "NEW",
+        docs_btn: "DOCS",
+        editor_btn: "EDITOR",
+        browse_btn: "BROWSE",
+        apply_btn: "APPLY",
+        clone_btn: "CLONE PROJECT",
+        op_log_seq: "OPERATION_LOG_SEQUENCE",
+        live_feed: "LIVE_TERMINAL_FEED",
+        run_history: "RUN_HISTORY",
+        close_dossier: "CLOSE DOSSIER",
+        actions_btn: "ACTIONS ▾",
+        edit_agent: "EDIT AGENT",
+        run_once: "RUN ONCE",
+        clear_cooldown: "CLEAR COOLDOWN",
+        halt_node: "HALT NODE",
+        clear_runtime: "CLEAR RUNTIME",
+        install: "INSTALL",
+        uninstall: "UNINSTALL",
+        test_provider: "TEST PROVIDER",
+        preview_tasks: "PREVIEW TASKS",
+        reboot_agent: "REBOOT AGENT",
+        standby: "STANDBY",
+        done: "done",
+        lock_ok: "LOCK_OK",
+        unsecured: "UNSECURED",
+        awaiting_directive: "Awaiting directive",
+        active_node: "ACTIVE NODE",
+        tasks_done: "tasks done",
+        confirm_duplicate: "Are you sure you want to duplicate this agent?",
+        confirm_delete_agent: "Are you sure you want to delete this agent?",
+        confirm_sync_project: "Sync project by pulling latest changes from remote?",
+        confirm_delete_project: "Are you sure you want to delete this project? This will permanently delete the folder from disk!",
+        // Tooltips
+        tip_control_plane: "Manage agent definition, provider, task source and prompt settings.",
+        tip_configure: "Open runtime settings, secrets and inspector areas.",
+        tip_prompt_editor: "Manage prompt files, suggestion pool and AI improvement loop.",
+        tip_git_projects: "Manage Git projects in the workspace folder.",
+        tip_run_without_tasks: "If active, the agent runs prompt-only cycle even if the tracker has no tasks. Requires prompt instruction field to be set. Agent specific.",
+        tip_prompt_file: "Path to prompt file for selected agent.",
+        tip_agent_docs: "Agent documentation file path.",
+        tip_variable_resolution: "Variables are resolved from agent runtime.env → secrets → settings → os.environ at runtime.",
+        // Modal titles
+        title_control_plane: "AGENT CONTROL PLANE",
+        title_configure: "CONFIGURATION & RUNTIME SETTINGS",
+        title_secrets: "SYSTEM SECRETS",
+        title_inspector: "RUNTIME PROCESS INSPECTOR",
+        title_launchd: "LAUNCHD SERVICES DISPATCHER",
+        title_import: "IMPORT REGISTRY",
+        title_prompt_editor: "PROMPT EDITOR",
+        title_git_projects: "GIT PROJECTS MANAGEMENT",
+        title_folder: "WORKSPACE DIRECTORY BROWSER",
+        title_preview: "ACTIVE TASK PREVIEW",
+        // Fields
+        field_id: "ID",
+        field_role: "Role",
+        field_provider: "Provider",
+        field_cli_tool: "CLI Tool",
+        field_cli_path: "CLI Binary Path",
+        field_cli_cmd: "CLI Command",
+        field_model: "Model",
+        field_launchd_mode: "Launchd Mode",
+        field_interval: "Interval (sec)",
+        field_cron: "Cron Expression",
+        field_prefix: "Launchd Label Prefix",
+        field_working_dir: "Working Dir",
+        field_git_sync: "Git Repository Sync",
+        field_git_url: "Git Repo URL",
+        field_branch: "Branch",
+        field_workspace_folder: "Workspace Folder",
+        field_task_source: "Task Source",
+        field_task_folder: "Task Source Folder",
+        field_python_bin: "Python Bin",
+        field_runner_path: "Runner Path",
+        field_run_without_tasks: "Run Without Tasks",
+        field_autonomous_cycle: "Autonomous prompt cycle",
+        field_prompt_file: "Prompt File",
+        field_agent_docs: "Agent Docs (AGENTS.md)",
+        field_prompt_instruction: "Prompt Instruction",
+        // Status & Messages
+        msg_no_active_secrets: "No active secrets configured.",
+        msg_no_run_history: "No run history yet.",
+        msg_no_db_found: "No state.db found for this agent yet. Run the agent at least once.",
+        msg_awaiting_test: "Awaiting test run...",
+        msg_running_test: "Running provider test...",
+        msg_fetching_tasks: "Fetching task sources...",
+        msg_fetching_queue: "Fetching active task queue...",
+        msg_querying_tracker: "Querying task tracker adapter...",
+        msg_tasks_success: "Active tasks retrieved successfully.",
+        msg_task_aborted: "Task fetch aborted.",
+        msg_no_variables: "No {{variables}} detected in prompt.",
+        msg_resolve_variables: "Open an agent config to resolve variables.",
+        msg_resolving: "Resolving...",
+        msg_no_prompt_files: "No prompt files",
+        msg_linear_fetching: "FETCHING_LINEAR_NODE...",
+        console_menu: "CONSOLE MENU ▾",
+        scanning_processes: "Scanning processes...",
+        monitoring_launchctl: "Monitoring launchctl...",
+        simulation: "Simulation",
+        events_30: "30 events",
+        time_1m_ago: "1m ago",
+        active_lc: "active",
+        health_label: "HEALTH",
+        active_label: "ACTIVE",
+        working_label: "WORKING",
+        blocked_label: "BLOCKED",
+        events_label: "EVENTS",
+        threat_label: "THREAT",
+        contact_label: "CONTACT",
+        optimal: "OPTIMAL",
+        busy: "BUSY",
+        degraded: "DEGRADED",
+        minimal: "MINIMAL",
+        break_zone: "BREAK ZONE",
+        msg_prompt_file_required: "{prompt_file} is required",
+        placeholder_docs: "AGENTS.md content...",
+        placeholder_prompt: "Prompt summary...",
+        clone_sync_btn: "Clone / Sync Branch",
+        ready: "Ready",
+        runtime_settings: "Runtime Settings",
+        tip_runtime_settings: "Global environment variables injected into all agents.",
+        add_setting: "ADD SETTING",
+        title_secrets_label: "Secrets",
+        tip_secrets: "API keys and sensitive information.",
+        add_secret: "ADD SECRET",
+        test_notify: "TEST NOTIFY",
+        title_inspector_label: "Runtime Inspector",
+        tip_inspector: "Agent state.db tables, latest events, and lock contents.",
+        open_inspector: "OPEN INSPECTOR",
+        no_data: "No data",
+        msg_runtime_settings_desc: "<p style='margin: 0 0 4px 0'>Only the following core settings are used internally by the system:</p><ul style='margin: 0 0 8px 16px; padding: 0'><li><code>TARGET_REPO_DIR</code>: Determines the working directory for agents.</li><li><code>TELEGRAM_*</code>: Used for sending status notifications to Telegram.</li><li><code>OPENROUTER_API_KEY</code>: Used by the Prompt Editor to improve prompts via AI.</li><li><code>AGENT_SKIP_PERMISSIONS</code>: System flag for CLI permission bypasses.</li></ul><p style='margin: 0'>All other keys added here are strictly used for overriding <code>{{X_KEY}}</code> template variables in your prompts. <strong>Note:</strong> No application-level integration is required or provided for external tools like Linear or GitHub. Your selected CLI agents must handle their own authentication and integration; these settings simply inject the plain text values into the prompt sent to the CLI.</p>",
+        select_btn: "SELECT",
+        up_btn: "UP",
+        title_git_projects: "GIT PROJECTS MANAGER",
+        tip_git_projects: "Manage Git projects in the workspace folder.",
+        title_clone_register: "Clone & Register Project",
+        title_your_github_repos: "Your GitHub Repositories",
+        option_choose_repo: "-- Choose a Repository --",
+        msg_github_browse_tip: "💡 <em>Login with GitHub in the left panel to browse your repositories here.</em>",
+        field_target_dir: "Target Directory (Absolute Path)",
+        clone_register_btn: "CLONE & REGISTER",
+        title_registered_projects: "Registered Git Projects",
+        title_existing_prompts: "Existing Prompt Files",
+        msg_select_prompt_load: "When you select a file, the content is loaded into the editor.",
+        editor_label: "Editor",
+        var_preview_btn: "VAR PREVIEW",
+        title_variable_resolution: "VARIABLE RESOLUTION",
+        title_rendered_preview: "RENDERED PREVIEW",
+        title_suggestions: "Suggestions",
+        msg_suggestions_help: "Select a suggestion, edit text, save, or improve with AI.",
+        save_item_btn: "SAVE ITEM",
+        delete_item_btn: "DELETE ITEM",
+        field_suggestion_name: "Suggestion Name",
+        field_or_model: "OpenRouter Model",
+        msg_or_model_help: "E.g.: `openrouter/auto` or specific model.",
+        field_improve_instruction: "Improve Instruction",
+        msg_improve_instruction_help: "Sent as system instruction in AI improvement call.",
+        insert_btn: "INSERT",
+        replace_btn: "REPLACE",
+        improve_ai_btn: "IMPROVE (AI)",
+        title_inspector: "RUNTIME PROCESS INSPECTOR"
+      },
+      tr: {
+        control_plane: "KONTROL PANELİ",
+        configure: "YAPILANDIR",
+        prompt_editor: "PROMPT EDİTÖRÜ",
+        git_projects: "GİT PROJELERİ",
+        reset: "SIFIRLA",
+        left_panel: "SOL PANEL",
+        right_panel: "SAĞ PANEL",
+        system_monitor: "Sistem İzleyici",
+        agent_processes: "Agent Süreçleri",
+        native_services: "Yerel Servisler",
+        sessions: "Oturumlar",
+        git_status: "Git Durumu",
+        utc_time: "UTC ZAMANI",
+        sys_active: "SİST_AKTİF",
+        focus_music: "ODAK MÜZİĞİ",
+        now_playing: "▸ ŞİMDİ ÇALIYOR · ODAK MODU",
+        event_log: "Olay Günlüğü",
+        filter_all: "HEPSİ",
+        filter_pre: "ÖNCE",
+        filter_post: "SONRA",
+        filter_agent: "AGENT",
+        filter_placeholder: "🔍 logları filtrele...",
+        agent_state: "Agent Durumu",
+        active: "AKTİF",
+        working: "ÇALIŞIYOR",
+        blocked: "ENGELENDİ",
+        idle: "BOŞTA",
+        offline: "ÇEVRİMDIŞI",
+        tasks_completed: "Tamamlanan Görevler",
+        current_status: "Mevcut Durum",
+        node_state: "Düğüm Durumu",
+        halted: "DURDURULDU",
+        in_progress: "DEVAM EDİYOR",
+        completed: "TAMAMLANDI",
+        loading: "Yükleniyor...",
+        error: "Hata",
+        close: "KAPAT",
+        save: "KAYDET",
+        duplicate: "KOPYALA",
+        delete: "SİL",
+        refresh: "YENİLE",
+        new_btn: "YENİ",
+        docs_btn: "BELGE",
+        editor_btn: "EDİTÖR",
+        browse_btn: "GÖZAT",
+        apply_btn: "UYGULA",
+        clone_btn: "PROJEYİ KLONLA",
+        op_log_seq: "OPERASYON_LOG_SIRALAMASI",
+        live_feed: "CANLI_TERMİNAL_AKIŞI",
+        run_history: "ÇALIŞMA_GEÇMİŞİ",
+        close_dossier: "DOSYAYI KAPAT",
+        actions_btn: "AKSİYONLAR ▾",
+        edit_agent: "AGENT DÜZENLE",
+        run_once: "BİR KEZ ÇALIŞTIR",
+        clear_cooldown: "COOLDOWN TEMİZLE",
+        halt_node: "DÜĞÜMÜ DURDUR",
+        clear_runtime: "ÇALIŞMA ALANINI SİL",
+        install: "YÜKLE",
+        uninstall: "KALDIR",
+        test_provider: "PROVİDER TEST ET",
+        preview_tasks: "GÖREV ÖNİZLEME",
+        reboot_agent: "AGENT YENİDEN BAŞLAT",
+        standby: "BEKLEMEDE",
+        done: "bitti",
+        lock_ok: "KİLİT_OK",
+        unsecured: "GÜVENSİZ",
+        awaiting_directive: "Talimat bekleniyor",
+        active_node: "AKTİF DÜĞÜM",
+        tasks_done: "görev tamamlandı",
+        confirm_duplicate: "Bu agent'ı kopyalamak istediğinize emin misiniz?",
+        confirm_delete_agent: "Bu agent'ı silmek istediğinize emin misiniz?",
+        confirm_sync_project: "Uzak sunucudan güncel değişiklikleri çekerek projeyi eşitlemek istiyor musunuz?",
+        confirm_delete_project: "Bu projeyi silmek istediğinize emin misiniz? Bu işlem klasörü diskten kalıcı olarak silecektir!",
+        // Tooltips
+        tip_control_plane: "Agent tanımı, provider, görev kaynağı ve prompt ayarlarını yönetir.",
+        tip_configure: "Runtime settings, secrets ve inspector alanlarını açar.",
+        tip_prompt_editor: "Prompt dosyalarını, suggestion havuzunu ve AI iyileştirme akışını yönetir.",
+        tip_git_projects: "Genel klonlama klasöründeki Git projelerini yönetir.",
+        tip_run_without_tasks: "Aktifse tracker görev bulamasa bile agent prompt-only cycle (otonom döngü) çalıştırır. Bunun çalışması için prompt/instruction alanı dolu olmalıdır. Agent bazlıdır.",
+        tip_prompt_file: "Seçili agent için prompt dosyası yolu.",
+        tip_agent_docs: "Agent dökümantasyon dosyası yolu.",
+        tip_variable_resolution: "Değişkenler çalışma zamanında agent runtime.env → secrets → settings → os.environ içinden çözümlenir.",
+        // Modal titles
+        title_control_plane: "AGENT KONTROL PANELİ",
+        title_configure: "YAPILANDIRMA & RUNTIME AYARLARI",
+        title_secrets: "SİSTEM SIRLARI (SECRETS)",
+        title_inspector: "ÇALIŞMA ZAMANI İNCELEYİCİSİ",
+        title_launchd: "LAUNCHD SERVİS YÖNETİCİSİ",
+        title_import: "REGISTRY İÇE AKTAR",
+        title_prompt_editor: "PROMPT EDİTÖRÜ",
+        title_git_projects: "GİT PROJELERİ YÖNETİMİ",
+        title_folder: "ÇALIŞMA DİZİNİ GÖZATICI",
+        title_preview: "AKTİF GÖREV ÖNİZLEME",
+        // Fields
+        field_id: "ID (Kimlik)",
+        field_role: "Rol (Role)",
+        field_provider: "Sağlayıcı (Provider)",
+        field_cli_tool: "CLI Aracı",
+        field_cli_path: "CLI Dosya Yolu",
+        field_cli_cmd: "CLI Komutu",
+        field_model: "Model",
+        field_launchd_mode: "Launchd Modu",
+        field_interval: "Aralık (sn)",
+        field_cron: "Cron İfadesi",
+        field_prefix: "Launchd Etiket Ön eki",
+        field_working_dir: "Çalışma Dizini",
+        field_git_sync: "Git Reposu Senkronizasyonu",
+        field_git_url: "Git Repo URL'si",
+        field_branch: "Dal (Branch)",
+        field_workspace_folder: "Çalışma Klasörü",
+        field_task_source: "Görev Kaynağı",
+        field_task_folder: "Görev Kaynak Klasörü",
+        field_python_bin: "Python Dosya Yolu",
+        field_runner_path: "Runner Dosya Yolu",
+        field_run_without_tasks: "Görev Olmadan Çalıştır",
+        field_autonomous_cycle: "Otonom prompt döngüsü",
+        field_prompt_file: "Prompt Dosyası",
+        field_agent_docs: "Agent Dokümanı (AGENTS.md)",
+        field_prompt_instruction: "Prompt Talimatı",
+        // Status & Messages
+        msg_no_active_secrets: "Aktif tanımlı sistem sırrı bulunmamaktadır.",
+        msg_no_run_history: "Çalışma geçmişi bulunmuyor.",
+        msg_no_db_found: "Bu agent için henüz state.db bulunamadı. En az bir kez çalıştırın.",
+        msg_awaiting_test: "Testin çalıştırılması bekleniyor...",
+        msg_running_test: "Provider testi çalıştırılıyor...",
+        msg_fetching_tasks: "Görev kaynakları getiriliyor...",
+        msg_fetching_queue: "Aktif görev kuyruğu getiriliyor...",
+        msg_querying_tracker: "Görev takip adaptörü sorgulanıyor...",
+        msg_tasks_success: "Aktif görevler başarıyla getirildi.",
+        msg_task_aborted: "Görev çekme işlemi iptal edildi.",
+        msg_no_variables: "Prompt içinde {{değişken}} algılanmadı.",
+        msg_resolve_variables: "Değişkenleri çözümlemek için bir agent konfigürasyonu açın.",
+        msg_resolving: "Çözümleniyor...",
+        msg_no_prompt_files: "Prompt dosyası bulunamadı",
+        msg_linear_fetching: "LİNEAR_DÜĞÜMÜ_ALINIYOR...",
+        console_menu: "KONSOL MENÜSÜ ▾",
+        scanning_processes: "Süreçler taranıyor...",
+        monitoring_launchctl: "launchctl izleniyor...",
+        simulation: "Simülasyon",
+        events_30: "30 olay",
+        time_1m_ago: "1dk önce",
+        active_lc: "aktif",
+        health_label: "SAĞLIK",
+        active_label: "AKTİF",
+        working_label: "ÇALIŞIYOR",
+        blocked_label: "ENGELLENDİ",
+        events_label: "OLAYLAR",
+        threat_label: "TEHDİT",
+        contact_label: "İLETİŞİM",
+        optimal: "MÜKEMMEL",
+        busy: "MEŞGUL",
+        degraded: "DÜŞÜK",
+        minimal: "MİNİMAL",
+        break_zone: "MOLA ALANI",
+        msg_prompt_file_required: "{prompt_file} zorunlu",
+        placeholder_docs: "AGENTS.md içeriği...",
+        placeholder_prompt: "Prompt özeti...",
+        clone_sync_btn: "Dalı Klonla / Senkronize Et",
+        ready: "Hazır",
+        runtime_settings: "Çalışma Zamanı Ayarları",
+        tip_runtime_settings: "Tüm agent'lara enjekte edilen genel ortam değişkenleri.",
+        add_setting: "AYAR EKLE",
+        title_secrets_label: "Sırlar (Secrets)",
+        tip_secrets: "API anahtarları ve hassas bilgiler.",
+        add_secret: "SIR EKLE",
+        test_notify: "BİLDİRİMİ TEST ET",
+        title_inspector_label: "Süreç İnceleyici",
+        tip_inspector: "Agent state.db tabloları, son olaylar ve kilit dosyası içerikleri.",
+        open_inspector: "İNCELEYİCİYİ AÇ",
+        no_data: "Veri yok",
+        msg_runtime_settings_desc: "<p style='margin: 0 0 4px 0'>Sistem tarafından dahili olarak yalnızca aşağıdaki temel ayarlar kullanılır:</p><ul style='margin: 0 0 8px 16px; padding: 0'><li><code>TARGET_REPO_DIR</code>: Agent'ların çalışma dizinini belirler.</li><li><code>TELEGRAM_*</code>: Durum bildirimlerini Telegram'a göndermek için kullanılır.</li><li><code>OPENROUTER_API_KEY</code>: Prompt Editörü tarafından AI ile prompt iyileştirme için kullanılır.</li><li><code>AGENT_SKIP_PERMISSIONS</code>: CLI izin baypasları için sistem bayrağı.</li></ul><p style='margin: 0'>Buraya eklenen diğer tüm anahtarlar, prompt'larınızdaki <code>{{X_KEY}}</code> şablon değişkenlerini ezmek için kullanılır. <strong>Not:</strong> Linear veya GitHub gibi harici araçlar için herhangi bir uygulama düzeyinde entegrasyon sağlanmaz veya gerekmez. Seçtiğiniz CLI agent'ları kendi kimlik doğrulama ve entegrasyonlarını kendileri yönetmelidir; bu ayarlar yalnızca prompt içine düz metin değerlerini enjekte eder.</p>",
+        select_btn: "SEÇ",
+        up_btn: "YUKARI",
+        title_git_projects: "GİT PROJELERİ YÖNETİCİSİ",
+        tip_git_projects: "Genel klonlama klasöründeki Git projelerini yönetir.",
+        title_clone_register: "Proje Klonla & Kaydet",
+        title_your_github_repos: "GitHub Depolarınız",
+        option_choose_repo: "-- Bir Depo Seçin --",
+        msg_github_browse_tip: "💡 <em>Depolarınızı burada görüntülemek için sol panelden GitHub ile giriş yapın.</em>",
+        field_target_dir: "Hedef Dizin (Mutlak Yol)",
+        clone_register_btn: "KLONLA & KAYDET",
+        title_registered_projects: "Kayıtlı Git Projeleri",
+        title_existing_prompts: "Mevcut Prompt Dosyaları",
+        msg_select_prompt_load: "Bir dosya seçtiğinde içerik editöre yüklenir.",
+        editor_label: "Editör",
+        var_preview_btn: "DEĞİŞKEN ÖNİZLEME",
+        title_variable_resolution: "DEĞİŞKEN ÇÖZÜMLEME",
+        title_rendered_preview: "DERLENMİŞ ÖNİZLEME",
+        title_suggestions: "Öneriler (Suggestions)",
+        msg_suggestions_help: "Suggestion seç, metni düzenle, kaydet veya AI ile iyileştir.",
+        save_item_btn: "ÖĞEYİ KAYDET",
+        delete_item_btn: "ÖĞEYİ SİL",
+        field_suggestion_name: "Öneri Adı",
+        field_or_model: "OpenRouter Modeli",
+        msg_or_model_help: "Örn: `openrouter/auto` veya belirli model.",
+        field_improve_instruction: "İyileştirme Talimatı",
+        msg_improve_instruction_help: "AI iyileştirme çağrısında system instruction olarak gönderilir.",
+        insert_btn: "EKLE",
+        replace_btn: "DEĞİŞTİR",
+        improve_ai_btn: "İYİLEŞTİR (AI)",
+        title_inspector: "ÇALIŞMA ZAMANI SÜREÇ İNCELEYİCİSİ"
+      }
+    };
+
+    function getLocale() {
+      return localStorage.getItem('ac_lang') || 'en';
+    }
+
+    function t(key, defaultValue = '') {
+      const lang = getLocale();
+      return LOCALES[lang]?.[key] || defaultValue || key;
+    }
+
+    function updateUiTranslations() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        const translation = t(key);
+        if (translation) el.textContent = translation;
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        const key = el.getAttribute('data-i18n-html');
+        const translation = t(key);
+        if (translation) el.innerHTML = translation;
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        const translation = t(key);
+        if (translation) el.placeholder = translation;
+      });
+      document.querySelectorAll('[data-i18n-tip]').forEach(el => {
+        const key = el.getAttribute('data-i18n-tip');
+        const translation = t(key);
+        if (translation) el.setAttribute('data-tip', translation);
+      });
+    }
+
+    function toggleLanguage() {
+      const current = getLocale();
+      const next = current === 'en' ? 'tr' : 'en';
+      setLanguage(next);
+    }
+
+    function setLanguage(lang) {
+      localStorage.setItem('ac_lang', lang);
+      const btn = document.getElementById('lang-label');
+      if (btn) btn.textContent = lang.toUpperCase();
+      updateUiTranslations();
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof updateDossierData === 'function' && _dossierId) updateDossierData(_dossierId);
+      if (typeof loadCtrlAgents === 'function') loadCtrlAgents();
+      
+      const countEl = document.getElementById('log-count');
+      const count = countEl ? countEl.textContent : '0';
+      const logTitleEl = document.querySelector('.log-title');
+      if (logTitleEl) {
+        logTitleEl.innerHTML = `<span style="color:var(--primary)">⚡</span> ${t('event_log')} <span id="log-count" style="color:var(--on-surface-muted);font-weight:400;font-family:var(--font-mono);font-size:0.55rem">${count}</span>`;
+      }
+    }
 
     let agentData = [];
     let activeFilter = 'all';
@@ -4447,7 +4919,10 @@
       const workingEl = document.getElementById('footer-working');
       const blockedEl = document.getElementById('footer-blocked');
       const eventsEl = document.getElementById('footer-events');
-      if (healthEl) healthEl.textContent = health;
+      if (healthEl) {
+        healthEl.setAttribute('data-i18n', health.toLowerCase());
+        healthEl.textContent = t(health.toLowerCase());
+      }
       if (activeEl) activeEl.textContent = String(active);
       if (workingEl) workingEl.textContent = String(working);
       if (blockedEl) blockedEl.textContent = String(blocked);
@@ -4553,25 +5028,25 @@
         el.style.animationDelay = `${idx * -1.7}s`;
         el.onclick = () => openDossier(a.id);
 
-        const taskShort = (a.task || 'Awaiting directive').slice(0, 60);
+        const taskShort = (a.task || t('awaiting_directive')).slice(0, 60);
         const taskIdHtml = a.task_id
           ? `<div class="tooltip-id"><span style="opacity:0.5">&gt;_</span> ${a.task_id}</div>`
           : '';
 
         const screenLines = isActive
-          ? [`▶ ${a.id}`, `▸ WORKING`, a.task_id || 'SYS_OK']
-          : [`■ ${a.id}`, `  STANDBY`, '-------'];
+          ? [`▶ ${a.id}`, `▸ ${t('working').toUpperCase()}`, a.task_id || 'SYS_OK']
+          : [`■ ${a.id}`, `  ${t('standby').toUpperCase()}`, '-------'];
 
         el.innerHTML = `
           <!-- hover tooltip: what am I working on? -->
           <div class="desk-tooltip">
-            <div class="tooltip-tag">${isActive ? '■ ACTIVE NODE' : '□ STANDBY'} · DESK ${idx + 1}</div>
+            <div class="tooltip-tag">${isActive ? '■ ' + t('active_node') : '□ ' + t('standby').toUpperCase()} · DESK ${idx + 1}</div>
             <div class="tooltip-task">${taskShort}</div>
             ${taskIdHtml}
             <div class="tooltip-status">
               <div class="tooltip-dot" style="background:${isActive ? a.color : '#444'};box-shadow:${isActive ? '0 0 6px ' + a.color : 'none'}"></div>
               <span class="tooltip-status-text" style="color:${isActive ? a.color : 'var(--on-surface-muted)'}">${a.status.toUpperCase()}</span>
-              <span style="margin-left:auto;font-family:var(--font-mono);font-size:0.5rem;color:var(--on-surface-muted)">${a.history.length} tasks done</span>
+              <span style="margin-left:auto;font-family:var(--font-mono);font-size:0.5rem;color:var(--on-surface-muted)">${a.history.length} ${t('tasks_done')}</span>
             </div>
           </div>
 
@@ -4629,10 +5104,10 @@
         card.onclick = () => openDossier(a.id);
 
         let badgeHtml = '';
-        if (!a.active) badgeHtml = '<span class="badge badge-offline">OFFLINE</span>';
-        else if (a.status === 'Working') badgeHtml = '<span class="badge badge-working">WORKING</span>';
-        else if (a.status === 'Blocked') badgeHtml = '<span class="badge badge-blocked">BLOCKED</span>';
-        else badgeHtml = '<span class="badge badge-idle">STANDBY</span>';
+        if (!a.active) badgeHtml = `<span class="badge badge-offline">${t('offline').toUpperCase()}</span>`;
+        else if (a.status === 'Working') badgeHtml = `<span class="badge badge-working">${t('working').toUpperCase()}</span>`;
+        else if (a.status === 'Blocked') badgeHtml = `<span class="badge badge-blocked">${t('blocked').toUpperCase()}</span>`;
+        else badgeHtml = `<span class="badge badge-idle">${t('standby').toUpperCase()}</span>`;
 
         const netIcon = `<svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" stroke-linecap="round"/></svg>`;
         const taskIcon = `<svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" stroke-linecap="round"/></svg>`;
@@ -4650,13 +5125,13 @@
               </div>
             </div>
             <div class="card-task">
-              <span class="card-arrow">▹</span><span>${a.task}</span>
+              <span class="card-arrow">▹</span><span>${a.task || t('awaiting_directive')}</span>
             </div>
             ${a.active && a.task_id ? `<div class="card-file"><span class="card-file-prompt">&gt;_</span>${a.task_id}</div>` : ''}
             <div class="card-icon-row">
-              <div class="icon-stat ${a.active ? 'active' : ''}">${netIcon} ${a.active ? 'ACTIVE' : 'OFFLINE'}</div>
-              <div class="icon-stat ${a.history.length ? 'green' : ''}">${taskIcon} ${a.history.length} done</div>
-              <div class="icon-stat ${a.active ? 'gold' : ''}">${lockIcon} ${a.active ? 'LOCK_OK' : 'UNSECURED'}</div>
+              <div class="icon-stat ${a.active ? 'active' : ''}">${netIcon} ${a.active ? t('active').toUpperCase() : t('offline').toUpperCase()}</div>
+              <div class="icon-stat ${a.history.length ? 'green' : ''}">${taskIcon} ${a.history.length} ${t('done')}</div>
+              <div class="icon-stat ${a.active ? 'gold' : ''}">${lockIcon} ${a.active ? t('lock_ok').toUpperCase() : t('unsecured').toUpperCase()}</div>
             </div>
             <div class="card-meta-row">
                 <span>ROOM: ${a.room.toUpperCase()}</span>
@@ -4866,23 +5341,23 @@
       if (!a.active) statusCls = 'badge badge-offline';
       else if (a.status === 'Working') statusCls = 'badge badge-working';
       else if (a.status === 'Blocked') statusCls = 'badge badge-blocked';
-      document.getElementById('d-status-badge').innerHTML = `<span class="${statusCls}">${a.status.toUpperCase()}</span>`;
+      document.getElementById('d-status-badge').innerHTML = `<span class="${statusCls}">${t(a.status.toLowerCase()).toUpperCase()}</span>`;
 
       // Update Warning Banner
       const warnEl = document.getElementById('d-warning-banner');
       if (warnEl) {
         if (a.status === 'Blocked') {
           warnEl.style.display = 'block';
-          warnEl.innerHTML = `⚠️ <strong>LIMIT / BLOCKED WARNING:</strong> ${escapeHtml(a.task || 'Agent usage limits/rate limits reached.')}`;
+          warnEl.innerHTML = `⚠️ <strong>${t('limit_blocked_warning')}</strong> ${escapeHtml(a.task || 'Agent usage limits/rate limits reached.')}`;
         } else {
           warnEl.style.display = 'none';
         }
       }
 
       document.getElementById('d-stats').innerHTML = `
-        <div class="stat-box"><div class="stat-box-bg">✓</div><div class="stat-label">Tasks Completed</div><div class="stat-value">${a.history.length}</div></div>
-        <div class="stat-box"><div class="stat-box-bg">◎</div><div class="stat-label">Current Status</div><div class="stat-value cyan">${a.status.toUpperCase()}</div></div>
-        <div class="stat-box"><div class="stat-box-bg">⚡</div><div class="stat-label">Node State</div><div class="stat-value ${a.active ? 'cyan' : 'gold'}">${a.active ? 'ACTIVE' : 'HALTED'}</div></div>
+        <div class="stat-box"><div class="stat-box-bg">✓</div><div class="stat-label">${t('tasks_completed')}</div><div class="stat-value">${a.history.length}</div></div>
+        <div class="stat-box"><div class="stat-box-bg">◎</div><div class="stat-label">${t('current_status')}</div><div class="stat-value cyan">${t(a.status.toLowerCase()).toUpperCase()}</div></div>
+        <div class="stat-box"><div class="stat-box-bg">⚡</div><div class="stat-label">${t('node_state')}</div><div class="stat-value ${a.active ? 'cyan' : 'gold'}">${a.active ? t('active').toUpperCase() : t('halted').toUpperCase()}</div></div>
       `;
 
       const items = [...a.history, ...(a.task_id ? [a.task_id] : [])];
@@ -4893,11 +5368,11 @@
               <div class="tl-dot ${isActive ? 'gold' : ''}"></div>
               <div class="tl-card">
                 <div class="tl-id">${h}</div>
-                <div class="tl-status"><span class="tl-dot-inline" style="background:${isActive ? 'var(--secondary)' : 'var(--primary)'}"></span>${isActive ? 'IN PROGRESS' : 'COMPLETED'}</div>
+                <div class="tl-status"><span class="tl-dot-inline" style="background:${isActive ? 'var(--secondary)' : 'var(--primary)'}"></span>${isActive ? t('in_progress').toUpperCase() : t('completed').toUpperCase()}</div>
               </div>
             </div>`;
         }).join('')
-        : '<div style="font-size:0.7rem;color:var(--on-surface-muted);font-family:var(--font-mono)">NO_HISTORY_LOGGED</div>';
+        : `<div style="font-size:0.7rem;color:var(--on-surface-muted);font-family:var(--font-mono)">${t('no_history_logged')}</div>`;
 
       const term = document.getElementById('d-terminal');
       const isAtBottom = term.scrollHeight - term.clientHeight <= term.scrollTop + 15;
@@ -4918,22 +5393,22 @@
       const isDropdownOpen = dropdown && dropdown.classList.contains('open');
       if (!isDropdownOpen) {
         document.getElementById('d-footer').innerHTML = `
-          <button class="btn btn-ghost" onclick="closeDossier()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>CLOSE DOSSIER</button>
+          <button class="btn btn-ghost" onclick="closeDossier()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>${t('close_dossier').toUpperCase()}</button>
           <div class="actions-dropdown" id="dossier-actions-dropdown">
             <button class="btn btn-secondary dropdown-trigger" onclick="toggleDropdown(event, 'dossier-actions-dropdown')">
-              ACTIONS ▾
+              ${t('actions_btn').toUpperCase()}
             </button>
             <div class="dropdown-content">
-              <button class="btn btn-primary" onclick="editAgentFromDossier('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>EDIT AGENT</button>
-              <button class="btn btn-secondary" onclick="agentAction('${a.id}','run_once')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>RUN ONCE</button>
-              <button class="btn btn-secondary" onclick="agentAction('${a.id}','clear_cooldown','${a.task_id || ''}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>CLEAR COOLDOWN</button>
-              <button class="btn btn-secondary" onclick="agentAction('${a.id}','stop')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/></svg>HALT NODE</button>
-              <button class="btn btn-secondary" onclick="clearAgentRuntime('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
-              <button class="btn btn-secondary" onclick="agentAction('${a.id}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
-              <button class="btn btn-secondary" onclick="agentAction('${a.id}','uninstall')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>UNINSTALL</button>
-              <button class="btn btn-gold" onclick="openProviderTest('${a.id}','${(a.role || a.id).replace(/'/g, '')}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>TEST PROVIDER</button>
-              <button class="btn btn-secondary" onclick="openTaskPreview('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>PREVIEW TASKS</button>
-              <button class="btn btn-primary" onclick="agentAction('${a.id}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
+              <button class="btn btn-primary" onclick="editAgentFromDossier('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>${t('edit_agent').toUpperCase()}</button>
+              <button class="btn btn-secondary" onclick="agentAction('${a.id}','run_once')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>${t('run_once').toUpperCase()}</button>
+              <button class="btn btn-secondary" onclick="agentAction('${a.id}','clear_cooldown','${a.task_id || ''}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>${t('clear_cooldown').toUpperCase()}</button>
+              <button class="btn btn-secondary" onclick="agentAction('${a.id}','stop')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/></svg>${t('halt_node').toUpperCase()}</button>
+              <button class="btn btn-secondary" onclick="clearAgentRuntime('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>${t('clear_runtime').toUpperCase()}</button>
+              <button class="btn btn-secondary" onclick="agentAction('${a.id}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>${t('install').toUpperCase()}</button>
+              <button class="btn btn-secondary" onclick="agentAction('${a.id}','uninstall')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>${t('uninstall').toUpperCase()}</button>
+              <button class="btn btn-gold" onclick="openProviderTest('${a.id}','${(a.role || a.id).replace(/'/g, '')}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>${t('test_provider').toUpperCase()}</button>
+              <button class="btn btn-secondary" onclick="openTaskPreview('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>${t('preview_tasks').toUpperCase()}</button>
+              <button class="btn btn-primary" onclick="agentAction('${a.id}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>${t('reboot_agent').toUpperCase()}</button>
             </div>
           </div>
         `;
@@ -6699,6 +7174,7 @@
     }
 
     updateGithubAuthUI();
+    setLanguage(getLocale());
   </script>
 </body>
 
