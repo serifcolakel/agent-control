@@ -111,7 +111,40 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
             info["cpu_pct"] = min(99, sum(p["cpu"] for p in info["processes"]))
             info["ram_pct"] = min(99, sum(p["mem"] for p in info["processes"]))
         elif system == "Windows":
-            logging.info("sysinfo: ps/tasklist not fully implemented for Windows yet")
+            try:
+                result = subprocess.run(
+                    ["tasklist", "/FO", "CSV", "/NH"],
+                    capture_output=True, text=True, timeout=10
+                )
+                project_hint = str(project_root) if project_root else ""
+                related_markers = ["agent-ctrl", "office.py", "runner.py", "com.agentctrl."]
+                cli_tools = ["codex", "opencode", "claude", "gemini", "copilot"]
+                total_mem_mb = 0
+                for line in result.stdout.splitlines():
+                    parts = [p.strip('"') for p in line.split('","')]
+                    if len(parts) < 5:
+                        continue
+                    name = parts[0].strip('"')
+                    pid = parts[1]
+                    mem_str = parts[4].strip('"').replace(",", "").replace(" K", "").strip()
+                    try:
+                        mem_kb = int(mem_str)
+                    except ValueError:
+                        mem_kb = 0
+                    mem_mb = mem_kb / 1024
+                    cmd_low = name.lower()
+                    is_related = any(m in cmd_low for m in related_markers) or (project_hint.lower() in cmd_low)
+                    is_cli = any(k in cmd_low for k in cli_tools)
+                    if is_cli:
+                        info["opencode_active"] = True
+                    if not is_related:
+                        continue
+                    info["processes"].append({"cmd": name[:90], "cpu": 0, "mem": round(mem_mb, 1), "pid": pid})
+                    total_mem_mb += mem_mb
+                info["processes"] = sorted(info["processes"], key=lambda x: x["mem"], reverse=True)[:10]
+                info["ram_pct"] = min(99, round(total_mem_mb / 1024, 1))
+            except Exception as exc:
+                logging.warning("sysinfo: Windows process query failed: %s", exc)
         else:
             logging.info("sysinfo: process info not available on %s", system)
     except Exception as e:
