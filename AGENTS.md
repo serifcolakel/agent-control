@@ -827,6 +827,28 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Added `console.warn(...)` to 10 catch blocks that previously only showed user-visible errors (innerHTML/alert) without console logging
   - Verify: All API error catch blocks log to console for debugging
 
+### P20 — Frontend-Backend Sync & Card Selection Reliability
+
+- [x] **P20-A** Add `color` and `role` to `hasStateChanged()` comparison
+  - Target: `templates/office.html:4248-4249`
+  - Fix: Added `if (p.color !== n.color) return true` and `if (p.role !== n.role) return true` so agent color/role changes via control plane trigger card re-render instead of showing stale visual data
+  - Verify: Changing agent color/role in control plane immediately updates card visual on SSE push
+
+- [x] **P20-B** Add `renderCards()`/`renderDesks()` to `closeCtrl()`
+  - Target: `templates/office.html:5471`
+  - Fix: Added `renderCards()` and `renderDesks()` calls before hiding backdrop; also re-opens dossier for previously edited agent via `_lastEditedAgentId` tracking
+  - Verify: Closing control plane after editing an agent shows updated cards/desks and re-opens dossier
+
+- [x] **P20-C** Add `renderCards()`/`renderDesks()` to `saveAgent()`, `deleteAgent()`, `duplicateAgent()`
+  - Target: `templates/office.html:6230,6244,6262`
+  - Fix: Each CRUD operation now calls `renderCards()`/`renderDesks()` to immediately update main UI without waiting for SSE push
+  - Verify: Creating/saving/deleting/duplicating an agent immediately reflects in card/desk views
+
+- [x] **P20-D** Harden status comparison with `.toLowerCase()` in `renderCards()` and `updateDossierData()`
+  - Target: `templates/office.html:4580,4590-4591,4823-4824`
+  - Fix: Changed `a.status === 'Blocked'` to `(a.status || '').toLowerCase() === 'blocked'` and similar for `Working` — prevents silent badge failures if backend casing changes
+  - Verify: All status badges render correctly regardless of backend casing
+
 ## 5. Git Flow
 
 Mandatory sequence — deviation is a BLOCKER:

@@ -4121,6 +4121,7 @@
     let promptLibrary = [];
     let selectedPromptLibraryIdx = -1;
     let _dossierId = null;
+    let _lastEditedAgentId = null;
     let _testAgentId = null;
     const DEFAULT_IMPROVE_INSTRUCTION =
       "Improve the following system/developer prompt for autonomous coding agents. " +
@@ -4246,6 +4247,8 @@
         if (p.task_id !== n.task_id) return true;
         if (p.task !== n.task) return true;
         if (p.room !== n.room) return true;
+        if (p.color !== n.color) return true;
+        if (p.role !== n.role) return true;
         if ((p.history || []).length !== (n.history || []).length) return true;
 
         const pLogs = p.logs || [];
@@ -4577,7 +4580,7 @@
       agentData.forEach((a, idx) => {
         const card = document.createElement('div');
         card.className = 'agent-card';
-        if (a.status === 'Blocked') {
+        if ((a.status || '').toLowerCase() === 'blocked') {
           card.classList.add('blocked');
         }
         if (a.id === _dossierId) {
@@ -4586,9 +4589,10 @@
         card.onclick = () => openDossier(a.id);
 
         let badgeHtml = '';
+        const st = (a.status || '').toLowerCase();
         if (!a.active) badgeHtml = '<span class="badge badge-offline">OFFLINE</span>';
-        else if (a.status === 'Working') badgeHtml = '<span class="badge badge-working">WORKING</span>';
-        else if (a.status === 'Blocked') badgeHtml = '<span class="badge badge-blocked">BLOCKED</span>';
+        else if (st === 'working') badgeHtml = '<span class="badge badge-working">WORKING</span>';
+        else if (st === 'blocked') badgeHtml = '<span class="badge badge-blocked">BLOCKED</span>';
         else badgeHtml = '<span class="badge badge-idle">STANDBY</span>';
 
         const netIcon = `<svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" stroke-linecap="round"/></svg>`;
@@ -4818,10 +4822,11 @@
       const taskSubtitle = a.task_id ? `${a.task_id} · ${a.task || ''}` : (a.task || 'Awaiting next directive');
       document.getElementById('d-uid').textContent = 'IDENT_UID: ' + id.replace('-', '') + '-SYS-V6 · ' + taskSubtitle.slice(0, 120);
 
+      const st = (a.status || '').toLowerCase();
       let statusCls = 'badge badge-idle';
       if (!a.active) statusCls = 'badge badge-offline';
-      else if (a.status === 'Working') statusCls = 'badge badge-working';
-      else if (a.status === 'Blocked') statusCls = 'badge badge-blocked';
+      else if (st === 'working') statusCls = 'badge badge-working';
+      else if (st === 'blocked') statusCls = 'badge badge-blocked';
       document.getElementById('d-status-badge').innerHTML = `<span class="${statusCls}">${(a.status || '').toUpperCase()}</span>`;
 
       // Update Warning Banner
@@ -5135,6 +5140,7 @@
       await agentAction(agentId, 'clear_agent_runtime');
     }
     async function editAgentFromDossier(id) {
+      _lastEditedAgentId = id;
       closeDossier();
       document.getElementById('ctrl-backdrop').classList.add('open');
       await loadCtrlAgents();
@@ -5456,7 +5462,15 @@
       await loadCtrlAgents();
       await loadRuntimeConfig();
     }
-    function closeCtrl() { document.getElementById('ctrl-backdrop').classList.remove('open'); }
+    function closeCtrl() {
+      document.getElementById('ctrl-backdrop').classList.remove('open');
+      renderCards();
+      renderDesks();
+      if (_lastEditedAgentId) {
+        openDossier(_lastEditedAgentId);
+        _lastEditedAgentId = null;
+      }
+    }
     async function openConfigModal() {
       document.getElementById('cfg-backdrop').classList.add('open');
       await loadRuntimeConfig();
@@ -6211,6 +6225,8 @@
       document.getElementById('ctrl-status').textContent = 'Saved: ' + selectedAgentId;
       await loadCtrlAgents();
       if (selectedAgentId) await selectAgent(selectedAgentId);
+      renderCards();
+      renderDesks();
     }
 
     async function deleteAgent() {
@@ -6225,6 +6241,8 @@
       document.getElementById('ctrl-status').textContent = 'Deleted: ' + selectedAgentId;
       newAgentForm();
       await loadCtrlAgents();
+      renderCards();
+      renderDesks();
     }
     async function duplicateAgent() {
       if (!selectedAgentId) return;
@@ -6243,6 +6261,8 @@
       document.getElementById('ctrl-status').textContent = 'Duplicated: ' + (data.id || '');
       await loadCtrlAgents();
       if (data.id) await selectAgent(data.id);
+      renderCards();
+      renderDesks();
     }
 
     async function loadRuntimeConfig() {
