@@ -156,7 +156,7 @@ def install_agent(cfg: AgentConfig) -> None:
     label = cfg.launchd_label
     plist_path = write_plist(cfg.plist_path, render_plist(cfg))
     bootstrap(str(plist_path), label)
-    print(f"Installed and bootstrapped: {cfg.id} ({plist_path})")
+    logging.info("Installed and bootstrapped: %s (%s)", cfg.id, plist_path)
 
 
 def uninstall_agent(cfg: AgentConfig) -> None:
@@ -167,7 +167,7 @@ def uninstall_agent(cfg: AgentConfig) -> None:
     if plist_path.exists():
         bootout(label)
         plist_path.unlink()
-    print(f"Uninstalled: {cfg.id}")
+    logging.info("Uninstalled: %s", cfg.id)
 
 
 # ── Run loop ─────────────────────────────────────────────────────────────────
@@ -258,8 +258,8 @@ def _execute_preflight_check(cfg: AgentConfig, memory: MemoryStore, orchestrator
                 send_telegram_message(
                     f"{status_emoji} *{cfg.id} BLOCKED*\n\nPre-flight check failed: {err_msg}"
                 )
-            except Exception:
-                pass
+            except Exception as tlg_exc:
+                logging.warning("[%s] Telegram notify failed: %s", cfg.id, tlg_exc)
             return False
     except Exception as exc:
         err_msg = f"Pre-flight exception: {exc}"
@@ -267,8 +267,8 @@ def _execute_preflight_check(cfg: AgentConfig, memory: MemoryStore, orchestrator
         memory.record_event(cfg.id, "task_blocked", "PREFLIGHT", f"CLI check failed: {err_msg}")
         try:
             send_telegram_message(f"❌ *{cfg.id} BLOCKED*\n\n{err_msg}")
-        except Exception:
-            pass
+        except Exception as tlg_exc:
+            logging.warning("[%s] Telegram notify failed: %s", cfg.id, tlg_exc)
         return False
     return True
 
@@ -307,8 +307,8 @@ def run_agent(cfg: AgentConfig, discovery: bool = False, log_format: str = "plai
                     send_telegram_message(
                         f"🚨 *{cfg.role} Loop Error*\n\n`{str(exc)[:300]}`"
                     )
-                except Exception:
-                    pass
+                except Exception as tlg_exc:
+                    logging.warning("[%s] Telegram notify failed: %s", cfg.id, tlg_exc)
                 time.sleep(30)
     finally:
         if memory:
@@ -418,7 +418,8 @@ def _extract_prompt_config(raw_prompt: str) -> tuple[str, dict]:
         cfg_blob = json.loads(match.group(1))
         if not isinstance(cfg_blob, dict):
             cfg_blob = {}
-    except Exception:
+    except Exception as exc:
+        logging.warning("_extract_prompt_config: failed to parse JSON config block: %s", exc)
         cfg_blob = {}
     cleaned = (raw_prompt[: match.start()] + raw_prompt[match.end() :]).strip()
     return cleaned, cfg_blob
@@ -463,8 +464,8 @@ def _apply_prompt_runtime_config(cfg: AgentConfig) -> None:
         if field in prompt_cfg:
             try:
                 setattr(cfg, field, int(prompt_cfg[field]))
-            except Exception:
-                pass
+            except Exception as int_exc:
+                logging.warning("_apply_prompt_runtime_config: invalid int for %s: %s", field, int_exc)
     for field in bool_fields:
         if field in prompt_cfg:
             setattr(cfg, field, bool(prompt_cfg[field]))

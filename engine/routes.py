@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.request
 from contextlib import suppress
@@ -130,7 +131,8 @@ def handle_get_agent_prompt_preview(handler: Any, control_plane: Any, agent_id: 
         try:
             prompt_data = control_plane.get_prompt(agent_id)
             prompt_text: str = prompt_data.get("prompt") or ""
-        except Exception:
+        except Exception as exc:
+            logging.warning("handle_get_prompt: failed for %s: %s", agent_id, exc)
             prompt_text = ""
 
         # Find all {{VAR}} variables in the prompt
@@ -220,7 +222,8 @@ def handle_get_prompts(handler: Any, project_root: Path) -> None:
             for p in sorted(base.glob("*.md")):
                 try:
                     content = p.read_text(encoding="utf-8")
-                except Exception:
+                except Exception as exc:
+                    logging.warning("handle_get_prompts: failed to read %s: %s", p, exc)
                     content = ""
                 items.append({"name": p.name, "path": str(p), "content": content})
         handler._send_json({"items": items})
@@ -324,7 +327,8 @@ def handle_get_agent_task_preview(handler: Any, control_plane: Any, agent_id: st
                     for f in sorted(bucket_dir.glob("*.md")):
                         try:
                             content = f.read_text(encoding="utf-8", errors="replace")
-                        except Exception:
+                        except Exception as exc:
+                            logging.warning("handle_get_agent_tasks: failed to read %s: %s", f, exc)
                             content = ""
                         # Extract title from frontmatter or filename
                         title = f.stem
@@ -442,33 +446,36 @@ def handle_post_secrets(handler: Any, control_plane: Any) -> None:
         handler._send_json({"error": str(e)})
 
 
+_test_notification_lock = threading.Lock()
+
 def handle_post_test_notification(handler: Any, control_plane: Any) -> None:
-    old_token = os.environ.get("TELEGRAM_BOT_TOKEN")
-    old_chat = os.environ.get("TELEGRAM_CHAT_ID")
-    try:
-        body = handler._read_json()
-        settings = control_plane.get_settings().get("items", {})
-        secrets = control_plane.get_secrets(reveal=True).get("items", {})
-        token = body.get("TELEGRAM_BOT_TOKEN") or secrets.get("TELEGRAM_BOT_TOKEN") or settings.get("TELEGRAM_BOT_TOKEN")
-        chat = body.get("TELEGRAM_CHAT_ID") or secrets.get("TELEGRAM_CHAT_ID") or settings.get("TELEGRAM_CHAT_ID")
-        if token:
-            os.environ["TELEGRAM_BOT_TOKEN"] = token
-        if chat:
-            os.environ["TELEGRAM_CHAT_ID"] = chat
-        from engine.notifications import send_telegram_message
-        send_telegram_message(body.get("message") or "Agent Control notification test")
-        handler._send_json({"ok": True})
-    except Exception as e:
-        handler._send_json({"error": str(e)})
-    finally:
-        if old_token is None:
-            os.environ.pop("TELEGRAM_BOT_TOKEN", None)
-        else:
-            os.environ["TELEGRAM_BOT_TOKEN"] = old_token
-        if old_chat is None:
-            os.environ.pop("TELEGRAM_CHAT_ID", None)
-        else:
-            os.environ["TELEGRAM_CHAT_ID"] = old_chat
+    with _test_notification_lock:
+        old_token = os.environ.get("TELEGRAM_BOT_TOKEN")
+        old_chat = os.environ.get("TELEGRAM_CHAT_ID")
+        try:
+            body = handler._read_json()
+            settings = control_plane.get_settings().get("items", {})
+            secrets = control_plane.get_secrets(reveal=True).get("items", {})
+            token = body.get("TELEGRAM_BOT_TOKEN") or secrets.get("TELEGRAM_BOT_TOKEN") or settings.get("TELEGRAM_BOT_TOKEN")
+            chat = body.get("TELEGRAM_CHAT_ID") or secrets.get("TELEGRAM_CHAT_ID") or settings.get("TELEGRAM_CHAT_ID")
+            if token:
+                os.environ["TELEGRAM_BOT_TOKEN"] = token
+            if chat:
+                os.environ["TELEGRAM_CHAT_ID"] = chat
+            from engine.notifications import send_telegram_message
+            send_telegram_message(body.get("message") or "Agent Control notification test")
+            handler._send_json({"ok": True})
+        except Exception as e:
+            handler._send_json({"error": str(e)})
+        finally:
+            if old_token is None:
+                os.environ.pop("TELEGRAM_BOT_TOKEN", None)
+            else:
+                os.environ["TELEGRAM_BOT_TOKEN"] = old_token
+            if old_chat is None:
+                os.environ.pop("TELEGRAM_CHAT_ID", None)
+            else:
+                os.environ["TELEGRAM_CHAT_ID"] = old_chat
 
 
 def handle_post_improve_prompt(handler: Any, control_plane: Any) -> None:
@@ -599,7 +606,8 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
             except subprocess.TimeoutExpired:
                 try:
                     os.killpg(os.getpgid(proc.pid), 15)
-                except Exception:
+                except Exception as kill_exc:
+                    logging.warning("handle_post_test_provider: killpg failed for pid %s: %s", proc.pid, kill_exc)
                     proc.kill()
                 stdout_raw, stderr_raw = proc.communicate()
                 elapsed = time.perf_counter() - start

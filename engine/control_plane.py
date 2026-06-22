@@ -662,6 +662,10 @@ class ControlPlane:
             p = Path(req_path).expanduser()
             if not p.is_absolute():
                 p = (self.project_root / p).resolve()
+            else:
+                resolved = p.resolve()
+                if not str(resolved).startswith(str(self.project_root.resolve())):
+                    raise ValueError("Path outside project root")
         else:
             p = self.project_root.resolve()
         if not p.exists() or not p.is_dir():

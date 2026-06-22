@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def _domain_target(label: str) -> str:
-    uid = subprocess.check_output(["id", "-u"], text=True).strip()
+    uid = subprocess.check_output(["id", "-u"], text=True, timeout=10).strip()
     return f"gui/{uid}/{label}"
 
 
@@ -29,7 +29,7 @@ def write_plist(plist_path: str, content: str) -> Path:
 
 def bootstrap(plist_path: str, label: str) -> None:
     p = str(Path(plist_path).expanduser())
-    uid = subprocess.check_output(["id", "-u"], text=True).strip()
+    uid = subprocess.check_output(["id", "-u"], text=True, timeout=10).strip()
     target = _domain_target(label)
     _run_launchctl(["bootout", target])
     _run_launchctl(["bootstrap", f"gui/{uid}", p])

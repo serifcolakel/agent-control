@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from datetime import datetime, timedelta, timezone
 
 from .models import MemoryContext, ProviderResult, Task
@@ -10,8 +11,10 @@ from .models import MemoryContext, ProviderResult, Task
 class MemoryStore:
     def __init__(self, db_path: str) -> None:
         self.db_path = db_path
+        self._lock = threading.Lock()
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA journal_mode=WAL")
         self._migrate()
 
     def _migrate(self) -> None:
@@ -63,10 +66,11 @@ class MemoryStore:
         self._add_column_if_missing("agent_events", "payload_json", "TEXT")
 
     def _add_column_if_missing(self, table: str, column: str, definition: str) -> None:
-        cols = [row[1] for row in self.conn.execute(f"PRAGMA table_info({table})").fetchall()]
-        if column not in cols:
-            self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
-            self.conn.commit()
+        with self._lock:
+            cols = [row[1] for row in self.conn.execute(f"PRAGMA table_info({table})").fetchall()]
+            if column not in cols:
+                self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+                self.conn.commit()
 
     def close(self) -> None:
         self.conn.close()
@@ -74,23 +78,24 @@ class MemoryStore:
     # ── Context ──────────────────────────────────────────────────────────────
 
     def build_context(self, task: Task) -> MemoryContext:
-        events = self.conn.execute(
-            """
-            SELECT event_type, task_identifier, payload_json, created_at
-            FROM agent_events WHERE task_identifier = ?
-            ORDER BY id DESC LIMIT 20
-            """,
-            (task.identifier,),
-        ).fetchall()
+        with self._lock:
+            events = self.conn.execute(
+                """
+                SELECT event_type, task_identifier, payload_json, created_at
+                FROM agent_events WHERE task_identifier = ?
+                ORDER BY id DESC LIMIT 20
+                """,
+                (task.identifier,),
+            ).fetchall()
 
-        handoffs = self.conn.execute(
-            """
-            SELECT payload_json, created_at
-            FROM handoffs WHERE task_id = ?
-            ORDER BY id DESC LIMIT 5
-            """,
-            (task.id,),
-        ).fetchall()
+            handoffs = self.conn.execute(
+                """
+                SELECT payload_json, created_at
+                FROM handoffs WHERE task_id = ?
+                ORDER BY id DESC LIMIT 5
+                """,
+                (task.id,),
+            ).fetchall()
 
         return MemoryContext(
             task_id=task.id,
@@ -121,24 +126,25 @@ class MemoryStore:
         error_text: str = "",
         agent_id: str = "unknown",
     ) -> None:
-        self.conn.execute(
-            """
-            INSERT INTO runs(agent_id, task_id, task_identifier, provider, status, summary, error_text, started_at, finished_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                agent_id,
-                task.id,
-                task.identifier,
-                provider,
-                result.status,
-                result.summary,
-                error_text,
-                started_at.isoformat(),
-                finished_at.isoformat(),
-            ),
-        )
-        self.conn.commit()
+        with self._lock:
+            self.conn.execute(
+                """
+                INSERT INTO runs(agent_id, task_id, task_identifier, provider, status, summary, error_text, started_at, finished_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    agent_id,
+                    task.id,
+                    task.identifier,
+                    provider,
+                    result.status,
+                    result.summary,
+                    error_text,
+                    started_at.isoformat(),
+                    finished_at.isoformat(),
+                ),
+            )
+            self.conn.commit()
 
     def save_handoff(self, task: Task, result: ProviderResult) -> None:
         payload = {
@@ -148,31 +154,34 @@ class MemoryStore:
             "run_meta": result.run_meta or {},
             "payload": result.payload or {},
         }
-        self.conn.execute(
-            """
-            INSERT INTO handoffs(task_id, payload_json, created_at)
-            VALUES (?, ?, ?)
-            """,
-            (task.id, json.dumps(payload, ensure_ascii=False), datetime.now(timezone.utc).isoformat()),
-        )
-        self.conn.commit()
+        with self._lock:
+            self.conn.execute(
+                """
+                INSERT INTO handoffs(task_id, payload_json, created_at)
+                VALUES (?, ?, ?)
+                """,
+                (task.id, json.dumps(payload, ensure_ascii=False), datetime.now(timezone.utc).isoformat()),
+            )
+            self.conn.commit()
 
     # ── Cooldowns ────────────────────────────────────────────────────────────
 
     def set_cooldown(self, task_id: str, minutes: int, reason: str) -> None:
         retry_after = datetime.now(timezone.utc) + timedelta(minutes=minutes)
-        self.conn.execute(
-            """
-            INSERT INTO cooldowns(task_id, retry_after, reason) VALUES (?, ?, ?)
-            ON CONFLICT(task_id) DO UPDATE SET retry_after=excluded.retry_after, reason=excluded.reason
-            """,
-            (task_id, retry_after.isoformat(), reason),
-        )
-        self.conn.commit()
+        with self._lock:
+            self.conn.execute(
+                """
+                INSERT INTO cooldowns(task_id, retry_after, reason) VALUES (?, ?, ?)
+                ON CONFLICT(task_id) DO UPDATE SET retry_after=excluded.retry_after, reason=excluded.reason
+                """,
+                (task_id, retry_after.isoformat(), reason),
+            )
+            self.conn.commit()
 
     def clear_cooldown(self, task_id: str) -> None:
-        self.conn.execute("DELETE FROM cooldowns WHERE task_id = ?", (task_id,))
-        self.conn.commit()
+        with self._lock:
+            self.conn.execute("DELETE FROM cooldowns WHERE task_id = ?", (task_id,))
+            self.conn.commit()
 
     def is_in_cooldown(self, task_id: str) -> bool:
         row = self.conn.execute(
@@ -189,11 +198,12 @@ class MemoryStore:
         return row["value"] if row else default
 
     def set_kv(self, key: str, value: str) -> None:
-        self.conn.execute(
-            "INSERT INTO kv_store(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            (key, value),
-        )
-        self.conn.commit()
+        with self._lock:
+            self.conn.execute(
+                "INSERT INTO kv_store(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (key, value),
+            )
+            self.conn.commit()
 
     # ── Agent Events (dashboard state source) ────────────────────────────────
 
@@ -206,21 +216,22 @@ class MemoryStore:
         payload: dict | None = None,
     ) -> None:
         """Record lifecycle events: cycle_start, task_start, task_done, task_failed, idle."""
-        self.conn.execute(
-            """
-            INSERT INTO agent_events(agent_id, event_type, task_identifier, task_title, payload_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (
-                agent_id,
-                event_type,
-                task_identifier,
-                task_title,
-                json.dumps(payload, ensure_ascii=False) if payload else None,
-                datetime.now(timezone.utc).isoformat()
-            ),
-        )
-        self.conn.commit()
+        with self._lock:
+            self.conn.execute(
+                """
+                INSERT INTO agent_events(agent_id, event_type, task_identifier, task_title, payload_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    agent_id,
+                    event_type,
+                    task_identifier,
+                    task_title,
+                    json.dumps(payload, ensure_ascii=False) if payload else None,
+                    datetime.now(timezone.utc).isoformat()
+                ),
+            )
+            self.conn.commit()
 
     def get_agent_latest_event(self, agent_id: str) -> dict | None:
         row = self.conn.execute(

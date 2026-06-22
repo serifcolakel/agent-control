@@ -5,6 +5,7 @@ import os
 import sqlite3
 import shutil
 import subprocess
+import threading
 from contextlib import suppress
 from pathlib import Path
 from typing import Any
@@ -22,13 +23,15 @@ class AgentManager:
     def __init__(self, config_path: Path, project_root: Path) -> None:
         self.config_path = config_path
         self.project_root = project_root
+        self._agents_lock = threading.Lock()
         self.agents: list[dict] = []
         self.reload_config()
 
     def reload_config(self) -> None:
         invalidate_services_cache()
         if self.config_path.exists():
-            self.agents = dashboard_agents(str(self.config_path))
+            with self._agents_lock:
+                self.agents = dashboard_agents(str(self.config_path))
 
     @staticmethod
     def _resolve_existing_path(candidates: list[str | Path | None]) -> Path | None:
@@ -71,7 +74,9 @@ class AgentManager:
     def get_all_states(self) -> list[dict[str, Any]]:
         results: list[dict[str, Any]] = []
         running_labels = self._label_running_map()
-        for a in self.agents:
+        with self._agents_lock:
+            agent_snapshot = list(self.agents)
+        for a in agent_snapshot:
             agent_id = a.get("id", "unknown")
             lock_path = self._resolve_existing_path([
                 a.get("lock"),
@@ -111,7 +116,9 @@ class AgentManager:
 
     def get_runtime_inspector(self) -> dict[str, Any]:
         out: list[dict[str, Any]] = []
-        for a in self.agents:
+        with self._agents_lock:
+            agent_snapshot = list(self.agents)
+        for a in agent_snapshot:
             row = {
                 "id": a.get("id"),
                 "db_path": a.get("db"),
@@ -159,7 +166,8 @@ class AgentManager:
         return {"items": out}
 
     def perform_action(self, agent_id: str, action: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-        agent = next((a for a in self.agents if a.get("id") == agent_id), None)
+        with self._agents_lock:
+            agent = next((a for a in self.agents if a.get("id") == agent_id), None)
         if not agent:
             logging.warning("AgentManager: agent %s not found", agent_id)
             return {"error": "NotFound"}

@@ -849,6 +849,118 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Fix: Changed `a.status === 'Blocked'` to `(a.status || '').toLowerCase() === 'blocked'` and similar for `Working` — prevents silent badge failures if backend casing changes
   - Verify: All status badges render correctly regardless of backend casing
 
+### P21 — Stability, Security & Code Quality (22 fixes)
+
+- [x] **P21-A** Fix case-sensitive `a.status === 'Blocked'` in dossier warning banner
+  - Target: `templates/office.html:4835`
+  - Fix: Changed to `(a.status || '').toLowerCase() === 'blocked'` — warning banner now appears for lowercase "blocked"
+  - Verify: `python3 -m compileall` (HTML is not compiled, visual verification)
+
+- [x] **P21-B** Fix XSS in control plane agent list onclick interpolation
+  - Target: `templates/office.html:5967`
+  - Fix: Added `encodeURIComponent(a.id)` to inline onclick attribute — prevents JS injection via agent ID with single quotes
+  - Verify: HTML inspection
+
+- [x] **P21-C** Fix XSS in all dossier footer onclick handlers
+  - Target: `templates/office.html:4887-4896`
+  - Fix: Added `encodeURIComponent(a.id)` to all 7 inline onclick handlers (editAgentFromDossier, agentAction, clearAgentRuntime, openProviderTest, openTaskPreview)
+  - Verify: HTML inspection
+
+- [x] **P21-D** Wrap `saveAgent()` fetch calls in try/catch
+  - Target: `templates/office.html:6205-6229`
+  - Fix: Wrapped 3 fetch() calls in try/catch with `console.warn` and user-facing error message via `ctrl-status`
+  - Verify: Manual network error test
+
+- [x] **P21-E** Fix `deleteAgent()` leaving stale dossier data
+  - Target: `templates/office.html:6232-6246`
+  - Fix: Added `if (_dossierId === selectedAgentId) closeDossier()` — closes dossier and clears `_dossierId` on deletion
+  - Verify: Visual check of dossier state after agent deletion
+
+- [x] **P21-F** Refresh dossier data after control plane save
+  - Target: `templates/office.html:6228`
+  - Fix: Added `if (_dossierId) updateDossierData(_dossierId)` after `saveAgent()` — dossier content updates immediately without waiting for SSE
+  - Verify: Visual check of dossier after control plane edit
+
+- [x] **P21-G** Fix `closeCtrl()` render order causing card selection flicker
+  - Target: `templates/office.html:5465-5472`
+  - Fix: Reordered to call `openDossier()` before removing backdrop — eliminates brief frame where no card is selected
+  - Verify: Visual check of dossier re-open from control plane
+
+- [x] **P21-H** Fix `_lastEditedAgentId` never updated when selecting different agent in control plane
+  - Target: `templates/office.html:5974`
+  - Fix: Added `_lastEditedAgentId` update in `selectAgent()` when control plane is open — correct dossier re-opens on close
+  - Verify: Visual check of dossier after selecting different agent in control plane
+
+- [x] **P21-I** Make `openDossier()` async with proper `await` on `loadRunHistory()`
+  - Target: `templates/office.html:4902-4908`
+  - Fix: Changed to `async function` with `await loadRunHistory(id)`
+  - Verify: `python3 -m compileall` (HTML is not compiled)
+
+- [x] **P21-J** Add `from __future__ import annotations` to `office.py`
+  - Target: `office.py:1`
+  - Fix: Added import so type annotations are lazily evaluated (consistent with all other modules)
+  - Verify: `python3 -m compileall office.py`
+
+- [x] **P21-K** Fix path traversal vulnerability in `control_plane.py:list_directories()`
+  - Target: `engine/control_plane.py:660-668`
+  - Fix: Added guard against absolute paths outside `project_root` — resolves absolute path and checks prefix against `project_root.resolve()`
+  - Verify: `python3 -m compileall engine/control_plane.py`
+
+- [x] **P21-L** Fix missing timeout on `launchctl list` subprocess in `sysinfo.py`
+  - Target: `engine/sysinfo.py:42`
+  - Fix: Added `timeout=10` to `subprocess.run(["launchctl", "list"], ...)`
+  - Verify: `python3 -m compileall engine/sysinfo.py`
+
+- [x] **P21-M** Fix missing timeout on `id -u` calls in `launchd.py`
+  - Target: `engine/launchd.py:9,32`
+  - Fix: Added `timeout=10` to both `subprocess.check_output(["id", "-u"], ...)` calls
+  - Verify: `python3 -m compileall engine/launchd.py`
+
+- [x] **P21-N** Replace `print()` with `logging.info()` in `runner.py`
+  - Target: `runner.py:159,170`
+  - Fix: `print(f"Installed...")` → `logging.info(...)`, `print(f"Uninstalled...")` → `logging.info(...)`
+  - Verify: `python3 -m compileall runner.py`
+
+- [x] **P21-O** Replace silent `except Exception: pass` with `logging.warning()` in `runner.py`
+  - Target: `runner.py:261,270,310,421,466`
+  - Fix: Added `logging.warning()` to all 5 silent except blocks with appropriate context
+  - Verify: `python3 -m compileall runner.py`
+
+- [x] **P21-P** Replace silent `except Exception: pass` with `logging.warning()` in `routes.py`
+  - Target: `engine/routes.py:133,223,327,602`
+  - Fix: Added `logging.warning()` to all 4 silent except blocks with appropriate context
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P21-Q** Fix thread-unsafe `os.environ` modification in `handle_post_test_notification`
+  - Target: `engine/routes.py:445-471`
+  - Fix: Added `_test_notification_lock = threading.Lock()` and `with _test_notification_lock:` to serialize concurrent requests
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P21-R** Add thread-safe lock to `AgentManager.agents` access
+  - Target: `engine/agent_manager.py`
+  - Fix: Added `_agents_lock = threading.Lock()` and `with self._agents_lock:` around all `self.agents` reads/writes (get_all_states, get_runtime_inspector, perform_action, reload_config)
+  - Verify: `python3 -m pytest tests/test_agent_manager.py -v`
+
+- [x] **P21-S** Add thread-safe lock to `MemoryStore` SQLite operations
+  - Target: `engine/memory.py`
+  - Fix: Added `self._lock = threading.Lock()` and wrapped all write methods + build_context with `with self._lock:`; enabled WAL mode for better concurrent performance
+  - Verify: `python3 -m compileall engine/memory.py`
+
+- [x] **P21-T** Replace `print()` with `logging.info()` in `migrate_launchd.py`
+  - Target: `migrate_launchd.py:33-60`
+  - Fix: All `print()` calls → `logging.info()`/`logging.warning()`/`logging.debug()`; added missing `timeout=10` on `id -u` call; replaced silent `pass` on stderr with `logging.debug()`
+  - Verify: `python3 -m compileall migrate_launchd.py`
+
+- [x] **P21-U** Add thread-safe lock to `AgentManager.get_runtime_inspector()` snapshots
+  - Target: `engine/agent_manager.py:120`
+  - Fix: Added `agent_snapshot = list(self.agents)` pattern with `_agents_lock` for consistent reads during iteration
+  - Verify: `python3 -m compileall engine/agent_manager.py`
+
+- [x] **P21-V** Add WAL mode and thread safety to `MemoryStore._add_column_if_missing()`
+  - Target: `engine/memory.py:65-69`
+  - Fix: Wrapped in `with self._lock:` for consistency with other methods
+  - Verify: `python3 -m compileall engine/memory.py`
+
 ## 5. Git Flow
 
 Mandatory sequence — deviation is a BLOCKER:

@@ -39,7 +39,7 @@ def get_managed_services(service_filter: str = "agentctrl") -> list[dict[str, An
             return _services_cache
 
     try:
-        result = subprocess.run(["launchctl", "list"], capture_output=True, text=True, check=False)
+        result = subprocess.run(["launchctl", "list"], capture_output=True, text=True, check=False, timeout=10)
         parsed: list[dict[str, Any]] = []
         for line in result.stdout.strip().split("\n"):
             if not line.strip():

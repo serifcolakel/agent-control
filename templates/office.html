@@ -4832,7 +4832,7 @@
       // Update Warning Banner
       const warnEl = document.getElementById('d-warning-banner');
       if (warnEl) {
-        if (a.status === 'Blocked') {
+        if ((a.status || '').toLowerCase() === 'blocked') {
           warnEl.style.display = 'block';
           warnEl.innerHTML = `⚠️ <strong>LIMIT / BLOCKED WARNING:</strong> ${escapeHtml(a.task || 'Agent usage limits/rate limits reached.')}`;
         } else {
@@ -4884,28 +4884,28 @@
             ACTIONS ▾
           </button>
           <div class="dropdown-content">
-            <button class="btn btn-primary" onclick="editAgentFromDossier('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>EDIT AGENT</button>
-            <button class="btn btn-secondary" onclick="agentAction('${a.id}','run_once')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>RUN ONCE</button>
-            <button class="btn btn-secondary" onclick="agentAction('${a.id}','clear_cooldown','${a.task_id || ''}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>CLEAR COOLDOWN</button>
-            <button class="btn btn-secondary" onclick="agentAction('${a.id}','stop')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/></svg>HALT NODE</button>
-            <button class="btn btn-secondary" onclick="clearAgentRuntime('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
-            <button class="btn btn-secondary" onclick="agentAction('${a.id}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
-            <button class="btn btn-secondary" onclick="agentAction('${a.id}','uninstall')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>UNINSTALL</button>
-            <button class="btn btn-gold" onclick="openProviderTest('${a.id}','${(a.role || a.id).replace(/'/g, '')}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>TEST PROVIDER</button>
-            <button class="btn btn-secondary" onclick="openTaskPreview('${a.id}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>PREVIEW TASKS</button>
-            <button class="btn btn-primary" onclick="agentAction('${a.id}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
+            <button class="btn btn-primary" onclick="editAgentFromDossier('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>EDIT AGENT</button>
+            <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','run_once')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>RUN ONCE</button>
+            <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','clear_cooldown','${a.task_id || ''}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>CLEAR COOLDOWN</button>
+            <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','stop')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/></svg>HALT NODE</button>
+            <button class="btn btn-secondary" onclick="clearAgentRuntime('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
+            <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
+            <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','uninstall')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>UNINSTALL</button>
+            <button class="btn btn-gold" onclick="openProviderTest('${encodeURIComponent(a.id)}','${encodeURIComponent(a.role || a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>TEST PROVIDER</button>
+            <button class="btn btn-secondary" onclick="openTaskPreview('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>PREVIEW TASKS</button>
+            <button class="btn btn-primary" onclick="agentAction('${encodeURIComponent(a.id)}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
           </div>
         </div>
       `;
     }
 
-    function openDossier(id) {
+    async function openDossier(id) {
       _dossierId = id;
       updateDossierData(id);
       document.getElementById('dossier-backdrop').classList.add('open');
       renderCards();
       renderDesks();
-      loadRunHistory(id);
+      await loadRunHistory(id);
     }
     function closeDossier() {
       document.getElementById('dossier-backdrop').classList.remove('open');
@@ -5463,13 +5463,14 @@
       await loadRuntimeConfig();
     }
     function closeCtrl() {
-      document.getElementById('ctrl-backdrop').classList.remove('open');
-      renderCards();
-      renderDesks();
       if (_lastEditedAgentId) {
         openDossier(_lastEditedAgentId);
         _lastEditedAgentId = null;
+      } else {
+        renderCards();
+        renderDesks();
       }
+      document.getElementById('ctrl-backdrop').classList.remove('open');
     }
     async function openConfigModal() {
       document.getElementById('cfg-backdrop').classList.add('open');
@@ -5964,7 +5965,7 @@
         return;
       }
       list.innerHTML = ctrlAgents.map(a => `
-        <div class="ctrl-list-item ${selectedAgentId === a.id ? 'active' : ''}" onclick="selectAgent('${a.id}')">
+        <div class="ctrl-list-item ${selectedAgentId === a.id ? 'active' : ''}" onclick="selectAgent('${encodeURIComponent(a.id)}')">
           <div style="font-weight:700">${a.id}</div>
           <div class="ctrl-mini">${a.role || ''} · ${(a.provider || 'cli')}</div>
         </div>`).join('');
@@ -5972,8 +5973,13 @@
     }
 
     async function selectAgent(id) {
+      id = decodeURIComponent(id);
       selectedAgentId = id;
       const a = ctrlAgents.find(x => x.id === id);
+      // Track for dossier re-open on control plane close
+      if (document.getElementById('ctrl-backdrop').classList.contains('open')) {
+        _lastEditedAgentId = id;
+      }
       if (!a) return;
       document.getElementById('c-id').value = a.id || '';
       document.getElementById('c-role').value = a.role || '';
@@ -6202,6 +6208,44 @@
       const isUpdate = !!selectedAgentId;
       const url = isUpdate ? '/api/agents/' + selectedAgentId : '/api/agents';
       const method = isUpdate ? 'PUT' : 'POST';
+      try {
+        const res = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.error) {
+          document.getElementById('ctrl-status').textContent = 'Error: ' + data.error;
+          return;
+        }
+        if (payload.prompt !== undefined) {
+          await fetch('/api/agents/' + (selectedAgentId || payload.id) + '/prompt', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ prompt: payload.prompt }),
+          });
+        }
+        const docs = document.getElementById('c-docs').value;
+        await fetch('/api/agents/' + (selectedAgentId || payload.id) + '/docs', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ docs }),
+        });
+        selectedAgentId = (data.agent || {}).id || payload.id;
+        document.getElementById('ctrl-status').textContent = 'Saved: ' + selectedAgentId;
+      } catch (e) {
+        console.warn('saveAgent network error:', e);
+        document.getElementById('ctrl-status').textContent = 'Network error: ' + (e?.message || String(e));
+        return;
+      }
+      await loadCtrlAgents();
+      if (selectedAgentId) await selectAgent(selectedAgentId);
+      renderCards();
+      renderDesks();
+      if (_dossierId) {
+        updateDossierData(_dossierId);
+      }
+    }
+      const isUpdate = !!selectedAgentId;
+      const url = isUpdate ? '/api/agents/' + selectedAgentId : '/api/agents';
+      const method = isUpdate ? 'PUT' : 'POST';
       const res = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await res.json();
       if (data.error) {
@@ -6227,6 +6271,9 @@
       if (selectedAgentId) await selectAgent(selectedAgentId);
       renderCards();
       renderDesks();
+      if (_dossierId) {
+        updateDossierData(_dossierId);
+      }
     }
 
     async function deleteAgent() {
@@ -6239,6 +6286,9 @@
         return;
       }
       document.getElementById('ctrl-status').textContent = 'Deleted: ' + selectedAgentId;
+      if (_dossierId === selectedAgentId) {
+        closeDossier();
+      }
       newAgentForm();
       await loadCtrlAgents();
       renderCards();
