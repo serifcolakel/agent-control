@@ -249,6 +249,10 @@ Each extraction must leave `office.py` importing from the new module — not dup
   - Target: Optimize modal layouts (grid layout to 1fr), scale desks, fix header spacing, and improve event log layout on screens under 600px
   - Verify: Load page in browser subagent with viewport 375x812, verify no horizontal overflows and modals are fully usable
 
+- [x] **P8-C** Fix dossier actions click issues and header/footer cutoff on iOS
+  - Target: Make dossier dropdown open upward, improve click-outside drop handler to avoid premature closing, and implement safe-area insets in header/footer styles.
+  - Verify: Run office.py and check layout on mobile simulator/browser subagent.
+
 ---
 
 ## 5. Git Flow
