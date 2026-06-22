@@ -2260,10 +2260,16 @@
       }
 
       .ctrl-grid,
-      .prompt-grid {
+      .prompt-grid,
+      .git-projects-grid {
         grid-template-columns: 1fr !important;
         height: auto !important;
         min-height: auto !important;
+      }
+
+      .git-projects-grid .ctrl-col {
+        border-right: none !important;
+        padding-right: 0 !important;
       }
 
       .ctrl-col,
@@ -4111,7 +4117,7 @@
         </button>
       </div>
 
-      <div style="flex: 1; overflow-y: auto; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+      <div class="git-projects-grid" style="flex: 1; overflow-y: auto; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
         <!-- Left Side: Clone & Register Form -->
         <div class="ctrl-col" style="border-right: 1px dashed rgba(129,236,255,0.1); padding-right: 20px;">
           <div
