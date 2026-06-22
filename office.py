@@ -86,6 +86,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_settings(self, control_plane)
         elif path == "/api/settings/cli-tools":
             routes.handle_get_cli_tools(self)
+        elif path == "/api/skills":
+            routes.handle_get_skills(self, PROJECT_ROOT)
         elif path == "/api/secrets":
             routes.handle_get_secrets(self, control_plane, parsed.query)
         elif path == "/api/prompts":

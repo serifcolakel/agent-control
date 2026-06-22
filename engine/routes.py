@@ -315,6 +315,65 @@ def handle_get_cli_tools(handler: Any) -> None:
         handler._send_json({"error": str(e)})
 
 
+_SKILL_DESCRIPTION_MAX_LEN = 240
+
+
+def _search_skill_roots(project_root: Path) -> list[Path]:
+    return [
+        Path.cwd() / ".agents" / "skills",
+        project_root / ".agents" / "skills",
+        Path.home() / ".agents" / "skills",
+    ]
+
+
+def _discover_skills(search_roots: list[Path]) -> list[dict[str, Any]]:
+    """Discover available skill folders from the given search paths.
+
+    Duplicate skill names are deduplicated, keeping the first occurrence.
+    """
+    seen: set[str] = set()
+    skills: list[dict[str, Any]] = []
+    for root in search_roots:
+        if not root.is_dir():
+            continue
+        for entry in sorted(root.iterdir()):
+            if not entry.is_dir() or entry.name.startswith("."):
+                continue
+            name = entry.name
+            if name in seen:
+                continue
+            seen.add(name)
+            skill_md = entry / "SKILL.md"
+            description = ""
+            if skill_md.is_file():
+                try:
+                    text = skill_md.read_text(encoding="utf-8").strip()
+                    if text.startswith("---"):
+                        _, _, body = text.split("---", 2)
+                        text = body.strip()
+                    description = " ".join(text.splitlines()[:3]).strip()
+                    if len(description) > _SKILL_DESCRIPTION_MAX_LEN:
+                        description = description[: _SKILL_DESCRIPTION_MAX_LEN].rsplit(" ", 1)[0] + "…"
+                except Exception as exc:
+                    logging.warning("routes: failed to read %s: %s", skill_md, exc)
+            skills.append({
+                "name": name,
+                "path": str(entry),
+                "source": str(root),
+                "description": description,
+            })
+    return skills
+
+
+def handle_get_skills(handler: Any, project_root: Path) -> None:
+    """Return the union of discovered skills from CWD, project root, and home."""
+    try:
+        handler._send_json({"items": _discover_skills(_search_skill_roots(project_root))})
+    except Exception as e:
+        logging.warning("routes: handle_get_skills failed: %s", e)
+        handler._send_json({"items": [], "error": str(e)})
+
+
 def handle_get_agent_runs(handler: Any, manager: Any, agent_id: str, query_string: str) -> None:
     """Return the run history for a specific agent from its state.db."""
     try:

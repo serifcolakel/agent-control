@@ -3938,6 +3938,22 @@
             <textarea id="c-prompt" class="ctrl-text prompt-quick" data-i18n-placeholder="placeholder_prompt"
               placeholder="Prompt özeti..."></textarea>
           </div>
+          <div class="ctrl-row">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <div class="ctrl-label" style="margin:0" data-i18n="field_skills">Skills</div>
+              <button class="btn btn-ghost" onclick="loadAvailableSkills()" style="font-size:0.55rem;padding:3px 8px;" title="Refresh skills from .agents/skills folders">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" />
+                </svg> REFRESH
+              </button>
+            </div>
+            <div id="c-skills-list" style="display:flex;flex-wrap:wrap;gap:6px;max-height:120px;overflow-y:auto;padding:8px;background:var(--surface);border:1px solid rgba(255,255,255,0.06);border-radius:4px;">
+              <span class="ctrl-mini" data-i18n="msg_loading_skills">Loading skills...</span>
+            </div>
+            <div class="ctrl-mini" style="margin-top:4px;color:var(--on-surface-muted)" data-i18n="msg_skills_hint">
+              Discovered from $CWD/.agents/skills, $REPO_ROOT/.agents/skills, and ~/.agents/skills.
+            </div>
+          </div>
           <div class="ctrl-actions" style="margin-top:15px">
             <button class="btn btn-primary" onclick="saveAgent()"><svg width="10" height="10" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2">
@@ -4431,77 +4447,11 @@
         field_prompt_file: "Prompt File",
         field_agent_docs: "Agent Docs (AGENTS.md)",
         field_prompt_instruction: "Prompt Instruction",
-        // Status & Messages
-        msg_no_active_secrets: "No active secrets configured.",
-        msg_no_run_history: "No run history yet.",
-        msg_no_db_found: "No state.db found for this agent yet. Run the agent at least once.",
-        msg_awaiting_test: "Awaiting test run...",
-        msg_running_test: "Running provider test...",
-        msg_fetching_tasks: "Fetching task sources...",
-        msg_fetching_queue: "Fetching active task queue...",
-        msg_querying_tracker: "Querying task tracker adapter...",
-        msg_tasks_success: "Active tasks retrieved successfully.",
-        msg_task_aborted: "Task fetch aborted.",
-        msg_no_variables: "No {{variables}} detected in prompt.",
-        msg_resolve_variables: "Open an agent config to resolve variables.",
-        msg_resolving: "Resolving...",
-        msg_no_prompt_files: "No prompt files",
-        msg_linear_fetching: "FETCHING_LINEAR_NODE...",
-        console_menu: "CONSOLE MENU ▾",
-        scanning_processes: "Scanning processes...",
-        monitoring_launchctl: "Monitoring launchctl...",
-        simulation: "Simulation",
-        events_30: "30 events",
-        time_1m_ago: "1m ago",
-        active_lc: "active",
-        health_label: "HEALTH",
-        active_label: "ACTIVE",
-        working_label: "WORKING",
-        blocked_label: "BLOCKED",
-        events_label: "EVENTS",
-        threat_label: "THREAT",
-        contact_label: "CONTACT",
-        optimal: "OPTIMAL",
-        busy: "BUSY",
-        degraded: "DEGRADED",
-        minimal: "MINIMAL",
-        break_zone: "BREAK ZONE",
-        msg_prompt_file_required: "{prompt_file} is required",
-        placeholder_docs: "AGENTS.md content...",
+        field_skills: "Skills",
         placeholder_prompt: "Prompt summary...",
-        clone_sync_btn: "Clone / Sync Branch",
-        ready: "Ready",
-        runtime_settings: "Runtime Settings",
-        tip_runtime_settings: "Global environment variables injected into all agents.",
-        add_setting: "ADD SETTING",
-        title_secrets_label: "Secrets",
-        tip_secrets: "API keys and sensitive information.",
-        add_secret: "ADD SECRET",
-        test_notify: "TEST NOTIFY",
-        title_inspector_label: "Runtime Inspector",
-        tip_inspector: "Agent state.db tables, latest events, and lock contents.",
-        open_inspector: "OPEN INSPECTOR",
-        no_data: "No data",
-        msg_runtime_settings_desc: "<p style='margin: 0 0 4px 0'>Only the following core settings are used internally by the system:</p><ul style='margin: 0 0 8px 16px; padding: 0'><li><code>TARGET_REPO_DIR</code>: Determines the working directory for agents.</li><li><code>TELEGRAM_*</code>: Used for sending status notifications to Telegram.</li><li><code>OPENROUTER_API_KEY</code>: Used by the Prompt Editor to improve prompts via AI.</li><li><code>AGENT_SKIP_PERMISSIONS</code>: System flag for CLI permission bypasses.</li></ul><p style='margin: 0'>All other keys added here are strictly used for overriding <code>{{X_KEY}}</code> template variables in your prompts. <strong>Note:</strong> No application-level integration is required or provided for external tools like Linear or GitHub. Your selected CLI agents must handle their own authentication and integration; these settings simply inject the plain text values into the prompt sent to the CLI.</p>",
-        select_btn: "SELECT",
-        up_btn: "UP",
-        title_git_projects: "GIT PROJECTS MANAGER",
-        tip_git_projects: "Manage Git projects in the workspace folder.",
-        title_clone_register: "Clone & Register Project",
-        title_your_github_repos: "Your GitHub Repositories",
-        option_choose_repo: "-- Choose a Repository --",
-        msg_github_browse_tip: "💡 <em>Login with GitHub in the left panel to browse your repositories here.</em>",
-        field_target_dir: "Target Directory (Absolute Path)",
-        clone_register_btn: "CLONE & REGISTER",
-        title_registered_projects: "Registered Git Projects",
-        title_existing_prompts: "Existing Prompt Files",
-        msg_select_prompt_load: "When you select a file, the content is loaded into the editor.",
-        editor_label: "Editor",
-        var_preview_btn: "VAR PREVIEW",
-        title_variable_resolution: "VARIABLE RESOLUTION",
-        title_rendered_preview: "RENDERED PREVIEW",
-        title_suggestions: "Suggestions",
         msg_suggestions_help: "Select a suggestion, edit text, save, or improve with AI.",
+        msg_loading_skills: "Loading skills...",
+        msg_skills_hint: "Discovered from $CWD/.agents/skills, $REPO_ROOT/.agents/skills, and ~/.agents/skills.",
         save_item_btn: "SAVE ITEM",
         delete_item_btn: "DELETE ITEM",
         field_suggestion_name: "Suggestion Name",
@@ -4638,77 +4588,11 @@
         field_prompt_file: "Prompt Dosyası",
         field_agent_docs: "Agent Dokümanı (AGENTS.md)",
         field_prompt_instruction: "Prompt Talimatı",
-        // Status & Messages
-        msg_no_active_secrets: "Aktif tanımlı sistem sırrı bulunmamaktadır.",
-        msg_no_run_history: "Çalışma geçmişi bulunmuyor.",
-        msg_no_db_found: "Bu agent için henüz state.db bulunamadı. En az bir kez çalıştırın.",
-        msg_awaiting_test: "Testin çalıştırılması bekleniyor...",
-        msg_running_test: "Provider testi çalıştırılıyor...",
-        msg_fetching_tasks: "Görev kaynakları getiriliyor...",
-        msg_fetching_queue: "Aktif görev kuyruğu getiriliyor...",
-        msg_querying_tracker: "Görev takip adaptörü sorgulanıyor...",
-        msg_tasks_success: "Aktif görevler başarıyla getirildi.",
-        msg_task_aborted: "Görev çekme işlemi iptal edildi.",
-        msg_no_variables: "Prompt içinde {{değişken}} algılanmadı.",
-        msg_resolve_variables: "Değişkenleri çözümlemek için bir agent konfigürasyonu açın.",
-        msg_resolving: "Çözümleniyor...",
-        msg_no_prompt_files: "Prompt dosyası bulunamadı",
-        msg_linear_fetching: "LİNEAR_DÜĞÜMÜ_ALINIYOR...",
-        console_menu: "KONSOL MENÜSÜ ▾",
-        scanning_processes: "Süreçler taranıyor...",
-        monitoring_launchctl: "launchctl izleniyor...",
-        simulation: "Simülasyon",
-        events_30: "30 olay",
-        time_1m_ago: "1dk önce",
-        active_lc: "aktif",
-        health_label: "SAĞLIK",
-        active_label: "AKTİF",
-        working_label: "ÇALIŞIYOR",
-        blocked_label: "ENGELLENDİ",
-        events_label: "OLAYLAR",
-        threat_label: "TEHDİT",
-        contact_label: "İLETİŞİM",
-        optimal: "MÜKEMMEL",
-        busy: "MEŞGUL",
-        degraded: "DÜŞÜK",
-        minimal: "MİNİMAL",
-        break_zone: "MOLA ALANI",
-        msg_prompt_file_required: "{prompt_file} zorunlu",
-        placeholder_docs: "AGENTS.md içeriği...",
+        field_skills: "Yetenekler",
         placeholder_prompt: "Prompt özeti...",
-        clone_sync_btn: "Dalı Klonla / Senkronize Et",
-        ready: "Hazır",
-        runtime_settings: "Çalışma Zamanı Ayarları",
-        tip_runtime_settings: "Tüm agent'lara enjekte edilen genel ortam değişkenleri.",
-        add_setting: "AYAR EKLE",
-        title_secrets_label: "Sırlar (Secrets)",
-        tip_secrets: "API anahtarları ve hassas bilgiler.",
-        add_secret: "SIR EKLE",
-        test_notify: "BİLDİRİMİ TEST ET",
-        title_inspector_label: "Süreç İnceleyici",
-        tip_inspector: "Agent state.db tabloları, son olaylar ve kilit dosyası içerikleri.",
-        open_inspector: "İNCELEYİCİYİ AÇ",
-        no_data: "Veri yok",
-        msg_runtime_settings_desc: "<p style='margin: 0 0 4px 0'>Sistem tarafından dahili olarak yalnızca aşağıdaki temel ayarlar kullanılır:</p><ul style='margin: 0 0 8px 16px; padding: 0'><li><code>TARGET_REPO_DIR</code>: Agent'ların çalışma dizinini belirler.</li><li><code>TELEGRAM_*</code>: Durum bildirimlerini Telegram'a göndermek için kullanılır.</li><li><code>OPENROUTER_API_KEY</code>: Prompt Editörü tarafından AI ile prompt iyileştirme için kullanılır.</li><li><code>AGENT_SKIP_PERMISSIONS</code>: CLI izin baypasları için sistem bayrağı.</li></ul><p style='margin: 0'>Buraya eklenen diğer tüm anahtarlar, prompt'larınızdaki <code>{{X_KEY}}</code> şablon değişkenlerini ezmek için kullanılır. <strong>Not:</strong> Linear veya GitHub gibi harici araçlar için herhangi bir uygulama düzeyinde entegrasyon sağlanmaz veya gerekmez. Seçtiğiniz CLI agent'ları kendi kimlik doğrulama ve entegrasyonlarını kendileri yönetmelidir; bu ayarlar yalnızca prompt içine düz metin değerlerini enjekte eder.</p>",
-        select_btn: "SEÇ",
-        up_btn: "YUKARI",
-        title_git_projects: "GİT PROJELERİ YÖNETİCİSİ",
-        tip_git_projects: "Genel klonlama klasöründeki Git projelerini yönetir.",
-        title_clone_register: "Proje Klonla & Kaydet",
-        title_your_github_repos: "GitHub Depolarınız",
-        option_choose_repo: "-- Bir Depo Seçin --",
-        msg_github_browse_tip: "💡 <em>Depolarınızı burada görüntülemek için sol panelden GitHub ile giriş yapın.</em>",
-        field_target_dir: "Hedef Dizin (Mutlak Yol)",
-        clone_register_btn: "KLONLA & KAYDET",
-        title_registered_projects: "Kayıtlı Git Projeleri",
-        title_existing_prompts: "Mevcut Prompt Dosyaları",
-        msg_select_prompt_load: "Bir dosya seçtiğinde içerik editöre yüklenir.",
-        editor_label: "Editör",
-        var_preview_btn: "DEĞİŞKEN ÖNİZLEME",
-        title_variable_resolution: "DEĞİŞKEN ÇÖZÜMLEME",
-        title_rendered_preview: "DERLENMİŞ ÖNİZLEME",
-        title_suggestions: "Öneriler (Suggestions)",
         msg_suggestions_help: "Suggestion seç, metni düzenle, kaydet veya AI ile iyileştir.",
+        msg_loading_skills: "Yetenekler yükleniyor...",
+        msg_skills_hint: "$CWD/.agents/skills, $REPO_ROOT/.agents/skills ve ~/.agents/skills klasörlerinden keşfedildi.",
         save_item_btn: "ÖĞEYİ KAYDET",
         delete_item_btn: "ÖĞEYİ SİL",
         field_suggestion_name: "Öneri Adı",
@@ -6057,6 +5941,7 @@
       document.getElementById('ctrl-backdrop').classList.add('open');
       await loadCtrlAgents();
       await loadRuntimeConfig();
+      await loadAvailableSkills();
     }
     async function closeCtrl() {
       await refreshAgentStates();
@@ -6636,6 +6521,9 @@
       }
       document.getElementById('ctrl-status').textContent = 'Selected: ' + id;
       _dossierId = id;
+      await refreshAgentStates();
+      await loadAvailableSkills();
+      setSelectedSkills(a.skills);
       renderCards();
       renderDesks();
       await loadCtrlAgents();
@@ -6677,6 +6565,7 @@
       document.getElementById('c-docs').value = '';
       document.getElementById('ctrl-prompt-path').textContent = '-';
       document.getElementById('ctrl-docs-path').textContent = '-';
+      setSelectedSkills([]);
       document.getElementById('ctrl-status').textContent = 'New agent form';
       updateCliDocsLinks('codex');
       checkGitPanelVisibility();
@@ -6723,6 +6612,7 @@
       const runnerPath = document.getElementById('c-runner-path').value.trim();
       const runWithoutTasks = !!document.getElementById('c-run-without-tasks').checked;
       const prompt = document.getElementById('c-prompt').value;
+      const skills = getSelectedSkills();
 
       const gitRepo = document.getElementById('c-git-repo').value.trim();
       const gitBranch = document.getElementById('c-git-branch').value.trim() || 'main';
@@ -6777,6 +6667,7 @@
       return {
         id, role, provider, cli_tool, cli_binary_path, cli_command, model, prompt,
         instruction: prompt,
+        skills,
         task_source: taskSource,
         git_config: { repo: gitRepo, branch: gitBranch, target_dir: gitTargetDir },
         states,
@@ -6859,6 +6750,41 @@
       } catch (e) {
         console.warn('refreshAgentStates error:', e);
       }
+    }
+
+    let availableSkills = [];
+    async function loadAvailableSkills() {
+      const container = document.getElementById('c-skills-list');
+      if (!container) return;
+      try {
+        const res = await fetch('/api/skills');
+        const data = await res.json();
+        availableSkills = data.items || [];
+        renderSkillsList();
+      } catch (e) {
+        console.warn('loadAvailableSkills error:', e);
+        container.innerHTML = '<span class="ctrl-mini" style="color:var(--error)">Failed to load skills.</span>';
+      }
+    }
+    function renderSkillsList() {
+      const container = document.getElementById('c-skills-list');
+      if (!container) return;
+      if (!availableSkills.length) {
+        container.innerHTML = '<span class="ctrl-mini">No skills found in .agents/skills folders.</span>';
+        return;
+      }
+      container.innerHTML = availableSkills.map(s => `
+        <label title="${escapeHtml(s.description || '')}" style="display:flex;align-items:center;gap:6px;font-size:0.65rem;color:var(--on-surface-dim);cursor:pointer;padding:4px 8px;background:rgba(255,255,255,0.04);border-radius:4px;border:1px solid rgba(255,255,255,0.06);transition:background 0.15s">
+          <input type="checkbox" value="${escapeHtml(s.name)}" class="c-skill-checkbox" style="accent-color:var(--primary)">
+          ${escapeHtml(s.name)}
+        </label>`).join('');
+    }
+    function getSelectedSkills() {
+      return Array.from(document.querySelectorAll('.c-skill-checkbox:checked')).map(cb => cb.value);
+    }
+    function setSelectedSkills(names) {
+      const set = new Set(names || []);
+      document.querySelectorAll('.c-skill-checkbox').forEach(cb => { cb.checked = set.has(cb.value); });
     }
 
     async function deleteAgent() {
