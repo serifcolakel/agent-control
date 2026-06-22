@@ -4648,6 +4648,7 @@
         const translation = t(key);
         if (translation) el.setAttribute('data-tip', translation);
       });
+      bindInfoTooltips();
     }
 
     function toggleLanguage() {
@@ -5319,8 +5320,7 @@
 
     // Helper to escape HTML characters
     function escapeHtml(str) {
-      if (!str) return '';
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     // ── DOSSIER MODAL ─────────────────────────────────
@@ -6028,6 +6028,13 @@
     function closePromptEditor() {
       document.getElementById('prompt-backdrop').classList.remove('open');
       _promptPreviewOpen = false;
+    }
+    async function openGitProjectsModal() {
+      document.getElementById('git-projects-backdrop').classList.add('open');
+      await loadGitProjects();
+    }
+    function closeGitProjectsModal() {
+      document.getElementById('git-projects-backdrop').classList.remove('open');
     }
     function togglePromptPreview() {
       _promptPreviewOpen = !_promptPreviewOpen;
