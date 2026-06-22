@@ -113,6 +113,15 @@ def build_tracker(cfg: AgentConfig) -> TrackerAdapter:
             tasks_path = AGENT_CTRL_ROOT / tasks_path
         return LocalTrackerAdapter(tasks_dir=str(tasks_path), states=states)
 
+    if source == "github":
+        from engine.tracker_github import GitHubTrackerAdapter
+
+        repo = source_cfg.get("repo", "").strip()
+        if not repo:
+            raise ValueError("GitHub task source requires 'repo' (owner/repo) in task_source config")
+        token = source_cfg.get("token") or os.environ.get("GITHUB_TOKEN", "")
+        return GitHubTrackerAdapter(repo=repo, token=token)
+
     raise ValueError(f"Unsupported task source: {source}")
 
 

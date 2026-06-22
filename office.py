@@ -10,7 +10,7 @@ import time
 import threading
 from socketserver import ThreadingMixIn
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from engine.control_plane import ControlPlane
 from engine.sysinfo import get_system_info
@@ -130,7 +130,7 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
         elif path == "/api/prompt/improve":
             routes.handle_post_improve_prompt(self, control_plane)
         elif path.startswith("/api/agents/") and path.endswith("/test-provider"):
-            routes.handle_post_test_provider(self, control_plane, path.split("/")[-2])
+            routes.handle_post_test_provider(self, control_plane, unquote(path.split("/")[-2]))
         elif path == "/api/git/clone-sync":
             routes.handle_post_git_clone_sync(self, control_plane)
         elif path == "/api/git/projects":

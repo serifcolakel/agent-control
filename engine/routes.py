@@ -7,6 +7,7 @@ import logging
 import os
 import platform
 import re
+import shlex
 import shutil
 import signal
 import sqlite3
@@ -694,17 +695,22 @@ def handle_post_test_provider(handler: Any, control_plane: Any, agent_id: str) -
             env["PATH"] = os.pathsep.join(path_entries)
 
             model_value = (agent.get("model") or "").strip()
-            model_arg_value = f"-m {model_value}" if model_value else ""
+            model_arg_value = f"-m {shlex.quote(model_value)}" if model_value else ""
 
-            command = command_template.replace("{prompt_file}", prompt_file)
+            command = command_template.replace("{prompt_file}", shlex.quote(prompt_file))
             command = command.replace("{model_arg}", model_arg_value)
-            command = command.replace("{model}", model_value)
+            command = command.replace("{model}", shlex.quote(model_value))
             if not model_value:
                 command = re.sub(r"(\s)--model\s+(?=(--|$))", " ", command)
                 command = re.sub(r"(\s)-m\s+(?=(--|$))", " ", command)
-            command = re.sub(r"\s{2,}", " ", command).strip()
+            command = re.sub(r"\s{2,}", " ").strip()
 
-            timeout = min(int(agent.get("timeout_seconds") or 120), 120)
+            if platform.system() == "Windows":
+                command = command.replace("/bin/cat ", "type ")
+                command = command.replace("cat ", "type ")
+
+            raw_timeout = agent.get("timeout_seconds")
+            timeout = int(raw_timeout) if raw_timeout is not None and int(raw_timeout) > 0 else 120
             working_dir = agent.get("runtime", {}).get("working_dir", ".") or "."
 
             start = time.perf_counter()

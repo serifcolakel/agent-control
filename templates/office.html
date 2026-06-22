@@ -4714,7 +4714,7 @@
       document.getElementById('clock-date').textContent = dateStr;
       document.getElementById('footer-utc').textContent = timeStr;
     }
-    setInterval(updateClock, 1000); updateClock();
+    const _clockInterval = setInterval(updateClock, 1000); updateClock();
 
     // ── PANEL LAYOUT (resize + collapse) ─────────────────────────
     function applySavedPanelLayout() {
@@ -4846,6 +4846,8 @@
     sse.onmessage = e => {
       let next;
       try { next = JSON.parse(e.data); } catch (ex) { console.warn('SSE parse error:', ex); return; }
+      const nextIds = new Set((next || []).filter(Boolean).map(a => a.id));
+      Object.keys(_prevStates).forEach(k => { if (!nextIds.has(k)) delete _prevStates[k]; });
       (next || []).filter(Boolean).forEach(a => {
         const prev = _prevStates[a.id];
         if (prev) {
@@ -4861,8 +4863,12 @@
       if (changed) {
         renderAll();
       }
-      if (_dossierId) {
-        updateDossierData(_dossierId);
+      if (_dossierId && changed) {
+        const nextAgent = (next || []).find(a => a && a.id === _dossierId);
+        const prevAgent = (agentData || []).find(a => a && a.id === _dossierId);
+        if (!prevAgent || !nextAgent || hasStateChanged([prevAgent], [nextAgent])) {
+          updateDossierData(_dossierId);
+        }
       }
     };
     let _pageVersion = 0;
@@ -5454,7 +5460,8 @@
       _testAgentId = null;
     }
     async function runProviderTest() {
-      if (!_testAgentId) return;
+      const currentId = _testAgentId;
+      if (!currentId) return;
       const btn = document.getElementById('pt-rerun-btn');
       btn.disabled = true;
       btn.textContent = 'RUNNING...';
@@ -5464,16 +5471,24 @@
       document.getElementById('pt-result').textContent = '…';
       const start = Date.now();
       try {
-        const res = await fetch(`/api/agents/${_testAgentId}/test-provider`, { method: 'POST' });
+        const res = await fetch(`/api/agents/${currentId}/test-provider`, { method: 'POST' });
+        if (_testAgentId !== currentId) return;
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error('HTTP ' + res.status + ' — ' + text.slice(0, 200));
+        }
         const data = await res.json();
+        if (_testAgentId !== currentId) return;
         const elapsed = ((Date.now() - start) / 1000).toFixed(1);
         if (data.error) {
           document.getElementById('pt-status').innerHTML = `<span style="color:var(--danger,#e74c3c)">✖</span>&nbsp;Error: ${escapeHtml(data.error)}`;
           document.getElementById('pt-result').textContent = 'ERROR';
           document.getElementById('pt-result').style.color = 'var(--danger,#e74c3c)';
-          document.getElementById('pt-exit-code').textContent = '—';
-          document.getElementById('pt-elapsed').textContent = elapsed + 's';
-          document.getElementById('pt-stderr').textContent = data.error;
+          document.getElementById('pt-exit-code').textContent = String(data.exit_code ?? '—');
+          document.getElementById('pt-elapsed').textContent = (data.elapsed_s ?? elapsed) + 's';
+          document.getElementById('pt-command').textContent = data.command || '—';
+          document.getElementById('pt-stdout').textContent = data.stdout || '(empty)';
+          document.getElementById('pt-stderr').textContent = data.stderr || data.error;
         } else {
           const ok = data.ok;
           document.getElementById('pt-status').innerHTML = ok
