@@ -382,16 +382,14 @@ def handle_get_agent_runs(handler: Any, manager: Any, agent_id: str, query_strin
         limit = int((qs.get("limit") or ["30"])[0])
         limit = max(1, min(limit, 200))
 
-        # Find the agent's db path via the manager's inspector
-        inspector = manager.get_runtime_inspector()
-        agent_info = next((a for a in inspector.get("items", []) if a.get("id") == agent_id), None)
-        db_path = agent_info.get("db_path") if agent_info else None
+        # Find the agent's db path directly without scanning all databases
+        db_path = manager.get_agent_db_path(agent_id)
 
-        if not db_path or not Path(db_path).exists():
+        if not db_path or not db_path.exists():
             handler._send_json({"items": [], "agent_id": agent_id, "db_found": False})
             return
 
-        with sqlite3.connect(db_path) as conn:
+        with sqlite3.connect(str(db_path)) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """

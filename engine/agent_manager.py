@@ -141,6 +141,17 @@ class AgentManager:
             results.append(state)
         return results
 
+    def get_agent_db_path(self, agent_id: str) -> Path | None:
+        with self._agents_lock:
+            agent_snapshot = list(self.agents)
+        for a in agent_snapshot:
+            if a.get("id") == agent_id:
+                return self._resolve_existing_path([
+                    a.get("db"),
+                    self.project_root / f"data/agents/{agent_id}/state.db",
+                ])
+        return None
+
     def get_runtime_inspector(self) -> dict[str, Any]:
         out: list[dict[str, Any]] = []
         with self._agents_lock:
@@ -157,10 +168,10 @@ class AgentManager:
             lock_path = Path(str(a.get("lock", ""))).expanduser() if a.get("lock") else None
 
             if db_path and db_path.exists():
-                row["db"]["exists"] = True
                 try:
                     with sqlite3.connect(str(db_path)) as conn:
                         conn.row_factory = sqlite3.Row
+                        row["db"]["exists"] = True
                         for t in ("runs", "handoffs", "cooldowns", "agent_events", "kv_store"):
                             try:
                                 c = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
@@ -180,6 +191,7 @@ class AgentManager:
                             logging.warning("AgentManager: last events query failed for %s: %s", a.get("id", "?"), exc)
                             row["db"]["last_events"] = []
                 except Exception as exc:
+                    row["db"]["exists"] = False
                     row["db"]["error"] = str(exc)
 
             if lock_path and lock_path.exists():

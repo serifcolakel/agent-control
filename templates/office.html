@@ -2287,6 +2287,11 @@
         height: auto !important;
       }
 
+      #prompt-suggestion-preview {
+        min-height: 120px !important;
+        max-height: 220px !important;
+      }
+
       .prompt-quick {
         min-height: 120px !important;
         height: auto !important;
@@ -4057,7 +4062,7 @@
                 <path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z" />
                 <circle cx="12" cy="12" r="2.5" />
               </svg><span data-i18n="open_inspector">OPEN INSPECTOR</span></button>
-            <button class="btn btn-secondary" onclick="loadRuntimeInspector()"><svg width="10" height="10"
+            <button class="btn btn-secondary" onclick="loadRuntimeInspector(true)"><svg width="10" height="10"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" />
               </svg><span data-i18n="refresh">REFRESH</span></button>
@@ -4859,16 +4864,14 @@
       });
 
       const changed = hasStateChanged(agentData, next);
+      const prevAgent = _dossierId ? (agentData || []).find(a => a && a.id === _dossierId) : null;
+      const nextAgent = _dossierId ? (next || []).find(a => a && a.id === _dossierId) : null;
       agentData = next;
       if (changed) {
         renderAll();
       }
-      if (_dossierId && changed) {
-        const nextAgent = (next || []).find(a => a && a.id === _dossierId);
-        const prevAgent = (agentData || []).find(a => a && a.id === _dossierId);
-        if (!prevAgent || !nextAgent || hasStateChanged([prevAgent], [nextAgent])) {
-          updateDossierData(_dossierId);
-        }
+      if (_dossierId && (!prevAgent || !nextAgent || hasStateChanged([prevAgent], [nextAgent]))) {
+        updateDossierData(_dossierId);
       }
     };
     let _pageVersion = 0;
@@ -4885,8 +4888,19 @@
         }
       } catch (e) { console.warn('Version check failed', e); }
     }
-    setInterval(checkUiVersion, 2500);
+    const _versionInterval = setInterval(checkUiVersion, 2500);
     checkUiVersion();
+
+    function _cleanupPageResources() {
+      sse.close();
+      clearInterval(_versionInterval);
+      clearInterval(_clockInterval);
+      clearInterval(_sysInfoInterval);
+      clearTimeout(_sseReconnectTimer);
+      sfx.close && sfx.close();
+    }
+    window.addEventListener('beforeunload', _cleanupPageResources);
+    window.addEventListener('pagehide', _cleanupPageResources);
     const sfx = (() => {
       let ctx = null;
       function ac() {
@@ -4906,6 +4920,11 @@
         osc.start(t); osc.stop(t + duration);
       }
       return {
+        close() {
+          if (ctx && ctx.state !== 'closed') {
+            try { ctx.suspend(); } catch (e) {}
+          }
+        },
         // Task STARTS — rising 3-note chime (D-F#-A)
         taskStart() {
           tone(293.66, 'sine', 0, 0.18, 0.14);
@@ -5184,10 +5203,10 @@
       }
       const limited = rows.slice(-120);
       allLogRows = limited;
+      const renderTs = new Date().toTimeString().slice(0, 8);
       body.innerHTML = limited.map((r, i) => {
-        const ts = new Date().toTimeString().slice(0, 8);
         return `<div class="log-row" data-tag="${r.tagClass}" data-msg="${escapeHtml(r.m).toLowerCase()}" data-id="${(r.id || '').toLowerCase()}">
-          <span class="log-ts">${ts}</span>
+          <span class="log-ts">${renderTs}</span>
           <span class="log-tag ${r.tagClass}">${r.tagText}</span>
           <span class="log-agent">@${escapeHtml(r.id || '')}...</span>
           <span class="log-msg">${escapeHtml(r.m)}</span>
@@ -5276,7 +5295,7 @@
       } catch (e) { console.warn('SysInfo poll failed', e); }
     }
     pollSysInfo();
-    setInterval(pollSysInfo, 5000);
+    const _sysInfoInterval = setInterval(pollSysInfo, 5000);
 
     // Dropdown toggler for responsive UI actions
     function toggleDropdown(event, id) {
@@ -5356,6 +5375,7 @@
       const term = document.getElementById('d-terminal');
       const isAtBottom = term.scrollHeight - term.clientHeight <= term.scrollTop + 15;
 
+      const dossierTs = new Date().toTimeString().slice(0, 8);
       term.innerHTML = (a.logs || []).map(l => {
         if (!l) return '';
         let col = 'var(--on-surface-muted)'; let label = 'LOG';
@@ -5363,7 +5383,7 @@
         if (msg.toLowerCase().includes('error') || msg.toLowerCase().includes('fail')) { col = 'var(--error)'; label = 'WARN'; }
         else if (msg.toLowerCase().includes('processing') || msg.toLowerCase().includes('task')) { col = 'var(--secondary)'; label = 'TASK'; }
         else if (msg.toLowerCase().includes('complet') || msg.toLowerCase().includes('success')) { col = 'var(--emerald)'; label = 'OK'; }
-        return `<div style="display:flex;gap:10px;margin-bottom:3px;white-space:pre-wrap;word-break:break-all;"><span style="color:rgba(129,236,255,0.25);flex-shrink:0">[${new Date().toTimeString().slice(0, 8)}]</span><span style="color:${col};font-weight:700;min-width:35px;flex-shrink:0">${label}:</span><span style="color:var(--on-surface-muted)">${escapeHtml(msg)}</span></div>`;
+        return `<div style="display:flex;gap:10px;margin-bottom:3px;white-space:pre-wrap;word-break:break-all;"><span style="color:rgba(129,236,255,0.25);flex-shrink:0">[${dossierTs}]</span><span style="color:${col};font-weight:700;min-width:35px;flex-shrink:0">${label}:</span><span style="color:var(--on-surface-muted)">${escapeHtml(msg)}</span></div>`;
       }).join('') + '<div style="padding-top:6px"><span style="color:var(--primary)" class="blink">_</span></div>';
 
       if (isAtBottom) {
@@ -5413,7 +5433,9 @@
       el.innerHTML = '<div style="color:var(--on-surface-muted);padding:8px">Loading...</div>';
       try {
         const res = await fetch(`/api/agents/${agentId}/runs?limit=30`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
+        if (data.error) throw new Error(data.error);
         if (!data.items || data.items.length === 0) {
           el.innerHTML = data.db_found === false
             ? '<div style="color:var(--on-surface-muted);padding:8px">No state.db found for this agent yet. Run the agent at least once.</div>'
@@ -6113,28 +6135,37 @@
       document.getElementById('prompt-editor-text').value = item.text;
     }
     async function loadPromptSuggestions() {
-      const settings = await fetch('/api/settings').then(r => r.json()).catch(() => ({ items: {} }));
-      const raw = (settings.items || {}).PROMPT_SUGGESTIONS_JSON || '';
-      if (!raw) {
-        promptSuggestions = [...DEFAULT_PROMPT_SUGGESTIONS];
-      } else {
-        try {
-          const parsed = JSON.parse(raw);
-          promptSuggestions = Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_PROMPT_SUGGESTIONS];
-        } catch (e) {
-          console.warn('Failed to parse PROMPT_SUGGESTIONS_JSON:', e);
+      try {
+        const res = await fetch('/api/settings');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const settings = await res.json();
+        if (settings.error) throw new Error(settings.error);
+        const raw = (settings.items || {}).PROMPT_SUGGESTIONS_JSON || '';
+        if (!raw) {
           promptSuggestions = [...DEFAULT_PROMPT_SUGGESTIONS];
+        } else {
+          try {
+            const parsed = JSON.parse(raw);
+            promptSuggestions = Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_PROMPT_SUGGESTIONS];
+          } catch (e) {
+            console.warn('Failed to parse PROMPT_SUGGESTIONS_JSON:', e);
+            promptSuggestions = [...DEFAULT_PROMPT_SUGGESTIONS];
+          }
         }
+      } catch (e) {
+        console.warn('loadPromptSuggestions error:', e);
+        promptSuggestions = [...DEFAULT_PROMPT_SUGGESTIONS];
       }
       initPromptSuggestions();
     }
     async function persistPromptSuggestions() {
       try {
-        await fetch('/api/settings', {
+        const res = await fetch('/api/settings', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ items: { PROMPT_SUGGESTIONS_JSON: JSON.stringify(promptSuggestions) } })
         });
+        if (!res.ok) console.warn('persistPromptSuggestions HTTP', res.status);
       } catch (e) {
         console.warn('persistPromptSuggestions error:', e);
       }
@@ -6169,13 +6200,13 @@
     }
     let improvingPrompt = false;
     async function improvePromptWithAI(btn) {
+      if (improvingPrompt) return;
       const promptText = (document.getElementById('prompt-editor-text').value || '').trim();
       if (!promptText) return;
       const model = (document.getElementById('prompt-or-model').value || 'openrouter/auto').trim();
       const improveInstruction = (document.getElementById('prompt-improve-instruction').value || '').trim() || DEFAULT_IMPROVE_INSTRUCTION;
       localStorage.setItem('ac_prompt_improve_instruction', improveInstruction);
       const status = document.getElementById('ctrl-status');
-      btn = btn || event?.target || null;
       improvingPrompt = true;
       if (btn) {
         btn.disabled = true;
@@ -6189,6 +6220,10 @@
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ prompt: promptText, model, improve_instruction: improveInstruction })
         });
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error('HTTP ' + res.status + ' — ' + text.slice(0, 200));
+        }
         const data = await res.json();
         if (data.error) {
           status.textContent = 'Prompt improve error: ' + data.error;
@@ -6213,6 +6248,9 @@
         sel.value = String(Math.max(0, idx));
         updateSuggestionPreview();
         status.textContent = 'Prompt improved and saved';
+      } catch (e) {
+        console.warn('improvePromptWithAI error:', e);
+        status.textContent = 'Prompt improve failed: ' + e.message;
       } finally {
         improvingPrompt = false;
         if (btn) {
@@ -6224,26 +6262,34 @@
     async function loadPromptLibrary() {
       const list = document.getElementById('prompt-library-list');
       if (!list) return;
-      const data = await fetch('/api/prompts').then(r => r.json()).catch(() => ({ items: [] }));
-      promptLibrary = data.items || [];
-      if (!promptLibrary.length) {
-        list.innerHTML = '<div class="ctrl-mini">No prompt files</div>';
-        return;
+      try {
+        const res = await fetch('/api/prompts');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        promptLibrary = data.items || [];
+        if (!promptLibrary.length) {
+          list.innerHTML = '<div class="ctrl-mini">No prompt files</div>';
+          return;
+        }
+        list.innerHTML = promptLibrary.map((p, i) => `
+          <div class="prompt-list-item ${selectedPromptLibraryIdx === i ? 'active' : ''}" onclick="usePromptLibraryItem(${i})">
+            <div style="font-weight:700">${escapeHtml(p.name)}</div>
+            <div class="ctrl-mini">${escapeHtml(p.path)}</div>
+          </div>
+        `).join('');
+      } catch (e) {
+        console.warn('loadPromptLibrary error:', e);
+        list.innerHTML = '<div class="ctrl-mini" style="color:var(--error)">Failed to load prompts</div>';
       }
-      list.innerHTML = promptLibrary.map((p, i) => `
-        <div class="prompt-list-item ${selectedPromptLibraryIdx === i ? 'active' : ''}" onclick="usePromptLibraryItem(${i})">
-          <div style="font-weight:700">${escapeHtml(p.name)}</div>
-          <div class="ctrl-mini">${escapeHtml(p.path)}</div>
-        </div>
-      `).join('');
     }
-    function usePromptLibraryItem(idx) {
+    async function usePromptLibraryItem(idx) {
       const item = promptLibrary[idx];
       if (!item) return;
       selectedPromptLibraryIdx = idx;
       document.getElementById('prompt-editor-text').value = item.content || '';
       document.getElementById('ctrl-status').textContent = 'Prompt loaded from: ' + item.name;
-      loadPromptLibrary();
+      await loadPromptLibrary();
     }
     function onLaunchdModeChange() {
       const mode = document.getElementById('c-launchd-mode').value;
@@ -6910,6 +6956,7 @@
       }
       box.innerHTML = items.map(a => {
         const t = a.db?.tables || {};
+        const dbError = a.db?.error;
         const events = (a.db?.last_events || []).filter(Boolean).map(e => {
           const ts = (e.created_at || '').split('T')[1]?.slice(0, 8) || '';
           const tid = e.task_identifier || '-';
@@ -6917,12 +6964,16 @@
           return `<div class="ins-event">[${escapeHtml(ts)}] ${escapeHtml(e.event_type)} · ${escapeHtml(tid)} ${escapeHtml(title)}</div>`;
         }).join('') || '<div class="ins-event">No events</div>';
         const lockContent = a.lock?.exists ? escapeHtml(a.lock?.content || '') : 'No lock file';
+        const dbPill = dbError
+          ? `<span style="color:var(--danger)">DB ERROR</span>`
+          : (a.db?.exists ? 'DB OK' : 'DB MISS');
         return `
           <div class="ins-card">
             <div class="ins-card-head">
-              <div class="ins-card-title">${escapeHtml(a.id)}</div>
-              <div class="ins-pill">${a.db?.exists ? 'DB OK' : 'DB MISS'}</div>
+              <div class="ins-card-title">${escapeHtml(a.id || 'unknown')}</div>
+              <div class="ins-pill">${dbPill}</div>
             </div>
+            ${dbError ? `<div style="color:var(--danger);font-size:0.6rem;margin-bottom:6px">${escapeHtml(dbError)}</div>` : ''}
             <div class="ins-meta">DB: ${escapeHtml(a.db_path || '-')}</div>
             <div class="ins-meta">LOCK: ${escapeHtml(a.lock_path || '-')}</div>
             <div class="ins-kv">
