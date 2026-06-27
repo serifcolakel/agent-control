@@ -1325,3 +1325,10 @@ This document contains the archive of completed catalog items from `AGENTS.md` (
   - Added `content` (full SKILL.md text) to the `/api/skills` response payload.
   - Verify: `node -e "new Function(require('fs').readFileSync('assets/office.js','utf8'))"` — clean, `python3 -m compileall engine/routes.py` — clean
 
+- [x] **P27-L** Open Terminal button in dossier modal
+  - Target: `engine/routes.py`, `office.py`, `assets/office.js`
+  - Feature: Added `GET /api/terminal/open?dir=...` endpoint that opens macOS Terminal.app in the specified directory via `open -a Terminal`.
+  - Added "OPEN TERMINAL" button in the dossier footer next to CLEAR RUNTIME, only visible when the agent has a valid working_dir set.
+  - Uses the terminal icon SVG and gracefully handles missing/invalid directories.
+  - Verify: `python3 -m compileall engine/routes.py office.py` — clean, node syntax check — clean
+
