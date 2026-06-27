@@ -270,6 +270,22 @@
       box-shadow: 0 0 20px var(--secondary-glow);
     }
 
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .dropdown-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.06);
+      margin: 4px 0;
+      width: 100%;
+    }
+
     .status-dot {
       width: 8px;
       height: 8px;

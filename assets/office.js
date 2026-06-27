@@ -1440,6 +1440,8 @@ function updateDossierData(id) {
             <button class="btn btn-gold" onclick="openProviderTest('${encodeURIComponent(a.id)}','${encodeURIComponent(a.role || a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>TEST PROVIDER</button>
             <button class="btn btn-secondary" onclick="openTaskPreview('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>PREVIEW TASKS</button>
             <button class="btn btn-primary" onclick="agentAction('${encodeURIComponent(a.id)}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
+            <div class="dropdown-divider"></div>
+            <button class="btn btn-danger" onclick="deleteAgentFromDossier('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>DELETE AGENT</button>
           </div>
         `;
 }
@@ -3327,10 +3329,14 @@ function setSelectedSkills(names) {
 }
 
 async function deleteAgent() {
-	if (!selectedAgentId) return;
-	if (!confirm("Delete agent " + selectedAgentId + "?")) return;
+	if (!selectedAgentId) {
+		document.getElementById("ctrl-status").textContent = "No agent selected.";
+		return;
+	}
+	if (!confirm(t("confirm_delete_agent"))) return;
+	const agentId = selectedAgentId;
 	try {
-		const res = await fetch("/api/agents/" + selectedAgentId, {
+		const res = await fetch("/api/agents/" + agentId, {
 			method: "DELETE",
 		});
 		const data = await res.json();
@@ -3340,11 +3346,11 @@ async function deleteAgent() {
 			return;
 		}
 		document.getElementById("ctrl-status").textContent =
-			"Deleted: " + selectedAgentId;
-		if (_dossierId === selectedAgentId) {
+			"✅ Deleted: " + agentId;
+		if (_dossierId === agentId) {
 			closeDossier();
 		}
-		newAgentForm();
+		selectedAgentId = null;
 		await loadCtrlAgents();
 		await refreshAgentStates();
 		renderCards();
@@ -3355,6 +3361,24 @@ async function deleteAgent() {
 			"Network error: " + (e?.message || String(e));
 	}
 }
+async function deleteAgentFromDossier(id) {
+	id = decodeURIComponent(id);
+	if (!confirm(t("confirm_delete_agent"))) return;
+	try {
+		const res = await fetch("/api/agents/" + id, { method: "DELETE" });
+		const data = await res.json();
+		if (data.error) { alert("Error: " + data.error); return; }
+		closeDossier();
+		selectedAgentId = null;
+		await loadCtrlAgents();
+		await refreshAgentStates();
+		renderCards();
+		renderDesks();
+	} catch (e) {
+		alert("Network error: " + (e?.message || String(e)));
+	}
+}
+
 async function duplicateAgent() {
 	if (!selectedAgentId) return;
 	const newId = prompt(
