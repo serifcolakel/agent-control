@@ -822,7 +822,7 @@ document.addEventListener("visibilitychange", () => {
 	} else {
 		_clockInterval = setInterval(updateClock, 1000);
 		_versionInterval = setInterval(checkUiVersion, 10000);
-_sysInfoInterval = setInterval(pollSysInfo, 15000);
+		_sysInfoInterval = setInterval(pollSysInfo, 15000);
 		if (!sse) _connectSSE();
 	}
 });
@@ -2460,8 +2460,31 @@ async function usePromptLibraryItem(idx) {
 }
 function onLaunchdModeChange() {
 	const mode = document.getElementById("c-launchd-mode").value;
-	document.getElementById("row-cron-expression").style.display =
-		mode === "cron" ? "block" : "none";
+	const row = document.getElementById("row-cron-expression");
+	row.style.display = mode === "cron" ? "block" : "none";
+	if (mode === "cron") onCronExpressionChange();
+}
+
+function onCronExpressionChange() {
+	const el = document.getElementById("c-cron-expression");
+	const hint = document.getElementById("hint-cron-expression");
+	const val = el.value.trim();
+	const mode = document.getElementById("c-launchd-mode").value;
+	if (mode !== "cron" || !val) {
+		hint.textContent = "";
+		el.classList.remove("error");
+		return;
+	}
+	const err = validateCronExpression(val);
+	if (err) {
+		hint.textContent = "⚠ " + err;
+		hint.style.color = "#ef4444";
+		el.classList.add("error");
+	} else {
+		hint.textContent = "✓ Valid cron expression";
+		hint.style.color = "#22c55e";
+		el.classList.remove("error");
+	}
 }
 function onTaskSourceTypeChange() {
 	const type = document.getElementById("c-task-source-type").value || "local";
@@ -2992,6 +3015,62 @@ function clearFieldErrors() {
 		.forEach((e) => e.classList.remove("error"));
 }
 
+function validateCronExpression(expr) {
+	/* Replicates engine/cron.py validate() on the client side. */
+	if (!expr) return "Cron expression is empty";
+	const parts = expr.split(/\s+/);
+	if (parts.length !== 5)
+		return (
+			"Cron expression must have exactly 5 fields, got " +
+			parts.length +
+			': "' +
+			expr +
+			'"'
+		);
+	const names = ["minute", "hour", "day-of-month", "month", "day-of-week"];
+	const limits = [
+		[0, 59],
+		[0, 23],
+		[1, 31],
+		[1, 12],
+		[0, 7],
+	];
+	for (let i = 0; i < 5; i++) {
+		const err = _validateCronField(parts[i], limits[i][0], limits[i][1]);
+		if (err) return "Invalid " + names[i] + " field '" + parts[i] + "': " + err;
+	}
+	return null;
+}
+
+function _validateCronField(raw, lo, hi) {
+	if (raw === "*") return null;
+	if (/^\*\/\d+$/.test(raw)) {
+		const step = parseInt(raw.slice(2), 10);
+		if (step < 1) return "step must be >= 1";
+		return null;
+	}
+	if (/^[\d,\-]+$/.test(raw)) {
+		for (const token of raw.split(",")) {
+			if (token.includes("-")) {
+				const [a, b] = token.split("-", 2);
+				if (!/^\d+$/.test(a) || !/^\d+$/.test(b))
+					return "invalid range '" + token + "'";
+				const va = parseInt(a, 10),
+					vb = parseInt(b, 10);
+				if (va < lo || va > hi || vb < lo || vb > hi)
+					return "value " + token + " out of range [" + lo + ", " + hi + "]";
+			} else {
+				if (!/^\d+$/.test(token)) return "invalid value '" + token + "'";
+				const v = parseInt(token, 10);
+				if (v < lo || v > hi)
+					return "value " + v + " out of range [" + lo + ", " + hi + "]";
+			}
+		}
+		return null;
+	}
+	return "unexpected characters";
+}
+
 function showFieldError(id, msg) {
 	const el = document.getElementById(id);
 	if (!el) return;
@@ -3084,12 +3163,12 @@ function buildPayload() {
 		hasError = true;
 	}
 
-	if (launchdMode === "cron" && !cronExpression) {
-		showFieldError(
-			"c-cron-expression",
-			"Cron Expression is required when cron mode is selected",
-		);
-		hasError = true;
+	if (launchdMode === "cron") {
+		const cronErr = validateCronExpression(cronExpression);
+		if (cronErr) {
+			showFieldError("c-cron-expression", cronErr);
+			hasError = true;
+		}
 	}
 
 	if (hasError) {

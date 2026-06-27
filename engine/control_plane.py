@@ -401,6 +401,13 @@ class ControlPlane:
             launchd.update(payload["launchd"])
         current["launchd"] = launchd
 
+        # Validate cron expression when mode is cron
+        if launchd.get("mode") == "cron":
+            from engine.cron import validate as _validate_cron
+            err = _validate_cron(launchd.get("cron_expression", ""))
+            if err:
+                raise ValueError(f"cron_expression: {err}")
+
         git_config = current.get("git_config") if isinstance(current.get("git_config"), dict) else {}
         git_config = dict(git_config)
         default_git = self._default_agent(aid).get("git_config") or {}

@@ -856,7 +856,7 @@
             <div class="ctrl-label" data-i18n="field_launchd_mode">
               Launchd Mode
             </div>
-            <select id="c-launchd-mode" class="ctrl-select">
+            <select id="c-launchd-mode" class="ctrl-select" onchange="onLaunchdModeChange()">
               <option value="daemon">daemon</option>
               <option value="job">job</option>
               <option value="cron">cron</option>
@@ -873,7 +873,8 @@
             <div class="ctrl-label" data-i18n="field_cron">
               Cron Expression
             </div>
-            <input id="c-cron-expression" class="ctrl-input" placeholder="*/5 * * * *" />
+            <input id="c-cron-expression" class="ctrl-input" placeholder="*/5 * * * *" oninput="onCronExpressionChange()" />
+            <div id="hint-cron-expression" class="ctrl-hint" style="font-size:11px;color:var(--on-surface-muted);margin-top:2px"></div>
           </div>
           <div class="ctrl-row">
             <div class="ctrl-label" data-i18n="field_prefix">

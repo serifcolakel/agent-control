@@ -20,6 +20,7 @@ import signal
 import sqlite3
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 AGENT_CTRL_ROOT = Path(__file__).resolve().parent
@@ -308,8 +309,18 @@ def run_agent(cfg: AgentConfig, discovery: bool = False, log_format: str = "plai
         while True:
             try:
                 count = orchestrator.run_cycle()
-                idle_sleep = cfg.start_interval_seconds if cfg.start_interval_seconds > 0 else 60
-                time.sleep(max(idle_sleep, 1))
+                if cfg.launchd_mode == "cron" and cfg.cron_expression:
+                    from engine.cron import next_run
+                    next_dt = next_run(cfg.cron_expression)
+                    if next_dt:
+                        sleep_secs = max(int((next_dt - datetime.now()).total_seconds()), 1)
+                        logging.info("[%s] Cron: next run at %s (sleeping %ds)", cfg.id, next_dt, sleep_secs)
+                        time.sleep(sleep_secs)
+                    else:
+                        time.sleep(3600)
+                else:
+                    idle_sleep = cfg.start_interval_seconds if cfg.start_interval_seconds > 0 else 60
+                    time.sleep(max(idle_sleep, 1))
             except Exception as exc:
                 logging.error("[%s] Loop error: %s", cfg.id, exc)
                 try:

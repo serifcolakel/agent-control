@@ -1332,3 +1332,25 @@ This document contains the archive of completed catalog items from `AGENTS.md` (
   - Uses the terminal icon SVG and gracefully handles missing/invalid directories.
   - Verify: `python3 -m compileall engine/routes.py office.py` — clean, node syntax check — clean
 
+### P28 — Cron Expression Support & Frontend Validation
+
+- [x] **P28-A** Cron expression utilities module (`engine/cron.py`)
+  - Target: `engine/cron.py`
+  - Fix: Zero-dependency cron expression validation and next-run calculation. `validate()` checks 5-field format, per-field ranges (minute 0-59, hour 0-23, day-of-month 1-31, month 1-12, day-of-week 0-7), and supports `*`, `*/N`, `N,M`, `A-B` patterns. `next_run()` finds the next matching datetime within 2 years.
+  - Verify: `python3 -m compileall engine/cron.py`
+
+- [x] **P28-B** Cron-aware runner loop with `start_interval_seconds` fallback
+  - Target: `runner.py`
+  - Fix: Runner reads `launchd.cron_expression` from config. When mode is `cron`, computes next run time with `cron.next_run()` and sleeps until then. Falls back to `start_interval_seconds` (or 60s default) if next_run returns None.
+  - Verify: `python3 -m compileall runner.py`
+
+- [x] **P28-C** Cron expression validation in agent save
+  - Target: `engine/control_plane.py`
+  - Fix: Calls `engine.cron.validate()` when `launchd.mode == "cron"` during agent upsert — rejects invalid cron expressions with descriptive error.
+  - Verify: `python3 -m compileall engine/control_plane.py`
+
+- [x] **P28-D** Frontend cron expression validation (live + on save)
+  - Target: `assets/office.js`, `templates/office.html`
+  - Fix: Added `validateCronExpression()` that mirrors `engine/cron.py` validation on the client side. Called in `buildPayload()` on save and `onCronExpressionChange()` on input for real-time feedback. Fixed missing `onchange` handler on `c-launchd-mode` select so the cron row shows when cron mode is selected. Added hint div for live validation hints.
+  - Verify: `lsp_diagnostics assets/office.js` — clean, `python3 -m compileall office.py runner.py engine/` — clean
+
