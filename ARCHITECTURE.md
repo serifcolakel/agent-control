@@ -1,45 +1,45 @@
 # agent-ctrl Architecture
 
-Bu repo artık tek paket yapısı ile çalışır: `engine/`.
+This repository operates as a single-package structure: `engine/`.
 
 ## High-level Flow
 
 1. `office.py`:
-   - Dashboard + HTTP API katmanı.
-   - Agent CRUD, prompt yönetimi, task listeleme gibi işlemler için `engine.control_plane.ControlPlane` kullanır.
-   - Service lifecycle (`install/start/stop/restart`) için `engine.launchd` ve `engine.plist` kullanır.
+   - Dashboard + HTTP API layer.
+   - Uses `engine.control_plane.ControlPlane` for operations like Agent CRUD, prompt management, and task listing.
+   - Uses `engine.launchd` and `engine.plist` for service lifecycle management (`install/start/stop/restart`).
 
 2. `runner.py`:
-   - Her agent için çalışma döngüsünü başlatır (`--once` veya sürekli loop).
-   - Config yükleme: `engine.config`.
-   - Tracker seçimi: `engine.tracker_*`.
-   - Provider seçimi: `engine.provider_*`.
-   - Orkestrasyon: `engine.orchestrator.Orchestrator`.
+   - Starts the execution loop for each agent (`--once` or continuous loop).
+   - Config loading: `engine.config`.
+   - Tracker selection: `engine.tracker_*`.
+   - Provider selection: `engine.provider_*`.
+   - Orchestration: `engine.orchestrator.Orchestrator`.
 
 3. `engine.orchestrator`:
-   - Task çekme, prompt üretimi, provider çalıştırma, sonuç işleme.
-   - Durum/memory yazımı: `engine.memory`.
-   - Task lifecycle yönetimi: tracker adaptörleri.
+   - Task retrieval, prompt generation, provider execution, and result processing.
+   - State/memory persistence: `engine.memory`.
+   - Task lifecycle management: tracker adapters.
 
 ## Core Modules
 
-- `engine/config.py`: `registry.json` tabanlı agent config modeli ve env override yükleme.
-- `engine/control_plane.py`: Dashboard tarafı control-plane (DB + registry sync + prompt/settings/secrets).
-- `engine/orchestrator.py`: Agent cycle yönetimi.
-- `engine/provider_*.py`: LLM/CLI yürütme adaptörleri (`cli`, `claude`, `noop`).
-- `engine/tracker_*.py`: Task source adaptörleri (`github`, `local`).
-- `engine/plist.py`, `engine/launchd.py`: macOS launchd service üretimi ve yönetimi.
-- `engine/office_registry.py`: Office görünümü için agent listesi projeksiyonu.
-- `engine/legacy_import.py`: eski klasör/env yapılarından agent import dönüşümü.
+- `engine/config.py`: `registry.json` based agent config model and environment override loader.
+- `engine/control_plane.py`: Dashboard control-plane (DB + registry sync + prompt/settings/secrets).
+- `engine/orchestrator.py`: Agent execution cycle orchestrator.
+- `engine/provider_*.py`: LLM/CLI execution adapters (`cli`, `claude`, `noop`).
+- `engine/tracker_*.py`: Task source adapters (`github`, `local`).
+- `engine/plist.py`, `engine/launchd.py`: macOS launchd service generation and management.
+- `engine/office_registry.py`: Agent list projection for the Office dashboard view.
+- `engine/legacy_import.py`: Agent configuration import converter from legacy directory/env layouts.
 
 ## Runtime Data Layout
 
-- `registry.json`: Agent tanımları (source of truth, control-plane ile sync edilir).
-- `engine/data/agentctrl.db`: Control-plane veritabanı (agents/meta/settings/secrets).
-- `engine/prompts/<agent>.md`: Agent prompt içerikleri.
-- Agent runtime path’leri (lock/log/db/tasks) `registry.json -> runtime` altında tanımlıdır.
+- `registry.json`: Agent definitions (source of truth, synchronized with the control-plane).
+- `engine/data/agentctrl.db`: Control-plane database (agents/meta/settings/secrets).
+- `engine/prompts/<agent>.md`: Agent prompt files.
+- Agent runtime paths (lock/log/db/tasks) are configured under `registry.json -> runtime`.
 
-## Design Decision (Current)
+## Design Decisions (Current)
 
-- `agent_ctrl/` kaldırıldı.
-- Duplicate modül yok; tüm runtime ve control-plane sorumluluğu `engine/` altında birleşik.
+- `agent_ctrl/` has been removed.
+- No duplicate modules; all runtime and control-plane responsibilities are consolidated under `engine/`.
