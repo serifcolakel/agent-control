@@ -51,6 +51,23 @@ def _consume_oauth_state(state: str) -> bool:
         return _time_mod.monotonic() < expires_at
 
 
+# ── Generic TTL cache (15-minute default) ────────────────────────────────
+_cache_store: dict[str, tuple[float, Any]] = {}
+
+def _cache_get(key: str) -> Any | None:
+    entry = _cache_store.get(key)
+    if entry is None:
+        return None
+    expires_at, value = entry
+    if _time_mod.monotonic() < expires_at:
+        return value
+    del _cache_store[key]
+    return None
+
+def _cache_set(key: str, value: Any, ttl: int = 900) -> None:
+    _cache_store[key] = (_time_mod.monotonic() + ttl, value)
+
+
 def _shell_command(command: str) -> list[str]:
     if platform.system() == "Windows":
         return ["cmd", "/c", command]
@@ -345,8 +362,13 @@ def handle_get_cli_models(handler: Any, query_string: str) -> None:
         tool_id = args.get("tool", ["codex"])[0].strip().lower()
         provider = args.get("provider", ["cli"])[0].strip().lower()
 
+        cache_key = f"cli_models:{tool_id}:{provider}"
+        cached = _cache_get(cache_key)
+        if cached is not None:
+            handler._send_json(cached)
+            return
+
         if provider == "claude":
-            # Direct API models
             models = [
                 {"value": "claude-3-5-sonnet-latest", "label": "Claude 3.5 Sonnet (Latest)"},
                 {"value": "claude-3-5-haiku-latest", "label": "Claude 3.5 Haiku (Latest)"},
@@ -355,11 +377,15 @@ def handle_get_cli_models(handler: Any, query_string: str) -> None:
                 {"value": "claude-3-5-haiku-20241022", "label": "Claude 3.5 Haiku (20241022)"},
                 {"value": "claude-3-opus-20240229", "label": "Claude 3 Opus (20240229)"}
             ]
-            handler._send_json({"items": models})
+            resp = {"items": models}
+            _cache_set(cache_key, resp)
+            handler._send_json(resp)
             return
 
         if provider == "noop":
-            handler._send_json({"items": []})
+            resp = {"items": []}
+            _cache_set(cache_key, resp)
+            handler._send_json(resp)
             return
 
         if provider == "cli":
@@ -390,11 +416,15 @@ def handle_get_cli_models(handler: Any, query_string: str) -> None:
                                         models_data = data["models"]
                                         if isinstance(models_data, list):
                                             items = [{"value": m.get("slug"), "label": m.get("display_name", m.get("slug"))} for m in models_data if isinstance(m, dict) and m.get("slug")]
-                                            handler._send_json({"items": items})
+                                            resp = {"items": items}
+                                            _cache_set(cache_key, resp)
+                                            handler._send_json(resp)
                                             return
                                     elif isinstance(data, list):
                                         items = [{"value": m.get("slug") or m.get("value"), "label": m.get("display_name") or m.get("label") or m.get("slug")} for m in data if isinstance(m, dict) and (m.get("slug") or m.get("value"))]
-                                        handler._send_json({"items": items})
+                                        resp = {"items": items}
+                                        _cache_set(cache_key, resp)
+                                        handler._send_json(resp)
                                         return
                                 except Exception:
                                     pass
@@ -402,7 +432,9 @@ def handle_get_cli_models(handler: Any, query_string: str) -> None:
                             # Fallback to parsing line-by-line (like opencode models)
                             lines = [line.strip() for line in output.splitlines() if line.strip()]
                             items = [{"value": line, "label": line} for line in lines if not line.startswith("Usage:") and not line.startswith("Commands:")]
-                            handler._send_json({"items": items})
+                            resp = {"items": items}
+                            _cache_set(cache_key, resp)
+                            handler._send_json(resp)
                             return
                         else:
                             logging.warning("CLI models command failed with code %d: %s", res.returncode, res.stderr)

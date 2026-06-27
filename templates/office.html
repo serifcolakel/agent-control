@@ -1375,28 +1375,8 @@
             Clone & Register Project
           </div>
 
-          <!-- GitHub repositories browser (shows only if logged in) -->
-          <div id="git-github-repos-container" style="
-                display: none;
-                margin-bottom: 12px;
-                padding: 10px;
-                background: rgba(129, 236, 255, 0.05);
-                border: 1px solid rgba(129, 236, 255, 0.15);
-                border-radius: 4px;
-              ">
-            <div class="ctrl-label" style="font-size: 0.65rem; color: var(--primary)"
-              data-i18n="title_your_github_repos">
-              Your GitHub Repositories
-            </div>
-            <select id="git-github-repos-select" class="ctrl-select" style="width: 100%; margin-top: 4px"
-              onchange="onSelectGitHubRepo(this.value)">
-              <option value="" data-i18n="option_choose_repo">
-                -- Choose a Repository --
-              </option>
-            </select>
-          </div>
           <div id="git-github-repos-fallback" style="
-                margin-bottom: 12px;
+                margin-bottom: 10px;
                 font-size: 0.65rem;
                 color: var(--on-surface-muted);
               " data-i18n-html="msg_github_browse_tip">
@@ -1408,8 +1388,18 @@
           <div class="ctrl-label" data-i18n="field_git_url">
             Git Repository URL
           </div>
-          <input id="gp-repo-url" class="ctrl-input" placeholder="e.g. https://github.com/user/repo.git"
-            style="width: 100%; margin-bottom: 10px" oninput="onRepoUrlInput(this.value)" />
+          <div style="position: relative; width: 100%; margin-bottom: 10px">
+            <input id="gp-repo-url" class="ctrl-input" list="github-repos-list"
+              placeholder="e.g. https://github.com/user/repo.git"
+              style="width: 100%" oninput="onRepoUrlInput(this.value)" autocomplete="off" />
+            <datalist id="github-repos-list"></datalist>
+            <div id="git-github-repos-loading" style="
+                  display: none;
+                  font-size: 0.6rem;
+                  color: var(--on-surface-muted);
+                  margin-top: 2px;
+                ">Loading GitHub repositories...</div>
+          </div>
 
           <div class="ctrl-label" data-i18n="field_branch">Branch</div>
           <input id="gp-branch" class="ctrl-input" placeholder="main" style="width: 100%; margin-bottom: 10px"

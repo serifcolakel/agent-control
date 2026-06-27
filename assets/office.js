@@ -2139,7 +2139,7 @@ function closePromptEditor() {
 }
 async function openGitProjectsModal() {
 	document.getElementById("git-projects-backdrop").classList.add("open");
-	await loadGitProjects();
+	await Promise.all([loadGitProjects(), loadGitHubReposBrowser()]);
 }
 function closeGitProjectsModal() {
 	document.getElementById("git-projects-backdrop").classList.remove("open");
@@ -3734,32 +3734,52 @@ async function loadGitProjects() {
 }
 
 async function loadGitHubReposBrowser() {
-	const selectContainer = document.getElementById("git-github-repos-container");
 	const fallbackContainer = document.getElementById(
 		"git-github-repos-fallback",
 	);
-	const select = document.getElementById("git-github-repos-select");
+	const datalist = document.getElementById("github-repos-list");
+	const loading = document.getElementById("git-github-repos-loading");
 
 	const userCookie = getCookie("github_user");
 	if (!userCookie) {
-		if (selectContainer) selectContainer.style.display = "none";
 		if (fallbackContainer) fallbackContainer.style.display = "block";
+		if (loading) loading.style.display = "none";
 		return;
 	}
 
 	try {
 		const user = JSON.parse(atob(userCookie));
 		const token = user.access_token;
+		const login = user.login || "";
 		if (!token) {
-			if (selectContainer) selectContainer.style.display = "none";
 			if (fallbackContainer) fallbackContainer.style.display = "block";
+			if (loading) loading.style.display = "none";
 			return;
 		}
 
-		if (selectContainer) selectContainer.style.display = "block";
-		if (fallbackContainer) fallbackContainer.style.display = "none";
+		const cacheKey = "github_repos_" + login;
+		const cacheTTL = 15 * 60 * 1000;
+		const cachedRaw = localStorage.getItem(cacheKey);
+		if (cachedRaw) {
+			try {
+				const cached = JSON.parse(cachedRaw);
+				if (Date.now() - cached.ts < cacheTTL && cached.repos) {
+					if (fallbackContainer) fallbackContainer.style.display = "none";
+					if (loading) loading.style.display = "none";
+					datalist.innerHTML = "";
+					cached.repos.forEach((repo) => {
+						const opt = document.createElement("option");
+						opt.value = repo.clone_url;
+						opt.label = repo.full_name + (repo.private ? " (Private)" : "");
+						datalist.appendChild(opt);
+					});
+					return;
+				}
+			} catch (_) {}
+		}
 
-		select.innerHTML = '<option value="">Loading repositories...</option>';
+		if (fallbackContainer) fallbackContainer.style.display = "none";
+		if (loading) loading.style.display = "block";
 
 		const res = await fetch(
 			"https://api.github.com/user/repos?per_page=100&sort=updated",
@@ -3775,27 +3795,33 @@ async function loadGitHubReposBrowser() {
 			throw new Error("GitHub API responded with status " + res.status);
 
 		const repos = await res.json();
-		select.innerHTML = '<option value="">-- Choose a Repository --</option>';
+		if (loading) loading.style.display = "none";
+		datalist.innerHTML = "";
+
+		const cacheData = repos.map((r) => ({
+			clone_url: r.clone_url,
+			full_name: r.full_name,
+			private: r.private,
+		}));
+		localStorage.setItem(
+			cacheKey,
+			JSON.stringify({ ts: Date.now(), repos: cacheData }),
+		);
+
 		repos.forEach((repo) => {
 			const opt = document.createElement("option");
 			opt.value = repo.clone_url;
-			opt.textContent = repo.full_name + (repo.private ? " (Private)" : "");
-			select.appendChild(opt);
+			opt.label = repo.full_name + (repo.private ? " (Private)" : "");
+			datalist.appendChild(opt);
 		});
 	} catch (e) {
 		console.error("Failed to load user repositories", e);
-		if (selectContainer) selectContainer.style.display = "none";
+		if (loading) loading.style.display = "none";
 		if (fallbackContainer) {
 			fallbackContainer.style.display = "block";
 			fallbackContainer.innerHTML = `⚠️ <em>Failed to load GitHub repos: ${escapeHtml(e.message)}</em>`;
 		}
 	}
-}
-
-function onSelectGitHubRepo(url) {
-	if (!url) return;
-	document.getElementById("gp-repo-url").value = url;
-	onRepoUrlInput(url);
 }
 
 function onRepoUrlInput(url) {
