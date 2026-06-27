@@ -278,6 +278,10 @@ class AgentManager:
                 plist_path = Path(cfg.plist_path)
                 if plist_path.exists():
                     plist_path.unlink()
+                if platform.system() == "Linux":
+                    timer_path = Path(str(plist_path).replace(".service", ".timer"))
+                    if timer_path.exists():
+                        timer_path.unlink()
                 if lock and Path(lock).exists():
                     Path(lock).unlink()
                 send_telegram_message(f"⏹ *{role}* service removed.")

@@ -83,7 +83,15 @@ class AgentConfig:
 
     @property
     def plist_path(self) -> str:
-        raw = self.runtime.get("plist", f"~/Library/LaunchAgents/{self.launchd_label}.plist")
+        import platform
+        system = platform.system()
+        if system == "Darwin":
+            default_path = f"~/Library/LaunchAgents/{self.launchd_label}.plist"
+        elif system == "Linux":
+            default_path = f"~/.config/systemd/user/{self.launchd_label}.service"
+        else:
+            default_path = f"~/.agentctrl/{self.launchd_label}.xml"
+        raw = self.runtime.get("plist") or default_path
         return str(Path(raw).expanduser())
 
     @property

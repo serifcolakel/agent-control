@@ -56,8 +56,72 @@ def get_managed_services(service_filter: str = "agentctrl") -> list[dict[str, An
                         "status": parts[1],
                         "name": name,
                     })
+        elif platform.system() == "Linux":
+            result = subprocess.run(
+                ["systemctl", "--user", "list-units", f"{service_filter}*", "--all", "--no-legend"],
+                capture_output=True, text=True, check=False, timeout=10
+            )
+            parsed: list[dict[str, Any]] = []
+            for line in result.stdout.strip().split("\n"):
+                if not line.strip():
+                    continue
+                parts = line.split()
+                if len(parts) >= 4:
+                    unit = parts[0]
+                    name_raw = unit.replace(".service", "").replace(".timer", "")
+                    name = name_raw.replace("agentctrl-", "com.agentctrl.")
+                    
+                    active = parts[2]
+                    sub = parts[3]
+                    pid = "-"
+                    if active == "active" and sub == "running":
+                        show_res = subprocess.run(
+                            ["systemctl", "--user", "show", unit, "--property=MainPID"],
+                            capture_output=True, text=True, check=False, timeout=2
+                        )
+                        for val in show_res.stdout.splitlines():
+                            if val.startswith("MainPID="):
+                                pid_val = val.split("=")[1].strip()
+                                if pid_val and pid_val != "0":
+                                    pid = pid_val
+                    
+                    existing = next((x for x in parsed if x["name"] == name), None)
+                    if existing:
+                        if existing["pid"] == "-" and pid != "-":
+                            existing["pid"] = pid
+                            existing["status"] = sub
+                        continue
+                        
+                    parsed.append({
+                        "pid": pid,
+                        "status": sub,
+                        "name": name,
+                    })
+        elif platform.system() == "Windows":
+            result = subprocess.run(
+                ["schtasks", "/query", "/fo", "csv", "/nh"],
+                capture_output=True, text=True, check=False, timeout=10
+            )
+            parsed: list[dict[str, Any]] = []
+            import csv
+            import io
+            reader = csv.reader(io.StringIO(result.stdout.strip()))
+            for row in reader:
+                if len(row) >= 3:
+                    task_path = row[0]
+                    task_name = task_path.lstrip("\\")
+                    if "AgentCtrl_" in task_name or "com.agentctrl." in task_name:
+                        agent_id = task_name.replace("AgentCtrl_", "").replace("com.agentctrl.", "")
+                        name = f"com.agentctrl.{agent_id}"
+                        status = row[2]
+                        pid = "1" if status == "Running" else "-"
+                        parsed.append({
+                            "pid": pid,
+                            "status": status,
+                            "name": name,
+                        })
         else:
-            logging.info("sysinfo: skipping launchctl on %s platform", platform.system())
+            logging.info("sysinfo: skipping service manager on %s platform", platform.system())
             parsed = []
         with _services_cache_lock:
             _services_cache = parsed
@@ -81,7 +145,7 @@ def get_system_info(service_filter: str = "agentctrl", project_root: Path | None
         info["native_services"] = get_managed_services(service_filter)
         system = platform.system()
 
-        if system == "Darwin":
+        if system in ("Darwin", "Linux"):
             result = subprocess.run(
                 ["ps", "aux"],
                 capture_output=True, text=True, timeout=10
