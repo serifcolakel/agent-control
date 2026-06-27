@@ -2104,10 +2104,26 @@
     }
 
     .actions-dropdown .dropdown-trigger {
-      display: inline-flex !important;
+      display: none !important;
     }
 
     .actions-dropdown .dropdown-content {
+      display: flex !important;
+      flex-direction: row;
+      align-items: center;
+      position: static;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      gap: 12px;
+    }
+
+    #dossier-actions-dropdown .dropdown-trigger {
+      display: inline-flex !important;
+    }
+
+    #dossier-actions-dropdown .dropdown-content {
       display: none !important;
       position: absolute;
       right: 0;
@@ -2123,7 +2139,7 @@
       z-index: 1010;
     }
 
-    .actions-dropdown.open .dropdown-content {
+    #dossier-actions-dropdown.open .dropdown-content {
       display: flex !important;
     }
 
