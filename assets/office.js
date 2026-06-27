@@ -2999,7 +2999,6 @@ async function selectAgent(id) {
 	_dossierId = id;
 	await refreshAgentStates();
 	await loadAvailableSkills();
-	setSelectedSkills(a.skills);
 	renderCards();
 	renderDesks();
 	await loadCtrlAgents();
@@ -3050,7 +3049,6 @@ async function newAgentForm() {
 	document.getElementById("c-docs").value = "";
 	document.getElementById("ctrl-prompt-path").textContent = "-";
 	document.getElementById("ctrl-docs-path").textContent = "-";
-	setSelectedSkills([]);
 	document.getElementById("ctrl-status").textContent = "New agent form";
 	updateCliDocsLinks("codex");
 	updateModelSuggestions();
@@ -3116,7 +3114,6 @@ function buildPayload() {
 	const runWithoutTasks = !!document.getElementById("c-run-without-tasks")
 		.checked;
 	const prompt = document.getElementById("c-prompt").value;
-	const skills = getSelectedSkills();
 
 	const gitRepo = document.getElementById("c-git-repo").value.trim();
 	const gitBranch =
@@ -3197,7 +3194,6 @@ function buildPayload() {
 		model,
 		prompt,
 		instruction: prompt,
-		skills,
 		task_source: taskSource,
 		git_config: { repo: gitRepo, branch: gitBranch, target_dir: gitTargetDir },
 		states,
@@ -3294,6 +3290,7 @@ async function refreshAgentStates() {
 }
 
 let availableSkills = [];
+let _expandedSkill = null;
 async function loadAvailableSkills() {
 	const container = document.getElementById("c-skills-list");
 	if (!container) return;
@@ -3316,34 +3313,54 @@ function renderSkillsList() {
 			'<span class="ctrl-mini">No skills found in .agents/skills folders.</span>';
 		return;
 	}
+	_expandedSkill = null;
 	container.innerHTML = availableSkills
 		.map(
-			(s) => `
-        <label class="skill-item">
-          <input type="checkbox" value="${escapeHtml(s.name)}" class="c-skill-checkbox">
-          <div class="skill-item-body">
-            <div class="skill-item-name">${escapeHtml(s.name)}</div>
-            <div class="skill-item-desc">${escapeHtml(truncateSkillDesc(s.description || ""))}</div>
+			(s, i) => `
+        <div class="skill-item ${_expandedSkill === s.name ? "expanded" : ""}" data-skill="${escapeHtml(s.name)}">
+          <div class="skill-item-header" onclick="toggleSkillContent('${escapeHtml(s.name)}')">
+            <svg class="skill-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l2.4 7.2H22l-6 4.8 2.4 7.2L12 16l-6.4 4.8L8 14l-6-4.8h7.6z"/>
+            </svg>
+            <div class="skill-item-body">
+              <div class="skill-item-name">${escapeHtml(s.name)}</div>
+              <div class="skill-item-desc">${escapeHtml(truncateSkillDesc(s.description || ""))}</div>
+            </div>
+            <svg class="skill-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
           </div>
-        </label>`,
+          <div class="skill-item-content">${renderSkillContent(s)}</div>
+        </div>
+        ${i < availableSkills.length - 1 ? '<div class="skill-divider"></div>' : ""}`,
 		)
 		.join("");
 }
+function toggleSkillContent(name) {
+	const allItems = document.querySelectorAll(".skill-item");
+	allItems.forEach((item) => {
+		const isTarget = item.dataset.skill === name;
+		if (isTarget) {
+			item.classList.toggle("expanded");
+		} else {
+			item.classList.remove("expanded");
+		}
+		if (isTarget) {
+			item.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		}
+	});
+}
+function renderSkillContent(s) {
+	if (!s.content) return '<div class="skill-content-empty">No content</div>';
+	const html = marked.parse(s.content);
+	return `<div class="skill-content-preview">${html}</div>`;
+}
 function truncateSkillDesc(text) {
+	if (!text) return "";
 	if (text.length <= 120) return text;
 	return text.slice(0, 117) + "...";
 }
-function getSelectedSkills() {
-	return Array.from(document.querySelectorAll(".c-skill-checkbox:checked")).map(
-		(cb) => cb.value,
-	);
-}
-function setSelectedSkills(names) {
-	const set = new Set(names || []);
-	document.querySelectorAll(".c-skill-checkbox").forEach((cb) => {
-		cb.checked = set.has(cb.value);
-	});
-}
+
 
 async function deleteAgent() {
 	if (!selectedAgentId) {

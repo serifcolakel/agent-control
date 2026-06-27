@@ -480,9 +480,11 @@ def _discover_skills(search_roots: list[Path]) -> list[dict[str, Any]]:
             seen.add(name)
             skill_md = entry / "SKILL.md"
             description = ""
+            content = ""
             if skill_md.is_file():
                 try:
                     text = skill_md.read_text(encoding="utf-8").strip()
+                    content = text
                     if text.startswith("---"):
                         _, _, body = text.split("---", 2)
                         text = body.strip()
@@ -496,6 +498,7 @@ def _discover_skills(search_roots: list[Path]) -> list[dict[str, Any]]:
                 "path": str(entry),
                 "source": str(root),
                 "description": description,
+                "content": content,
             })
     return skills
 

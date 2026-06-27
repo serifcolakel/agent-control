@@ -1319,3 +1319,9 @@ This document contains the archive of completed catalog items from `AGENTS.md` (
   - Fix: Added delete agent button in dossier footer with localized confirm dialog. Fixed dropdown-divider orientation (vertical on desktop horizontal flex, horizontal on mobile vertical flex). Folded secondary dossier actions (RUN ONCE, CLEAR COOLDOWN, HALT NODE, UNINSTALL, TEST PROVIDER, PREVIEW TASKS, DELETE AGENT) into a `MORE ▾` dropdown; kept EDIT AGENT, REBOOT AGENT, INSTALL, CLEAR RUNTIME as inline primary buttons on desktop. Scoped all dropdown changes to dossier only — header CONSOLE MENU retains inline desktop behavior.
   - Verify: `node -e "new Function(require('fs').readFileSync('assets/office.js','utf8'))"` — clean
 
+- [x] **P27-K** Skills selector redesign — icon, markdown viewer, no checkboxes
+  - Target: `engine/routes.py`, `assets/office.js`, `assets/office.css`
+  - Fix: Removed checkbox-based skill selection from control plane. Replaced with clickable skill items showing a sparkle icon, name, and description. Click expands inline to render full SKILL.md content via `marked.parse()` with proper markdown styling (headings, code blocks, lists, blockquotes). Added dividers between entries and chevron animation for expand/collapse. Removed `getSelectedSkills()` / `setSelectedSkills()` and cleaned up agent save/load references.
+  - Added `content` (full SKILL.md text) to the `/api/skills` response payload.
+  - Verify: `node -e "new Function(require('fs').readFileSync('assets/office.js','utf8'))"` — clean, `python3 -m compileall engine/routes.py` — clean
+
