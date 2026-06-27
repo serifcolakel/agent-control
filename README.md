@@ -9,13 +9,11 @@ The project exists to replace duplicated per-agent scripts with one unified, dyn
 - Defines multiple agents from one shared configuration model.
 - Runs agents continuously or once on demand.
 - Connects agents to task sources:
-  - Linear
   - GitHub
   - local task folders
 - Executes work through provider adapters:
   - generic CLI commands
   - Claude
-  - OpenAI
   - noop/testing provider
 - Manages macOS `launchd` services for native background execution.
 - Stores runtime state in SQLite databases per agent.
@@ -33,11 +31,12 @@ The project exists to replace duplicated per-agent scripts with one unified, dyn
 │   ├── control_plane.py   # Agent/settings/secrets/prompt management
 │   ├── orchestrator.py    # Task cycle orchestration
 │   ├── provider_*.py      # LLM / CLI provider adapters
-│   ├── tracker_*.py       # Linear, GitHub, and local task adapters
+│   ├── tracker_*.py       # GitHub and local task adapters
 │   ├── launchd.py         # macOS launchd helpers
 │   ├── plist.py           # plist rendering
 │   └── prompts/           # Default prompt files
-├── assets/                # UI icons and favicon
+├── assets/                # UI assets (CSS, JS, icons)
+├── templates/             # UI HTML templates
 ├── data/                  # Runtime agent data
 ├── references/            # Reference implementations / legacy material
 ├── registry.json          # Legacy-compatible agent registry

@@ -26,8 +26,8 @@ Bu repo artık tek paket yapısı ile çalışır: `engine/`.
 - `engine/config.py`: `registry.json` tabanlı agent config modeli ve env override yükleme.
 - `engine/control_plane.py`: Dashboard tarafı control-plane (DB + registry sync + prompt/settings/secrets).
 - `engine/orchestrator.py`: Agent cycle yönetimi.
-- `engine/provider_*.py`: LLM/CLI yürütme adaptörleri (`cli`, `claude`, `openai`, `noop`).
-- `engine/tracker_*.py`: Task source adaptörleri (`linear`, `github`, `local`).
+- `engine/provider_*.py`: LLM/CLI yürütme adaptörleri (`cli`, `claude`, `noop`).
+- `engine/tracker_*.py`: Task source adaptörleri (`github`, `local`).
 - `engine/plist.py`, `engine/launchd.py`: macOS launchd service üretimi ve yönetimi.
 - `engine/office_registry.py`: Office görünümü için agent listesi projeksiyonu.
 - `engine/legacy_import.py`: eski klasör/env yapılarından agent import dönüşümü.

@@ -14,7 +14,9 @@
       "tests/**",
       "AGENTS.md",
       "ARCHITECTURE.md",
-      "ROADMAP.md"
+      "ROADMAP.md",
+      "README.md",
+      "assets/**"
     ],
     "forbidden_paths": [
       "desktop/**",

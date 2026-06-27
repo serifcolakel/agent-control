@@ -14,9 +14,11 @@
 
 | File / Dir | Responsibility |
 |---|---|
-| `office.py` | Browser UI + HTTP API + control plane surface (3 761 lines — needs decomposition) |
+| `office.py` | Local console HTTP server entrypoint and request dispatcher (~250 lines) |
 | `runner.py` | Agent runtime entrypoint and loop |
-| `engine/` | Shared runtime: config, orchestration, providers, trackers, memory, notifications, launchd |
+| `engine/` | Shared runtime: config, orchestration, providers, trackers, memory, notifications, launchd, office_engine, agent_manager, sysinfo, routes |
+| `assets/` | Frontend static files: CSS and JS assets |
+| `templates/` | Frontend HTML templates |
 | `desktop/` | Tauri desktop app — **IGNORE in this governance scope** |
 
 Long-term direction (`ROADMAP.md`): migrate `office.py` feature set to a Tauri desktop app with Rust/Go core.
@@ -76,41 +78,6 @@ The loop never ends — when the catalog is complete, the agent may expand it.
 ## 4. Improvement Catalog
 
 > Status key: `[ ]` open · `[/]` in progress · `[x]` done · `[BLOCKED: reason]` blocked
-
-### P0 — office.py Decomposition (Critical)
-
-`office.py` is 3 761 lines. It must be decomposed without breaking the running server.
-Each extraction must leave `office.py` importing from the new module — not duplicating logic.
-
-- [x] **P0-A** Extract HTML template string to `templates/office.html`
-  - Target: `TEMPLATE = r"""..."""` block (~2 800 lines, line ~841 onward)
-  - New file: `templates/office.html`
-  - office.py change: `TEMPLATE = Path("templates/office.html").read_text(encoding="utf-8")`
-  - Verify: server still serves `/` correctly after extraction
-
-- [x] **P0-B** Extract `OfficeEngine` class to `engine/office_engine.py`
-  - Target: `class OfficeEngine` with `parse_db_state` and `parse_log` (~190 lines)
-  - New file: `engine/office_engine.py`
-  - office.py change: `from engine.office_engine import OfficeEngine`
-  - Verify: `python3 -m compileall office.py engine/office_engine.py`
-
-- [x] **P0-C** Extract `AgentManager` class to `engine/agent_manager.py`
-  - Target: `class AgentManager` (~240 lines)
-  - New file: `engine/agent_manager.py`
-  - office.py change: `from engine.agent_manager import AgentManager`
-  - Verify: agent actions (start/stop/restart) still work via API
-
-- [x] **P0-D** Extract system info functions to `engine/sysinfo.py`
-  - Target: `get_managed_services()` and `get_system_info()` (~65 lines)
-  - New file: `engine/sysinfo.py`
-  - office.py change: `from engine.sysinfo import get_system_info, get_managed_services`
-  - Verify: `/api/sysinfo` still returns correct data
-
-- [x] **P0-E** Extract HTTP route handlers to `engine/routes.py`
-  - Target: `do_GET`, `do_POST`, `do_PUT`, `do_DELETE` logic blocks (move business logic; keep HTTP dispatch in `OfficeHandler`)
-  - New file: `engine/routes.py` with named handler functions
-  - office.py change: `OfficeHandler` delegates to route functions
-  - Verify: all API endpoints respond correctly
 
 ### P1 — Type Hints and Code Quality
 
@@ -1390,8 +1357,9 @@ office.py
 runner.py
 engine/*.py
 engine/prompts/*.md
-templates/            ← new directory from P0-A
-tests/                ← new directory from P3
+assets/
+templates/
+tests/
 AGENTS.md             ← to mark catalog items complete or add new items
 ARCHITECTURE.md       ← to reflect structural changes
 ```
