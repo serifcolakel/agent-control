@@ -268,6 +268,32 @@ def handle_get_directories(handler: Any, control_plane: Any, query_string: str) 
         handler._send_json({"error": str(e)})
 
 
+def handle_get_terminal_open(handler: Any, query_string: str) -> None:
+    """Open Terminal.app in the given directory (macOS only)."""
+    try:
+        params = parse_qs(query_string)
+        dir_path = (params.get("dir") or [None])[0]
+        if not dir_path:
+            handler._send_json({"error": "Missing 'dir' query parameter"})
+            return
+        if platform.system() != "Darwin":
+            handler._send_json({"error": "Only supported on macOS"})
+            return
+        resolved = Path(dir_path).expanduser().resolve()
+        if not resolved.is_dir():
+            handler._send_json({"error": f"Directory does not exist: {resolved}"})
+            return
+        subprocess.Popen(
+            ["open", "-a", "Terminal", str(resolved)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        handler._send_json({"ok": True, "dir": str(resolved)})
+    except Exception as e:
+        logging.warning("routes: handle_get_terminal_open failed: %s", e)
+        handler._send_json({"error": str(e)})
+
+
 def handle_get_settings(handler: Any, control_plane: Any) -> None:
     handler._send_json(control_plane.get_settings())
 

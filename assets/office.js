@@ -1324,6 +1324,21 @@ function escapeHtml(str) {
 		.replace(/'/g, "&#39;");
 }
 
+function openTerminal(dir) {
+	const url = "/api/terminal/open?dir=" + encodeURIComponent(dir);
+	fetch(url)
+		.then((r) => r.json())
+		.then((d) => {
+			if (d.error) console.warn("openTerminal:", d.error);
+		})
+		.catch((e) => console.warn("openTerminal fetch error:", e));
+}
+function terminalButtonHtml(a) {
+	const dir = a.runtime && a.runtime.working_dir;
+	if (!dir || dir === "." || dir === "[Clone from Git...]" || dir === "") return "";
+	return `<button class="btn btn-secondary dossier-primary" onclick="openTerminal('${escapeHtml(dir)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>OPEN TERMINAL</button>`;
+}
+
 // ── DOSSIER MODAL ─────────────────────────────────
 function updateDossierData(id) {
 	if (!id) return;
@@ -1430,6 +1445,7 @@ function updateDossierData(id) {
         <button class="btn btn-secondary dossier-primary" onclick="agentAction('${encodeURIComponent(a.id)}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
         <button class="btn btn-secondary dossier-primary" onclick="agentAction('${encodeURIComponent(a.id)}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
         <button class="btn btn-secondary dossier-primary" onclick="clearAgentRuntime('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
+        ${terminalButtonHtml(a)}
         <!-- Secondary + mobile actions dropdown -->
         <div class="actions-dropdown" id="dossier-actions-dropdown">
           <button class="btn btn-secondary dropdown-trigger" onclick="toggleDropdown(event, 'dossier-actions-dropdown')">

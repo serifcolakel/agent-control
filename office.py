@@ -82,6 +82,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_agent_runs(self, manager, path.split("/")[-2], parsed.query)
         elif path == "/api/fs/dirs":
             routes.handle_get_directories(self, control_plane, parsed.query)
+        elif path == "/api/terminal/open":
+            routes.handle_get_terminal_open(self, parsed.query)
         elif path == "/api/settings":
             routes.handle_get_settings(self, control_plane)
         elif path == "/api/settings/cli-tools":
