@@ -1219,3 +1219,51 @@ This document contains the archive of completed catalog items from `AGENTS.md` (
   - Target: `engine/orchestrator.py:251-258`
   - Fix: Fall back to `None` (default cwd) when `target_repo_dir` is empty/`.`
   - Verify: `python3 -m compileall engine/orchestrator.py`
+
+### P26 — Cross-Platform Background Service Support (Linux & Windows)
+
+- [x] **P26-A** Dynamic plist/service file paths based on host OS
+  - Target: `engine/config.py`
+  - Fix: Resolved dynamically to `~/Library/LaunchAgents/...` on Darwin, `~/.config/systemd/user/...` on Linux, and `~/.agentctrl/...` on Windows.
+  - Verify: `python3 -m pytest tests/`
+
+- [x] **P26-B** Linux Systemd service and timer configuration generators
+  - Target: `engine/plist.py`
+  - Fix: Added `render_systemd_service()` and `render_systemd_timer()` template generators.
+  - Verify: Unit tests checking template placeholders.
+
+- [x] **P26-C** Windows Task Scheduler XML configuration generators
+  - Target: `engine/plist.py`
+  - Fix: Added `render_windows_task_xml()` template generator with execution command wrapping and redirection logs.
+  - Verify: Unit tests checking XML output structure.
+
+- [x] **P26-D** Cross-platform service bootstrap and bootout management commands
+  - Target: `engine/launchd.py`
+  - Fix: Added commands to execute `systemctl --user daemon-reload/enable/start/stop/disable` on Linux and `schtasks /create` `/run` `/end` `/delete` on Windows.
+  - Verify: Compilation checks.
+
+- [x] **P26-E** Cross-platform dashboard service status parsing and monitoring
+  - Target: `engine/sysinfo.py`
+  - Fix: Added `systemctl --user list-units` parser on Linux and `schtasks /query /fo csv` parser on Windows, normalizing statuses to `com.agentctrl.<id>`. Enabled CPU/RAM POSIX process monitoring on Linux.
+  - Verify: `python3 -m pytest tests/test_sysinfo.py`
+
+- [x] **P26-F** Clean uninstallation of systemd timer and service units
+  - Target: `engine/agent_manager.py`
+  - Fix: Unlink timer config files during uninstallation if present.
+  - Verify: Unit tests for uninstall sequence.
+
+- [x] **P26-G** Added comprehensive unit test coverage for systemctl and schtasks state parsers
+  - Target: `tests/test_sysinfo.py`
+  - Fix: Rewrote assertions for Linux POSIX processes and added mocked unit tests for systemd and schtasks outputs.
+  - Verify: `python3 -m pytest tests/test_sysinfo.py`
+
+- [x] **P26-H** Clean up legacy unused scripts
+  - Target: root folder
+  - Fix: Deleted `import_legacy.py` and `migrate_launchd.py` to keep the active repository tidy.
+  - Verify: Check folder files list.
+
+- [x] **P26-I** Translate architecture documentation to English
+  - Target: `ARCHITECTURE.md`
+  - Fix: Translated architecture layout and rules into English.
+  - Verify: Visual inspection.
+
