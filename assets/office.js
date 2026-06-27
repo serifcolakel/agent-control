@@ -1425,24 +1425,34 @@ function updateDossierData(id) {
 
 	document.getElementById("d-footer").innerHTML = `
         <button class="btn btn-ghost" onclick="closeDossier()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>CLOSE DOSSIER</button>
+        <!-- Primary inline buttons (desktop only) -->
+        <button class="btn btn-primary dossier-primary" onclick="editAgentFromDossier('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>EDIT AGENT</button>
+        <button class="btn btn-secondary dossier-primary" onclick="agentAction('${encodeURIComponent(a.id)}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
+        <button class="btn btn-secondary dossier-primary" onclick="agentAction('${encodeURIComponent(a.id)}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
+        <button class="btn btn-secondary dossier-primary" onclick="clearAgentRuntime('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
+        <!-- Secondary + mobile actions dropdown -->
         <div class="actions-dropdown" id="dossier-actions-dropdown">
           <button class="btn btn-secondary dropdown-trigger" onclick="toggleDropdown(event, 'dossier-actions-dropdown')">
-            ACTIONS ▾
+            MORE ▾
           </button>
           <div class="dropdown-content">
-            <button class="btn btn-primary" onclick="editAgentFromDossier('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>EDIT AGENT</button>
+            <!-- Primary actions repeated for mobile (hidden on desktop) -->
+            <button class="btn btn-primary dossier-mobile-action" onclick="editAgentFromDossier('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>EDIT AGENT</button>
+            <button class="btn btn-secondary dossier-mobile-action" onclick="agentAction('${encodeURIComponent(a.id)}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
+            <button class="btn btn-secondary dossier-mobile-action" onclick="agentAction('${encodeURIComponent(a.id)}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
+            <button class="btn btn-secondary dossier-mobile-action" onclick="clearAgentRuntime('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
+            <div class="dropdown-divider dossier-mobile-action"></div>
+            <!-- Secondary actions -->
             <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','run_once')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 9-14 9V3z"/></svg>RUN ONCE</button>
             <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','clear_cooldown','${encodeURIComponent(a.task_id || "")}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>CLEAR COOLDOWN</button>
             <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','stop')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12"/></svg>HALT NODE</button>
-            <button class="btn btn-secondary" onclick="clearAgentRuntime('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/><path d="M10 10v6M14 10v6"/></svg>CLEAR RUNTIME</button>
-            <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','install')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16"/></svg>INSTALL</button>
             <button class="btn btn-secondary" onclick="agentAction('${encodeURIComponent(a.id)}','uninstall')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>UNINSTALL</button>
             <button class="btn btn-gold" onclick="openProviderTest('${encodeURIComponent(a.id)}','${encodeURIComponent(a.role || a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>TEST PROVIDER</button>
             <button class="btn btn-secondary" onclick="openTaskPreview('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>PREVIEW TASKS</button>
-            <button class="btn btn-primary" onclick="agentAction('${encodeURIComponent(a.id)}','restart')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07"/></svg>REBOOT AGENT</button>
             <div class="dropdown-divider"></div>
             <button class="btn btn-danger" onclick="deleteAgentFromDossier('${encodeURIComponent(a.id)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6"/></svg>DELETE AGENT</button>
           </div>
+        </div>
         `;
 }
 
