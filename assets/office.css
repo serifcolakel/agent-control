@@ -329,6 +329,79 @@
       flex-shrink: 0;
     }
 
+    .section-label .btn-icon {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--on-surface-muted);
+      cursor: pointer;
+      padding: 2px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, background 0.15s;
+    }
+    .section-label .btn-icon:hover {
+      color: var(--primary);
+      background: var(--surface-hover, rgba(128,128,128,0.12));
+    }
+
+    .cli-status-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cli-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 0;
+      font-size: 0.78rem;
+    }
+
+    .cli-name {
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .cli-badge {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+
+    .cli-installed {
+      background: var(--emerald, #22c55e);
+      color: #fff;
+    }
+
+    .btn-tiny {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid var(--primary);
+      background: transparent;
+      color: var(--primary);
+      transition: background 0.15s, color 0.15s;
+      line-height: 1.4;
+    }
+    .btn-tiny:hover {
+      background: var(--primary);
+      color: var(--surface);
+    }
+    .btn-tiny:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     /* Monitor bars */
     .monitor-item {
       margin-bottom: 14px;

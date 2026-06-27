@@ -426,6 +426,30 @@ def handle_post_cli_tools(handler: Any) -> None:
         handler._send_json({"error": str(e)})
 
 
+def handle_get_cli_install_status(handler: Any) -> None:
+    """Return install status for all known CLI tools."""
+    try:
+        from engine.provider_install import get_all_tools_status
+        handler._send_json(get_all_tools_status())
+    except Exception as e:
+        handler._send_json({"items": [], "error": str(e)})
+
+
+def handle_post_cli_install(handler: Any) -> None:
+    """Install a specific CLI tool by tool_id."""
+    try:
+        body = handler._read_json()
+        tool_id = str(body.get("tool_id", "")).strip().lower()
+        if not tool_id:
+            handler._send_json({"success": False, "error": "tool_id is required"})
+            return
+        from engine.provider_install import install_tool
+        result = install_tool(tool_id)
+        handler._send_json(result)
+    except Exception as e:
+        handler._send_json({"success": False, "error": str(e)})
+
+
 _SKILL_DESCRIPTION_MAX_LEN = 240
 
 

@@ -65,6 +65,18 @@ def _resolve_cli_binary(cli_tool: str) -> str:
                 if resolved.exists():
                     return str(resolved)
 
+    # Auto-install if not found — try the primary candidate first, then the exact tool name
+    from engine.provider_install import ensure_tool
+    auto_target = tool if tool in known_tools else (known_tools[0] if known_tools else tool)
+    if ensure_tool(auto_target):
+        resolved = shutil.which(auto_target)
+        if resolved:
+            return resolved
+        for base in _common_cli_dirs():
+            resolved = Path(base) / auto_target
+            if resolved.exists():
+                return str(resolved)
+
     return tool
 
 

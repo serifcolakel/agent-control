@@ -23,6 +23,9 @@ const LOCALES = {
 		events_30: "30 events",
 		time_1m_ago: "1m ago",
 		git_status: "Git Status",
+		cli_tools: "CLI Tools",
+		checking_clis: "Checking installed CLIs...",
+		installing: "Installing...",
 		utc_time: "UTC TIME",
 		sys_active: "SYS_ACTIVE",
 		break_zone: "BREAK ZONE",
@@ -223,6 +226,9 @@ const LOCALES = {
 		events_30: "30 olay",
 		time_1m_ago: "1dk önce",
 		git_status: "Git Durumu",
+		cli_tools: "CLI Araçları",
+		checking_clis: "Yüklenen CLI'lar kontrol ediliyor...",
+		installing: "Yükleniyor...",
 		utc_time: "UTC ZAMANI",
 		sys_active: "SİST_AKTİF",
 		break_zone: "MOLA ALANI",
@@ -910,6 +916,7 @@ function renderAll() {
 	const activeCount = agentData.filter((a) => a.active).length;
 	document.getElementById("agent-count").textContent = activeCount;
 	updateFooterStats();
+	fetchCliStatus();
 }
 
 function updateFooterStats() {
@@ -2561,6 +2568,69 @@ async function loadCliTools() {
 		}
 	} catch (e) {
 		console.error("Failed to load CLI tools", e);
+	}
+}
+
+async function fetchCliStatus() {
+	const container = document.getElementById("cli-status-list");
+	if (!container) return;
+	container.innerHTML = `<div class="no-proc">${t("checking_clis")}</div>`;
+	try {
+		const res = await fetch("/api/cli-install/status");
+		const data = await res.json();
+		const items = data.items || [];
+		if (items.length === 0) {
+			container.innerHTML = `<div class="no-proc">${t("cli_tools_config")}</div>`;
+			return;
+		}
+		container.innerHTML = items
+			.map(
+				(t) => `
+			<div class="cli-status-row" data-tool-id="${t.id}">
+				<span class="cli-name">${t.name || t.id}</span>
+				${
+					t.installed
+						? `<span class="cli-badge cli-installed" title="${t.path || ""}">✓</span>`
+						: `<button class="btn btn-tiny btn-install-cli" onclick="installCliTool('${t.id}', this)" data-i18n="install">${t("install")}</button>`
+				}
+			</div>`,
+			)
+			.join("");
+	} catch (e) {
+		container.innerHTML = `<div class="no-proc" style="color:var(--red)">${e.message}</div>`;
+	}
+}
+
+async function installCliTool(toolId, btn) {
+	if (!btn) return;
+	const prev = btn.textContent;
+	btn.textContent = t("installing");
+	btn.disabled = true;
+	try {
+		const res = await fetch("/api/cli-install", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ tool_id: toolId }),
+		});
+		const data = await res.json();
+		if (data.success) {
+			btn.textContent = "✓";
+			btn.classList.remove("btn-install-cli");
+			btn.classList.add("cli-installed");
+			btn.disabled = true;
+		} else {
+			btn.textContent = "✗";
+			btn.title = data.error || "Install failed";
+			btn.disabled = false;
+			setTimeout(() => {
+				btn.textContent = prev;
+				btn.title = "";
+			}, 3000);
+		}
+	} catch (e) {
+		btn.textContent = "✗";
+		btn.title = e.message;
+		btn.disabled = false;
 	}
 }
 

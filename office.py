@@ -86,6 +86,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_settings(self, control_plane)
         elif path == "/api/settings/cli-tools":
             routes.handle_get_cli_tools(self)
+        elif path == "/api/cli-install/status":
+            routes.handle_get_cli_install_status(self)
         elif path == "/api/skills":
             routes.handle_get_skills(self, PROJECT_ROOT)
         elif path == "/api/secrets":
@@ -127,6 +129,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_post_settings(self, control_plane)
         elif path == "/api/settings/cli-tools":
             routes.handle_post_cli_tools(self)
+        elif path == "/api/cli-install":
+            routes.handle_post_cli_install(self)
         elif path == "/api/secrets":
             routes.handle_post_secrets(self, control_plane)
         elif path == "/api/test/notification":

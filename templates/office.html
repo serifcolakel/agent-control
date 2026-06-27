@@ -188,6 +188,26 @@
         </div>
       </div>
 
+      <!-- CLI Tools Status -->
+      <div class="sidebar-section alt" id="cli-status-section">
+        <div class="section-label">
+          <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke-linecap="round"/>
+          </svg>
+          <span data-i18n="cli_tools">CLI Tools</span>
+          <button class="btn-icon btn-reload-clis" onclick="fetchCliStatus()" title="Refresh CLI status">
+            <svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+              <path d="M1 4v6h6M23 20v-6h-6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="cli-status-list" id="cli-status-list">
+          <div class="no-proc" data-i18n="checking_clis">Checking installed CLIs...</div>
+        </div>
+      </div>
+
       <!-- Sessions -->
       <div class="sidebar-section">
         <div class="section-label">
