@@ -3319,12 +3319,19 @@ function renderSkillsList() {
 	container.innerHTML = availableSkills
 		.map(
 			(s) => `
-        <label title="${escapeHtml(s.description || "")}" style="display:flex;align-items:center;gap:6px;font-size:0.65rem;color:var(--on-surface-dim);cursor:pointer;padding:4px 8px;background:rgba(255,255,255,0.04);border-radius:4px;border:1px solid rgba(255,255,255,0.06);transition:background 0.15s">
-          <input type="checkbox" value="${escapeHtml(s.name)}" class="c-skill-checkbox" style="accent-color:var(--primary)">
-          ${escapeHtml(s.name)}
+        <label class="skill-item">
+          <input type="checkbox" value="${escapeHtml(s.name)}" class="c-skill-checkbox">
+          <div class="skill-item-body">
+            <div class="skill-item-name">${escapeHtml(s.name)}</div>
+            <div class="skill-item-desc">${escapeHtml(truncateSkillDesc(s.description || ""))}</div>
+          </div>
         </label>`,
 		)
 		.join("");
+}
+function truncateSkillDesc(text) {
+	if (text.length <= 120) return text;
+	return text.slice(0, 117) + "...";
 }
 function getSelectedSkills() {
 	return Array.from(document.querySelectorAll(".c-skill-checkbox:checked")).map(

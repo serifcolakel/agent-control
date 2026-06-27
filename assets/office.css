@@ -286,6 +286,49 @@
       width: 100%;
     }
 
+    .skill-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.12s;
+      border: 1px solid transparent;
+    }
+    .skill-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.06);
+    }
+    .skill-item .c-skill-checkbox {
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+    .skill-item-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .skill-item-name {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--on-surface);
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .skill-item-desc {
+      font-size: 0.6rem;
+      color: var(--on-surface-muted);
+      line-height: 1.35;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
     .dossier-mobile-action {
       display: none;
     }
