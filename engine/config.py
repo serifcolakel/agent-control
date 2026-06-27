@@ -255,10 +255,10 @@ def _load_env_file(path: str) -> None:
 def get_cli_tools() -> list[dict[str, str]]:
     if not CLI_TOOLS_CONFIG.exists():
         default_tools = [
-            {"id": "codex", "name": "Codex", "default_command": 'cat "{prompt_file}" | codex exec {model_arg} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -'},
+            {"id": "codex", "name": "Codex", "default_command": 'cat "{prompt_file}" | codex exec {model_arg} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -', "models_command": "codex debug models"},
             {"id": "claude", "name": "Claude", "default_command": 'cat "{prompt_file}" | claude --print {model_arg} --dangerously-skip-permissions'},
             {"id": "gemini", "name": "Gemini", "default_command": 'cat "{prompt_file}" | gemini {model_arg}'},
-            {"id": "opencode", "name": "OpenCode", "default_command": 'cat "{prompt_file}" | opencode run --pure --dangerously-skip-permissions'},
+            {"id": "opencode", "name": "OpenCode", "default_command": 'cat "{prompt_file}" | opencode run --pure --dangerously-skip-permissions', "models_command": "opencode models"},
             {"id": "copilot", "name": "Copilot", "default_command": 'cat "{prompt_file}" | copilot {model_arg}'}
         ]
         CLI_TOOLS_CONFIG.parent.mkdir(parents=True, exist_ok=True)

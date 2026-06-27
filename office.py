@@ -96,6 +96,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_runtime_inspector(self, manager)
         elif path == "/api/resolve-cli-path":
             routes.handle_get_resolve_cli_path(self, parsed.query)
+        elif path == "/api/cli-models":
+            routes.handle_get_cli_models(self, parsed.query)
         elif path == "/api/git/projects":
             routes.handle_get_git_projects(self, control_plane)
         elif path == "/auth/github":
@@ -123,6 +125,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_post_import_legacy(self, control_plane, manager, PROJECT_ROOT)
         elif path == "/api/settings":
             routes.handle_post_settings(self, control_plane)
+        elif path == "/api/settings/cli-tools":
+            routes.handle_post_cli_tools(self)
         elif path == "/api/secrets":
             routes.handle_post_secrets(self, control_plane)
         elif path == "/api/test/notification":

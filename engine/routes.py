@@ -313,10 +313,115 @@ def handle_get_resolve_cli_path(handler: Any, query_string: str) -> None:
         handler._send_json({"error": str(e)})
 
 
+def handle_get_cli_models(handler: Any, query_string: str) -> None:
+    try:
+        args = parse_qs(query_string)
+        tool_id = args.get("tool", ["codex"])[0].strip().lower()
+        provider = args.get("provider", ["cli"])[0].strip().lower()
+
+        if provider == "claude":
+            # Direct API models
+            models = [
+                {"value": "claude-3-5-sonnet-latest", "label": "Claude 3.5 Sonnet (Latest)"},
+                {"value": "claude-3-5-haiku-latest", "label": "Claude 3.5 Haiku (Latest)"},
+                {"value": "claude-3-opus-latest", "label": "Claude 3 Opus (Latest)"},
+                {"value": "claude-3-5-sonnet-20241022", "label": "Claude 3.5 Sonnet (20241022)"},
+                {"value": "claude-3-5-haiku-20241022", "label": "Claude 3.5 Haiku (20241022)"},
+                {"value": "claude-3-opus-20240229", "label": "Claude 3 Opus (20240229)"}
+            ]
+            handler._send_json({"items": models})
+            return
+
+        if provider == "noop":
+            handler._send_json({"items": []})
+            return
+
+        if provider == "cli":
+            from engine.config import get_cli_tools
+            from engine.control_plane import _resolve_cli_binary
+            
+            tools = get_cli_tools()
+            tool_config = next((t for t in tools if t.get("id") == tool_id), None)
+            
+            if tool_config and tool_config.get("models_command"):
+                cmd_str = tool_config["models_command"]
+                cmd_parts = shlex.split(cmd_str)
+                if cmd_parts:
+                    binary_name = cmd_parts[0]
+                    binary_path = _resolve_cli_binary(binary_name)
+                    if binary_path:
+                        cmd_parts[0] = binary_path
+                    
+                    try:
+                        res = subprocess.run(cmd_parts, capture_output=True, text=True, timeout=5.0)
+                        if res.returncode == 0:
+                            output = res.stdout.strip()
+                            # Try parsing as JSON first (like codex debug models)
+                            if (output.startswith("{") and output.endswith("}")) or (output.startswith("[") and output.endswith("]")):
+                                try:
+                                    data = json.loads(output)
+                                    if isinstance(data, dict) and "models" in data:
+                                        models_data = data["models"]
+                                        if isinstance(models_data, list):
+                                            items = [{"value": m.get("slug"), "label": m.get("display_name", m.get("slug"))} for m in models_data if isinstance(m, dict) and m.get("slug")]
+                                            handler._send_json({"items": items})
+                                            return
+                                    elif isinstance(data, list):
+                                        items = [{"value": m.get("slug") or m.get("value"), "label": m.get("display_name") or m.get("label") or m.get("slug")} for m in data if isinstance(m, dict) and (m.get("slug") or m.get("value"))]
+                                        handler._send_json({"items": items})
+                                        return
+                                except Exception:
+                                    pass
+                            
+                            # Fallback to parsing line-by-line (like opencode models)
+                            lines = [line.strip() for line in output.splitlines() if line.strip()]
+                            items = [{"value": line, "label": line} for line in lines if not line.startswith("Usage:") and not line.startswith("Commands:")]
+                            handler._send_json({"items": items})
+                            return
+                        else:
+                            logging.warning("CLI models command failed with code %d: %s", res.returncode, res.stderr)
+                    except Exception as e:
+                        logging.warning("Failed to run models_command for tool %s: %s", tool_id, e)
+            
+        handler._send_json({"items": []})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
 def handle_get_cli_tools(handler: Any) -> None:
     try:
         from engine.config import get_cli_tools
         handler._send_json({"items": get_cli_tools()})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_post_cli_tools(handler: Any) -> None:
+    try:
+        body = handler._read_json()
+        items = body.get("items", [])
+        if not isinstance(items, list):
+            handler._send_json({"error": "items must be a list"})
+            return
+        
+        # Validate format
+        validated_items = []
+        for it in items:
+            if not isinstance(it, dict) or not it.get("id"):
+                continue
+            validated_items.append({
+                "id": str(it["id"]).strip().lower(),
+                "name": str(it.get("name") or it["id"]).strip(),
+                "default_command": str(it.get("default_command", "")).strip(),
+                "models_command": str(it.get("models_command", "")).strip()
+            })
+            
+        from engine.config import CLI_TOOLS_CONFIG
+        CLI_TOOLS_CONFIG.parent.mkdir(parents=True, exist_ok=True)
+        with open(CLI_TOOLS_CONFIG, "w", encoding="utf-8") as f:
+            json.dump(validated_items, f, indent=2)
+            
+        handler._send_json({"ok": True})
     except Exception as e:
         handler._send_json({"error": str(e)})
 

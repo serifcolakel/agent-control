@@ -2496,6 +2496,46 @@ async function refreshCliCommand(force = false) {
 	updateCliDocsLinks(tool);
 }
 
+async function updateModelSuggestions() {
+	const provider = document.getElementById("c-provider").value;
+	const tool = document.getElementById("c-cli-tool").value;
+	const datalist = document.getElementById("c-model-list");
+	if (!datalist) return;
+	datalist.innerHTML = "";
+
+	try {
+		const res = await fetch(
+			`/api/cli-models?tool=${encodeURIComponent(tool)}&provider=${encodeURIComponent(provider)}`,
+		);
+		const data = await res.json();
+		const models = data.items || [];
+		for (const m of models) {
+			const opt = document.createElement("option");
+			opt.value = m.value;
+			opt.textContent = m.label;
+			datalist.appendChild(opt);
+		}
+	} catch (e) {
+		console.warn("Failed to load CLI models suggestions", e);
+	}
+}
+
+// Bind event listeners for dropdown state/suggest changes
+document.getElementById("c-provider").addEventListener("change", () => {
+	updateModelSuggestions();
+	refreshCliCommand(true);
+});
+document.getElementById("c-cli-tool").addEventListener("change", () => {
+	updateModelSuggestions();
+	refreshCliCommand(true);
+});
+document.getElementById("c-model").addEventListener("input", () => {
+	refreshCliCommand(true);
+});
+document.getElementById("c-model").addEventListener("change", () => {
+	refreshCliCommand(true);
+});
+
 const _cliBadgeCache = {};
 async function validateCliBadge(tool) {
 	const badge = document.getElementById("cli-badge");
@@ -2749,6 +2789,7 @@ async function selectAgent(id) {
 	await loadCtrlAgents();
 	validateCliBadge(document.getElementById("c-cli-tool").value);
 	updateCliDocsLinks(document.getElementById("c-cli-tool").value);
+	updateModelSuggestions();
 	checkGitPanelVisibility();
 }
 
@@ -2796,6 +2837,7 @@ async function newAgentForm() {
 	setSelectedSkills([]);
 	document.getElementById("ctrl-status").textContent = "New agent form";
 	updateCliDocsLinks("codex");
+	updateModelSuggestions();
 	checkGitPanelVisibility();
 }
 
@@ -3141,6 +3183,57 @@ async function duplicateAgent() {
 	}
 }
 
+async function loadCliToolsConfig() {
+	const container = document.getElementById("ctrl-cli-tools-list");
+	if (!container) return;
+	container.innerHTML = "";
+	try {
+		const res = await fetch("/api/settings/cli-tools");
+		const data = await res.json();
+		const tools = data.items || [];
+		for (const t of tools) {
+			const div = document.createElement("div");
+			div.className = "cli-tool-config-item";
+			div.dataset.id = t.id;
+			div.dataset.name = t.name || t.id;
+			div.style = "display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.05)";
+			div.innerHTML = `
+				<div style="font-weight: 700; font-size: 0.75rem; color: var(--primary);">${escapeHtml(t.name || t.id)}</div>
+				<div style="display: flex; flex-direction: column; gap: 2px;">
+					<span style="font-size: 0.6rem; color: var(--on-surface-muted);">Default Command:</span>
+					<input class="ctrl-input cli-tool-default-cmd" style="font-size: 0.65rem;" value="${escapeHtml(t.default_command || "")}" />
+				</div>
+				<div style="display: flex; flex-direction: column; gap: 2px;">
+					<span style="font-size: 0.6rem; color: var(--on-surface-muted);">Models Command:</span>
+					<input class="ctrl-input cli-tool-models-cmd" style="font-size: 0.65rem;" placeholder="e.g. ${t.id} models" value="${escapeHtml(t.models_command || "")}" />
+				</div>
+			`;
+			container.appendChild(div);
+		}
+	} catch (e) {
+		console.warn("Failed to load CLI tools config", e);
+	}
+}
+
+async function saveCliToolsConfig() {
+	const container = document.getElementById("ctrl-cli-tools-list");
+	if (!container) return;
+	const items = [];
+	container.querySelectorAll(".cli-tool-config-item").forEach(item => {
+		items.push({
+			id: item.dataset.id,
+			name: item.dataset.name,
+			default_command: item.querySelector(".cli-tool-default-cmd").value.trim(),
+			models_command: item.querySelector(".cli-tool-models-cmd").value.trim()
+		});
+	});
+	await fetch("/api/settings/cli-tools", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ items })
+	});
+}
+
 async function loadRuntimeConfig() {
 	try {
 		const settings = await fetch("/api/settings").then((r) => r.json());
@@ -3155,6 +3248,7 @@ async function loadRuntimeConfig() {
 			secrets.items || {},
 			DEFAULT_RUNTIME_SECRETS,
 		);
+		await loadCliToolsConfig();
 		document.getElementById("ctrl-status").textContent =
 			"Runtime config loaded";
 		await loadRuntimeInspector();
@@ -3178,6 +3272,7 @@ async function saveRuntimeConfig() {
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify({ items: secrets }),
 		});
+		await saveCliToolsConfig();
 		document.getElementById("ctrl-status").textContent = "Runtime config saved";
 	} catch (e) {
 		console.warn("saveRuntimeConfig error:", e);

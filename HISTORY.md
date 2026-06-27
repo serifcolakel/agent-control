@@ -1267,3 +1267,8 @@ This document contains the archive of completed catalog items from `AGENTS.md` (
   - Fix: Translated architecture layout and rules into English.
   - Verify: Visual inspection.
 
+- [x] **P27-A** Configurable CLI model suggestions and direct CLI querying via UI
+  - Target: `templates/office.html`, `assets/office.js`, `engine/routes.py`, `office.py`, `engine/data/cli_tools.json`, `engine/config.py`
+  - Fix: Connected the `#c-model` input field to a dynamic datalist. Implemented a new `models_command` setting for CLI tools, fully editable via the Configuration modal and persisted to `cli_tools.json`. Built the backend endpoint `/api/cli-models` that executes the CLI command dynamically via subprocess to fetch the model suggestions.
+  - Verify: Verified with compiler checks, path checks, and validated data persistence.
+
