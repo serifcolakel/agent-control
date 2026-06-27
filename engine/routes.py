@@ -136,6 +136,10 @@ def handle_get_asset(handler: Any, project_root: Path, path: str) -> None:
         ctype = "image/png"
     elif asset.suffix.lower() == ".svg":
         ctype = "image/svg+xml"
+    elif asset.suffix.lower() == ".css":
+        ctype = "text/css; charset=utf-8"
+    elif asset.suffix.lower() == ".js":
+        ctype = "application/javascript; charset=utf-8"
     handler.send_response(200)
     handler.send_header("Content-Type", ctype)
     handler.send_header("Cache-Control", "no-cache")
