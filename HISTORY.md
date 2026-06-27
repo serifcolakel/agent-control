@@ -1267,8 +1267,55 @@ This document contains the archive of completed catalog items from `AGENTS.md` (
   - Fix: Translated architecture layout and rules into English.
   - Verify: Visual inspection.
 
+### P27 — Feature Improvements & Office UI Polish
+
 - [x] **P27-A** Configurable CLI model suggestions and direct CLI querying via UI
   - Target: `templates/office.html`, `assets/office.js`, `engine/routes.py`, `office.py`, `engine/data/cli_tools.json`, `engine/config.py`
   - Fix: Connected the `#c-model` input field to a dynamic datalist. Implemented a new `models_command` setting for CLI tools, fully editable via the Configuration modal and persisted to `cli_tools.json`. Built the backend endpoint `/api/cli-models` that executes the CLI command dynamically via subprocess to fetch the model suggestions.
   - Verify: Verified with compiler checks, path checks, and validated data persistence.
+
+- [x] **P27-B** OAuth CSRF in-memory state store
+  - Target: `engine/routes.py:903-909`
+  - Fix: Replaced cookie-only CSRF check with `_oauth_states` dict (TTL=600s) — server stores state at login, checks memory first on callback, falls back to cookie for backward compat. Prevents CSRF bypass when server restarts mid-OAuth-flow.
+  - Verify: `python3 -m compileall engine/routes.py`
+
+- [x] **P27-C** Desktop layout fixes — scrollable desk, tooltip revert, orphaned code removal
+  - Target: `templates/office.html`, `assets/office.css`
+  - Fix: Wrapped desk in scrollable container to prevent tooltip clipping (`.desk-scroll-wrap`). Reverted tooltip to hover-only floating design; `.desk-3d.selected` also shows tooltip without hover. Fixed mobile `transform-origin` for scale. Removed ~50 lines of orphaned `agentPortrait` SVG code left from merge conflict resolution.
+  - Verify: Visual check of desk rendering and tooltip behavior.
+
+- [x] **P27-D** Runner interval sleep & memory DB pruning
+  - Target: `engine/runner.py:302-303`, `engine/memory.py`, `engine/sysinfo.py`
+  - Fix: Runner now uses `start_interval_seconds` after every cycle (not just 10s); zero falls back to 60s. `sysinfo.py` parses Windows `tasklist` for process list + `opencode_active`. `memory.py` prunes `agent_events` to last 2000 per agent and `runs` to last 1000 globally to bound DB growth.
+  - Verify: `python3 -m compileall engine/runner.py engine/memory.py engine/sysinfo.py`
+
+- [x] **P27-E** GitHub issue tracker adapter
+  - Target: `engine/tracker_github.py`, `engine/runner.py`, `tests/test_tracker_github.py`
+  - Fix: New `tracker_github.py` — fetches open issues via GitHub GraphQL API, filters PRs, posts handoff comments with result, closes issues on success, posts blocked comments with failure details. Also: shlex-quote all shell substitutions, URL-decode agent IDs in provider test, replace `cat` with `type` on Windows, remove 120s timeout cap, prevent stale-result race in `runProviderTest()`.
+  - Verify: `python3 -m pytest tests/test_tracker_github.py -v`
+
+- [x] **P27-F** SSE, inspector, prompt editor & mobile fixes
+  - Target: `templates/office.html`, `assets/office.js`, `assets/office.css`
+  - Fix: SSE prunes `_prevStates` array, gates dossier update on actual change, computes timestamps once per render. Page lifecycle closes EventSource + clears intervals on `beforeunload`/`pagehide`. Prompt editor adds catch in `improvePromptWithAI()`, validates HTTP responses, async `usePromptLibraryItem()`, mobile preview height. Runtime inspector fixes inline refresh target, shows DB errors, avoids scanning all DBs for runs endpoint. `escapeHtml()` handles numbers, git modal functions rebound, tooltips re-initialized after innerHTML. Git projects modal single-column on mobile.
+  - Verify: Visual check of SSE reconnection, dossier live updates, mobile layout.
+
+- [x] **P27-G** Skill discovery endpoint & control-plane selector
+  - Target: `engine/routes.py`, `office.py`, `templates/office.html`, `assets/office.js`
+  - Fix: New `GET /api/skills` endpoint discovers skills from `$CWD/.agents/skills`, project root, and `~/.agents/skills` by reading `SKILL.md`. Control plane renders skill selector with descriptions. Selected skills persisted on agent save. `agentData` refreshed from `/api/agents/states` when agent is selected so cards/desks stay in sync.
+  - Verify: `python3 -m compileall office.py engine/routes.py`
+
+- [x] **P27-H** Page Visibility API & i18n labels
+  - Target: `templates/office.html`, `assets/office.js`
+  - Fix: Added missing i18n label keys for EN/TR (active, offline, working, blocked). Implemented Page Visibility API — pauses SSE, interval timers, and animation frames when tab is backgrounded; resumes on re-focus to reduce CPU/RAM.
+  - Verify: Visual check of i18n labels and tab background behavior.
+
+- [x] **P27-I** Cross-platform CLI auto-install panel
+  - Target: `engine/provider_install.py`, `engine/routes.py`, `office.py`, `engine/control_plane.py`, `templates/office.html`, `assets/office.js`
+  - Fix: New `provider_install.py` — detects, installs, and reports status for opencode, codex, claude, gemini, copilot across macOS, Linux, Windows. New API: `GET /api/cli-install/status`, `POST /api/cli-install`. Sidebar "CLI Tools" section with per-tool status badges and install buttons. `control_plane.py` auto-installs missing CLI in `_resolve_cli_binary`. i18n EN/TR keys for CLI status panel.
+  - Verify: `python3 -m compileall engine/provider_install.py engine/routes.py office.py`
+
+- [x] **P27-J** Dossier modal overhaul — delete agent, dropdown refactor
+  - Target: `assets/office.js`, `assets/office.css`
+  - Fix: Added delete agent button in dossier footer with localized confirm dialog. Fixed dropdown-divider orientation (vertical on desktop horizontal flex, horizontal on mobile vertical flex). Folded secondary dossier actions (RUN ONCE, CLEAR COOLDOWN, HALT NODE, UNINSTALL, TEST PROVIDER, PREVIEW TASKS, DELETE AGENT) into a `MORE ▾` dropdown; kept EDIT AGENT, REBOOT AGENT, INSTALL, CLEAR RUNTIME as inline primary buttons on desktop. Scoped all dropdown changes to dossier only — header CONSOLE MENU retains inline desktop behavior.
+  - Verify: `node -e "new Function(require('fs').readFileSync('assets/office.js','utf8'))"` — clean
 
