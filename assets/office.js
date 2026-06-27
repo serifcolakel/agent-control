@@ -1832,6 +1832,32 @@ async function initWorkingDirOptions(selected = "") {
 	select.value = selected || ".";
 }
 
+async function refreshAgentDocs() {
+	const select = document.getElementById("c-working-dir");
+	if (!select) return;
+	const workingDir = select.value.trim();
+	if (!workingDir || workingDir === "[Clone from Git...]") return;
+
+	const id = selectedAgentId || "new-agent";
+	try {
+		const url =
+			"/api/agents/" +
+			id +
+			"/docs?working_dir=" +
+			encodeURIComponent(workingDir);
+		const d = await fetch(url).then((r) => r.json());
+		if (d && d.exists) {
+			document.getElementById("c-docs").value = d.docs || "";
+			document.getElementById("ctrl-docs-path").textContent = d.path || "-";
+		} else {
+			document.getElementById("c-docs").value = "";
+			document.getElementById("ctrl-docs-path").textContent = d.path || "-";
+		}
+	} catch (e) {
+		console.warn("refreshAgentDocs fetch error:", e);
+	}
+}
+
 function checkGitPanelVisibility() {
 	const workingDir = document.getElementById("c-working-dir").value;
 	const repoUrl = document.getElementById("c-git-repo").value.trim();
@@ -1844,9 +1870,10 @@ function checkGitPanelVisibility() {
 	}
 }
 
-document
-	.getElementById("c-working-dir")
-	.addEventListener("change", checkGitPanelVisibility);
+document.getElementById("c-working-dir").addEventListener("change", () => {
+	checkGitPanelVisibility();
+	refreshAgentDocs();
+});
 document
 	.getElementById("c-git-repo")
 	.addEventListener("input", checkGitPanelVisibility);
@@ -2375,6 +2402,8 @@ function setWorkingDirValue(value) {
 	const select = document.getElementById("c-working-dir");
 	ensureOption(select, value);
 	select.value = value || ".";
+	checkGitPanelVisibility();
+	refreshAgentDocs();
 }
 
 async function loadCliTools() {
@@ -3352,7 +3381,7 @@ async function syncGitRepo() {
 			statusEl.style.color = "var(--emerald)";
 			const resolvedPath = data.resolved_path;
 			await initWorkingDirOptions(resolvedPath);
-			document.getElementById("c-working-dir").value = resolvedPath;
+			setWorkingDirValue(resolvedPath);
 		} else {
 			statusEl.textContent = "Error";
 			statusEl.style.color = "var(--error)";

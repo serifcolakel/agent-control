@@ -631,13 +631,21 @@ class ControlPlane:
         p.write_text(prompt, encoding="utf-8")
         return {"ok": True, "id": aid}
 
-    def get_agent_docs(self, agent_id: str) -> dict[str, Any]:
+    def get_agent_docs(self, agent_id: str, working_dir: str | None = None) -> dict[str, Any]:
         aid = self._slug(agent_id)
-        p = self._docs_path(aid)
+        if working_dir:
+            base = Path(working_dir)
+            if not base.is_absolute():
+                base = self.project_root / base
+            p = base / "AGENTS.md"
+        else:
+            p = self._docs_path(aid)
+        
         content = ""
-        if p.exists():
+        exists = p.exists()
+        if exists:
             content = p.read_text(encoding="utf-8")
-        return {"id": aid, "docs": content, "path": str(p)}
+        return {"id": aid, "docs": content, "path": str(p), "exists": exists}
 
     def set_agent_docs(self, agent_id: str, docs: str) -> dict[str, Any]:
         aid = self._slug(agent_id)
@@ -667,18 +675,19 @@ class ControlPlane:
             p = Path(req_path).expanduser()
             if not p.is_absolute():
                 p = (self.project_root / p)
-            resolved = p.resolve()
-            if not str(resolved).startswith(str(self.project_root.resolve())):
-                raise ValueError("Path outside project root")
+            p = p.resolve()
         else:
             p = self.project_root.resolve()
         if not p.exists() or not p.is_dir():
             raise ValueError("Directory not found")
         children = []
-        for c in sorted(p.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())):
-            if c.name.startswith("."):
-                continue
-            children.append({"name": c.name, "path": str(c), "is_dir": c.is_dir()})
+        try:
+            for c in sorted(p.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())):
+                if c.name.startswith("."):
+                    continue
+                children.append({"name": c.name, "path": str(c), "is_dir": c.is_dir()})
+        except Exception as e:
+            raise ValueError(f"Cannot list directory: {e}")
         parent = p.parent if p != p.parent else p
         return {
             "path": str(p),

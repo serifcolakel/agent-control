@@ -244,9 +244,10 @@ def handle_get_agent_prompt_preview(handler: Any, control_plane: Any, agent_id: 
         handler._send_json({"error": str(e)})
 
 
-def handle_get_agent_docs(handler: Any, control_plane: Any, agent_id: str) -> None:
+def handle_get_agent_docs(handler: Any, control_plane: Any, query_string: str, agent_id: str) -> None:
     try:
-        handler._send_json(control_plane.get_agent_docs(agent_id))
+        working_dir = parse_qs(query_string).get("working_dir", [None])[0]
+        handler._send_json(control_plane.get_agent_docs(agent_id, working_dir=working_dir))
     except Exception as e:
         handler._send_json({"error": str(e)})
 
