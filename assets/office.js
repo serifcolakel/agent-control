@@ -29,8 +29,6 @@ const LOCALES = {
 		utc_time: "UTC TIME",
 		sys_active: "SYS_ACTIVE",
 		break_zone: "BREAK ZONE",
-		focus_music: "FOCUS MUSIC",
-		now_playing: "▸ NOW PLAYING · FOCUS MODE",
 		event_log: "Event Log",
 		filter_all: "ALL",
 		filter_pre: "PRE",
@@ -116,7 +114,8 @@ const LOCALES = {
 		tip_agent_docs: "Agent documentation file path.",
 		tip_variable_resolution:
 			"Variables are resolved from agent runtime.env → secrets → settings → os.environ at runtime.",
-		tip_runtime_settings: "Configure runtime environment variables and settings.",
+		tip_runtime_settings:
+			"Configure runtime environment variables and settings.",
 		tip_secrets: "Manage API keys and sensitive credentials.",
 		tip_inspector: "Inspect runtime process details and diagnostics.",
 		// Modal titles
@@ -176,7 +175,8 @@ const LOCALES = {
 			"Select a suggestion, edit text, save, or improve with AI.",
 		msg_loading_skills: "Loading skills...",
 		msg_prompt_file_required: "{prompt_file} required in CLI command.",
-		msg_runtime_settings_desc: "Manage environment variables for agent runtime.",
+		msg_runtime_settings_desc:
+			"Manage environment variables for agent runtime.",
 		msg_github_browse_tip: "Browse and select from your GitHub repositories.",
 		msg_select_prompt_load: "Select a prompt to load into the editor.",
 		msg_no_variables: "No variables detected in the current prompt.",
@@ -232,8 +232,6 @@ const LOCALES = {
 		utc_time: "UTC ZAMANI",
 		sys_active: "SİST_AKTİF",
 		break_zone: "MOLA ALANI",
-		focus_music: "ODAK MÜZİĞİ",
-		now_playing: "▸ ŞİMDİ ÇALIYOR · ODAK MODU",
 		event_log: "Olay Günlüğü",
 		filter_all: "HEPSİ",
 		filter_pre: "ÖNCE",
@@ -298,7 +296,8 @@ const LOCALES = {
 		lock_ok: "KİLİT_OK",
 		unsecured: "GÜVENSİZ",
 		awaiting_directive: "Talimat bekleniyor",
-		limit_blocked_warning: "⚠️ Hız Sınırı Uyarısı — agent kullanım sınırlarına ulaşıldı.",
+		limit_blocked_warning:
+			"⚠️ Hız Sınırı Uyarısı — agent kullanım sınırlarına ulaşıldı.",
 		active_node: "AKTİF DÜĞÜM",
 		tasks_done: "görev tamamlandı",
 		confirm_duplicate: "Bu agent'ı kopyalamak istediğinize emin misiniz?",
@@ -320,7 +319,8 @@ const LOCALES = {
 		tip_agent_docs: "Agent dökümantasyon dosyası yolu.",
 		tip_variable_resolution:
 			"Değişkenler çalışma zamanında agent runtime.env → secrets → settings → os.environ içinden çözümlenir.",
-		tip_runtime_settings: "Runtime ortam değişkenlerini ve ayarlarını yapılandırın.",
+		tip_runtime_settings:
+			"Runtime ortam değişkenlerini ve ayarlarını yapılandırın.",
 		tip_secrets: "API anahtarlarını ve hassas kimlik bilgilerini yönetin.",
 		tip_inspector: "Runtime süreç detaylarını ve teşhisleri inceleyin.",
 		// Modal titles
@@ -380,7 +380,8 @@ const LOCALES = {
 			"Suggestion seç, metni düzenle, kaydet veya AI ile iyileştir.",
 		msg_loading_skills: "Yetenekler yükleniyor...",
 		msg_prompt_file_required: "{prompt_file} CLI komutunda zorunludur.",
-		msg_runtime_settings_desc: "Agent runtime için ortam değişkenlerini yönetin.",
+		msg_runtime_settings_desc:
+			"Agent runtime için ortam değişkenlerini yönetin.",
 		msg_github_browse_tip: "GitHub depolarınıza göz atın ve seçin.",
 		msg_select_prompt_load: "Düzenleyiciye yüklemek için bir prompt seçin.",
 		msg_no_variables: "Mevcut promptta değişken bulunamadı.",
@@ -707,69 +708,72 @@ function _dismissSseWarning() {
 	clearTimeout(_sseReconnectTimer);
 }
 function _connectSSE() {
-	if (sse) { sse.close(); sse = null; }
+	if (sse) {
+		sse.close();
+		sse = null;
+	}
 	sse = new EventSource("/api/stream");
 	sse.onopen = () => {
 		_dismissSseWarning();
 	};
 	sse.onerror = () => {
 		const banner =
-		document.getElementById("sse-warning") ||
-		(() => {
-			const el = document.createElement("div");
-			el.id = "sse-warning";
-			el.style.cssText =
-				"position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(244,162,97,0.9);color:#000;text-align:center;padding:6px;font-size:0.75rem;font-family:var(--font-mono)";
-			el.textContent = "⚠ Live updates disconnected — data may be stale";
-			document.body.prepend(el);
-			return el;
-		})();
-	banner.style.display = "block";
-	clearTimeout(_sseReconnectTimer);
-	_sseReconnectTimer = setTimeout(() => {
-		banner.style.display = "none";
-	}, 10000);
-};
-sse.onmessage = (e) => {
-	let next;
-	try {
-		next = JSON.parse(e.data);
-	} catch (ex) {
-		console.warn("SSE parse error:", ex);
-		return;
-	}
-	const nextIds = new Set((next || []).filter(Boolean).map((a) => a.id));
-	Object.keys(_prevStates).forEach((k) => {
-		if (!nextIds.has(k)) delete _prevStates[k];
-	});
-	(next || []).filter(Boolean).forEach((a) => {
-		const prev = _prevStates[a.id];
-		if (prev) {
-			if (!prev.active && a.active) sfx.taskStart();
-			else if (prev.active && !a.active) sfx.taskDone();
-			else if (prev.task_id !== a.task_id && a.task_id) sfx.statusChange();
+			document.getElementById("sse-warning") ||
+			(() => {
+				const el = document.createElement("div");
+				el.id = "sse-warning";
+				el.style.cssText =
+					"position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(244,162,97,0.9);color:#000;text-align:center;padding:6px;font-size:0.75rem;font-family:var(--font-mono)";
+				el.textContent = "⚠ Live updates disconnected — data may be stale";
+				document.body.prepend(el);
+				return el;
+			})();
+		banner.style.display = "block";
+		clearTimeout(_sseReconnectTimer);
+		_sseReconnectTimer = setTimeout(() => {
+			banner.style.display = "none";
+		}, 10000);
+	};
+	sse.onmessage = (e) => {
+		let next;
+		try {
+			next = JSON.parse(e.data);
+		} catch (ex) {
+			console.warn("SSE parse error:", ex);
+			return;
 		}
-		_prevStates[a.id] = { active: a.active, task_id: a.task_id };
-	});
+		const nextIds = new Set((next || []).filter(Boolean).map((a) => a.id));
+		Object.keys(_prevStates).forEach((k) => {
+			if (!nextIds.has(k)) delete _prevStates[k];
+		});
+		(next || []).filter(Boolean).forEach((a) => {
+			const prev = _prevStates[a.id];
+			if (prev) {
+				if (!prev.active && a.active) sfx.taskStart();
+				else if (prev.active && !a.active) sfx.taskDone();
+				else if (prev.task_id !== a.task_id && a.task_id) sfx.statusChange();
+			}
+			_prevStates[a.id] = { active: a.active, task_id: a.task_id };
+		});
 
-	const changed = hasStateChanged(agentData, next);
-	const prevAgent = _dossierId
-		? (agentData || []).find((a) => a && a.id === _dossierId)
-		: null;
-	const nextAgent = _dossierId
-		? (next || []).find((a) => a && a.id === _dossierId)
-		: null;
-	agentData = next;
-	if (changed) {
-		renderAll();
-	}
-	if (
-		_dossierId &&
-		(!prevAgent || !nextAgent || hasStateChanged([prevAgent], [nextAgent]))
-	) {
-		updateDossierData(_dossierId);
-	}
-};
+		const changed = hasStateChanged(agentData, next);
+		const prevAgent = _dossierId
+			? (agentData || []).find((a) => a && a.id === _dossierId)
+			: null;
+		const nextAgent = _dossierId
+			? (next || []).find((a) => a && a.id === _dossierId)
+			: null;
+		agentData = next;
+		if (changed) {
+			renderAll();
+		}
+		if (
+			_dossierId &&
+			(!prevAgent || !nextAgent || hasStateChanged([prevAgent], [nextAgent]))
+		) {
+			updateDossierData(_dossierId);
+		}
+	};
 }
 _connectSSE();
 
@@ -791,7 +795,7 @@ async function checkUiVersion() {
 		console.warn("Version check failed", e);
 	}
 }
-let _versionInterval = setInterval(checkUiVersion, 2500);
+let _versionInterval = setInterval(checkUiVersion, 10000);
 checkUiVersion();
 
 function _cleanupPageResources() {
@@ -810,12 +814,15 @@ document.addEventListener("visibilitychange", () => {
 		clearInterval(_clockInterval);
 		clearInterval(_versionInterval);
 		clearInterval(_sysInfoInterval);
-		if (sse) { sse.close(); sse = null; }
+		if (sse) {
+			sse.close();
+			sse = null;
+		}
 		_dismissSseWarning();
 	} else {
 		_clockInterval = setInterval(updateClock, 1000);
-		_versionInterval = setInterval(checkUiVersion, 2500);
-		_sysInfoInterval = setInterval(pollSysInfo, 5000);
+		_versionInterval = setInterval(checkUiVersion, 10000);
+_sysInfoInterval = setInterval(pollSysInfo, 15000);
 		if (!sse) _connectSSE();
 	}
 });
@@ -1288,7 +1295,7 @@ async function pollSysInfo() {
 	}
 }
 pollSysInfo();
-let _sysInfoInterval = setInterval(pollSysInfo, 5000);
+let _sysInfoInterval = setInterval(pollSysInfo, 15000);
 
 // Dropdown toggler for responsive UI actions
 function toggleDropdown(event, id) {
@@ -1335,7 +1342,8 @@ function openTerminal(dir) {
 }
 function terminalButtonHtml(a) {
 	const dir = a.runtime && a.runtime.working_dir;
-	if (!dir || dir === "." || dir === "[Clone from Git...]" || dir === "") return "";
+	if (!dir || dir === "." || dir === "[Clone from Git...]" || dir === "")
+		return "";
 	return `<button class="btn btn-secondary dossier-primary" onclick="openTerminal('${escapeHtml(dir)}')"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>OPEN TERMINAL</button>`;
 }
 
@@ -1838,108 +1846,6 @@ async function agentAction(id, action, taskId = "", btn = null) {
 			}, 2000);
 		}
 	}
-}
-
-// ── YOUTUBE MUSIC PLAYER ──────────────────────────
-// Single lofi radio stream
-const YT_VIDEO_ID = "jfKfPfyJRdk"; // lofi hip hop radio – relax/study
-let ytPlayer = null;
-let ytPlaying = false;
-let ytProgressTimer = null;
-
-function onYouTubeIframeAPIReady() {
-	ytPlayer = new YT.Player("yt-iframe", {
-		width: "1",
-		height: "1",
-		videoId: YT_VIDEO_ID,
-		playerVars: {
-			autoplay: 0,
-			controls: 0,
-			disablekb: 1,
-			fs: 0,
-			iv_load_policy: 3,
-			modestbranding: 1,
-			rel: 0,
-		},
-		events: {
-			onReady: (e) => {
-				e.target.setVolume(40);
-			},
-			onStateChange: (e) => {
-				const playing = e.data === YT.PlayerState.PLAYING;
-				ytPlaying = playing;
-				document.getElementById("btn-play").textContent = playing ? "⏸" : "▶";
-				document
-					.getElementById("music-dot")
-					.classList.toggle("paused", !playing);
-				if (playing) {
-					updateTrackName();
-					startProgressTimer();
-				}
-			},
-		},
-	});
-}
-
-function toggleMusic() {
-	const panel = document.getElementById("music-panel");
-	const chevron = document.getElementById("music-chevron");
-	panel.classList.toggle("open");
-	if (chevron)
-		chevron.textContent = panel.classList.contains("open") ? "▼" : "▲";
-}
-
-function ytToggle() {
-	if (!ytPlayer) {
-		// Try to re-initialize if API is ready
-		if (typeof YT !== "undefined" && YT.Player) {
-			onYouTubeIframeAPIReady();
-			setTimeout(() => {
-				if (ytPlayer) ytPlayer.playVideo();
-			}, 1000);
-		}
-		// Also open the panel
-		const panel = document.getElementById("music-panel");
-		if (panel && !panel.classList.contains("open")) {
-			panel.classList.add("open");
-			document.getElementById("music-chevron").textContent = "▼";
-		}
-		return;
-	}
-	ytPlaying ? ytPlayer.pauseVideo() : ytPlayer.playVideo();
-}
-
-function ytVolume(v) {
-	if (ytPlayer) ytPlayer.setVolume(parseInt(v));
-	document.getElementById("music-vol-label").textContent = v;
-}
-
-function updateTrackName() {
-	try {
-		const d = ytPlayer.getVideoData();
-		if (d && d.title) {
-			document.getElementById("music-track-name").textContent = d.title;
-			const short = d.title.length > 24 ? d.title.slice(0, 24) + "…" : d.title;
-			document.getElementById("music-toggle-label").textContent = short;
-		}
-	} catch (e) {
-		console.warn("Music info fetch failed", e);
-	}
-}
-
-function startProgressTimer() {
-	clearInterval(ytProgressTimer);
-	ytProgressTimer = setInterval(() => {
-		try {
-			const cur = ytPlayer.getCurrentTime(),
-				dur = ytPlayer.getDuration();
-			if (dur > 0)
-				document.getElementById("music-progress-fill").style.width =
-					(cur / dur) * 100 + "%";
-		} catch (e) {
-			console.warn("Progress timer failed", e);
-		}
-	}, 1000);
 }
 
 // ── AGENT CONTROL UI ─────────────────────────────
@@ -2923,6 +2829,15 @@ async function loadCtrlAgents() {
 	if (!selectedAgentId) await selectAgent(ctrlAgents[0].id);
 }
 
+function _highlightAgentInList(id) {
+	document.querySelectorAll(".ctrl-list-item").forEach((el) => {
+		el.classList.toggle(
+			"active",
+			el.getAttribute("onclick")?.includes(encodeURIComponent(id)),
+		);
+	});
+}
+
 async function selectAgent(id) {
 	id = decodeURIComponent(id);
 	selectedAgentId = id;
@@ -3014,10 +2929,9 @@ async function selectAgent(id) {
 	document.getElementById("ctrl-status").textContent = "Selected: " + id;
 	_dossierId = id;
 	await refreshAgentStates();
-	await loadAvailableSkills();
 	renderCards();
 	renderDesks();
-	await loadCtrlAgents();
+	_highlightAgentInList(id);
 	validateCliBadge(document.getElementById("c-cli-tool").value);
 	updateCliDocsLinks(document.getElementById("c-cli-tool").value);
 	updateModelSuggestions();
@@ -3377,7 +3291,6 @@ function truncateSkillDesc(text) {
 	return text.slice(0, 117) + "...";
 }
 
-
 async function deleteAgent() {
 	if (!selectedAgentId) {
 		document.getElementById("ctrl-status").textContent = "No agent selected.";
@@ -3417,7 +3330,10 @@ async function deleteAgentFromDossier(id) {
 	try {
 		const res = await fetch("/api/agents/" + id, { method: "DELETE" });
 		const data = await res.json();
-		if (data.error) { alert("Error: " + data.error); return; }
+		if (data.error) {
+			alert("Error: " + data.error);
+			return;
+		}
 		closeDossier();
 		selectedAgentId = null;
 		await loadCtrlAgents();
@@ -3474,7 +3390,8 @@ async function loadCliToolsConfig() {
 			div.className = "cli-tool-config-item";
 			div.dataset.id = t.id;
 			div.dataset.name = t.name || t.id;
-			div.style = "display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.05)";
+			div.style =
+				"display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.05)";
 			div.innerHTML = `
 				<div style="font-weight: 700; font-size: 0.75rem; color: var(--primary);">${escapeHtml(t.name || t.id)}</div>
 				<div style="display: flex; flex-direction: column; gap: 2px;">
@@ -3497,18 +3414,18 @@ async function saveCliToolsConfig() {
 	const container = document.getElementById("ctrl-cli-tools-list");
 	if (!container) return;
 	const items = [];
-	container.querySelectorAll(".cli-tool-config-item").forEach(item => {
+	container.querySelectorAll(".cli-tool-config-item").forEach((item) => {
 		items.push({
 			id: item.dataset.id,
 			name: item.dataset.name,
 			default_command: item.querySelector(".cli-tool-default-cmd").value.trim(),
-			models_command: item.querySelector(".cli-tool-models-cmd").value.trim()
+			models_command: item.querySelector(".cli-tool-models-cmd").value.trim(),
 		});
 	});
 	await fetch("/api/settings/cli-tools", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
-		body: JSON.stringify({ items })
+		body: JSON.stringify({ items }),
 	});
 }
 

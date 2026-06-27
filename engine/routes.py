@@ -93,7 +93,7 @@ def handle_get_stream(handler: Any, manager: Any) -> None:
         while True:
             handler.wfile.write(f"data: {json.dumps(manager.get_all_states())}\n\n".encode())
             handler.wfile.flush()
-            time.sleep(2)
+            time.sleep(5)
     except (ConnectionResetError, BrokenPipeError):
         logging.debug("Stream connection closed by peer.")
     except Exception as e:

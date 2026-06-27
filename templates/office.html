@@ -9,8 +9,6 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
     rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://www.youtube.com/iframe_api"></script>
   <link rel="stylesheet" href="/assets/office.css" />
 </head>
 
@@ -192,14 +190,15 @@
       <div class="sidebar-section alt" id="cli-status-section">
         <div class="section-label">
           <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke-linecap="round"/>
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke-linecap="round" />
           </svg>
           <span data-i18n="cli_tools">CLI Tools</span>
           <button class="btn-icon btn-reload-clis" onclick="fetchCliStatus()" title="Refresh CLI status">
             <svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
-              <path d="M1 4v6h6M23 20v-6h-6" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15" stroke-linecap="round"/>
+              <path d="M1 4v6h6M23 20v-6h-6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15" stroke-linecap="round" />
             </svg>
           </button>
         </div>
@@ -311,42 +310,6 @@
         <div id="sprites"></div>
       </div>
 
-      <!-- Music player: inline above event log -->
-      <div id="music-widget">
-        <div id="music-panel">
-          <div class="music-panel-top"></div>
-          <div id="music-progress-bar">
-            <div id="music-progress-fill"></div>
-          </div>
-          <div class="music-track-info">
-            <div class="music-track-label" data-i18n="now_playing">
-              ▸ NOW PLAYING · FOCUS MODE
-            </div>
-            <div class="music-track-name" id="music-track-name">
-              Lofi Hip Hop Radio — beats to relax / study 🎧
-            </div>
-          </div>
-          <div class="music-controls">
-            <button class="music-btn primary" id="btn-play" onclick="ytToggle()">
-              ▶
-            </button>
-            <input type="range" id="music-volume" min="0" max="100" value="40" oninput="ytVolume(this.value)" />
-            <span style="
-                  font-family: var(--font-mono);
-                  font-size: 0.55rem;
-                  color: var(--on-surface-muted);
-                  min-width: 24px;
-                  text-align: right;
-                " id="music-vol-label">40</span>
-          </div>
-        </div>
-        <div id="music-toggle" onclick="toggleMusic()">
-          <div class="music-dot paused" id="music-dot"></div>
-          <span id="music-toggle-label" data-i18n="focus_music">FOCUS MUSIC</span>
-          <span style="margin-left: auto; opacity: 0.4; font-size: 0.55rem" id="music-chevron">▲</span>
-        </div>
-      </div>
-
       <!-- Event Log with Filters -->
       <div class="event-log">
         <div class="log-header">
@@ -453,9 +416,6 @@
       </div>
     </div>
   </footer>
-
-  <!-- Hidden YT player -->
-  <div id="yt-iframe"></div>
 
   <!-- DOSSIER MODAL -->
   <div class="modal-backdrop" id="dossier-backdrop" onclick="closeDossier()">

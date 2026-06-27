@@ -19,5 +19,6 @@ def dashboard_agents(registry_path: str | None = None) -> list[dict]:
             "label": cfg.launchd_label,
             "rooms": cfg.rooms or {},
             "command": [cfg.python_bin, cfg.runner_path, "--agent", cfg.id],
+            "runtime": {"working_dir": cfg.working_dir},
         })
     return out
