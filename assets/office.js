@@ -12,13 +12,20 @@ const LOCALES = {
 		reset: "RESET",
 		left_panel: "LEFT PANEL",
 		right_panel: "RIGHT PANEL",
+		console_menu: "CONSOLE MENU ▾",
 		system_monitor: "System Monitor",
 		agent_processes: "Agent Processes",
+		scanning_processes: "Scanning processes...",
 		native_services: "Native Services",
+		monitoring_launchctl: "Monitoring launchctl...",
 		sessions: "Sessions",
+		simulation: "Simulation",
+		events_30: "30 events",
+		time_1m_ago: "1m ago",
 		git_status: "Git Status",
 		utc_time: "UTC TIME",
 		sys_active: "SYS_ACTIVE",
+		break_zone: "BREAK ZONE",
 		focus_music: "FOCUS MUSIC",
 		now_playing: "▸ NOW PLAYING · FOCUS MODE",
 		event_log: "Event Log",
@@ -29,18 +36,29 @@ const LOCALES = {
 		filter_placeholder: "🔍 filter logs...",
 		agent_state: "Agent State",
 		active: "ACTIVE",
+		active_lc: "active",
 		working: "WORKING",
 		blocked: "BLOCKED",
 		idle: "IDLE",
 		offline: "OFFLINE",
 		tasks_completed: "Tasks Completed",
 		current_status: "Current Status",
+		health_label: "HEALTH",
+		optimal: "OPTIMAL",
+		active_label: "ACTIVE",
+		working_label: "WORKING",
+		blocked_label: "BLOCKED",
+		events_label: "EVENTS",
+		threat_label: "THREAT",
+		minimal: "MINIMAL",
+		contact_label: "CONTACT",
 		node_state: "Node State",
 		halted: "HALTED",
 		in_progress: "IN PROGRESS",
 		completed: "COMPLETED",
 		loading: "Loading...",
 		error: "Error",
+		no_history_logged: "No operation history logged.",
 		close: "CLOSE",
 		save: "SAVE",
 		duplicate: "DUPLICATE",
@@ -52,6 +70,8 @@ const LOCALES = {
 		browse_btn: "BROWSE",
 		apply_btn: "APPLY",
 		clone_btn: "CLONE PROJECT",
+		clone_sync_btn: "Clone / Sync Branch",
+		ready: "Ready",
 		op_log_seq: "OPERATION_LOG_SEQUENCE",
 		live_feed: "LIVE_TERMINAL_FEED",
 		run_history: "RUN_HISTORY",
@@ -72,6 +92,7 @@ const LOCALES = {
 		lock_ok: "LOCK_OK",
 		unsecured: "UNSECURED",
 		awaiting_directive: "Awaiting directive",
+		limit_blocked_warning: "⚠️ Rate Limit Warning — agent usage limits reached.",
 		active_node: "ACTIVE NODE",
 		tasks_done: "tasks done",
 		confirm_duplicate: "Are you sure you want to duplicate this agent?",
@@ -92,6 +113,9 @@ const LOCALES = {
 		tip_agent_docs: "Agent documentation file path.",
 		tip_variable_resolution:
 			"Variables are resolved from agent runtime.env → secrets → settings → os.environ at runtime.",
+		tip_runtime_settings: "Configure runtime environment variables and settings.",
+		tip_secrets: "Manage API keys and sensitive credentials.",
+		tip_inspector: "Inspect runtime process details and diagnostics.",
 		// Modal titles
 		title_control_plane: "AGENT CONTROL PLANE",
 		title_configure: "CONFIGURATION & RUNTIME SETTINGS",
@@ -103,6 +127,15 @@ const LOCALES = {
 		title_git_projects: "GIT PROJECTS MANAGEMENT",
 		title_folder: "WORKSPACE DIRECTORY BROWSER",
 		title_preview: "ACTIVE TASK PREVIEW",
+		title_clone_register: "Clone & Register Repository",
+		title_your_github_repos: "Your GitHub Repositories",
+		title_existing_prompts: "Existing Prompts",
+		title_suggestions: "Suggestions",
+		title_variable_resolution: "Variable Resolution",
+		title_rendered_preview: "Rendered Preview",
+		title_inspector_label: "Runtime Inspector",
+		title_secrets_label: "Secrets",
+		title_registered_projects: "Registered Projects",
 		// Fields
 		field_id: "ID",
 		field_role: "Role",
@@ -111,6 +144,9 @@ const LOCALES = {
 		field_cli_path: "CLI Binary Path",
 		field_cli_cmd: "CLI Command",
 		field_model: "Model",
+		cli_tools_config: "CLI Tools Configuration",
+		field_default_command: "Default Command",
+		field_models_command: "Models Command",
 		field_launchd_mode: "Launchd Mode",
 		field_interval: "Interval (sec)",
 		field_cron: "Cron Expression",
@@ -120,6 +156,7 @@ const LOCALES = {
 		field_git_url: "Git Repo URL",
 		field_branch: "Branch",
 		field_workspace_folder: "Workspace Folder",
+		field_target_dir: "Target Directory",
 		field_task_source: "Task Source",
 		field_task_folder: "Task Source Folder",
 		field_python_bin: "Python Bin",
@@ -131,9 +168,15 @@ const LOCALES = {
 		field_prompt_instruction: "Prompt Instruction",
 		field_skills: "Skills",
 		placeholder_prompt: "Prompt summary...",
+		placeholder_docs: "AGENTS.md content...",
 		msg_suggestions_help:
 			"Select a suggestion, edit text, save, or improve with AI.",
 		msg_loading_skills: "Loading skills...",
+		msg_prompt_file_required: "{prompt_file} required in CLI command.",
+		msg_runtime_settings_desc: "Manage environment variables for agent runtime.",
+		msg_github_browse_tip: "Browse and select from your GitHub repositories.",
+		msg_select_prompt_load: "Select a prompt to load into the editor.",
+		msg_no_variables: "No variables detected in the current prompt.",
 		msg_skills_hint:
 			"Discovered from $CWD/.agents/skills, $REPO_ROOT/.agents/skills, and ~/.agents/skills.",
 		save_item_btn: "SAVE ITEM",
@@ -144,6 +187,19 @@ const LOCALES = {
 		field_improve_instruction: "Improve Instruction",
 		msg_improve_instruction_help:
 			"Sent as system instruction in AI improvement call.",
+		runtime_settings: "Runtime Settings",
+		editor_label: "Editor",
+		var_preview_btn: "VAR PREVIEW",
+		option_choose_repo: "Choose a repository...",
+		clone_register_btn: "CLONE & REGISTER",
+		add_setting: "ADD SETTING",
+		add_secret: "ADD SECRET",
+		load: "LOAD",
+		test_notify: "TEST NOTIFY",
+		open_inspector: "OPEN INSPECTOR",
+		no_data: "No data",
+		select_btn: "SELECT",
+		up_btn: "UP",
 		insert_btn: "INSERT",
 		replace_btn: "REPLACE",
 		improve_ai_btn: "IMPROVE (AI)",
@@ -156,13 +212,20 @@ const LOCALES = {
 		reset: "SIFIRLA",
 		left_panel: "SOL PANEL",
 		right_panel: "SAĞ PANEL",
+		console_menu: "KONSOL MENÜSÜ ▾",
 		system_monitor: "Sistem İzleyici",
 		agent_processes: "Agent Süreçleri",
+		scanning_processes: "Süreçler taranıyor...",
 		native_services: "Yerel Servisler",
+		monitoring_launchctl: "launchctl izleniyor...",
 		sessions: "Oturumlar",
+		simulation: "Simülasyon",
+		events_30: "30 olay",
+		time_1m_ago: "1dk önce",
 		git_status: "Git Durumu",
 		utc_time: "UTC ZAMANI",
 		sys_active: "SİST_AKTİF",
+		break_zone: "MOLA ALANI",
 		focus_music: "ODAK MÜZİĞİ",
 		now_playing: "▸ ŞİMDİ ÇALIYOR · ODAK MODU",
 		event_log: "Olay Günlüğü",
@@ -173,18 +236,29 @@ const LOCALES = {
 		filter_placeholder: "🔍 logları filtrele...",
 		agent_state: "Agent Durumu",
 		active: "AKTİF",
+		active_lc: "aktif",
 		working: "ÇALIŞIYOR",
 		blocked: "ENGELLENDİ",
 		idle: "BOŞTA",
 		offline: "ÇEVRİMDIŞI",
 		tasks_completed: "Tamamlanan Görevler",
 		current_status: "Mevcut Durum",
+		health_label: "SAĞLIK",
+		optimal: "OPTİMAL",
+		active_label: "AKTİF",
+		working_label: "ÇALIŞIYOR",
+		blocked_label: "ENGELLİ",
+		events_label: "OLAYLAR",
+		threat_label: "TEHDİT",
+		minimal: "MİNİMAL",
+		contact_label: "İLETİŞİM",
 		node_state: "Düğüm Durumu",
 		halted: "DURDURULDU",
 		in_progress: "DEVAM EDİYOR",
 		completed: "TAMAMLANDI",
 		loading: "Yükleniyor...",
 		error: "Hata",
+		no_history_logged: "İşlem geçmişi kaydedilmedi.",
 		close: "KAPAT",
 		save: "KAYDET",
 		duplicate: "KOPYALA",
@@ -196,6 +270,8 @@ const LOCALES = {
 		browse_btn: "GÖZAT",
 		apply_btn: "UYGULA",
 		clone_btn: "PROJEYİ KLONLA",
+		clone_sync_btn: "Dalı Klonla / Senkronize Et",
+		ready: "Hazır",
 		op_log_seq: "OPERASYON_LOG_SIRALAMASI",
 		live_feed: "CANLI_TERMİNAL_AKIŞI",
 		run_history: "ÇALIŞMA_GEÇMİŞİ",
@@ -216,6 +292,7 @@ const LOCALES = {
 		lock_ok: "KİLİT_OK",
 		unsecured: "GÜVENSİZ",
 		awaiting_directive: "Talimat bekleniyor",
+		limit_blocked_warning: "⚠️ Hız Sınırı Uyarısı — agent kullanım sınırlarına ulaşıldı.",
 		active_node: "AKTİF DÜĞÜM",
 		tasks_done: "görev tamamlandı",
 		confirm_duplicate: "Bu agent'ı kopyalamak istediğinize emin misiniz?",
@@ -237,6 +314,9 @@ const LOCALES = {
 		tip_agent_docs: "Agent dökümantasyon dosyası yolu.",
 		tip_variable_resolution:
 			"Değişkenler çalışma zamanında agent runtime.env → secrets → settings → os.environ içinden çözümlenir.",
+		tip_runtime_settings: "Runtime ortam değişkenlerini ve ayarlarını yapılandırın.",
+		tip_secrets: "API anahtarlarını ve hassas kimlik bilgilerini yönetin.",
+		tip_inspector: "Runtime süreç detaylarını ve teşhisleri inceleyin.",
 		// Modal titles
 		title_control_plane: "AGENT KONTROL PANELİ",
 		title_configure: "YAPILANDIRMA & RUNTIME AYARLARI",
@@ -248,6 +328,15 @@ const LOCALES = {
 		title_git_projects: "GİT PROJELERİ YÖNETİMİ",
 		title_folder: "ÇALIŞMA DİZİNİ GÖZATICI",
 		title_preview: "AKTİF GÖREV ÖNİZLEME",
+		title_clone_register: "Depoyu Klonla & Kaydet",
+		title_your_github_repos: "GitHub Depolarınız",
+		title_existing_prompts: "Mevcut Promptlar",
+		title_suggestions: "Öneriler",
+		title_variable_resolution: "Değişken Çözümleme",
+		title_rendered_preview: "İşlenmiş Önizleme",
+		title_inspector_label: "Runtime Denetçisi",
+		title_secrets_label: "Sırlar",
+		title_registered_projects: "Kayıtlı Projeler",
 		// Fields
 		field_id: "ID (Kimlik)",
 		field_role: "Rol (Role)",
@@ -256,6 +345,9 @@ const LOCALES = {
 		field_cli_path: "CLI Dosya Yolu",
 		field_cli_cmd: "CLI Komutu",
 		field_model: "Model",
+		cli_tools_config: "CLI Araçları Yapılandırması",
+		field_default_command: "Varsayılan Komut",
+		field_models_command: "Modeller Komutu",
 		field_launchd_mode: "Launchd Modu",
 		field_interval: "Aralık (sn)",
 		field_cron: "Cron İfadesi",
@@ -265,6 +357,7 @@ const LOCALES = {
 		field_git_url: "Git Repo URL'si",
 		field_branch: "Dal (Branch)",
 		field_workspace_folder: "Çalışma Klasörü",
+		field_target_dir: "Hedef Dizin",
 		field_task_source: "Görev Kaynağı",
 		field_task_folder: "Görev Kaynak Klasörü",
 		field_python_bin: "Python Dosya Yolu",
@@ -276,9 +369,15 @@ const LOCALES = {
 		field_prompt_instruction: "Prompt Talimatı",
 		field_skills: "Yetenekler",
 		placeholder_prompt: "Prompt özeti...",
+		placeholder_docs: "AGENTS.md içeriği...",
 		msg_suggestions_help:
 			"Suggestion seç, metni düzenle, kaydet veya AI ile iyileştir.",
 		msg_loading_skills: "Yetenekler yükleniyor...",
+		msg_prompt_file_required: "{prompt_file} CLI komutunda zorunludur.",
+		msg_runtime_settings_desc: "Agent runtime için ortam değişkenlerini yönetin.",
+		msg_github_browse_tip: "GitHub depolarınıza göz atın ve seçin.",
+		msg_select_prompt_load: "Düzenleyiciye yüklemek için bir prompt seçin.",
+		msg_no_variables: "Mevcut promptta değişken bulunamadı.",
 		msg_skills_hint:
 			"$CWD/.agents/skills, $REPO_ROOT/.agents/skills ve ~/.agents/skills klasörlerinden keşfedildi.",
 		save_item_btn: "ÖĞEYİ KAYDET",
@@ -289,6 +388,19 @@ const LOCALES = {
 		field_improve_instruction: "İyileştirme Talimatı",
 		msg_improve_instruction_help:
 			"AI iyileştirme çağrısında system instruction olarak gönderilir.",
+		runtime_settings: "Runtime Ayarları",
+		editor_label: "Düzenleyici",
+		var_preview_btn: "DEĞİŞKEN ÖNİZLEME",
+		option_choose_repo: "Bir depo seçin...",
+		clone_register_btn: "KLONLA & KAYDET",
+		add_setting: "AYAR EKLE",
+		add_secret: "SIR EKLE",
+		load: "YÜKLE",
+		test_notify: "BİLDİRİM TEST",
+		open_inspector: "DENETÇİYİ AÇ",
+		no_data: "Veri yok",
+		select_btn: "SEÇ",
+		up_btn: "YUKARI",
 		insert_btn: "EKLE",
 		replace_btn: "DEĞİŞTİR",
 		improve_ai_btn: "İYİLEŞTİR (AI)",
@@ -446,7 +558,7 @@ function updateClock() {
 	document.getElementById("clock-date").textContent = dateStr;
 	document.getElementById("footer-utc").textContent = timeStr;
 }
-const _clockInterval = setInterval(updateClock, 1000);
+let _clockInterval = setInterval(updateClock, 1000);
 updateClock();
 
 // ── PANEL LAYOUT (resize + collapse) ─────────────────────────
@@ -578,7 +690,7 @@ function hasStateChanged(prev, next) {
 }
 
 // ── SSE — with state diff ─────────────────────────
-const sse = new EventSource("/api/stream");
+let sse = null;
 let _prevStates = {};
 let _sseReconnectTimer = null;
 function _dismissSseWarning() {
@@ -588,11 +700,14 @@ function _dismissSseWarning() {
 	}
 	clearTimeout(_sseReconnectTimer);
 }
-sse.onopen = () => {
-	_dismissSseWarning();
-};
-sse.onerror = () => {
-	const banner =
+function _connectSSE() {
+	if (sse) { sse.close(); sse = null; }
+	sse = new EventSource("/api/stream");
+	sse.onopen = () => {
+		_dismissSseWarning();
+	};
+	sse.onerror = () => {
+		const banner =
 		document.getElementById("sse-warning") ||
 		(() => {
 			const el = document.createElement("div");
@@ -649,6 +764,9 @@ sse.onmessage = (e) => {
 		updateDossierData(_dossierId);
 	}
 };
+}
+_connectSSE();
+
 let _pageVersion = 0;
 async function checkUiVersion() {
 	try {
@@ -667,11 +785,11 @@ async function checkUiVersion() {
 		console.warn("Version check failed", e);
 	}
 }
-const _versionInterval = setInterval(checkUiVersion, 2500);
+let _versionInterval = setInterval(checkUiVersion, 2500);
 checkUiVersion();
 
 function _cleanupPageResources() {
-	sse.close();
+	if (sse) sse.close();
 	clearInterval(_versionInterval);
 	clearInterval(_clockInterval);
 	clearInterval(_sysInfoInterval);
@@ -680,6 +798,22 @@ function _cleanupPageResources() {
 }
 window.addEventListener("beforeunload", _cleanupPageResources);
 window.addEventListener("pagehide", _cleanupPageResources);
+
+document.addEventListener("visibilitychange", () => {
+	if (document.hidden) {
+		clearInterval(_clockInterval);
+		clearInterval(_versionInterval);
+		clearInterval(_sysInfoInterval);
+		if (sse) { sse.close(); sse = null; }
+		_dismissSseWarning();
+	} else {
+		_clockInterval = setInterval(updateClock, 1000);
+		_versionInterval = setInterval(checkUiVersion, 2500);
+		_sysInfoInterval = setInterval(pollSysInfo, 5000);
+		if (!sse) _connectSSE();
+	}
+});
+
 const sfx = (() => {
 	let ctx = null;
 	function ac() {
@@ -1147,7 +1281,7 @@ async function pollSysInfo() {
 	}
 }
 pollSysInfo();
-const _sysInfoInterval = setInterval(pollSysInfo, 5000);
+let _sysInfoInterval = setInterval(pollSysInfo, 5000);
 
 // Dropdown toggler for responsive UI actions
 function toggleDropdown(event, id) {
