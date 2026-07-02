@@ -2636,6 +2636,25 @@
       align-items: center;
     }
 
+    .ctrl-close {
+      font-size: 22px;
+      line-height: 1;
+      color: var(--on-surface-muted);
+      cursor: pointer;
+      padding: 0 4px;
+      transition: color 0.15s;
+    }
+    .ctrl-close:hover {
+      color: var(--on-surface);
+    }
+
+    .ctrl-body {
+      flex: 1;
+      padding: 16px 18px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
     .ctrl-grid {
       flex: 1;
       display: grid;
@@ -3316,4 +3335,360 @@
       width: 16px;
       height: 16px;
       fill: currentColor;
+    }
+
+    /* ── HOOK MANAGEMENT ────────────────────────────────────────── */
+
+    .hooks-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+    .hooks-filter-row label {
+      color: var(--text-dim);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-family: var(--font-mono);
+    }
+    .hooks-filter-row select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: var(--font-mono);
+    }
+    .hooks-filter-row .btn {
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    /* ── Hook list area (scrollable) ─────────────────────────── */
+    #hooks-list {
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ── Hook cards ──────────────────────────────────────────── */
+    .hook-item {
+      border: 1px solid var(--border, rgba(255,255,255,0.07));
+      border-radius: 6px;
+      margin-bottom: 6px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.02);
+      transition: border-color 0.15s;
+    }
+    .hook-item:hover {
+      border-color: rgba(255,255,255,0.14);
+    }
+
+    .hook-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
+    }
+    .hook-header:hover {
+      background: rgba(255,255,255,0.03);
+    }
+
+    .hook-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 600;
+      min-width: 28px;
+    }
+
+    .hook-agent-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hook-trigger-badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .trigger-pre {
+      background: rgba(255,215,9,0.18);
+      color: #FFD709;
+    }
+    .trigger-post {
+      background: rgba(16,185,129,0.18);
+      color: #10B981;
+    }
+    .trigger-error {
+      background: rgba(255,113,108,0.18);
+      color: #FF716C;
+    }
+    .trigger-watch {
+      background: rgba(129,236,255,0.18);
+      color: #81ECFF;
+    }
+
+    .hook-type-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      background: rgba(129,236,255,0.12);
+      color: #81ECFF;
+    }
+    .hook-type-badge.webhook {
+      background: rgba(168,130,255,0.12);
+      color: #A882FF;
+    }
+
+    .hook-enabled-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .hook-enabled-dot.on {
+      background: #10B981;
+      box-shadow: 0 0 6px rgba(16,185,129,0.4);
+    }
+    .hook-enabled-dot.off {
+      background: rgba(255,255,255,0.15);
+    }
+
+    .hook-chevron {
+      margin-left: auto;
+      font-size: 9px;
+      color: var(--text-dim);
+      transition: transform 0.2s;
+      opacity: 0.5;
+    }
+
+    .hook-body {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border, rgba(255,255,255,0.06));
+      background: rgba(0,0,0,0.15);
+    }
+    .hook-body-detail {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+      display: flex;
+      gap: 6px;
+    }
+    .hook-body-detail strong {
+      color: var(--text);
+      min-width: 90px;
+      flex-shrink: 0;
+    }
+    .hook-body-detail code {
+      color: var(--primary);
+      word-break: break-all;
+      background: rgba(0,0,0,0.2);
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+    }
+    .hook-body-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.04);
+    }
+    .hook-body-actions .btn {
+      font-size: 11px;
+      padding: 4px 10px;
+    }
+
+    /* ── Empty state ─────────────────────────────────────────── */
+    .hooks-empty {
+      color: var(--text-dim);
+      font-size: 13px;
+      text-align: center;
+      padding: 32px 0;
+      font-family: var(--font-mono);
+      opacity: 0.6;
+    }
+
+    /* ── Hook form container ─────────────────────────────────── */
+    #hook-form-container {
+      display: none;
+      border: 1px solid var(--border, rgba(255,255,255,0.1));
+      border-radius: 6px;
+      background: rgba(0,0,0,0.25);
+      padding: 16px;
+      margin-top: 0;
+      flex-shrink: 0;
+    }
+    #hook-form-container.open {
+      display: block;
+    }
+
+    .hook-form-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border, rgba(255,255,255,0.06));
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hook-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+    }
+
+    .hook-form-grid .full-width {
+      grid-column: 1 / -1;
+    }
+
+    .hook-form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .hook-form-field > label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+    }
+    .hook-form-field input[type="text"],
+    .hook-form-field input[type="number"],
+    .hook-form-field select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+    .hook-form-field textarea {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      resize: vertical;
+    }
+    .hook-form-field input:focus,
+    .hook-form-field select:focus,
+    .hook-form-field textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(129,236,255,0.15);
+    }
+
+    .hook-form-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hook-form-check label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+    .hook-form-check input[type="checkbox"] {
+      accent-color: var(--emerald);
+      width: 14px;
+      height: 14px;
+    }
+
+    .hook-form-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border, rgba(255,255,255,0.06));
+    }
+
+    .hook-enabled-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      background: rgba(16,185,129,0.15);
+      color: var(--emerald);
+    }
+
+    .hook-field {
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      color: var(--on-surface-dim);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .hook-field label {
+      color: var(--on-surface-muted);
+      min-width: 100px;
+      font-size: 0.7rem;
+    }
+    .hook-field code {
+      color: var(--primary);
+      font-size: 0.7rem;
+      word-break: break-all;
+    }
+
+    .hook-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .hook-form {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hook-form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hook-form-row label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--on-surface-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hook-form-row input[type="checkbox"] {
+      accent-color: var(--primary);
     }

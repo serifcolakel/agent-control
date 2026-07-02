@@ -104,6 +104,8 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_get_cli_models(self, parsed.query)
         elif path == "/api/git/projects":
             routes.handle_get_git_projects(self, control_plane)
+        elif path == "/api/hooks":
+            routes.handle_get_hooks(self, control_plane, parsed.query)
         elif path == "/auth/github":
             routes.handle_github_login(self, control_plane)
         elif path == "/auth/github/callback":
@@ -145,11 +147,15 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
             routes.handle_post_git_clone_sync(self, control_plane)
         elif path == "/api/git/projects":
             routes.handle_post_git_project(self, control_plane)
+        elif path == "/api/hooks":
+            routes.handle_post_hooks(self, control_plane)
         else:
             self.send_error(404)
 
     def do_PUT(self):
-        if self.path.startswith("/api/agents/"):
+        if self.path.startswith("/api/hooks/"):
+            routes.handle_put_hook(self, control_plane, self.path)
+        elif self.path.startswith("/api/agents/"):
             routes.handle_put_update_agent(self, control_plane, manager, self.path)
         else:
             self.send_error(404)
@@ -157,7 +163,9 @@ class OfficeHandler(http.server.BaseHTTPRequestHandler):
     def do_DELETE(self):
         parsed = urlparse(self.path)
         path = parsed.path
-        if path.startswith("/api/agents/"):
+        if path.startswith("/api/hooks/"):
+            routes.handle_delete_hook(self, control_plane, self.path)
+        elif path.startswith("/api/agents/"):
             routes.handle_delete_agent(self, control_plane, manager, self.path)
         elif path == "/api/git/projects":
             routes.handle_delete_git_project(self, control_plane, parsed.query)

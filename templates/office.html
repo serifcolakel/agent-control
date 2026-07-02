@@ -75,6 +75,12 @@
             <span class="info-tip-wrap" tabindex="0" data-i18n-tip="tip_git_projects"><img src="/assets/info-badge.svg"
                 class="info-tip" alt="" /></span>
           </button>
+          <button class="btn btn-ghost" onclick="openHooks()">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="nav.hooks">⚡ Hooks</span>
+          </button>
           <button class="btn btn-secondary" onclick="resetDashboard()">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" stroke-linecap="round" />
@@ -873,8 +879,10 @@
             <div class="ctrl-label" data-i18n="field_cron">
               Cron Expression
             </div>
-            <input id="c-cron-expression" class="ctrl-input" placeholder="*/5 * * * *" oninput="onCronExpressionChange()" />
-            <div id="hint-cron-expression" class="ctrl-hint" style="font-size:11px;color:var(--on-surface-muted);margin-top:2px"></div>
+            <input id="c-cron-expression" class="ctrl-input" placeholder="*/5 * * * *"
+              oninput="onCronExpressionChange()" />
+            <div id="hint-cron-expression" class="ctrl-hint"
+              style="font-size:11px;color:var(--on-surface-muted);margin-top:2px"></div>
           </div>
           <div class="ctrl-row">
             <div class="ctrl-label" data-i18n="field_prefix">
@@ -1391,8 +1399,8 @@
           </div>
           <div style="position: relative; width: 100%; margin-bottom: 10px">
             <input id="gp-repo-url" class="ctrl-input" list="github-repos-list"
-              placeholder="e.g. https://github.com/user/repo.git"
-              style="width: 100%" oninput="onRepoUrlInput(this.value)" autocomplete="off" />
+              placeholder="e.g. https://github.com/user/repo.git" style="width: 100%"
+              oninput="onRepoUrlInput(this.value)" autocomplete="off" />
             <datalist id="github-repos-list"></datalist>
             <div id="git-github-repos-loading" style="
                   display: none;
@@ -1669,6 +1677,32 @@
   </div>
 
   <div id="global-info-tooltip" class="global-info-tooltip" aria-hidden="true"></div>
+
+  <!-- HOOK MANAGEMENT MODAL -->
+  <div class="ctrl-backdrop" id="hooks-backdrop" onclick="closeHooks()">
+    <div class="ctrl-modal" onclick="event.stopPropagation()" style="max-width: 800px;">
+      <div class="modal-neon-top"></div>
+      <div class="ctrl-head">
+        <h2 data-i18n="hooks.title">Hook Management</h2>
+        <span class="ctrl-close" onclick="closeHooks()">&times;</span>
+      </div>
+      <div class="ctrl-body">
+        <!-- Agent selector row -->
+        <div class="hooks-filter-row">
+          <label data-i18n="hooks.agent">Agent</label>
+          <select id="hooks-agent-select" onchange="loadHooks()">
+            <option value="" data-i18n="hooks.all_agents">All Agents</option>
+          </select>
+          <button class="btn btn-primary" onclick="showHookForm({})" style="margin-left:auto;" data-i18n="hooks.add">+
+            Add Hook</button>
+        </div>
+        <!-- Hook list -->
+        <div id="hooks-list"></div>
+        <!-- Hook form (hidden, shown via showHookForm) -->
+        <div id="hook-form-container"></div>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="/assets/office.js"></script>

@@ -1171,6 +1171,46 @@ def handle_delete_agent(handler: Any, control_plane: Any, manager: Any, path: st
         handler._send_json({"error": str(e)})
 
 
+# --- HOOK CRUD HANDLERS ---
+
+def handle_get_hooks(handler: Any, control_plane: Any, query_string: str) -> None:
+    try:
+        qs = parse_qs(query_string)
+        agent_id = qs.get("agent_id", [None])[0]
+        handler._send_json({"items": control_plane.list_hooks(agent_id)})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_post_hooks(handler: Any, control_plane: Any) -> None:
+    try:
+        body = handler._read_json()
+        result = control_plane.upsert_hook(body)
+        handler._send_json({"ok": True, "hook": result})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_put_hook(handler: Any, control_plane: Any, path: str) -> None:
+    try:
+        hook_id = path.split("/")[-1]
+        body = handler._read_json()
+        body["id"] = hook_id
+        result = control_plane.upsert_hook(body)
+        handler._send_json({"ok": True, "hook": result})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
+def handle_delete_hook(handler: Any, control_plane: Any, path: str) -> None:
+    try:
+        hook_id = path.split("/")[-1]
+        control_plane.delete_hook(hook_id)
+        handler._send_json({"ok": True})
+    except Exception as e:
+        handler._send_json({"error": str(e)})
+
+
 # --- GITHUB OAUTH HANDLERS ---
 
 def handle_github_login(handler: Any, control_plane: Any) -> None:

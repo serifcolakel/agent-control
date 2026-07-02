@@ -164,6 +164,24 @@ class ControlPlane:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS hooks (
+                    id TEXT PRIMARY KEY,
+                    agent_id TEXT NOT NULL,
+                    trigger TEXT NOT NULL DEFAULT 'pre',
+                    hook_type TEXT NOT NULL DEFAULT 'command',
+                    command TEXT NOT NULL DEFAULT '',
+                    url TEXT NOT NULL DEFAULT '',
+                    headers_json TEXT NOT NULL DEFAULT '{}',
+                    timeout INTEGER NOT NULL DEFAULT 30,
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    abort_on_fail INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
             conn.commit()
 
     def _load_registry(self) -> dict[str, Any]:
@@ -749,6 +767,104 @@ class ControlPlane:
                     "INSERT OR REPLACE INTO secrets(key, value, updated_at) VALUES(?, ?, CURRENT_TIMESTAMP)",
                     (str(k), str(v)),
                 )
+            conn.commit()
+        return {"ok": True}
+
+    def list_hooks(self, agent_id: str | None = None) -> list[dict[str, Any]]:
+        with self._conn() as conn:
+            if agent_id:
+                rows = conn.execute(
+                    "SELECT * FROM hooks WHERE agent_id=? ORDER BY id", (agent_id,)
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM hooks ORDER BY id").fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            out.append({
+                "id": r["id"],
+                "agent_id": r["agent_id"],
+                "trigger": r["trigger"],
+                "hook_type": r["hook_type"],
+                "command": r["command"],
+                "url": r["url"],
+                "headers_json": r["headers_json"],
+                "timeout": r["timeout"],
+                "enabled": bool(r["enabled"]),
+                "abort_on_fail": bool(r["abort_on_fail"]),
+                "created_at": r["created_at"],
+                "updated_at": r["updated_at"],
+            })
+        return out
+
+    def get_hook(self, hook_id: str) -> dict[str, Any]:
+        with self._conn() as conn:
+            row = conn.execute("SELECT * FROM hooks WHERE id=?", (hook_id,)).fetchone()
+        if not row:
+            raise ValueError(f"Hook '{hook_id}' not found")
+        return {
+            "id": row["id"],
+            "agent_id": row["agent_id"],
+            "trigger": row["trigger"],
+            "hook_type": row["hook_type"],
+            "command": row["command"],
+            "url": row["url"],
+            "headers_json": row["headers_json"],
+            "timeout": row["timeout"],
+            "enabled": bool(row["enabled"]),
+            "abort_on_fail": bool(row["abort_on_fail"]),
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    def upsert_hook(self, payload: dict[str, Any]) -> dict[str, Any]:
+        import uuid as _uuid
+        raw_id = (payload.get("id") or "").strip()
+        hook_id = self._slug(raw_id) if raw_id else ("hook-" + _uuid.uuid4().hex[:8])
+
+        agent_id = str(payload.get("agent_id") or "").strip()
+        if not agent_id:
+            raise ValueError("agent_id is required")
+
+        trigger = str(payload.get("trigger", "pre"))
+        hook_type = str(payload.get("hook_type", "command"))
+
+        with self._conn() as conn:
+            existing = conn.execute(
+                "SELECT id FROM hooks WHERE agent_id=? AND trigger=? AND id!=?",
+                (agent_id, trigger, hook_id),
+            ).fetchone()
+            if existing:
+                raise ValueError(
+                    f"Agent '{agent_id}' already has a '{trigger}' hook (id={existing['id']}). "
+                    f"Only one hook per trigger type is allowed."
+                )
+
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO hooks
+                    (id, agent_id, trigger, hook_type, command, url, headers_json,
+                     timeout, enabled, abort_on_fail, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                """,
+                (
+                    hook_id,
+                    agent_id,
+                    trigger,
+                    hook_type,
+                    str(payload.get("command", "")),
+                    str(payload.get("url", "")),
+                    str(payload.get("headers_json", "{}")),
+                    int(payload.get("timeout", 30)),
+                    1 if bool(payload.get("enabled", True)) else 0,
+                    1 if bool(payload.get("abort_on_fail", False)) else 0,
+                ),
+            )
+            conn.commit()
+        return self.get_hook(hook_id)
+
+    def delete_hook(self, hook_id: str) -> dict[str, Any]:
+        with self._conn() as conn:
+            conn.execute("DELETE FROM hooks WHERE id=?", (hook_id,))
             conn.commit()
         return {"ok": True}
 

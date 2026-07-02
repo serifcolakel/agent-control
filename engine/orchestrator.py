@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import subprocess
 from datetime import datetime, timezone
+from typing import Any
 
 from .memory import MemoryStore
 from .models import ProviderResult, Task
@@ -10,6 +11,11 @@ from .notifications import send_telegram_message
 from .provider_base import ProviderAdapter
 from .strategies import PromptManager
 from .tracker_base import TrackerAdapter
+
+try:
+    from .hooks import HookRunner
+except ImportError:
+    HookRunner = None
 
 
 class Orchestrator:
@@ -31,6 +37,7 @@ class Orchestrator:
         max_tasks_per_cycle: int = 1,
         cooldown_minutes_on_failure: int = 20,
         target_repo_dir: str = ".",
+        hook_runner: Any | None = None,
     ) -> None:
         self.agent_id = agent_id
         self.agent_config = agent_config
@@ -41,6 +48,7 @@ class Orchestrator:
         self.cooldown_minutes_on_failure = cooldown_minutes_on_failure
         self.target_repo_dir = target_repo_dir
         self.prompt_manager = PromptManager()
+        self.hook_runner = hook_runner
 
     def run_cycle(self) -> int:
         """Execute one full task cycle.
@@ -144,10 +152,47 @@ class Orchestrator:
 
             context = self.memory.build_context(task)
             prompt = self.prompt_manager.build_prompt(task, context, self.agent_config)
+
+            hook_context: dict[str, Any] | None = None
+            watch_proc: Any = None
+            if self.hook_runner:
+                hook_context = {
+                    "agent_id": self.agent_id,
+                    "trigger": "pre",
+                    "task_identifier": task.identifier,
+                    "task_title": task.title,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }
+                pre_result = self.hook_runner.run_pre_hooks(hook_context)
+                if not pre_result.success:
+                    logging.info(
+                        "[%s] Pre-hook aborted task %s",
+                        self.agent_id, task.identifier,
+                    )
+                    self.memory.record_event(self.agent_id, "task_aborted", task.identifier, task.title)
+                    return False
+
+                watch_proc = self.hook_runner.spawn_watch_hook(hook_context)
+
             result = self.provider.run(task, context, prompt)
+
+            if watch_proc is not None:
+                watch_result = self.hook_runner.check_watch_hook(watch_proc)
 
         except Exception as exc:
             finished_at = datetime.now(timezone.utc)
+
+            if self.hook_runner:
+                error_context = {
+                    "agent_id": self.agent_id,
+                    "trigger": "error",
+                    "task_identifier": task.identifier,
+                    "task_title": task.title,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "error": str(exc),
+                }
+                self.hook_runner.run_error_hooks(error_context)
+
             result = ProviderResult(
                 status="failed",
                 summary=f"Orchestrator exception: {exc}",
@@ -169,6 +214,18 @@ class Orchestrator:
         else:
             event_type = "task_done" if result.status == "completed" else "task_failed"
         self.memory.record_event(self.agent_id, event_type, task.identifier, task.title)
+
+        if self.hook_runner:
+            post_context = {
+                "agent_id": self.agent_id,
+                "trigger": "post",
+                "task_identifier": task.identifier,
+                "task_title": task.title,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "result_status": result.status,
+                "result_summary": result.summary,
+            }
+            self.hook_runner.run_post_hooks(post_context)
 
         if result.status == "completed":
             status_emoji = "✅"

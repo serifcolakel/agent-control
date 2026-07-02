@@ -206,6 +206,11 @@ const LOCALES = {
 		insert_btn: "INSERT",
 		replace_btn: "REPLACE",
 		improve_ai_btn: "IMPROVE (AI)",
+		"nav.hooks": "Hooks",
+		"hooks.title": "Hook Management",
+		"hooks.agent": "Agent",
+		"hooks.all_agents": "All Agents",
+		"hooks.add": "+ Add Hook",
 	},
 	tr: {
 		control_plane: "KONTROL PANELİ",
@@ -411,6 +416,11 @@ const LOCALES = {
 		insert_btn: "EKLE",
 		replace_btn: "DEĞİŞTİR",
 		improve_ai_btn: "İYİLEŞTİR (AI)",
+		"nav.hooks": "Hook'lar",
+		"hooks.title": "Hook Yönetimi",
+		"hooks.agent": "Ajan",
+		"hooks.all_agents": "Tüm Ajanlar",
+		"hooks.add": "+ Hook Ekle",
 	},
 };
 
@@ -537,6 +547,7 @@ const DEFAULT_PROMPT_SUGGESTIONS = [
 	},
 ];
 let promptSuggestions = [...DEFAULT_PROMPT_SUGGESTIONS];
+let hookList = [];
 
 // ── CLOCK ─────────────────────────────────────────
 function updateClock() {
@@ -4027,6 +4038,231 @@ async function deleteClonedProject(path) {
 		}
 	} catch (e) {
 		console.warn("deleteClonedProject error:", e);
+		alert("Request failed: " + String(e));
+	}
+}
+
+// ── HOOK MANAGEMENT UI ─────────────────────────────
+
+async function openHooks() {
+	const select = document.getElementById("hooks-agent-select");
+	if (select) {
+		let agents = [];
+		try {
+			const res = await fetch("/api/agents");
+			const data = await res.json();
+			agents = data.items || [];
+		} catch (_) {}
+		select.innerHTML =
+			`<option value="">All Agents</option>` +
+			agents.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.id)}</option>`).join("");
+	}
+	document.getElementById("hooks-backdrop").classList.add("open");
+	await loadHooks();
+}
+
+function closeHooks() {
+	document.getElementById("hooks-backdrop").classList.remove("open");
+	cancelHookForm();
+}
+
+async function loadHooks() {
+	const select = document.getElementById("hooks-agent-select");
+	const agentId = select ? select.value : "";
+	const url = agentId ? `/api/hooks?agent_id=${encodeURIComponent(agentId)}` : "/api/hooks";
+	try {
+		const res = await fetch(url);
+		const data = await res.json();
+		hookList = data.items || [];
+	} catch (e) {
+		console.error("Failed to load hooks:", e);
+		hookList = [];
+	}
+	renderHooks();
+}
+
+function renderHooks() {
+	const container = document.getElementById("hooks-list");
+	if (!container) return;
+	if (hookList.length === 0) {
+		container.innerHTML = `<div class="hooks-empty">No hooks configured.</div>`;
+		return;
+	}
+	cancelHookForm();
+	container.innerHTML = hookList.map((hook) => {
+		const trigger = hook.trigger || "pre";
+		const hookType = hook.hook_type || hook.type || "command";
+		const enabled = hook.enabled !== false;
+		const cmd = hook.command || hook.url || "";
+		const timeout = hook.timeout || 30;
+		const webhookClass = hookType === "webhook" ? " webhook" : "";
+		const agentLabel = hook.agent_id || "—";
+		return `
+			<div class="hook-item" data-id="${hook.id}">
+				<div class="hook-header" onclick="toggleHookBody(this)">
+					<span class="hook-id">${hook.id}</span>
+					<span class="hook-agent-label" title="${agentLabel}">${agentLabel}</span>
+					<span class="hook-trigger-badge trigger-${trigger}">${trigger}</span>
+					<span class="hook-type-badge${webhookClass}">${hookType}</span>
+					<span class="hook-enabled-dot ${enabled ? "on" : "off"}"></span>
+					<span class="hook-chevron">&#x25BC;</span>
+				</div>
+				<div class="hook-body" style="display:none;">
+					<div class="hook-body-detail"><strong>Command / URL</strong><code>${cmd || "—"}</code></div>
+					<div class="hook-body-detail"><strong>Timeout</strong><span>${timeout}s</span></div>
+					<div class="hook-body-detail"><strong>Abort on fail</strong><span>${hook.abort_on_fail ? "Yes" : "No"}</span></div>
+					<div class="hook-body-actions">
+						<button class="btn btn-ghost" onclick="showHookForm(getHookData('${hook.id}'))">Edit</button>
+						<button class="btn btn-danger" onclick="deleteHook('${hook.id}')">Delete</button>
+					</div>
+				</div>
+			</div>`;
+	}).join("");
+}
+
+function toggleHookBody(el) {
+	const item = el.closest(".hook-item");
+	if (!item) return;
+	const body = item.querySelector(".hook-body");
+	const chevron = item.querySelector(".hook-chevron");
+	if (body.style.display === "none") {
+		body.style.display = "block";
+		chevron.style.transform = "rotate(180deg)";
+	} else {
+		body.style.display = "none";
+		chevron.style.transform = "rotate(0deg)";
+	}
+}
+
+function getHookData(id) {
+	return hookList.find((h) => h.id === id) || {};
+}
+
+function showHookForm(hook) {
+	const container = document.getElementById("hook-form-container");
+	if (!container) return;
+	const isEdit = !!hook.id;
+	const hookType = hook.hook_type || hook.type || "command";
+	const agentSelect = document.getElementById("hooks-agent-select");
+	const selectedAgent = hook.agent_id || (agentSelect && agentSelect.value) || "";
+	container.innerHTML = `
+		<div class="hook-form-title">${isEdit ? "✏ Edit Hook" : "➕ New Hook"}</div>
+		<div class="hook-form-grid">
+			<input type="hidden" id="hook-form-id" value="${hook.id || ""}" />
+			<div class="hook-form-field">
+				<label>Agent ID</label>
+				<input type="text" id="hook-form-agent-id" value="${selectedAgent}" required placeholder="e.g. dev" />
+			</div>
+			<div class="hook-form-field">
+				<label>Trigger</label>
+				<select id="hook-form-trigger">
+					<option value="pre" ${hook.trigger === "pre" ? "selected" : ""}>pre</option>
+					<option value="post" ${hook.trigger === "post" ? "selected" : ""}>post</option>
+					<option value="error" ${hook.trigger === "error" ? "selected" : ""}>error</option>
+					<option value="watch" ${hook.trigger === "watch" ? "selected" : ""}>watch</option>
+				</select>
+			</div>
+			<div class="hook-form-field">
+				<label>Type</label>
+				<select id="hook-form-type" onchange="onHookTypeChange()">
+					<option value="command" ${hookType === "command" ? "selected" : ""}>command</option>
+					<option value="webhook" ${hookType === "webhook" ? "selected" : ""}>webhook</option>
+				</select>
+			</div>
+			<div class="hook-form-field">
+				<label>Timeout (s)</label>
+				<input type="number" id="hook-form-timeout" value="${hook.timeout || 30}" min="1" />
+			</div>
+			<div class="hook-form-field full-width" id="hook-form-command-row" style="${hookType === "command" ? "" : "display:none;"}">
+				<label>Command</label>
+				<textarea id="hook-form-command" rows="3" placeholder="e.g. /bin/sh -lc 'echo hook fired'">${hook.command || ""}</textarea>
+			</div>
+			<div class="hook-form-field full-width" id="hook-form-url-row" style="${hookType === "webhook" ? "" : "display:none;"}">
+				<label>URL</label>
+				<input type="text" id="hook-form-url" value="${hook.url || ""}" placeholder="https://example.com/hook" />
+			</div>
+			<div class="hook-form-field">
+				<div class="hook-form-check">
+					<input type="checkbox" id="hook-form-enabled" ${hook.enabled !== false ? "checked" : ""} />
+					<label for="hook-form-enabled">Enabled</label>
+				</div>
+			</div>
+			<div class="hook-form-field">
+				<div class="hook-form-check">
+					<input type="checkbox" id="hook-form-abort" ${hook.abort_on_fail ? "checked" : ""} />
+					<label for="hook-form-abort">Abort on fail</label>
+				</div>
+			</div>
+		</div>
+		<div class="hook-form-actions">
+			<button class="btn btn-primary" onclick="saveHook()">Save</button>
+			<button class="btn btn-ghost" onclick="cancelHookForm()">Cancel</button>
+		</div>`;
+	container.classList.add("open");
+}
+
+function cancelHookForm() {
+	const container = document.getElementById("hook-form-container");
+	if (container) container.classList.remove("open");
+}
+
+function onHookTypeChange() {
+	const type = document.getElementById("hook-form-type").value;
+	const cmdRow = document.getElementById("hook-form-command-row");
+	const urlRow = document.getElementById("hook-form-url-row");
+	if (cmdRow) cmdRow.style.display = type === "command" ? "" : "none";
+	if (urlRow) urlRow.style.display = type === "webhook" ? "" : "none";
+}
+
+async function saveHook() {
+	const id = document.getElementById("hook-form-id").value;
+	const hookType = document.getElementById("hook-form-type").value;
+	const payload = {
+		agent_id: document.getElementById("hook-form-agent-id").value,
+		trigger: document.getElementById("hook-form-trigger").value,
+		hook_type: hookType,
+		timeout: parseInt(document.getElementById("hook-form-timeout").value, 10) || 30,
+		enabled: document.getElementById("hook-form-enabled").checked,
+		abort_on_fail: document.getElementById("hook-form-abort").checked,
+	};
+	if (hookType === "command") {
+		payload.command = document.getElementById("hook-form-command").value;
+	} else {
+		payload.url = document.getElementById("hook-form-url").value;
+	}
+	try {
+		const url = id ? `/api/hooks/${encodeURIComponent(id)}` : "/api/hooks";
+		const method = id ? "PUT" : "POST";
+		const res = await fetch(url, {
+			method,
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(payload),
+		});
+		const data = await res.json();
+		if (data.ok || data.id) {
+			cancelHookForm();
+			await loadHooks();
+		} else {
+			alert("Save failed: " + (data.error || "unknown error"));
+		}
+	} catch (e) {
+		console.error("saveHook error:", e);
+		alert("Request failed: " + String(e));
+	}
+}
+
+async function deleteHook(id) {
+	if (!confirm("Delete this hook?")) return;
+	try {
+		const res = await fetch(`/api/hooks/${encodeURIComponent(id)}`, { method: "DELETE" });
+		const data = await res.json();
+		if (data.ok) {
+			await loadHooks();
+		} else {
+			alert("Delete failed: " + (data.error || "unknown error"));
+		}
+	} catch (e) {
+		console.error("deleteHook error:", e);
 		alert("Request failed: " + String(e));
 	}
 }
