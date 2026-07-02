@@ -2085,9 +2085,17 @@ function bindInfoTooltips() {
 
 async function openCtrl() {
 	document.getElementById("ctrl-backdrop").classList.add("open");
-	await loadCtrlAgents();
-	await loadRuntimeConfig();
-	await loadAvailableSkills();
+	await Promise.all([
+		loadCtrlAgents().catch((e) =>
+			console.error("Error loading control plane agents:", e),
+		),
+		loadRuntimeConfig().catch((e) =>
+			console.error("Error loading control plane runtime config:", e),
+		),
+		loadAvailableSkills().catch((e) =>
+			console.error("Error loading control plane skills:", e),
+		),
+	]);
 }
 async function closeCtrl() {
 	await refreshAgentStates();
