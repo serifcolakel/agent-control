@@ -194,6 +194,12 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8080, help="Bind port (default: 8080, use 0 for ephemeral)")
     args = parser.parse_args()
 
+    if not args.api_only:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s %(levelname)s %(message)s"
+        )
+
     def _watch_for_changes() -> None:
         enabled = os.getenv("AGENT_CTRL_AUTO_RELOAD", "1").lower() in {"1", "true", "yes", "on"}
         if args.api_only:
