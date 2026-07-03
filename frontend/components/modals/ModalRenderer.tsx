@@ -3,8 +3,6 @@ import Modal from "@/components/shared/Modal";
 import SettingsModal from "./SettingsModal";
 import SecretsModal from "./SecretsModal";
 import PromptsModal from "./PromptsModal";
-import CreateAgentModal from "./CreateAgentModal";
-import EditAgentModal from "./EditAgentModal";
 import RuntimeInspectorModal from "./RuntimeInspectorModal";
 import GitProjectsModal from "./GitProjectsModal";
 import CliToolsModal from "./CliToolsModal";
@@ -12,13 +10,14 @@ import LogsModal from "./LogsModal";
 import HooksModal from "./HooksModal";
 import PromptEditorModal from "./PromptEditorModal";
 import AgentDossier from "@/components/panels/AgentDossier";
+import ControlPlaneModal from "./ControlPlaneModal";
 
 const TITLES: Record<string, string> = {
   "settings": "Settings",
   "secrets": "Secrets",
   "prompts": "Prompts",
-  "create-agent": "Create Agent",
-  "edit-agent": "Edit Agent",
+  "create-agent": "Agent Control Plane",
+  "edit-agent": "Agent Control Plane",
   "runtime-inspector": "Runtime Inspector",
   "git-projects": "Git Projects",
   "cli-tools": "CLI Tools",
@@ -32,8 +31,8 @@ const MODALS: Record<string, React.ComponentType<{ data: Record<string, unknown>
   "settings": SettingsModal,
   "secrets": SecretsModal,
   "prompts": PromptsModal,
-  "create-agent": CreateAgentModal,
-  "edit-agent": EditAgentModal,
+  "create-agent": ControlPlaneModal,
+  "edit-agent": ControlPlaneModal,
   "runtime-inspector": RuntimeInspectorModal,
   "git-projects": GitProjectsModal,
   "cli-tools": CliToolsModal,

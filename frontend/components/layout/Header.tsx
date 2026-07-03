@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { View, Text, StyleSheet, Pressable, Image, useWindowDimensions } from "react-native";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
-import { getItem } from "@/utils/storage";
+import { getItem, saveItem } from "@/utils/storage";
 
 export default function Header() {
   const { width } = useWindowDimensions();
@@ -17,16 +17,21 @@ export default function Header() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoUrl, setLogoUrl] = useState("http://127.0.0.1:8080/assets/logo.ico");
+  const [lang, setLang] = useState("en");
 
   useEffect(() => {
-    async function loadServerLogo() {
+    async function initSettings() {
       const storedUrl = await getItem("server_url");
       if (storedUrl) {
         const base = storedUrl.endsWith("/") ? storedUrl.slice(0, -1) : storedUrl;
         setLogoUrl(`${base}/assets/logo.ico`);
       }
+      const storedLang = await getItem("ac_lang");
+      if (storedLang) {
+        setLang(storedLang);
+      }
     }
-    loadServerLogo();
+    initSettings();
   }, []);
 
   const handleMenuSelect = (modalType: any) => {
@@ -35,6 +40,16 @@ export default function Header() {
   };
 
   const handleResetDashboard = () => {
+    if (typeof window !== "undefined") {
+      window.location.reload();
+    }
+  };
+
+  const toggleLanguage = async () => {
+    const nextLang = lang === "en" ? "tr" : "en";
+    setLang(nextLang);
+    await saveItem("ac_lang", nextLang);
+    // Reload window to trigger backend/frontend dictionary update on web
     if (typeof window !== "undefined") {
       window.location.reload();
     }
@@ -56,6 +71,9 @@ export default function Header() {
       <View style={styles.actions}>
         {isDesktop ? (
           <View style={styles.desktopNav}>
+            <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={toggleLanguage}>
+              <Text style={styles.navBtnText}>{lang.toUpperCase()}</Text>
+            </Pressable>
             <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={() => openModal("create-agent")}>
               <Text style={styles.navBtnText}>+ CONTROL PLANE</Text>
             </Pressable>

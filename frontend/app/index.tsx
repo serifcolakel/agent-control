@@ -69,6 +69,10 @@ export default function Dashboard() {
   const rightSidebarOpen = useUiStore((s) => s.rightSidebarOpen);
   const [connStatus, setConnStatus] = useState<ConnStatus>("disconnected");
 
+  // Dynamic Sidebar Widths
+  const [leftWidth, setLeftWidth] = useState(250);
+  const [rightWidth, setRightWidth] = useState(250);
+
   // System Monitor stats states
   const [sysInfo, setSysInfoData] = useState<SysInfo | null>(null);
   const [cliStatus, setCliStatusData] = useState<ToolStatus[]>([]);
@@ -152,7 +156,7 @@ export default function Dashboard() {
     }
   }, []);
 
-  // Load connection URL & sync SSE stream on mount
+  // Load width configurations and sync SSE stream on mount
   useEffect(() => {
     async function initConnection() {
       const storedUrl = await getItem("server_url");
@@ -160,6 +164,12 @@ export default function Dashboard() {
         setApiBaseUrl(storedUrl);
         sseClient.setApiBaseUrl(storedUrl);
       }
+
+      // Load saved widths
+      const lw = await getItem("ac_left_w");
+      if (lw) setLeftWidth(parseInt(lw) || 250);
+      const rw = await getItem("ac_right_w");
+      if (rw) setRightWidth(parseInt(rw) || 250);
 
       // Fetch initial state
       await fetchAgents();
@@ -188,6 +198,41 @@ export default function Dashboard() {
       sseClient.disconnect();
     };
   }, [fetchAgents, fetchSystemData, updateAgentState]);
+
+  // Panel Resizer Drag Handlers (Web-only mouse listeners)
+  const handleLeftMouseDown = (e: any) => {
+    e.preventDefault();
+    const onMove = (ev: MouseEvent) => {
+      const w = Math.max(180, Math.min(450, ev.clientX));
+      setLeftWidth(w);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("ac_left_w", String(w));
+      }
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
+  const handleRightMouseDown = (e: any) => {
+    e.preventDefault();
+    const onMove = (ev: MouseEvent) => {
+      const w = Math.max(220, Math.min(500, window.innerWidth - ev.clientX));
+      setRightWidth(w);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("ac_right_w", String(w));
+      }
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
 
   const handleGithubLogin = async () => {
     const storedUrl = await getItem("server_url");
@@ -338,7 +383,7 @@ export default function Dashboard() {
           <View style={styles.layoutRow}>
             {/* 1. LEFT SIDEBAR: System Monitor sidebar scroll */}
             {isDesktop && sidebarOpen && (
-              <ScrollView style={styles.leftSidebar} showsVerticalScrollIndicator={false}>
+              <ScrollView style={[styles.leftSidebar, { width: leftWidth }]} showsVerticalScrollIndicator={false}>
                 {/* GitHub Authentication */}
                 <Text style={styles.sidebarTitle}>Authentication</Text>
                 <View style={[styles.sidebarSection, styles.sidebarSectionAlt]}>
@@ -475,6 +520,19 @@ export default function Dashboard() {
               </ScrollView>
             )}
 
+            {/* Left Panel drag Resizer */}
+            {isDesktop && sidebarOpen && (
+              <View
+                id="left-resizer"
+                className="panel-resizer"
+                style={styles.resizer}
+                {...Platform.select({
+                  web: { onMouseDown: handleLeftMouseDown } as any,
+                  default: {}
+                })}
+              />
+            )}
+
             {/* 2. MIDDLE AREA: Floor grid + Desks 3D Grid + Event Log terminal */}
             <View className="viewport" style={styles.mainViewport}>
               <View className="scene-area" style={styles.sceneArea}>
@@ -589,9 +647,22 @@ export default function Dashboard() {
               )}
             </View>
 
+            {/* Right Panel drag Resizer */}
+            {isDesktop && rightSidebarOpen && (
+              <View
+                id="right-resizer"
+                className="panel-resizer"
+                style={styles.resizer}
+                {...Platform.select({
+                  web: { onMouseDown: handleRightMouseDown } as any,
+                  default: {}
+                })}
+              />
+            )}
+
             {/* 3. RIGHT COL: sidebar-right always visible on desktop showing Agent State list */}
             {isDesktop && rightSidebarOpen && (
-              <View className="sidebar-right" style={styles.rightSidebar}>
+              <View className="sidebar-right" style={[styles.rightSidebar, { width: rightWidth }]}>
                 <View className="agent-panel-header" style={styles.rightSidebarHeader}>
                   <Text style={styles.rightSidebarTitle}>AGENT STATE</Text>
                   <Text style={styles.rightSidebarActiveCount}>
@@ -789,7 +860,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   leftSidebar: {
-    width: 250,
     backgroundColor: "#0C141E",
     borderRightWidth: 1,
     borderRightColor: "rgba(255, 255, 255, 0.05)",
@@ -1195,7 +1265,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   rightSidebar: {
-    width: 250,
     backgroundColor: "#0C141E",
     borderLeftWidth: 1,
     borderLeftColor: "rgba(255, 255, 255, 0.05)",
@@ -1346,6 +1415,12 @@ const styles = StyleSheet.create({
     fontSize: 8,
     fontFamily: "monospace",
     color: "rgba(136, 153, 170, 0.5)",
+  },
+  resizer: {
+    width: 6,
+    cursor: "col-resize" as any,
+    alignSelf: "stretch",
+    zIndex: 200,
   },
   footer: {
     height: 32,
