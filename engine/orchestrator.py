@@ -50,6 +50,27 @@ class Orchestrator:
         self.prompt_manager = PromptManager()
         self.hook_runner = hook_runner
 
+    def check_cycle_gate(self) -> bool:
+        """Run pre-hooks as a cycle gate. Returns False if a pre-hook blocks the cycle."""
+        if not self.hook_runner:
+            return True
+        ctx = {
+            "agent_id": self.agent_id,
+            "trigger": "pre",
+            "task_identifier": "CYCLE-GATE",
+            "task_title": "Cycle gate — before any task or pre-flight",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+        pre_result = self.hook_runner.run_pre_hooks(ctx)
+        if not pre_result.success:
+            logging.info(
+                "[%s] Pre-hook blocked cycle start. Skipping this cycle.",
+                self.agent_id,
+            )
+            self.memory.record_event(self.agent_id, "cycle_aborted", "CYCLE-GATE", "Pre-hook blocked")
+            return False
+        return True
+
     def run_cycle(self) -> int:
         """Execute one full task cycle.
 
@@ -60,6 +81,7 @@ class Orchestrator:
             Number of tasks successfully processed this cycle.
         """
         self.memory.record_event(self.agent_id, "cycle_start")
+
         candidates = self.tracker.fetch_ready_tasks(limit=20)
 
         if not candidates:
@@ -163,15 +185,7 @@ class Orchestrator:
                     "task_title": task.title,
                     "timestamp": datetime.now(timezone.utc).isoformat(),
                 }
-                pre_result = self.hook_runner.run_pre_hooks(hook_context)
-                if not pre_result.success:
-                    logging.info(
-                        "[%s] Pre-hook aborted task %s",
-                        self.agent_id, task.identifier,
-                    )
-                    self.memory.record_event(self.agent_id, "task_aborted", task.identifier, task.title)
-                    return False
-
+                # Pre-hooks already ran at cycle start — only spawn watch here
                 watch_proc = self.hook_runner.spawn_watch_hook(hook_context)
 
             result = self.provider.run(task, context, prompt)

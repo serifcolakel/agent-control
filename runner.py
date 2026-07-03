@@ -29,6 +29,7 @@ PROJECT_ROOT = AGENT_CTRL_ROOT
 sys.path.insert(0, str(AGENT_CTRL_ROOT))
 
 from engine.config import AgentConfig, load_agent_config, load_registry, _load_env_file
+from engine.hooks import HookRunner
 from engine.lockfile import LockFile
 from engine.memory import MemoryStore
 from engine.models import MemoryContext, Task
@@ -234,6 +235,13 @@ def _build_orchestrator_components(cfg: AgentConfig, log_format: str = "plain"
     memory = MemoryStore(cfg.db_path)
     tracker = build_tracker(cfg)
     provider = build_provider(cfg)
+    runtime_env = (cfg.runtime or {}).get("env") or {}
+    hook_runner = HookRunner(
+        db_path=PROJECT_ROOT / "engine" / "data" / "agentctrl.db",
+        agent_id=cfg.id,
+        working_dir=cfg.target_repo_dir or cfg.working_dir or ".",
+        agent_env=runtime_env,
+    )
     orchestrator = Orchestrator(
         agent_id=cfg.id,
         agent_type=cfg.agent_type,
@@ -244,6 +252,7 @@ def _build_orchestrator_components(cfg: AgentConfig, log_format: str = "plain"
         max_tasks_per_cycle=cfg.max_tasks_per_cycle,
         cooldown_minutes_on_failure=cfg.cooldown_minutes_on_failure,
         target_repo_dir=cfg.target_repo_dir,
+        hook_runner=hook_runner,
     )
     return lock, memory, orchestrator
 
@@ -289,7 +298,7 @@ def run_agent(cfg: AgentConfig, discovery: bool = False, log_format: str = "plai
     if not orchestrator:
         return
 
-    # Perform pre-flight check
+    # Perform pre-flight check (retry loop)
     while not discovery and not _execute_preflight_check(cfg, memory, orchestrator):
         logging.warning("[%s] Node pre-flight check failed (blocked). Sleeping for 60 minutes before retrying check.", cfg.id)
         if memory:
@@ -308,6 +317,15 @@ def run_agent(cfg: AgentConfig, discovery: bool = False, log_format: str = "plai
         logging.info("[%s] Starting continuous polling loop.", cfg.id)
         while True:
             try:
+                # Run pre-hook gate at the start of each cycle iteration.
+                # If blocked (e.g. no bug issues to work on), sleep and retry later
+                # instead of exiting — keeps the agent alive for launchd services.
+                if not discovery and not orchestrator.check_cycle_gate():
+                    logging.info("[%s] Pre-hook blocked; sleeping before retry.", cfg.id)
+                    idle_sleep = cfg.start_interval_seconds if cfg.start_interval_seconds > 0 else 60
+                    time.sleep(max(idle_sleep, 1))
+                    continue
+
                 count = orchestrator.run_cycle()
                 if cfg.launchd_mode == "cron" and cfg.cron_expression:
                     from engine.cron import next_run
@@ -343,6 +361,9 @@ def run_agent_once(cfg: AgentConfig, discovery: bool = False, log_format: str = 
         return 0
 
     try:
+        if not discovery and not orchestrator.check_cycle_gate():
+            logging.info("[%s] Pre-hook blocked. Exiting.", cfg.id)
+            return 0
         if not discovery and not _execute_preflight_check(cfg, memory, orchestrator):
             logging.warning("[%s] Node pre-flight check failed (blocked) during run_agent_once.", cfg.id)
             return 0

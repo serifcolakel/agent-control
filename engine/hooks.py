@@ -14,9 +14,38 @@ from .models import Hook, HookResult
 
 
 class HookRunner:
-    def __init__(self, db_path: str | Path, agent_id: str) -> None:
+    def __init__(
+        self,
+        db_path: str | Path,
+        agent_id: str,
+        working_dir: str | Path = ".",
+        agent_env: dict[str, str] | None = None,
+    ) -> None:
         self.db_path = str(db_path)
         self.agent_id = agent_id
+        self.working_dir = str(working_dir)
+        self.agent_env = agent_env or {}
+        self._ensure_table()
+
+    def _ensure_table(self) -> None:
+        with self._conn() as conn:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS hooks (
+                    id TEXT PRIMARY KEY,
+                    agent_id TEXT NOT NULL,
+                    trigger TEXT NOT NULL DEFAULT 'pre',
+                    hook_type TEXT NOT NULL DEFAULT 'command',
+                    command TEXT NOT NULL DEFAULT '',
+                    url TEXT NOT NULL DEFAULT '',
+                    headers_json TEXT NOT NULL DEFAULT '{}',
+                    timeout INTEGER NOT NULL DEFAULT 30,
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    abort_on_fail INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            conn.commit()
 
     def _conn(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path)
@@ -50,9 +79,16 @@ class HookRunner:
             )
         return hooks
 
-    def _run_command_hook(self, hook: Hook, context: dict) -> HookResult:
+    def _build_hook_env(self, context: dict) -> dict[str, str]:
         env = os.environ.copy()
         env["SUPERVISOR_HOOK_CONTEXT_JSON"] = json.dumps(context)
+        # Layer agent runtime env on top so hooks run with the same env as the agent
+        # (especially important for launchd services with minimal PATH)
+        env.update(self.agent_env)
+        return env
+
+    def _run_command_hook(self, hook: Hook, context: dict) -> HookResult:
+        env = self._build_hook_env(context)
         try:
             res = subprocess.run(
                 ["/bin/sh", "-lc", hook.command],
@@ -60,6 +96,7 @@ class HookRunner:
                 capture_output=True,
                 text=True,
                 env=env,
+                cwd=self.working_dir,
             )
             output = (res.stdout or "") + (res.stderr or "")
             return HookResult(success=res.returncode == 0, output=output)
@@ -134,8 +171,7 @@ class HookRunner:
         if not hooks:
             return None
         hook = hooks[0]
-        env = os.environ.copy()
-        env["SUPERVISOR_HOOK_CONTEXT_JSON"] = json.dumps(context)
+        env = self._build_hook_env(context)
         logging.info(
             "[hooks] Spawning watch hook %s for agent %s",
             hook.id, self.agent_id,
@@ -147,6 +183,7 @@ class HookRunner:
                 stderr=subprocess.PIPE,
                 text=True,
                 env=env,
+                cwd=self.working_dir,
                 start_new_session=True,
             )
             return proc
