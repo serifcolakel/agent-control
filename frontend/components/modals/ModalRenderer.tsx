@@ -53,7 +53,12 @@ export default function ModalRenderer() {
   if (!Content) return null;
 
   const showHeader = activeModal !== "agent-dossier";
-  const size = activeModal === "agent-dossier" ? "large" : "medium";
+  const size =
+    activeModal === "agent-dossier"
+      ? "large"
+      : activeModal === "create-agent" || activeModal === "edit-agent"
+      ? "xlarge"
+      : "medium";
 
   return (
     <Modal

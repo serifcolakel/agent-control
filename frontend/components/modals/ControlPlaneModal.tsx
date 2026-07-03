@@ -1,51 +1,84 @@
-import { useState, useEffect } from "react";
-import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, ActivityIndicator, Image } from "react-native";
-import { createAgent, deleteAgent, getAgents, getAgentStates } from "@/services/api";
+import { useState, useEffect, useCallback } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  Pressable,
+  ScrollView,
+  ActivityIndicator,
+} from "react-native";
+import {
+  createAgent,
+  deleteAgent,
+  getAgents,
+  getAgentStates,
+  getCliInstallStatus,
+} from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
+import type { ToolStatus } from "@/types";
 
 interface ControlPlaneModalProps {
   data: Record<string, unknown>;
   onClose: () => void;
 }
 
-const PROVIDERS = ["cli", "opencode", "codex", "noop"] as const;
+const PROVIDERS = ["cli", "claude", "noop"] as const;
+const CLI_TOOLS = ["codex", "claude", "gemini", "opencode", "copilot"] as const;
+const LAUNCHD_MODES = ["daemon", "job", "cron"] as const;
 const TASK_SOURCES = ["local", "none"] as const;
+
+const SKILL_HINTS: Record<string, string> = {
+  "tdd": "Test-driven development",
+  "zustand": "State management",
+  "shadcn": "shadcn/ui components",
+  "tailwind-v4-shadcn": "Tailwind v4 + shadcn",
+  "frontend-design": "UI/UX design",
+  "grill-me": "Plan stress-test",
+};
 
 export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
   const { agents, agentStates, setAgents, setAgentStates } = useAgentStore();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Form states
+  // === Form fields (exactly matching office.html) ===
   const [agentId, setAgentId] = useState("");
   const [role, setRole] = useState("");
   const [emoji, setEmoji] = useState("🤖");
   const [color, setColor] = useState("#81ECFF");
   const [provider, setProvider] = useState<string>("cli");
-  const [model, setModel] = useState("gemini-2.5-flash");
-  const [workingDir, setWorkingDir] = useState(".");
-  const [taskSource, setTaskSource] = useState<string>("local");
-  const [taskPath, setTaskPath] = useState("data/tasks");
-
-  // Advanced configurations
-  const [cliBinaryPath, setCliBinaryPath] = useState("");
   const [cliTool, setCliTool] = useState("opencode");
+  const [cliBinaryPath, setCliBinaryPath] = useState("");
   const [cliCommand, setCliCommand] = useState("");
-  const [pythonBin, setPythonBin] = useState("/usr/bin/python3");
-  const [runnerPath, setRunnerPath] = useState("runner.py");
+  const [model, setModel] = useState("");
   const [launchdMode, setLaunchdMode] = useState("daemon");
+  const [startInterval, setStartInterval] = useState("60");
   const [cronExpression, setCronExpression] = useState("");
-  const [runWithoutTasks, setRunWithoutTasks] = useState(false);
+  const [labelPrefix, setLabelPrefix] = useState("com.agentctrl");
+  const [workingDir, setWorkingDir] = useState(".");
 
-  // Git repo sync fields
+  // Git Repo Sync
   const [gitRepo, setGitRepo] = useState("");
   const [gitBranch, setGitBranch] = useState("main");
   const [gitTargetDir, setGitTargetDir] = useState("");
+  const [gitSyncStatus, setGitSyncStatus] = useState("Ready");
+
+  // Task Source + Runner
+  const [taskSource, setTaskSource] = useState<string>("local");
+  const [taskPath, setTaskPath] = useState("data/tasks");
+  const [pythonBin, setPythonBin] = useState("/usr/bin/python3");
+  const [runnerPath, setRunnerPath] = useState("runner.py");
+  const [runWithoutTasks, setRunWithoutTasks] = useState(false);
+  const [agentDocs, setAgentDocs] = useState("");
+  const [promptInstruction, setPromptInstruction] = useState("");
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
 
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const [cliStatus, setCliStatus] = useState<ToolStatus[]>([]);
 
-  const fetchLatestAgents = async () => {
+  const fetchLatestAgents = useCallback(async () => {
     try {
       const [updatedAgents, updatedStates] = await Promise.all([
         getAgents(),
@@ -56,35 +89,26 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
     } catch (e) {
       console.warn("Failed to refresh agents list in control plane", e);
     }
-  };
+  }, [setAgents, setAgentStates]);
 
-  // Set form to blank for creation
-  const handleNewForm = () => {
+  useEffect(() => {
+    fetchLatestAgents();
+    getCliInstallStatus().then(setCliStatus).catch(() => {});
+  }, [fetchLatestAgents]);
+
+  const resetForm = () => {
     setSelectedId(null);
-    setAgentId("");
-    setRole("");
-    setEmoji("🤖");
-    setColor("#81ECFF");
-    setProvider("cli");
-    setModel("gemini-2.5-flash");
-    setWorkingDir(".");
-    setTaskSource("local");
-    setTaskPath("data/tasks");
-    setCliBinaryPath("");
-    setCliTool("opencode");
-    setCliCommand("");
-    setPythonBin("/usr/bin/python3");
-    setRunnerPath("runner.py");
-    setLaunchdMode("daemon");
-    setCronExpression("");
-    setRunWithoutTasks(false);
-    setGitRepo("");
-    setGitBranch("main");
-    setGitTargetDir("");
-    setError(null);
+    setAgentId(""); setRole(""); setEmoji("🤖"); setColor("#81ECFF");
+    setProvider("cli"); setCliTool("opencode"); setCliBinaryPath(""); setCliCommand("");
+    setModel(""); setLaunchdMode("daemon"); setStartInterval("60"); setCronExpression("");
+    setLabelPrefix("com.agentctrl"); setWorkingDir(".");
+    setGitRepo(""); setGitBranch("main"); setGitTargetDir(""); setGitSyncStatus("Ready");
+    setTaskSource("local"); setTaskPath("data/tasks");
+    setPythonBin("/usr/bin/python3"); setRunnerPath("runner.py");
+    setRunWithoutTasks(false); setAgentDocs(""); setPromptInstruction(""); setSelectedSkills([]);
+    setStatusMsg(null);
   };
 
-  // Populate form with agent settings
   const handleSelectAgent = (id: string) => {
     const agent = agents.find((a) => a.id === id);
     if (!agent) return;
@@ -94,48 +118,47 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
     setEmoji(agent.emoji || "🤖");
     setColor(agent.color || "#81ECFF");
     setProvider(agent.provider || "cli");
+    setCliTool(agent.cli_tool || "opencode");
+    setCliBinaryPath(agent.cli_binary_path || "");
+    setCliCommand(agent.cli_command || "");
     setModel(agent.model || "");
     setWorkingDir(agent.runtime?.working_dir || ".");
-    setRunWithoutTasks(agent.runtime?.run_without_tasks || false);
-    setPythonBin(agent.runtime?.python_bin || "/usr/bin/python3");
-    setRunnerPath(agent.runtime?.runner_path || "runner.py");
+    setLaunchdMode(agent.launchd?.mode || "daemon");
+    setStartInterval(String(agent.launchd?.start_interval || 60));
+    setCronExpression(agent.launchd?.cron_expression || "");
+    setLabelPrefix(agent.launchd?.label_prefix || "com.agentctrl");
     setTaskSource(agent.task_source?.type || "local");
     setTaskPath(
       agent.task_source?.type === "local"
         ? agent.task_source?.path || ""
-        : agent.task_source?.type === "github"
-        ? agent.task_source?.repo || ""
-        : agent.task_source?.team || ""
+        : agent.task_source?.repo || ""
     );
-    setCliBinaryPath(agent.cli_binary_path || "");
-    setCliTool(agent.cli_tool || "opencode");
-    setCliCommand(agent.cli_command || "");
-    setLaunchdMode(agent.launchd?.mode || "daemon");
-    setCronExpression(agent.launchd?.cron_expression || "");
+    setPythonBin(agent.runtime?.python_bin || "/usr/bin/python3");
+    setRunnerPath(agent.runtime?.runner_path || "runner.py");
+    setRunWithoutTasks(agent.runtime?.run_without_tasks || false);
     setGitRepo(agent.git_config?.repo || "");
     setGitBranch(agent.git_config?.branch || "main");
     setGitTargetDir(agent.git_config?.target_dir || "");
-    setError(null);
+    setStatusMsg(null);
   };
 
   const handleSave = async () => {
     if (!agentId.trim() || !role.trim()) {
-      setError("Agent ID and Role are required");
+      setStatusMsg({ text: "Agent ID and Role are required.", ok: false });
       return;
     }
     setSaving(true);
-    setError(null);
-
+    setStatusMsg(null);
     const payload = {
       id: agentId.trim(),
       role: role.trim(),
       emoji: emoji.trim(),
       color: color.trim(),
-      provider: provider,
-      model: model.trim(),
+      provider,
+      model: model.trim() || undefined,
       enabled: true,
       cli_binary_path: cliBinaryPath.trim() || undefined,
-      cli_tool: cliTool.trim() || undefined,
+      cli_tool: cliTool.trim(),
       cli_command: cliCommand.trim() || undefined,
       runtime: {
         working_dir: workingDir.trim() || ".",
@@ -147,29 +170,23 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
         type: taskSource,
         path: taskSource === "local" ? taskPath.trim() : undefined,
       },
-      git_config: {
-        repo: gitRepo.trim(),
-        branch: gitBranch.trim() || "main",
-        target_dir: gitTargetDir.trim(),
-      },
+      git_config: { repo: gitRepo.trim(), branch: gitBranch.trim() || "main", target_dir: gitTargetDir.trim() },
       launchd: {
         mode: launchdMode,
-        label_prefix: "com.agentctrl",
+        label_prefix: labelPrefix.trim() || "com.agentctrl",
         keep_alive: true,
-        cron_expression: cronExpression.trim() || undefined,
+        start_interval: launchdMode !== "cron" ? parseInt(startInterval) || 60 : undefined,
+        cron_expression: launchdMode === "cron" ? cronExpression.trim() || undefined : undefined,
       },
     };
-
     try {
       const res = await createAgent(payload);
-      if ((res as any)?.error) {
-        throw new Error((res as any).error);
-      }
+      if ((res as any)?.error) throw new Error((res as any).error);
       await fetchLatestAgents();
       setSelectedId(agentId);
-      setError("Agent configurations saved successfully.");
+      setStatusMsg({ text: "Agent configuration saved successfully.", ok: true });
     } catch (err: any) {
-      setError(err?.message || "Failed to save agent settings");
+      setStatusMsg({ text: err?.message || "Failed to save agent settings", ok: false });
     } finally {
       setSaving(false);
     }
@@ -178,40 +195,49 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
   const handleDuplicate = () => {
     setSelectedId(null);
     setAgentId(`${agentId}-copy`);
-    setError("Duplicating. Review ID and click SAVE to commit.");
+    setStatusMsg({ text: "Duplicating. Review ID and click SAVE to commit.", ok: true });
   };
 
   const handleDelete = async () => {
     if (!selectedId) return;
     setSaving(true);
-    setError(null);
+    setStatusMsg(null);
     try {
       const res = await deleteAgent(selectedId);
-      if ((res as any)?.error) {
-        throw new Error((res as any).error);
-      }
+      if ((res as any)?.error) throw new Error((res as any).error);
       await fetchLatestAgents();
-      handleNewForm();
+      resetForm();
     } catch (err: any) {
-      setError(err?.message || "Failed to delete agent node");
+      setStatusMsg({ text: err?.message || "Failed to delete agent node", ok: false });
     } finally {
       setSaving(false);
     }
   };
 
+  const toggleSkill = (name: string) => {
+    setSelectedSkills((prev) =>
+      prev.includes(name) ? prev.filter((s) => s !== name) : [...prev, name]
+    );
+  };
+
+  const cliBadge = cliStatus.find((c) => c.name === cliTool);
+
   return (
-    <View className="ctrl-grid" style={styles.modalGrid}>
-      {/* Left Column: Agents List */}
-      <View className="ctrl-col" style={styles.listCol}>
-        <View className="ctrl-actions" style={styles.listActions}>
-          <Pressable className="btn btn-primary" style={styles.listBtn} onPress={handleNewForm}>
-            <Text style={styles.listBtnText}>✚ NEW</Text>
+    <View style={styles.ctrlGrid}>
+      {/* ─── COL 1: Agent List ─── */}
+      <View style={styles.col1}>
+        <View style={styles.colActions}>
+          <Pressable style={styles.btnPrimary} onPress={resetForm}>
+            <Text style={styles.btnPrimaryText}>+ NEW</Text>
           </Pressable>
-          <Pressable className="btn btn-secondary" style={styles.listBtnSecondary} onPress={fetchLatestAgents}>
-            <Text style={styles.listBtnTextSecondary}>⟳ REFRESH</Text>
+          <Pressable style={styles.btnSecondary} onPress={fetchLatestAgents}>
+            <Text style={styles.btnSecondaryText}>↺ REFRESH</Text>
           </Pressable>
         </View>
-        <ScrollView style={styles.agentsScroll} showsVerticalScrollIndicator={false}>
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+          {agents.length === 0 && (
+            <Text style={styles.emptyHint}>No agents configured.</Text>
+          )}
           {agents.map((a) => {
             const isSelected = selectedId === a.id;
             const state = agentStates.get(a.id);
@@ -224,210 +250,200 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
               >
                 <Text style={styles.agentEmoji}>{a.emoji || "🤖"}</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.agentName}>{a.id}</Text>
-                  <Text style={styles.agentSub}>{a.role || "Agent"}</Text>
+                  <Text style={styles.agentName} numberOfLines={1}>{a.id}</Text>
+                  <Text style={styles.agentSub} numberOfLines={1}>{a.role || "Agent"}</Text>
                 </View>
-                <View style={[styles.activeDot, { backgroundColor: active ? "#10B981" : "#FF716C" }]} />
+                <View style={[styles.dot, { backgroundColor: active ? "#10B981" : "#8899AA" }]} />
               </Pressable>
             );
           })}
         </ScrollView>
       </View>
 
-      {/* Right Column: Editor Form */}
-      <View className="ctrl-col" style={styles.formCol}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-          {error ? <Text style={styles.statusMsg}>{error}</Text> : null}
+      {/* ─── COL 2: Basic + Advanced Config ─── */}
+      <ScrollView style={styles.col2} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+        <CtrlRow label="ID">
+          <TextInput
+            style={[styles.input, styles.mono]}
+            value={agentId}
+            onChangeText={setAgentId}
+            placeholder="e.g. dev-agent"
+            placeholderTextColor="#4A5568"
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!selectedId}
+          />
+        </CtrlRow>
 
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>ID</Text>
+        <CtrlRow label="Role">
+          <TextInput
+            style={styles.input}
+            value={role}
+            onChangeText={setRole}
+            placeholder="e.g. Developer Agent"
+            placeholderTextColor="#4A5568"
+          />
+        </CtrlRow>
+
+        <CtrlRow label="Provider">
+          <View style={styles.pillRow}>
+            {PROVIDERS.map((p) => (
+              <Pressable
+                key={p}
+                style={[styles.pill, provider === p && styles.pillActive]}
+                onPress={() => setProvider(p)}
+              >
+                <Text style={[styles.pillText, provider === p && styles.pillTextActive]}>{p}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </CtrlRow>
+
+        <CtrlRow label="CLI Tool">
+          <View style={styles.rowWithBadge}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
+              <View style={styles.pillRow}>
+                {CLI_TOOLS.map((t) => (
+                  <Pressable
+                    key={t}
+                    style={[styles.pill, cliTool === t && styles.pillActive]}
+                    onPress={() => setCliTool(t)}
+                  >
+                    <Text style={[styles.pillText, cliTool === t && styles.pillTextActive]}>{t}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </ScrollView>
+            {cliBadge && (
+              <View style={[styles.cliBadge, { backgroundColor: cliBadge.installed ? "rgba(16,185,129,0.12)" : "rgba(255,113,108,0.1)" }]}>
+                <Text style={[styles.cliBadgeText, { color: cliBadge.installed ? "#10B981" : "#FF716C" }]}>
+                  {cliBadge.installed ? "✓ installed" : "✗ missing"}
+                </Text>
+              </View>
+            )}
+          </View>
+        </CtrlRow>
+
+        <CtrlRow label="CLI Binary Path">
+          <TextInput
+            style={[styles.input, styles.mono]}
+            value={cliBinaryPath}
+            onChangeText={setCliBinaryPath}
+            placeholder="/opt/homebrew/bin/opencode (optional)"
+            placeholderTextColor="#4A5568"
+            autoCapitalize="none"
+          />
+        </CtrlRow>
+
+        <View>
+          <View style={styles.rowHead}>
+            <Text style={styles.label}>CLI Command</Text>
+            <Text style={styles.docsLink}>DOCS ↗</Text>
+          </View>
+          <TextInput
+            style={[styles.input, styles.mono]}
+            value={cliCommand}
+            onChangeText={setCliCommand}
+            placeholder={'codex exec "$(cat {prompt_file})"'}
+            placeholderTextColor="#4A5568"
+            autoCapitalize="none"
+          />
+          <Text style={styles.mini}>{"{prompt_file}"} is required</Text>
+        </View>
+
+        <CtrlRow label="Model">
+          <TextInput
+            style={styles.input}
+            value={model}
+            onChangeText={setModel}
+            placeholder="optional — e.g. gemini-2.5-flash"
+            placeholderTextColor="#4A5568"
+            autoCapitalize="none"
+          />
+        </CtrlRow>
+
+        <CtrlRow label="Launchd Mode">
+          <View style={styles.pillRow}>
+            {LAUNCHD_MODES.map((m) => (
+              <Pressable
+                key={m}
+                style={[styles.pill, launchdMode === m && styles.pillActive]}
+                onPress={() => setLaunchdMode(m)}
+              >
+                <Text style={[styles.pillText, launchdMode === m && styles.pillTextActive]}>{m}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </CtrlRow>
+
+        {launchdMode !== "cron" && (
+          <CtrlRow label="Interval (sec)">
             <TextInput
-              className="ctrl-input"
-              style={[styles.input, styles.monoInput]}
-              value={agentId}
-              onChangeText={setAgentId}
-              placeholder="e.g. dev-agent"
+              style={[styles.input, styles.mono]}
+              value={startInterval}
+              onChangeText={setStartInterval}
+              placeholder="60"
+              placeholderTextColor="#4A5568"
+              keyboardType="numeric"
+            />
+          </CtrlRow>
+        )}
+
+        {launchdMode === "cron" && (
+          <CtrlRow label="Cron Expression">
+            <TextInput
+              style={[styles.input, styles.mono]}
+              value={cronExpression}
+              onChangeText={setCronExpression}
+              placeholder="*/5 * * * *"
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
-              autoCorrect={false}
-              editable={!selectedId}
             />
-          </View>
+          </CtrlRow>
+        )}
 
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>Role</Text>
+        <CtrlRow label="Launchd Label Prefix">
+          <TextInput
+            style={[styles.input, styles.mono]}
+            value={labelPrefix}
+            onChangeText={setLabelPrefix}
+            placeholder="com.agentctrl"
+            placeholderTextColor="#4A5568"
+            autoCapitalize="none"
+          />
+        </CtrlRow>
+
+        <CtrlRow label="Working Dir">
+          <TextInput
+            style={[styles.input, styles.mono]}
+            value={workingDir}
+            onChangeText={setWorkingDir}
+            placeholder="."
+            placeholderTextColor="#4A5568"
+            autoCapitalize="none"
+          />
+        </CtrlRow>
+
+        {/* Git Integration */}
+        <View style={styles.gitContainer}>
+          <View style={styles.gitHeader}>
+            <Text style={styles.gitHeaderIcon}>⎇</Text>
+            <Text style={styles.gitHeaderText}>Git Repository Sync</Text>
+          </View>
+          <CtrlRow label="Git Repo URL">
             <TextInput
-              className="ctrl-input"
-              style={styles.input}
-              value={role}
-              onChangeText={setRole}
-              placeholder="e.g. Developer Agent"
-              placeholderTextColor="#4A5568"
-            />
-          </View>
-
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <View className="ctrl-row" style={[styles.row, { flex: 1 }]}>
-              <Text className="ctrl-label" style={styles.label}>Emoji</Text>
-              <TextInput
-                className="ctrl-input"
-                style={styles.input}
-                value={emoji}
-                onChangeText={setEmoji}
-                placeholder="🤖"
-                placeholderTextColor="#4A5568"
-              />
-            </View>
-            <View className="ctrl-row" style={[styles.row, { flex: 2 }]}>
-              <Text className="ctrl-label" style={styles.label}>Color Glow</Text>
-              <TextInput
-                className="ctrl-input"
-                style={styles.input}
-                value={color}
-                onChangeText={setColor}
-                placeholder="#81ECFF"
-                placeholderTextColor="#4A5568"
-                autoCapitalize="none"
-              />
-            </View>
-          </View>
-
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>Provider</Text>
-            <View style={styles.pickerRow}>
-              {PROVIDERS.map((p) => (
-                <Pressable
-                  key={p}
-                  style={[styles.pickerOption, provider === p && styles.pickerOptionActive]}
-                  onPress={() => setProvider(p)}
-                >
-                  <Text style={[styles.pickerText, provider === p && styles.pickerTextActive]}>{p}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>Model</Text>
-            <TextInput
-              className="ctrl-input"
-              style={styles.input}
-              value={model}
-              onChangeText={setModel}
-              placeholder="e.g. gemini-2.5-flash"
-              placeholderTextColor="#4A5568"
-              autoCapitalize="none"
-            />
-          </View>
-
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>Working Directory</Text>
-            <TextInput
-              className="ctrl-input"
-              style={[styles.input, styles.monoInput]}
-              value={workingDir}
-              onChangeText={setWorkingDir}
-              placeholder="."
-              placeholderTextColor="#4A5568"
-              autoCapitalize="none"
-            />
-          </View>
-
-          {/* Advanced Configurations */}
-          <Text style={styles.sectionHeading}>ADVANCED CONFIGURATIONS</Text>
-
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>CLI Binary Path</Text>
-            <TextInput
-              className="ctrl-input"
-              style={[styles.input, styles.monoInput]}
-              value={cliBinaryPath}
-              onChangeText={setCliBinaryPath}
-              placeholder="/opt/homebrew/bin/opencode"
-              placeholderTextColor="#4A5568"
-              autoCapitalize="none"
-            />
-          </View>
-
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>CLI Tool Type</Text>
-            <View style={styles.pickerRow}>
-              {["opencode", "codex", "claude", "gemini", "copilot"].map((tool) => (
-                <Pressable
-                  key={tool}
-                  style={[styles.pickerOption, cliTool === tool && styles.pickerOptionActive]}
-                  onPress={() => setCliTool(tool)}
-                >
-                  <Text style={[styles.pickerText, cliTool === tool && styles.pickerTextActive]}>{tool}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>CLI Command Template</Text>
-            <TextInput
-              className="ctrl-input"
-              style={[styles.input, styles.monoInput]}
-              value={cliCommand}
-              onChangeText={setCliCommand}
-              placeholder='codex exec "$(cat {prompt_file})"'
-              placeholderTextColor="#4A5568"
-              autoCapitalize="none"
-            />
-          </View>
-
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>Launchd Mode</Text>
-            <View style={styles.pickerRow}>
-              {["daemon", "job", "cron"].map((mode) => (
-                <Pressable
-                  key={mode}
-                  style={[styles.pickerOption, launchdMode === mode && styles.pickerOptionActive]}
-                  onPress={() => setLaunchdMode(mode)}
-                >
-                  <Text style={[styles.pickerText, launchdMode === mode && styles.pickerTextActive]}>{mode}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-
-          {launchdMode === "cron" ? (
-            <View className="ctrl-row" style={styles.row}>
-              <Text className="ctrl-label" style={styles.label}>Cron Expression</Text>
-              <TextInput
-                className="ctrl-input"
-                style={[styles.input, styles.monoInput]}
-                value={cronExpression}
-                onChangeText={setCronExpression}
-                placeholder="*/5 * * * *"
-                placeholderTextColor="#4A5568"
-                autoCapitalize="none"
-              />
-            </View>
-          ) : null}
-
-          {/* Git sync config */}
-          <Text style={styles.sectionHeading}>GIT REPOSITORY SYNC</Text>
-
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>Git Repo URL</Text>
-            <TextInput
-              className="ctrl-input"
-              style={[styles.input, styles.monoInput]}
+              style={[styles.input, styles.mono]}
               value={gitRepo}
               onChangeText={setGitRepo}
-              placeholder="git@github.com:username/repo.git"
+              placeholder="git@github.com:user/repo.git or HTTPS URL"
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
             />
-          </View>
-
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <View className="ctrl-row" style={[styles.row, { flex: 1 }]}>
-              <Text className="ctrl-label" style={styles.label}>Branch</Text>
+          </CtrlRow>
+          <View style={styles.twoCol}>
+            <View style={[styles.field, { flex: 1 }]}>
+              <Text style={styles.label}>Branch</Text>
               <TextInput
-                className="ctrl-input"
                 style={styles.input}
                 value={gitBranch}
                 onChangeText={setGitBranch}
@@ -436,200 +452,315 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
                 autoCapitalize="none"
               />
             </View>
-            <View className="ctrl-row" style={[styles.row, { flex: 2 }]}>
-              <Text className="ctrl-label" style={styles.label}>Target Folder</Text>
+            <View style={[styles.field, { flex: 2 }]}>
+              <Text style={styles.label}>Workspace Folder</Text>
               <TextInput
-                className="ctrl-input"
-                style={[styles.input, styles.monoInput]}
+                style={[styles.input, styles.mono]}
                 value={gitTargetDir}
                 onChangeText={setGitTargetDir}
-                placeholder="e.g. /Projects/dev"
+                placeholder="e.g. /Users/username/Projects/my-project"
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
               />
             </View>
           </View>
+          <View style={styles.gitActions}>
+            <Pressable style={styles.btnGitSync} onPress={() => setGitSyncStatus("Syncing...")}>
+              <Text style={styles.btnGitSyncText}>Clone / Sync Branch</Text>
+            </Pressable>
+            <Text style={styles.gitSyncStatus}>{gitSyncStatus}</Text>
+          </View>
+        </View>
+      </ScrollView>
 
-          <Text style={styles.sectionHeading}>TASKS & RUNNER</Text>
+      {/* ─── COL 3: Task Source + Prompt + Skills ─── */}
+      <ScrollView style={styles.col3} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+        <CtrlRow label="Task Source">
+          <View style={styles.pillRow}>
+            {TASK_SOURCES.map((ts) => (
+              <Pressable
+                key={ts}
+                style={[styles.pill, taskSource === ts && styles.pillActive]}
+                onPress={() => setTaskSource(ts)}
+              >
+                <Text style={[styles.pillText, taskSource === ts && styles.pillTextActive]}>{ts}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </CtrlRow>
 
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>Task Source Type</Text>
-            <View style={styles.pickerRow}>
-              {TASK_SOURCES.map((ts) => (
+        {taskSource !== "none" && (
+          <CtrlRow label="Task Source Folder">
+            <TextInput
+              style={[styles.input, styles.mono]}
+              value={taskPath}
+              onChangeText={setTaskPath}
+              placeholder="./tasks"
+              placeholderTextColor="#4A5568"
+              autoCapitalize="none"
+            />
+          </CtrlRow>
+        )}
+
+        <CtrlRow label="Python Bin">
+          <TextInput
+            style={[styles.input, styles.mono]}
+            value={pythonBin}
+            onChangeText={setPythonBin}
+            placeholder="/usr/bin/python3"
+            placeholderTextColor="#4A5568"
+            autoCapitalize="none"
+          />
+        </CtrlRow>
+
+        <CtrlRow label="Runner Path">
+          <TextInput
+            style={[styles.input, styles.mono]}
+            value={runnerPath}
+            onChangeText={setRunnerPath}
+            placeholder="/abs/path/runner.py"
+            placeholderTextColor="#4A5568"
+            autoCapitalize="none"
+          />
+        </CtrlRow>
+
+        <View style={styles.toggleRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.label}>Run Without Tasks</Text>
+            <Text style={styles.mini}>Autonomous prompt-only cycle</Text>
+          </View>
+          <Pressable
+            style={[styles.toggle, runWithoutTasks && styles.toggleOn]}
+            onPress={() => setRunWithoutTasks((v) => !v)}
+          >
+            <View style={[styles.toggleKnob, runWithoutTasks && styles.toggleKnobOn]} />
+          </Pressable>
+        </View>
+
+        {/* Prompt File path display */}
+        <View style={styles.field}>
+          <View style={styles.rowHead}>
+            <Text style={styles.label}>Prompt File</Text>
+          </View>
+          <Text style={styles.promptPath}>-</Text>
+        </View>
+
+        {/* Agent Docs */}
+        <View style={styles.field}>
+          <View style={styles.rowHead}>
+            <Text style={styles.label}>Agent Docs (AGENTS.md)</Text>
+            <Pressable style={styles.editorBtn}>
+              <Text style={styles.editorBtnText}>✏ EDITOR</Text>
+            </Pressable>
+          </View>
+          <TextInput
+            style={[styles.textarea, styles.mono]}
+            value={agentDocs}
+            onChangeText={setAgentDocs}
+            placeholder="AGENTS.md content..."
+            placeholderTextColor="#4A5568"
+            multiline
+            numberOfLines={4}
+          />
+        </View>
+
+        {/* Prompt Instruction */}
+        <View style={styles.field}>
+          <View style={styles.rowHead}>
+            <Text style={styles.label}>Prompt Instruction</Text>
+            <Pressable style={styles.editorBtn}>
+              <Text style={styles.editorBtnText}>✏ EDITOR</Text>
+            </Pressable>
+          </View>
+          <TextInput
+            style={[styles.textarea, styles.mono]}
+            value={promptInstruction}
+            onChangeText={setPromptInstruction}
+            placeholder="Prompt summary..."
+            placeholderTextColor="#4A5568"
+            multiline
+            numberOfLines={4}
+          />
+        </View>
+
+        {/* Skills */}
+        <View style={styles.field}>
+          <View style={styles.rowHead}>
+            <Text style={styles.label}>Skills</Text>
+            <Pressable style={styles.editorBtn}>
+              <Text style={styles.editorBtnText}>↺ REFRESH</Text>
+            </Pressable>
+          </View>
+          <ScrollView style={styles.skillsList} nestedScrollEnabled>
+            {Object.keys(SKILL_HINTS).map((skill) => {
+              const active = selectedSkills.includes(skill);
+              return (
                 <Pressable
-                  key={ts}
-                  style={[styles.pickerOption, taskSource === ts && styles.pickerOptionActive]}
-                  onPress={() => setTaskSource(ts)}
+                  key={skill}
+                  style={[styles.skillRow, active && styles.skillRowActive]}
+                  onPress={() => toggleSkill(skill)}
                 >
-                  <Text style={[styles.pickerText, taskSource === ts && styles.pickerTextActive]}>{ts.toUpperCase()}</Text>
+                  <View style={[styles.skillCheck, active && styles.skillCheckActive]}>
+                    {active && <Text style={styles.skillCheckMark}>✓</Text>}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.skillName, active && styles.skillNameActive]}>{skill}</Text>
+                    <Text style={styles.skillHint}>{SKILL_HINTS[skill]}</Text>
+                  </View>
                 </Pressable>
-              ))}
-            </View>
+              );
+            })}
+          </ScrollView>
+          <Text style={styles.mini}>
+            Discovered from $CWD/.agents/skills, $REPO_ROOT/.agents/skills, and ~/.agents/skills.
+          </Text>
+        </View>
+
+        {/* Status Message */}
+        {statusMsg && (
+          <View style={[styles.statusBox, { borderColor: statusMsg.ok ? "rgba(16,185,129,0.3)" : "rgba(255,113,108,0.3)" }]}>
+            <Text style={[styles.statusText, { color: statusMsg.ok ? "#10B981" : "#FF716C" }]}>
+              {statusMsg.text}
+            </Text>
           </View>
+        )}
 
-          {taskSource !== "none" && (
-            <View className="ctrl-row" style={styles.row}>
-              <Text className="ctrl-label" style={styles.label}>Task Folder Path</Text>
-              <TextInput
-                className="ctrl-input"
-                style={[styles.input, styles.monoInput]}
-                value={taskPath}
-                onChangeText={setTaskPath}
-                placeholder="data/tasks"
-                placeholderTextColor="#4A5568"
-                autoCapitalize="none"
-              />
-            </View>
-          )}
-
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>Python Bin</Text>
-            <TextInput
-              className="ctrl-input"
-              style={[styles.input, styles.monoInput]}
-              value={pythonBin}
-              onChangeText={setPythonBin}
-              placeholder="/usr/bin/python3"
-              placeholderTextColor="#4A5568"
-              autoCapitalize="none"
-            />
-          </View>
-
-          <View className="ctrl-row" style={styles.row}>
-            <Text className="ctrl-label" style={styles.label}>Runner Path</Text>
-            <TextInput
-              className="ctrl-input"
-              style={[styles.input, styles.monoInput]}
-              value={runnerPath}
-              onChangeText={setRunnerPath}
-              placeholder="runner.py"
-              placeholderTextColor="#4A5568"
-              autoCapitalize="none"
-            />
-          </View>
-
-          <View className="ctrl-row" style={[styles.row, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}>
-            <View>
-              <Text className="ctrl-label" style={styles.label}>Run Without Tasks</Text>
-              <Text style={styles.hint}>Allow loop execution with empty queues</Text>
-            </View>
-            <Pressable
-              style={[styles.toggle, runWithoutTasks && styles.toggleOn]}
-              onPress={() => setRunWithoutTasks((v) => !v)}
-            >
-              <View style={[styles.toggleKnob, runWithoutTasks && styles.toggleKnobOn]} />
-            </Pressable>
-          </View>
-
-          {/* Action Row */}
-          <View className="ctrl-actions" style={styles.formActions}>
-            <Pressable className="btn btn-primary" style={styles.saveBtn} onPress={handleSave} disabled={saving}>
-              {saving ? <ActivityIndicator size="small" color="#080F18" /> : <Text style={styles.saveBtnText}>✓ SAVE</Text>}
-            </Pressable>
-            {selectedId && (
-              <>
-                <Pressable className="btn btn-secondary" style={styles.actionBtn} onPress={handleDuplicate}>
-                  <Text style={styles.actionBtnText}>DUPLICATE</Text>
-                </Pressable>
-                <Pressable className="btn btn-secondary" style={styles.deleteBtn} onPress={handleDelete}>
-                  <Text style={styles.deleteBtnText}>🗑 DELETE</Text>
-                </Pressable>
-              </>
+        {/* Action Buttons */}
+        <View style={styles.formActions}>
+          <Pressable style={styles.saveBtn} onPress={handleSave} disabled={saving}>
+            {saving ? (
+              <ActivityIndicator size="small" color="#080F18" />
+            ) : (
+              <Text style={styles.saveBtnText}>✓ SAVE</Text>
             )}
-          </View>
-        </ScrollView>
-      </View>
+          </Pressable>
+          {selectedId && (
+            <>
+              <Pressable style={styles.dupBtn} onPress={handleDuplicate}>
+                <Text style={styles.dupBtnText}>⧉ DUPLICATE</Text>
+              </Pressable>
+              <Pressable style={styles.delBtn} onPress={handleDelete} disabled={saving}>
+                <Text style={styles.delBtnText}>🗑 DELETE</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
+// ─── Small helper components ───
+
+function CtrlRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+// ─── Styles ───
+
 const styles = StyleSheet.create({
-  modalGrid: {
+  ctrlGrid: {
     flexDirection: "row",
-    gap: 16,
-    maxHeight: 580,
+    gap: 0,
     width: "100%",
+    flex: 1,
+    minHeight: 520,
   },
-  listCol: {
-    width: "30%",
+
+  // Col 1 — Agent List
+  col1: {
+    width: "22%",
     borderRightWidth: 1,
-    borderRightColor: "rgba(255, 255, 255, 0.05)",
-    paddingRight: 12,
+    borderRightColor: "rgba(255,255,255,0.05)",
+    paddingRight: 10,
+    paddingBottom: 4,
   },
-  listActions: {
+  colActions: {
     flexDirection: "row",
     gap: 6,
     marginBottom: 10,
   },
-  listBtn: {
+  btnPrimary: {
     flex: 1,
     backgroundColor: "#81ECFF",
     borderRadius: 4,
-    paddingVertical: 6,
+    paddingVertical: 7,
     alignItems: "center",
   },
-  listBtnText: {
+  btnPrimaryText: {
     color: "#080F18",
     fontSize: 10,
     fontWeight: "700",
     fontFamily: "monospace",
   },
-  listBtnSecondary: {
-    flex: 1.2,
-    backgroundColor: "#1D2634",
+  btnSecondary: {
+    flex: 1.3,
+    backgroundColor: "#17202C",
     borderWidth: 0.5,
-    borderColor: "rgba(255, 255, 255, 0.1)",
+    borderColor: "rgba(255,255,255,0.1)",
     borderRadius: 4,
-    paddingVertical: 6,
+    paddingVertical: 7,
     alignItems: "center",
   },
-  listBtnTextSecondary: {
+  btnSecondaryText: {
     color: "#A5ABB8",
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: "700",
     fontFamily: "monospace",
   },
-  agentsScroll: {
-    flex: 1,
+  emptyHint: {
+    fontSize: 10,
+    color: "#8899AA",
+    textAlign: "center",
+    marginTop: 16,
+    fontFamily: "monospace",
   },
   agentRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 8,
     padding: 8,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.03)",
+    borderColor: "rgba(255,255,255,0.03)",
     backgroundColor: "#17202C",
-    marginBottom: 6,
-    gap: 8,
+    marginBottom: 5,
   },
   agentRowActive: {
     borderColor: "#81ECFF",
-    backgroundColor: "rgba(129, 236, 255, 0.06)",
+    backgroundColor: "rgba(129,236,255,0.06)",
   },
-  agentEmoji: {
-    fontSize: 14,
-  },
+  agentEmoji: { fontSize: 14 },
   agentName: {
     fontSize: 11,
     fontWeight: "700",
     color: "#E8EEFC",
     fontFamily: "monospace",
   },
-  agentSub: {
-    fontSize: 9,
-    color: "#8899AA",
+  agentSub: { fontSize: 9, color: "#8899AA" },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+
+  // Col 2 — Basic + Advanced
+  col2: {
+    width: "38%",
+    paddingHorizontal: 12,
+    borderRightWidth: 1,
+    borderRightColor: "rgba(255,255,255,0.05)",
   },
-  activeDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  formCol: {
+
+  // Col 3 — Task + Prompt + Skills
+  col3: {
     flex: 1,
-    paddingLeft: 4,
+    paddingLeft: 12,
   },
-  row: {
+
+  // Shared field
+  field: {
     marginBottom: 12,
     gap: 4,
   },
@@ -640,71 +771,188 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     fontWeight: "700",
     fontFamily: "monospace",
+    marginBottom: 2,
   },
   input: {
     backgroundColor: "#080F18",
-    borderRadius: 6,
+    borderRadius: 5,
     borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.1)",
+    borderColor: "rgba(129,236,255,0.1)",
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 7,
     fontSize: 12,
     color: "#E8EEFC",
   },
-  monoInput: {
+  mono: {
     fontFamily: "monospace",
     fontSize: 11,
   },
-  pickerRow: {
-    flexDirection: "row",
-    gap: 6,
-  },
-  pickerOption: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 6,
-    borderWidth: 0.5,
-    borderColor: "rgba(129, 236, 255, 0.1)",
+  textarea: {
     backgroundColor: "#080F18",
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.1)",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 11,
+    color: "#E8EEFC",
+    minHeight: 80,
+    // @ts-ignore
+    textAlignVertical: "top",
+  },
+  mini: {
+    fontSize: 9,
+    color: "#8899AA",
+    fontFamily: "monospace",
+    marginTop: 3,
+  },
+  rowHead: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 4,
   },
-  pickerOptionActive: {
+  docsLink: {
+    fontSize: 9,
+    color: "#81ECFF",
+    fontFamily: "monospace",
+  },
+  editorBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 3,
+    borderWidth: 0.5,
+    borderColor: "rgba(129,236,255,0.2)",
+  },
+  editorBtnText: {
+    fontSize: 9,
+    color: "#8899AA",
+    fontFamily: "monospace",
+  },
+  promptPath: {
+    fontSize: 10,
+    color: "#81ECFF",
+    fontFamily: "monospace",
+    marginBottom: 4,
+  },
+
+  // Pills
+  pillRow: {
+    flexDirection: "row",
+    gap: 5,
+    flexWrap: "wrap",
+  },
+  pill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 5,
+    borderWidth: 0.5,
+    borderColor: "rgba(129,236,255,0.1)",
+    backgroundColor: "#080F18",
+  },
+  pillActive: {
     borderColor: "#81ECFF",
-    backgroundColor: "rgba(129, 236, 255, 0.08)",
+    backgroundColor: "rgba(129,236,255,0.08)",
   },
-  pickerText: {
+  pillText: {
     fontSize: 10,
     color: "#8899AA",
-    fontWeight: "500",
     fontFamily: "monospace",
   },
-  pickerTextActive: {
+  pillTextActive: {
     color: "#81ECFF",
     fontWeight: "700",
   },
-  sectionHeading: {
+  rowWithBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  cliBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+  cliBadgeText: {
     fontSize: 9,
+    fontFamily: "monospace",
+  },
+  twoCol: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 8,
+  },
+
+  // Git Integration container
+  gitContainer: {
+    marginTop: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderStyle: "dashed" as any,
+    borderColor: "rgba(129,236,255,0.2)",
+    borderRadius: 6,
+    backgroundColor: "rgba(23,32,44,0.3)",
+    gap: 0,
+  },
+  gitHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 10,
+  },
+  gitHeaderIcon: {
+    fontSize: 11,
+    color: "#81ECFF",
+  },
+  gitHeaderText: {
+    fontSize: 10,
     fontWeight: "700",
     color: "#81ECFF",
-    letterSpacing: 1.5,
-    marginTop: 18,
-    marginBottom: 8,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
     fontFamily: "monospace",
-    borderBottomWidth: 0.5,
-    borderBottomColor: "rgba(129, 236, 255, 0.15)",
-    paddingBottom: 2,
+  },
+  gitActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 8,
+  },
+  btnGitSync: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.4)",
+  },
+  btnGitSyncText: {
+    fontSize: 10,
+    color: "#81ECFF",
+    fontFamily: "monospace",
+  },
+  gitSyncStatus: {
+    fontSize: 10,
+    color: "#8899AA",
+    fontFamily: "monospace",
+  },
+
+  // Run Without Tasks toggle
+  toggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+    paddingVertical: 4,
   },
   toggle: {
     width: 36,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    backgroundColor: "rgba(255,255,255,0.1)",
     justifyContent: "center",
     paddingHorizontal: 2,
   },
-  toggleOn: {
-    backgroundColor: "rgba(129, 236, 255, 0.3)",
-  },
+  toggleOn: { backgroundColor: "rgba(129,236,255,0.3)" },
   toggleKnob: {
     width: 16,
     height: 16,
@@ -715,26 +963,80 @@ const styles = StyleSheet.create({
     backgroundColor: "#81ECFF",
     alignSelf: "flex-end",
   },
-  hint: {
+
+  // Skills list
+  skillsList: {
+    maxHeight: 200,
+    backgroundColor: "#080F18",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+    borderRadius: 4,
+    padding: 8,
+    marginBottom: 4,
+  },
+  skillRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    paddingVertical: 5,
+    borderBottomWidth: 0.5,
+    borderBottomColor: "rgba(255,255,255,0.03)",
+  },
+  skillRowActive: {
+    backgroundColor: "rgba(129,236,255,0.04)",
+  },
+  skillCheck: {
+    width: 14,
+    height: 14,
+    borderRadius: 3,
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.2)",
+    marginTop: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  skillCheckActive: {
+    backgroundColor: "#81ECFF",
+    borderColor: "#81ECFF",
+  },
+  skillCheckMark: {
+    fontSize: 9,
+    color: "#080F18",
+    fontWeight: "700",
+  },
+  skillName: {
+    fontSize: 10,
+    color: "#C8D0DC",
+    fontFamily: "monospace",
+    fontWeight: "600",
+  },
+  skillNameActive: {
+    color: "#81ECFF",
+  },
+  skillHint: {
     fontSize: 9,
     color: "#8899AA",
     marginTop: 1,
   },
-  statusMsg: {
-    color: "#81ECFF",
-    fontSize: 11,
-    fontFamily: "monospace",
-    backgroundColor: "rgba(129, 236, 255, 0.06)",
+
+  // Status
+  statusBox: {
     padding: 8,
     borderRadius: 4,
     borderWidth: 0.5,
-    borderColor: "rgba(129, 236, 255, 0.15)",
-    marginBottom: 12,
+    marginBottom: 10,
+    backgroundColor: "rgba(0,0,0,0.2)",
   },
+  statusText: {
+    fontSize: 10,
+    fontFamily: "monospace",
+  },
+
+  // Form actions
   formActions: {
     flexDirection: "row",
-    gap: 8,
-    marginTop: 16,
+    gap: 6,
+    marginTop: 12,
   },
   saveBtn: {
     flex: 1.5,
@@ -749,31 +1051,31 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontFamily: "monospace",
   },
-  actionBtn: {
+  dupBtn: {
     flex: 1.2,
-    backgroundColor: "#1D2634",
+    backgroundColor: "#17202C",
     borderWidth: 0.5,
-    borderColor: "rgba(255, 255, 255, 0.1)",
+    borderColor: "rgba(255,255,255,0.1)",
     borderRadius: 4,
     paddingVertical: 10,
     alignItems: "center",
   },
-  actionBtnText: {
+  dupBtnText: {
     color: "#A5ABB8",
     fontSize: 10,
     fontWeight: "700",
     fontFamily: "monospace",
   },
-  deleteBtn: {
+  delBtn: {
     flex: 1,
-    backgroundColor: "rgba(255, 113, 108, 0.08)",
+    backgroundColor: "rgba(255,113,108,0.08)",
     borderWidth: 0.5,
-    borderColor: "rgba(255, 113, 108, 0.2)",
+    borderColor: "rgba(255,113,108,0.2)",
     borderRadius: 4,
     paddingVertical: 10,
     alignItems: "center",
   },
-  deleteBtnText: {
+  delBtnText: {
     color: "#FF716C",
     fontSize: 10,
     fontWeight: "700",

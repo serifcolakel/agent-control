@@ -7,14 +7,21 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   showHeader?: boolean;
-  size?: "medium" | "large";
+  size?: "medium" | "large" | "xlarge";
 }
 
 export default function Modal({ visible, title, onClose, children, showHeader = true, size = "medium" }: ModalProps) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
 
-  const sheetWidth = size === "large" ? 1000 : 600;
+  const sheetWidth =
+    size === "xlarge" ? Math.min(width * 0.92, 1300) :
+    size === "large" ? Math.min(width * 0.85, 1000) :
+    600;
+  const sheetHeight =
+    size === "xlarge" ? "85vh" as any :
+    size === "large" ? "80vh" as any :
+    undefined;
 
   return (
     <RNModal
@@ -24,7 +31,12 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
       onRequestClose={onClose}
     >
       <View style={[styles.overlay, isDesktop && styles.overlayDesktop]}>
-        <View style={[styles.sheet, isDesktop && styles.sheetDesktop, isDesktop && { width: sheetWidth }]}>
+        <View style={[
+          styles.sheet,
+          isDesktop && styles.sheetDesktop,
+          isDesktop && { width: sheetWidth },
+          sheetHeight && { maxHeight: sheetHeight },
+        ]}>
           {/* Top Neon Edge Indicator */}
           <View style={styles.neonTop} />
 
@@ -36,13 +48,19 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
               </Pressable>
             </View>
           )}
-          <ScrollView
-            style={styles.bodyScroll}
-            contentContainerStyle={styles.bodyContent}
-            showsVerticalScrollIndicator={true}
-          >
-            {children}
-          </ScrollView>
+          {size === "xlarge" ? (
+            <View style={[styles.bodyScroll, { flex: 1 }]}>
+              {children}
+            </View>
+          ) : (
+            <ScrollView
+              style={styles.bodyScroll}
+              contentContainerStyle={styles.bodyContent}
+              showsVerticalScrollIndicator={true}
+            >
+              {children}
+            </ScrollView>
+          )}
         </View>
       </View>
     </RNModal>
