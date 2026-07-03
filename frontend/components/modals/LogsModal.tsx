@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
 import { useAgentStore } from "@/stores/agentStore";
+import { t } from "@/i18n";
 
 interface LogsModalProps {
   data: Record<string, unknown>;
@@ -84,7 +85,7 @@ export default function LogsModal({ data }: LogsModalProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.agentTitle}>Logs for: {agentId || "All Agents"}</Text>
+      <Text style={styles.agentTitle}>{t("logs.logsFor")}: {agentId || t("logs.allAgents")}</Text>
 
       <ScrollView
         horizontal
@@ -107,7 +108,7 @@ export default function LogsModal({ data }: LogsModalProps) {
                 activeFilter === f && styles.chipTextActive,
               ]}
             >
-              {f}
+              {t(`logs.${f.toLowerCase()}`)}
             </Text>
           </Pressable>
         ))}
@@ -139,7 +140,7 @@ export default function LogsModal({ data }: LogsModalProps) {
             </View>
           ))}
           {filtered.length === 0 ? (
-            <Text style={styles.empty}>No log entries match this filter.</Text>
+            <Text style={styles.empty}>{t("logs.noEntries")}</Text>
           ) : null}
         </View>
       </ScrollView>

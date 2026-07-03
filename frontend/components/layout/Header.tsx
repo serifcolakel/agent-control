@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable, Image, useWindowDimensions } from "r
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import { getItem, saveItem } from "@/utils/storage";
+import { t, setLocale as setI18nLocale } from "@/i18n";
 
 export default function Header() {
   const { width } = useWindowDimensions();
@@ -27,7 +28,10 @@ export default function Header() {
         setLogoUrl(`${base}/assets/logo.ico`);
       }
       const storedLang = await getItem("ac_lang");
-      if (storedLang) setLang(storedLang);
+      if (storedLang) {
+        setLang(storedLang);
+        setI18nLocale(storedLang);
+      }
     }
     initSettings();
   }, []);
@@ -45,6 +49,7 @@ export default function Header() {
   const toggleLanguage = async () => {
     const nextLang = lang === "en" ? "tr" : "en";
     setLang(nextLang);
+    await setI18nLocale(nextLang);
     await saveItem("ac_lang", nextLang);
     if (typeof window !== "undefined") window.location.reload();
   };
@@ -57,7 +62,7 @@ export default function Header() {
         <Text style={styles.brandName}>AGENT CONTROL</Text>
         <View style={styles.brandSep} />
         <Text style={styles.brandSub}>
-          Operations Console <Text style={styles.version}>v0.1</Text>
+          {t("header.operationsConsole")} <Text style={styles.version}>v0.1</Text>
         </Text>
       </View>
 
@@ -78,7 +83,7 @@ export default function Header() {
               onPress={() => setDropdownOpen((v) => !v)}
             >
               <Text style={styles.menuLines}>☰</Text>
-              <Text style={styles.menuBtnText}>CONSOLE MENU ▾</Text>
+              <Text style={styles.menuBtnText}>{t("header.consoleMenu")} ▾</Text>
             </Pressable>
 
             {dropdownOpen && (
@@ -86,23 +91,23 @@ export default function Header() {
                 {/* Backdrop to close */}
                 <Pressable style={styles.dropdownBackdrop} onPress={() => setDropdownOpen(false)} />
                 <View style={styles.dropdown}>
-                  <DropdownItem icon="+" label="CONTROL PLANE" onPress={() => handleMenuSelect("create-agent")} />
-                  <DropdownItem icon="⚙" label="CONFIGURE" onPress={() => handleMenuSelect("settings")} />
-                  <DropdownItem icon="✏" label="PROMPT EDITOR" onPress={() => handleMenuSelect("prompt-editor")} />
-                  <DropdownItem icon="📂" label="GIT PROJECTS" onPress={() => handleMenuSelect("git-projects")} />
-                  <DropdownItem icon="⚡" label="HOOKS" onPress={() => handleMenuSelect("hooks")} />
+                  <DropdownItem icon="+" label={t("header.controlPlane")} onPress={() => handleMenuSelect("create-agent")} />
+                  <DropdownItem icon="⚙" label={t("header.configure")} onPress={() => handleMenuSelect("settings")} />
+                  <DropdownItem icon="✏" label={t("header.promptEditor")} onPress={() => handleMenuSelect("prompt-editor")} />
+                  <DropdownItem icon="📂" label={t("header.gitProjects")} onPress={() => handleMenuSelect("git-projects")} />
+                  <DropdownItem icon="⚡" label={t("header.hooks")} onPress={() => handleMenuSelect("hooks")} />
                   <View style={styles.dropdownDivider} />
-                  <DropdownItem icon="↺" label="RESET" onPress={handleResetDashboard} danger />
+                  <DropdownItem icon="↺" label={t("header.reset")} onPress={handleResetDashboard} danger />
                   <View style={styles.dropdownDivider} />
                   <DropdownItem
                     icon="◁"
-                    label="LEFT PANEL"
+                    label={t("header.leftPanel")}
                     onPress={() => { setDropdownOpen(false); toggleSidebar(); }}
                     active={sidebarOpen}
                   />
                   <DropdownItem
                     icon="▷"
-                    label="RIGHT PANEL"
+                    label={t("header.rightPanel")}
                     onPress={() => { setDropdownOpen(false); toggleRightSidebar(); }}
                     active={rightSidebarOpen}
                   />
@@ -117,9 +122,9 @@ export default function Header() {
           {/* Connection status */}
           <View style={styles.connStatus}>
             <View style={styles.statusDot} />
-            <Text style={styles.statusText}>CONNECTED</Text>
+            <Text style={styles.statusText}>{t("header.connected")}</Text>
             <Text style={styles.aiLabel}>
-              AI: <Text style={styles.aiOn}>ON</Text>
+              {t("header.ai")}: <Text style={styles.aiOn}>{t("header.on")}</Text>
             </Text>
           </View>
         </View>
@@ -298,7 +303,7 @@ const styles = StyleSheet.create({
   dropdownItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
@@ -309,10 +314,11 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(129, 236, 255, 0.05)",
   },
   dropdownIcon: {
-    fontSize: 11,
+    fontSize: 12,
     color: "#8899AA",
-    width: 14,
+    width: 18,
     textAlign: "center",
+    lineHeight: 16,
   },
   dropdownIconDanger: {
     color: "#FF716C",

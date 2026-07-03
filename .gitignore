@@ -28,3 +28,4 @@ prompts/
 .sisyphus/
 .playwright-mcp/
 *.txt
+*.md

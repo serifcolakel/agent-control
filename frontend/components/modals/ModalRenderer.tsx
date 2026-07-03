@@ -11,20 +11,27 @@ import HooksModal from "./HooksModal";
 import PromptEditorModal from "./PromptEditorModal";
 import AgentDossier from "@/components/panels/AgentDossier";
 import ControlPlaneModal from "./ControlPlaneModal";
+import ProviderTestModal from "./ProviderTestModal";
+import TaskPreviewModal from "./TaskPreviewModal";
+import TaskDetailModal from "./TaskDetailModal";
+import { t } from "@/i18n";
 
-const TITLES: Record<string, string> = {
-  "settings": "Settings",
-  "secrets": "Secrets",
-  "prompts": "Prompts",
-  "create-agent": "Agent Control Plane",
-  "edit-agent": "Agent Control Plane",
-  "runtime-inspector": "Runtime Inspector",
-  "git-projects": "Git Projects",
-  "cli-tools": "CLI Tools",
-  "logs": "Logs",
-  "hooks": "Hooks",
-  "prompt-editor": "Prompt Editor",
-  "agent-dossier": "Agent Dossier",
+const MODAL_TITLE_KEYS: Record<string, string> = {
+  "settings": "modal.settings",
+  "secrets": "modal.secrets",
+  "prompts": "modal.prompts",
+  "create-agent": "modal.controlPlane",
+  "edit-agent": "modal.controlPlane",
+  "runtime-inspector": "modal.runtimeInspector",
+  "git-projects": "modal.gitProjects",
+  "cli-tools": "modal.cliTools",
+  "logs": "modal.logs",
+  "hooks": "modal.hooks",
+  "prompt-editor": "modal.promptEditor",
+  "agent-dossier": "modal.agentDossier",
+  "provider-test": "modal.providerTest",
+  "task-preview": "modal.taskPreview",
+  "task-detail": "modal.taskDetail",
 };
 
 const MODALS: Record<string, React.ComponentType<{ data: Record<string, unknown>; onClose: () => void }>> = {
@@ -40,6 +47,9 @@ const MODALS: Record<string, React.ComponentType<{ data: Record<string, unknown>
   "hooks": HooksModal,
   "prompt-editor": PromptEditorModal,
   "agent-dossier": AgentDossier,
+  "provider-test": ProviderTestModal,
+  "task-preview": TaskPreviewModal,
+  "task-detail": TaskDetailModal,
 };
 
 export default function ModalRenderer() {
@@ -63,7 +73,7 @@ export default function ModalRenderer() {
   return (
     <Modal
       visible
-      title={TITLES[activeModal] || activeModal}
+      title={t(MODAL_TITLE_KEYS[activeModal] || "modal.settings")}
       onClose={closeModal}
       showHeader={showHeader}
       size={size}

@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, Pressable } from "react-native";
 import type { Agent, AgentState } from "@/types";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useUiStore } from "@/stores/uiStore";
+import { t } from "@/i18n";
 
 interface AgentCardProps {
   agent: Agent;
@@ -34,11 +35,11 @@ export default function AgentCard({ agent, state }: AgentCardProps) {
 
       <View style={styles.detailRow}>
         <View style={styles.detail}>
-          <Text style={styles.detailLabel}>Provider</Text>
+          <Text style={styles.detailLabel}>{t("agent.provider")}</Text>
           <Text style={styles.detailValue}>{agent.provider || "—"}</Text>
         </View>
         <View style={styles.detail}>
-          <Text style={styles.detailLabel}>Model</Text>
+          <Text style={styles.detailLabel}>{t("agent.model")}</Text>
           <Text style={styles.detailValue} numberOfLines={1}>
             {agent.model || "—"}
           </Text>
@@ -47,14 +48,14 @@ export default function AgentCard({ agent, state }: AgentCardProps) {
 
       <View style={styles.detailRow}>
         <View style={styles.detail}>
-          <Text style={styles.detailLabel}>Task</Text>
+          <Text style={styles.detailLabel}>{t("agent.task")}</Text>
           <Text style={styles.detailValue} numberOfLines={1}>
             {taskLabel}
           </Text>
         </View>
         {state?.room ? (
           <View style={styles.detail}>
-            <Text style={styles.detailLabel}>Room</Text>
+            <Text style={styles.detailLabel}>{t("agent.room")}</Text>
             <Text style={styles.detailValue}>{state.room}</Text>
           </View>
         ) : null}

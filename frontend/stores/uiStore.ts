@@ -12,7 +12,10 @@ type ModalType =
   | "cli-tools"
   | "logs"
   | "prompt-editor"
-  | "agent-dossier";
+  | "agent-dossier"
+  | "provider-test"
+  | "task-preview"
+  | "task-detail";
 
 interface UiStore {
   selectedAgentId: string | null;

@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet, Pressable, Modal as RNModal, useWindowDimensions, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
 
 interface ModalProps {
@@ -11,17 +12,18 @@ interface ModalProps {
 }
 
 export default function Modal({ visible, title, onClose, children, showHeader = true, size = "medium" }: ModalProps) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isDesktop = width >= 768;
 
   const sheetWidth =
     size === "xlarge" ? Math.min(width * 0.92, 1300) :
     size === "large" ? Math.min(width * 0.85, 1000) :
     600;
-  const sheetHeight =
-    size === "xlarge" ? "85vh" as any :
-    size === "large" ? "80vh" as any :
-    undefined;
+  const sheetMaxHeight =
+    size === "xlarge" ? height * 0.90 :
+    size === "large" ? height * 0.85 :
+    height * 0.80;
 
   return (
     <RNModal
@@ -35,7 +37,8 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
           styles.sheet,
           isDesktop && styles.sheetDesktop,
           isDesktop && { width: sheetWidth },
-          sheetHeight && { maxHeight: sheetHeight },
+          { maxHeight: sheetMaxHeight },
+          !isDesktop && { paddingBottom: Math.max(insets.bottom, 16) },
         ]}>
           {/* Top Neon Edge Indicator */}
           <View style={styles.neonTop} />
@@ -48,15 +51,19 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
               </Pressable>
             </View>
           )}
-          {size === "xlarge" ? (
+          {size === "xlarge" && isDesktop ? (
             <View style={[styles.bodyScroll, { flex: 1 }]}>
               {children}
             </View>
           ) : (
             <ScrollView
               style={styles.bodyScroll}
-              contentContainerStyle={styles.bodyContent}
+              contentContainerStyle={[
+                styles.bodyContent,
+                !isDesktop && { paddingBottom: Math.max(insets.bottom, 20) },
+              ]}
               showsVerticalScrollIndicator={true}
+              keyboardShouldPersistTaps="handled"
             >
               {children}
             </ScrollView>

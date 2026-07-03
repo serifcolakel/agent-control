@@ -34,7 +34,14 @@
     "cliTools": "CLI Tools",
     "close": "Close",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "logs": "Logs",
+    "promptEditor": "Prompt Editor",
+    "agentDossier": "Agent Dossier",
+    "controlPlane": "Agent Control Plane",
+    "providerTest": "Provider Test Run",
+    "taskPreview": "Task Preview",
+    "taskDetail": "Task Detail"
   },
   "common": {
     "loading": "Loading...",
@@ -45,5 +52,29 @@
     "no": "No",
     "confirm": "Confirm",
     "delete": "Delete"
+  },
+  "logs": {
+    "all": "All",
+    "info": "Info",
+    "warn": "Warn",
+    "error": "Error",
+    "noEntries": "No log entries match this filter.",
+    "logsFor": "Logs for",
+    "allAgents": "All Agents"
+  },
+  "header": {
+    "operationsConsole": "Operations Console",
+    "consoleMenu": "CONSOLE MENU",
+    "controlPlane": "CONTROL PLANE",
+    "configure": "CONFIGURE",
+    "promptEditor": "PROMPT EDITOR",
+    "gitProjects": "GIT PROJECTS",
+    "hooks": "HOOKS",
+    "reset": "RESET",
+    "leftPanel": "LEFT PANEL",
+    "rightPanel": "RIGHT PANEL",
+    "connected": "CONNECTED",
+    "ai": "AI",
+    "on": "ON"
   }
 }

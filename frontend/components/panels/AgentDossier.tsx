@@ -105,11 +105,13 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
     }
   };
 
-  const handleAction = async (action: "start" | "stop" | "restart" | "run" | "clear_agent_runtime") => {
+  const handleAction = async (action: string, extra?: Record<string, string>) => {
     setActionLoading(true);
     setError(null);
     try {
-      const res = await postAgentAction(resolvedAgentId, { action });
+      const payload: Record<string, unknown> = { action };
+      if (extra) Object.assign(payload, extra);
+      const res = await postAgentAction(resolvedAgentId, payload);
       if (res && (res as any).error) {
         throw new Error((res as any).error);
       }
@@ -117,6 +119,34 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
       setError(err?.message || `Failed to perform action: ${action}`);
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleDeleteAgent = async () => {
+    if (!confirm(`Delete agent "${resolvedAgentId}"? This cannot be undone.`)) return;
+    setActionLoading(true);
+    setError(null);
+    try {
+      const { deleteAgent } = await import("@/services/api");
+      const res = await deleteAgent(resolvedAgentId);
+      if (res && (res as any).error) {
+        throw new Error((res as any).error);
+      }
+      onClose();
+    } catch (err: any) {
+      setError(err?.message || "Failed to delete agent");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleOpenTerminal = async () => {
+    const dir = agent.runtime?.working_dir;
+    if (!dir || dir === "." || dir === "") return;
+    try {
+      await fetch(`/api/terminal/open?dir=${encodeURIComponent(dir)}`);
+    } catch (err: any) {
+      setError(err?.message || "Failed to open terminal");
     }
   };
 
@@ -210,7 +240,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                 <ActivityIndicator size="small" color="#81ECFF" style={{ padding: 10 }} />
               ) : (
                 <>
-                  <Pressable style={styles.actionBtn} onPress={() => handleAction("run")}>
+                  <Pressable style={styles.actionBtn} onPress={() => handleAction("run_once")}>
                     <Text style={styles.actionBtnText}>⚡ Run Cycle Once</Text>
                   </Pressable>
                   <Pressable style={styles.actionBtn} onPress={() => handleAction("start")}>
@@ -222,9 +252,26 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                   <Pressable style={styles.actionBtn} onPress={() => handleAction("restart")}>
                     <Text style={styles.actionBtnText}>↻ Restart Daemon</Text>
                   </Pressable>
+                  <Pressable style={styles.secActionBtn} onPress={() => handleAction("install")}>
+                    <Text style={styles.secActionBtnText}>📦 Install Daemon</Text>
+                  </Pressable>
+                  <Pressable style={styles.secActionBtn} onPress={() => handleAction("clear_agent_runtime")}>
+                    <Text style={styles.secActionBtnText}>🗑 Clear Runtime</Text>
+                  </Pressable>
                 </>
               )}
             </View>
+
+            {agent.runtime?.working_dir && agent.runtime.working_dir !== "." && agent.runtime.working_dir !== "" && (
+              <>
+                <Text style={styles.sectionTitle}>Desktop Tools</Text>
+                <View style={styles.actionsWrap}>
+                  <Pressable style={styles.secActionBtn} onPress={handleOpenTerminal}>
+                    <Text style={styles.secActionBtnText}>💻 Open Terminal</Text>
+                  </Pressable>
+                </View>
+              </>
+            )}
 
             {/* Configuration Editing options */}
             <Text style={styles.sectionTitle}>Registry Operations</Text>
@@ -237,6 +284,26 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               </Pressable>
               <Pressable style={styles.opBtn} onPress={() => openModal("prompt-editor", { id: agentId })}>
                 <Text style={styles.opBtnText}>📝 Main Prompt Template</Text>
+              </Pressable>
+              <Pressable style={[styles.opBtn, { borderColor: "rgba(244, 162, 97, 0.3)" }]} onPress={() => openModal("provider-test", { id: agentId })}>
+                <Text style={[styles.opBtnText, { color: "#F4A261" }]}>✔ Test Provider</Text>
+              </Pressable>
+            </View>
+
+            {/* Advanced Actions */}
+            <Text style={styles.sectionTitle}>Advanced</Text>
+            <View style={styles.actionsWrap}>
+              <Pressable style={styles.advBtn} onPress={() => handleAction("clear_cooldown")}>
+                <Text style={styles.advBtnText}>🧊 Clear Cooldown</Text>
+              </Pressable>
+              <Pressable style={styles.advBtn} onPress={() => handleAction("uninstall")}>
+                <Text style={styles.advBtnText}>🗑 Uninstall Daemon</Text>
+              </Pressable>
+              <Pressable style={styles.advBtn} onPress={() => openModal("task-preview", { id: agentId })}>
+                <Text style={styles.advBtnText}>👁 Preview Tasks</Text>
+              </Pressable>
+              <Pressable style={styles.dangerBtn} onPress={handleDeleteAgent}>
+                <Text style={styles.dangerBtnText}>✕ Delete Agent</Text>
               </Pressable>
             </View>
           </ScrollView>
@@ -547,6 +614,51 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     color: "#81ECFF",
+  },
+  secActionBtn: {
+    flex: 1,
+    minWidth: 120,
+    backgroundColor: "rgba(136, 153, 170, 0.08)",
+    borderRadius: 8,
+    paddingVertical: 10,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(136, 153, 170, 0.2)",
+  },
+  secActionBtnText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#8899AA",
+  },
+  advBtn: {
+    flex: 1,
+    minWidth: 120,
+    backgroundColor: "rgba(244, 162, 97, 0.06)",
+    borderRadius: 8,
+    paddingVertical: 10,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(244, 162, 97, 0.15)",
+  },
+  advBtnText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#F4A261",
+  },
+  dangerBtn: {
+    flex: 1,
+    minWidth: 120,
+    backgroundColor: "rgba(255, 107, 107, 0.08)",
+    borderRadius: 8,
+    paddingVertical: 10,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255, 107, 107, 0.2)",
+  },
+  dangerBtnText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#FF6B6B",
   },
   opBtn: {
     width: "100%",

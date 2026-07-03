@@ -1,0 +1,80 @@
+{
+  "app": {
+    "name": "Agent Control",
+    "tagline": "Kontrol Paneli",
+    "version": "v1.0.0"
+  },
+  "status": {
+    "online": "Çevrimiçi",
+    "offline": "Çevrimdışı",
+    "connecting": "Bağlanıyor...",
+    "reconnecting": "Yeniden bağlanıyor...",
+    "systemOnline": "Sistem Çevrimiçi",
+    "server": "Sunucu"
+  },
+  "agent": {
+    "noAgents": "Bağlı Ajan Yok",
+    "noAgentsDesc": "Kontrol paneline bağlandığınızda ajan kartları burada görünecek.",
+    "agents": "ajan",
+    "provider": "Sağlayıcı",
+    "model": "Model",
+    "task": "Görev",
+    "room": "Oda",
+    "status": "Durum"
+  },
+  "modal": {
+    "settings": "Ayarlar",
+    "secrets": "Sırlar",
+    "prompts": "Promptlar",
+    "hooks": "Kancalar",
+    "createAgent": "Ajan Oluştur",
+    "editAgent": "Ajan Düzenle",
+    "runtimeInspector": "Çalışma Zamanı Denetçisi",
+    "gitProjects": "Git Projeleri",
+    "cliTools": "CLI Araçları",
+    "close": "Kapat",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "logs": "Günlükler",
+    "promptEditor": "Prompt Düzenleyici",
+    "agentDossier": "Ajan Dosyası",
+    "controlPlane": "Ajan Kontrol Paneli",
+    "providerTest": "Sağlayıcı Test Çalıştırması",
+    "taskPreview": "Görev Önizleme",
+    "taskDetail": "Görev Detayı"
+  },
+  "common": {
+    "loading": "Yükleniyor...",
+    "error": "Hata",
+    "retry": "Tekrar Dene",
+    "ok": "Tamam",
+    "yes": "Evet",
+    "no": "Hayır",
+    "confirm": "Onayla",
+    "delete": "Sil"
+  },
+  "logs": {
+    "all": "Tümü",
+    "info": "Bilgi",
+    "warn": "Uyarı",
+    "error": "Hata",
+    "noEntries": "Bu filtreyle eşleşen günlük kaydı yok.",
+    "logsFor": "Günlükler",
+    "allAgents": "Tüm Ajanlar"
+  },
+  "header": {
+    "operationsConsole": "Operasyon Konsolu",
+    "consoleMenu": "KONSOL MENÜSÜ",
+    "controlPlane": "KONTROL PANELİ",
+    "configure": "YAPILANDIR",
+    "promptEditor": "PROMPT DÜZENLEYİCİ",
+    "gitProjects": "GIT PROJELERİ",
+    "hooks": "KANCALAR",
+    "reset": "SIFIRLA",
+    "leftPanel": "SOL PANEL",
+    "rightPanel": "SAĞ PANEL",
+    "connected": "BAĞLANDI",
+    "ai": "AI",
+    "on": "AÇIK"
+  }
+}

@@ -7,16 +7,24 @@ import {
   Pressable,
   ScrollView,
   ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
 import {
   createAgent,
   deleteAgent,
   getAgents,
   getAgentStates,
+  getAgentPrompt,
+  getAgentDocs,
+  setAgentPrompt,
+  setAgentDocs,
   getCliInstallStatus,
+  getSkills,
+  resolveCliPath,
 } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
-import type { ToolStatus } from "@/types";
+import type { Skill, ToolStatus } from "@/types";
+import { t } from "@/i18n";
 
 interface ControlPlaneModalProps {
   data: Record<string, unknown>;
@@ -38,6 +46,8 @@ const SKILL_HINTS: Record<string, string> = {
 };
 
 export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
   const { agents, agentStates, setAgents, setAgentStates } = useAgentStore();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -73,6 +83,8 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
   const [agentDocs, setAgentDocs] = useState("");
   const [promptInstruction, setPromptInstruction] = useState("");
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [availableSkills, setAvailableSkills] = useState<Skill[]>([]);
+  const [expandedSkill, setExpandedSkill] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ text: string; ok: boolean } | null>(null);
@@ -91,10 +103,34 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
     }
   }, [setAgents, setAgentStates]);
 
+  const loadSkills = useCallback(async () => {
+    try {
+      const skills = await getSkills();
+      setAvailableSkills(skills);
+    } catch (e) {
+      console.warn("Failed to load skills", e);
+    }
+  }, []);
+
+  const generateDefaultCommand = useCallback(async (tool: string, mdl: string) => {
+    const modelArg = mdl.trim() ? `-m ${mdl.trim()}` : "";
+    try {
+      const data: any = await resolveCliPath(tool);
+      if (data.command) {
+        return data.command.replace("{model_arg}", modelArg);
+      }
+      if (data.binary) {
+        return `/bin/cat "{prompt_file}" | "${data.binary}" exec ${modelArg || "-m {model}"} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -`;
+      }
+    } catch {}  // eslint-disable-line no-empty
+    return `/bin/cat "{prompt_file}" | ${tool} exec ${modelArg || "-m {model}"} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -`;
+  }, []);
+
   useEffect(() => {
     fetchLatestAgents();
     getCliInstallStatus().then(setCliStatus).catch(() => {});
-  }, [fetchLatestAgents]);
+    loadSkills();
+  }, [fetchLatestAgents, loadSkills]);
 
   const resetForm = () => {
     setSelectedId(null);
@@ -109,7 +145,7 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
     setStatusMsg(null);
   };
 
-  const handleSelectAgent = (id: string) => {
+  const handleSelectAgent = async (id: string) => {
     const agent = agents.find((a) => a.id === id);
     if (!agent) return;
     setSelectedId(id);
@@ -118,9 +154,9 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
     setEmoji(agent.emoji || "🤖");
     setColor(agent.color || "#81ECFF");
     setProvider(agent.provider || "cli");
-    setCliTool(agent.cli_tool || "opencode");
+    const tool = agent.cli_tool || "opencode";
+    setCliTool(tool);
     setCliBinaryPath(agent.cli_binary_path || "");
-    setCliCommand(agent.cli_command || "");
     setModel(agent.model || "");
     setWorkingDir(agent.runtime?.working_dir || ".");
     setLaunchdMode(agent.launchd?.mode || "daemon");
@@ -139,7 +175,30 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
     setGitRepo(agent.git_config?.repo || "");
     setGitBranch(agent.git_config?.branch || "main");
     setGitTargetDir(agent.git_config?.target_dir || "");
+    setSelectedSkills(agent.skills || []);
     setStatusMsg(null);
+
+    // Set CLI command: use saved value or auto-generate
+    if (agent.cli_command) {
+      setCliCommand(agent.cli_command);
+    } else {
+      const generated = await generateDefaultCommand(tool, agent.model || "");
+      setCliCommand(generated);
+    }
+
+    try {
+      const p = await getAgentPrompt(id);
+      setPromptInstruction(p.prompt || "");
+    } catch {
+      setPromptInstruction("");
+    }
+
+    try {
+      const d = await getAgentDocs(id);
+      setAgentDocs(d.docs || "");
+    } catch {
+      setAgentDocs("");
+    }
   };
 
   const handleSave = async () => {
@@ -166,6 +225,7 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
         python_bin: pythonBin.trim() || "/usr/bin/python3",
         runner_path: runnerPath.trim() || "runner.py",
       },
+      skills: selectedSkills,
       task_source: {
         type: taskSource,
         path: taskSource === "local" ? taskPath.trim() : undefined,
@@ -180,10 +240,19 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
       },
     };
     try {
-      const res = await createAgent(payload);
-      if ((res as any)?.error) throw new Error((res as any).error);
+      const res: any = await createAgent(payload);
+      if (res?.error) throw new Error(res.error);
+      const savedId = res?.agent?.id || agentId;
+
+      if (promptInstruction) {
+        await setAgentPrompt(savedId, promptInstruction).catch(() => {});
+      }
+      if (agentDocs) {
+        await setAgentDocs(savedId)
+      }
+
       await fetchLatestAgents();
-      setSelectedId(agentId);
+      setSelectedId(savedId);
       setStatusMsg({ text: "Agent configuration saved successfully.", ok: true });
     } catch (err: any) {
       setStatusMsg({ text: err?.message || "Failed to save agent settings", ok: false });
@@ -222,10 +291,31 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
 
   const cliBadge = cliStatus.find((c) => c.name === cliTool);
 
+  const pickDirectory = useCallback(async (): Promise<string | null> => {
+    try {
+      if (typeof window !== "undefined" && (window as any).showDirectoryPicker) {
+        const handle = await (window as any).showDirectoryPicker();
+        return handle.name;
+      }
+    } catch {
+    }
+    return null;
+  }, []);
+
+  const handleBrowseWorkingDir = useCallback(async () => {
+    const dir = await pickDirectory();
+    if (dir) setWorkingDir(dir);
+  }, [pickDirectory, setWorkingDir]);
+
+  const handleBrowseTaskDir = useCallback(async () => {
+    const dir = await pickDirectory();
+    if (dir) setTaskPath(dir);
+  }, [pickDirectory, setTaskPath]);
+
   return (
-    <View style={styles.ctrlGrid}>
+    <View style={[styles.ctrlGrid, !isDesktop && styles.ctrlGridMobile]}>
       {/* ─── COL 1: Agent List ─── */}
-      <View style={styles.col1}>
+      <View style={[styles.col1, !isDesktop && styles.colFull]}>
         <View style={styles.colActions}>
           <Pressable style={styles.btnPrimary} onPress={resetForm}>
             <Text style={styles.btnPrimaryText}>+ NEW</Text>
@@ -261,7 +351,7 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
       </View>
 
       {/* ─── COL 2: Basic + Advanced Config ─── */}
-      <ScrollView style={styles.col2} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView style={[styles.col2, !isDesktop && styles.colFull]} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
         <CtrlRow label="ID">
           <TextInput
             style={[styles.input, styles.mono]}
@@ -285,7 +375,7 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
           />
         </CtrlRow>
 
-        <CtrlRow label="Provider">
+        <CtrlRow label={t("agent.provider")}>
           <View style={styles.pillRow}>
             {PROVIDERS.map((p) => (
               <Pressable
@@ -307,7 +397,11 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
                   <Pressable
                     key={t}
                     style={[styles.pill, cliTool === t && styles.pillActive]}
-                    onPress={() => setCliTool(t)}
+                    onPress={async () => {
+                      setCliTool(t);
+                      const generated = await generateDefaultCommand(t, model);
+                      setCliCommand(generated);
+                    }}
                   >
                     <Text style={[styles.pillText, cliTool === t && styles.pillTextActive]}>{t}</Text>
                   </Pressable>
@@ -338,20 +432,47 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
         <View>
           <View style={styles.rowHead}>
             <Text style={styles.label}>CLI Command</Text>
-            <Text style={styles.docsLink}>DOCS ↗</Text>
+            <Pressable onPress={() => {
+              const urls: Record<string, string> = {
+                codex: "https://developers.openai.com/codex/cli/reference",
+                opencode: "https://opencode.ai/docs/cli/",
+                claude: "https://code.claude.com/docs/en/cli-reference",
+                gemini: "https://geminicli.com/docs/reference/commands/",
+                copilot: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+              };
+              const url = urls[cliTool] || urls.codex;
+              if (typeof window !== "undefined") window.open(url, "_blank");
+            }}>
+              <Text style={styles.docsLink}>{cliTool.toUpperCase()} DOCS ↗</Text>
+            </Pressable>
           </View>
-          <TextInput
-            style={[styles.input, styles.mono]}
-            value={cliCommand}
-            onChangeText={setCliCommand}
-            placeholder={'codex exec "$(cat {prompt_file})"'}
-            placeholderTextColor="#4A5568"
-            autoCapitalize="none"
-          />
+          <View style={styles.inputRow}>
+            <TextInput
+              style={[styles.input, styles.mono, { flex: 1 }]}
+              value={cliCommand}
+              onChangeText={setCliCommand}
+              placeholder={'codex exec "$(cat {prompt_file})"'}
+              placeholderTextColor="#4A5568"
+              autoCapitalize="none"
+            />
+            <Pressable onPress={() => {
+              const urls: Record<string, string> = {
+                codex: "https://developers.openai.com/codex/cli/reference",
+                opencode: "https://opencode.ai/docs/cli/",
+                claude: "https://code.claude.com/docs/en/cli-reference",
+                gemini: "https://geminicli.com/docs/reference/commands/",
+                copilot: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+              };
+              const url = urls[cliTool] || urls.codex;
+              if (typeof window !== "undefined") window.open(url, "_blank");
+            }}>
+              <Text style={styles.docsLink}>DOCS ↗</Text>
+            </Pressable>
+          </View>
           <Text style={styles.mini}>{"{prompt_file}"} is required</Text>
         </View>
 
-        <CtrlRow label="Model">
+        <CtrlRow label={t("agent.model")}>
           <TextInput
             style={styles.input}
             value={model}
@@ -414,14 +535,19 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
         </CtrlRow>
 
         <CtrlRow label="Working Dir">
-          <TextInput
-            style={[styles.input, styles.mono]}
-            value={workingDir}
-            onChangeText={setWorkingDir}
-            placeholder="."
-            placeholderTextColor="#4A5568"
-            autoCapitalize="none"
-          />
+          <View style={styles.inputRow}>
+            <TextInput
+              style={[styles.input, styles.mono, { flex: 1 }]}
+              value={workingDir}
+              onChangeText={setWorkingDir}
+              placeholder="."
+              placeholderTextColor="#4A5568"
+              autoCapitalize="none"
+            />
+            <Pressable style={styles.browseBtn} onPress={handleBrowseWorkingDir}>
+              <Text style={styles.browseBtnText}>BROWSE</Text>
+            </Pressable>
+          </View>
         </CtrlRow>
 
         {/* Git Integration */}
@@ -474,7 +600,7 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
       </ScrollView>
 
       {/* ─── COL 3: Task Source + Prompt + Skills ─── */}
-      <ScrollView style={styles.col3} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView style={[styles.col3, !isDesktop && styles.colFull]} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
         <CtrlRow label="Task Source">
           <View style={styles.pillRow}>
             {TASK_SOURCES.map((ts) => (
@@ -491,14 +617,19 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
 
         {taskSource !== "none" && (
           <CtrlRow label="Task Source Folder">
-            <TextInput
-              style={[styles.input, styles.mono]}
-              value={taskPath}
-              onChangeText={setTaskPath}
-              placeholder="./tasks"
-              placeholderTextColor="#4A5568"
-              autoCapitalize="none"
-            />
+            <View style={styles.inputRow}>
+              <TextInput
+                style={[styles.input, styles.mono, { flex: 1 }]}
+                value={taskPath}
+                onChangeText={setTaskPath}
+                placeholder="./tasks"
+                placeholderTextColor="#4A5568"
+                autoCapitalize="none"
+              />
+              <Pressable style={styles.browseBtn} onPress={handleBrowseTaskDir}>
+                <Text style={styles.browseBtnText}>BROWSE</Text>
+              </Pressable>
+            </View>
           </CtrlRow>
         )}
 
@@ -587,27 +718,50 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
         <View style={styles.field}>
           <View style={styles.rowHead}>
             <Text style={styles.label}>Skills</Text>
-            <Pressable style={styles.editorBtn}>
+            <Pressable style={styles.editorBtn} onPress={loadSkills}>
               <Text style={styles.editorBtnText}>↺ REFRESH</Text>
             </Pressable>
           </View>
-          <ScrollView style={styles.skillsList} nestedScrollEnabled>
-            {Object.keys(SKILL_HINTS).map((skill) => {
-              const active = selectedSkills.includes(skill);
+          <ScrollView
+            style={styles.skillsList}
+            contentContainerStyle={styles.skillsListContent}
+            nestedScrollEnabled
+          >
+            {availableSkills.length === 0 && (
+              <Text style={styles.skillsEmpty}>
+                No skills found in .agents/skills folders.
+              </Text>
+            )}
+            {availableSkills.map((skill) => {
+              const active = selectedSkills.includes(skill.name);
+              const isExpanded = expandedSkill === skill.name;
               return (
-                <Pressable
-                  key={skill}
-                  style={[styles.skillRow, active && styles.skillRowActive]}
-                  onPress={() => toggleSkill(skill)}
-                >
-                  <View style={[styles.skillCheck, active && styles.skillCheckActive]}>
-                    {active && <Text style={styles.skillCheckMark}>✓</Text>}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.skillName, active && styles.skillNameActive]}>{skill}</Text>
-                    <Text style={styles.skillHint}>{SKILL_HINTS[skill]}</Text>
-                  </View>
-                </Pressable>
+                <View key={skill.name}>
+                  <Pressable
+                    style={[styles.skillRow, active && styles.skillRowActive]}
+                    onPress={() => setExpandedSkill(isExpanded ? null : skill.name)}
+                  >
+                    <Pressable
+                      hitSlop={4}
+                      onPress={() => toggleSkill(skill.name)}
+                      style={[styles.skillCheck, active && styles.skillCheckActive]}
+                    >
+                      {active && <Text style={styles.skillCheckMark}>✓</Text>}
+                    </Pressable>
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.skillRowHeader}>
+                        <Text style={[styles.skillName, active && styles.skillNameActive]}>{skill.name}</Text>
+                        <Text style={styles.skillChevron}>{isExpanded ? "▾" : "▸"}</Text>
+                      </View>
+                      <Text style={styles.skillHint}>{skill.description || SKILL_HINTS[skill.name] || ""}</Text>
+                    </View>
+                  </Pressable>
+                  {isExpanded && skill.content && (
+                    <View style={styles.skillContent}>
+                      <Text style={styles.skillContentText}>{skill.content}</Text>
+                    </View>
+                  )}
+                </View>
               );
             })}
           </ScrollView>
@@ -671,6 +825,10 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 520,
   },
+  ctrlGridMobile: {
+    flexDirection: "column",
+    minHeight: 0,
+  },
 
   // Col 1 — Agent List
   col1: {
@@ -679,6 +837,12 @@ const styles = StyleSheet.create({
     borderRightColor: "rgba(255,255,255,0.05)",
     paddingRight: 10,
     paddingBottom: 4,
+    paddingLeft: 12
+  },
+  colFull: {
+    width: "100%",
+    borderRightWidth: 0,
+    marginBottom: 16,
   },
   colActions: {
     flexDirection: "row",
@@ -747,7 +911,7 @@ const styles = StyleSheet.create({
 
   // Col 2 — Basic + Advanced
   col2: {
-    width: "38%",
+    width: "100%",
     paddingHorizontal: 12,
     borderRightWidth: 1,
     borderRightColor: "rgba(255,255,255,0.05)",
@@ -755,8 +919,9 @@ const styles = StyleSheet.create({
 
   // Col 3 — Task + Prompt + Skills
   col3: {
-    flex: 1,
+    width: "100%",
     paddingLeft: 12,
+    paddingRight: 12
   },
 
   // Shared field
@@ -804,7 +969,7 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: "#8899AA",
     fontFamily: "monospace",
-    marginTop: 3,
+    marginTop: 4,
   },
   rowHead: {
     flexDirection: "row",
@@ -966,24 +1131,58 @@ const styles = StyleSheet.create({
 
   // Skills list
   skillsList: {
-    maxHeight: 200,
+    maxHeight: 260,
     backgroundColor: "#080F18",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.06)",
     borderRadius: 4,
-    padding: 8,
-    marginBottom: 4,
+    paddingHorizontal: 8,
+  },
+  skillsListContent: {
+    paddingVertical: 8,
+    gap: 4,
+  },
+  skillsEmpty: {
+    fontSize: 10,
+    color: "#8899AA",
+    fontFamily: "monospace",
+    textAlign: "center",
+    paddingVertical: 8,
   },
   skillRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
-    paddingVertical: 5,
-    borderBottomWidth: 0.5,
-    borderBottomColor: "rgba(255,255,255,0.03)",
+    padding: 6,
+    borderRadius: 4,
   },
   skillRowActive: {
     backgroundColor: "rgba(129,236,255,0.04)",
+  },
+  skillRowHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  skillChevron: {
+    fontSize: 8,
+    color: "#4A5568",
+    marginLeft: 4,
+  },
+  skillContent: {
+    padding: 10,
+    backgroundColor: "rgba(0,0,0,0.25)",
+    borderRadius: 4,
+    marginTop: 2,
+    marginBottom: 4,
+    borderWidth: 0.5,
+    borderColor: "rgba(129,236,255,0.08)",
+  },
+  skillContentText: {
+    fontSize: 9,
+    color: "#8899AA",
+    fontFamily: "monospace",
+    lineHeight: 14,
   },
   skillCheck: {
     width: 14,
@@ -1080,5 +1279,25 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     fontFamily: "monospace",
+  },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+  browseBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 3,
+    backgroundColor: "rgba(129,236,255,0.08)",
+    borderWidth: 0.5,
+    borderColor: "rgba(129,236,255,0.2)",
+  },
+  browseBtnText: {
+    fontSize: 9,
+    color: "#81ECFF",
+    fontFamily: "monospace",
+    fontWeight: "600",
   },
 });

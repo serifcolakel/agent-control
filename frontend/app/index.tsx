@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   useWindowDimensions,
   ScrollView,
-  Modal,
   Pressable,
   Image,
   Platform,
@@ -27,7 +26,6 @@ import { sseClient } from "@/services/sse";
 import { getItem } from "@/utils/storage";
 import Header from "@/components/layout/Header";
 import DeskGrid from "@/components/desks/DeskGrid";
-import AgentDossier from "@/components/panels/AgentDossier";
 import type { Agent, AgentState, SysInfo, ToolStatus, GitProject } from "@/types";
 
 type ConnStatus = "connected" | "disconnected" | "reconnecting";
@@ -62,8 +60,6 @@ export default function Dashboard() {
     error,
   } = useAgentStore();
 
-  const selectedAgentId = useUiStore((s) => s.selectedAgentId);
-  const selectAgent = useUiStore((s) => s.selectAgent);
   const openModal = useUiStore((s) => s.openModal);
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const rightSidebarOpen = useUiStore((s) => s.rightSidebarOpen);
@@ -414,7 +410,7 @@ export default function Dashboard() {
                 {/* System usage monitor */}
                 <View style={styles.sectionLabel}>
                   <Text style={styles.sectionLabelIcon}>▤</Text>
-                  <Text style={styles.sidebarTitle}>System Monitor</Text>
+                  <Text style={styles.sectionLabelTitle}>System Monitor</Text>
                 </View>
                 <View style={styles.sidebarSection}>
                   <View style={styles.monitorRow}>
@@ -437,7 +433,7 @@ export default function Dashboard() {
                 {/* Agent processes */}
                 <View style={[styles.sectionLabel, { marginTop: 14 }]}>
                   <Text style={styles.sectionLabelIcon}>⌨</Text>
-                  <Text style={styles.sidebarTitle}>Agent Processes</Text>
+                  <Text style={styles.sectionLabelTitle}>Agent Processes</Text>
                   <View style={styles.ocIndicator} />
                 </View>
                 <View style={styles.sidebarSectionAlt}>
@@ -474,7 +470,7 @@ export default function Dashboard() {
                 {/* Native Services launchd list */}
                 <View style={[styles.sectionLabel, { marginTop: 14 }]}>
                   <Text style={styles.sectionLabelIcon}>⚡</Text>
-                  <Text style={styles.sidebarTitle}>Native Services</Text>
+                  <Text style={styles.sectionLabelTitle}>Native Services</Text>
                 </View>
                 <View style={styles.sidebarSection}>
                   <View className="proc-list">
@@ -503,8 +499,8 @@ export default function Dashboard() {
                 {/* CLI Tools Status */}
                 <View style={[styles.sectionLabel, { marginTop: 14 }]}>
                   <Text style={styles.sectionLabelIcon}>▣</Text>
-                  <Text style={styles.sidebarTitle}>CLI Tools</Text>
-                  <Pressable onPress={() => {}} style={styles.sectionReloadBtn}>
+                  <Text style={styles.sectionLabelTitle}>CLI Tools</Text>
+                  <Pressable onPress={fetchSystemData} style={styles.sectionReloadBtn}>
                     <Text style={styles.sectionReloadText}>↻</Text>
                   </Pressable>
                 </View>
@@ -525,10 +521,42 @@ export default function Dashboard() {
                   </View>
                 </View>
 
+                {/* Sessions */}
+                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
+                  <Text style={styles.sectionLabelIcon}>◷</Text>
+                  <Text style={styles.sectionLabelTitle}>Sessions</Text>
+                  <Text style={styles.sectionLabelBadge}>{agents.length}</Text>
+                </View>
+                <View style={styles.sidebarSection}>
+                  {agents.map((a) => {
+                    const state = agentStates.get(a.id);
+                    const isActive = state?.active || false;
+                    return (
+                      <Pressable
+                        key={a.id}
+                        style={[styles.sessionItem, isActive && styles.sessionItemActive]}
+                        onPress={() => openModal("agent-dossier", { id: a.id })}
+                      >
+                        <Text style={styles.sessionName} numberOfLines={1}>{a.id}</Text>
+                        <Text style={styles.sessionId} numberOfLines={1}>{state?.task_id || a.id.slice(0, 12) + "..."}</Text>
+                        <View style={styles.sessionMeta}>
+                          <Text style={styles.sessionMetaText}>{(state?.history || []).length} events</Text>
+                          <Text style={[styles.sessionMetaText, { color: isActive ? "#10B981" : "#8899AA" }]}>
+                            {isActive ? "active" : "idle"}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                  {agents.length === 0 && (
+                    <Text style={styles.emptyText}>No active sessions</Text>
+                  )}
+                </View>
+
                 {/* Git Status */}
-                <View style={styles.sectionLabel}>
+                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
                   <Text style={styles.sectionLabelIcon}>◈</Text>
-                  <Text style={styles.sidebarTitle}>Git Status</Text>
+                  <Text style={styles.sectionLabelTitle}>Git Status</Text>
                 </View>
                 <View style={styles.sidebarSectionAlt}>
                   {gitProjects.map((proj, idx) => (
@@ -547,33 +575,6 @@ export default function Dashboard() {
                   )}
                 </View>
 
-                {/* Sessions */}
-                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <Text style={styles.sectionLabelIcon}>◷</Text>
-                  <Text style={styles.sidebarTitle}>Sessions</Text>
-                  <Text style={styles.sectionLabelBadge}>{agents.length}</Text>
-                </View>
-                <View style={styles.sidebarSection}>
-                  {agents.map((a) => {
-                    const state = agentStates.get(a.id);
-                    const isActive = state?.active || false;
-                    return (
-                      <View key={a.id} style={[styles.sessionItem, isActive && styles.sessionItemActive]}>
-                        <Text style={styles.sessionName} numberOfLines={1}>{a.id}</Text>
-                        <Text style={styles.sessionId} numberOfLines={1}>{state?.task_id || a.id.slice(0, 12) + "..."}</Text>
-                        <View style={styles.sessionMeta}>
-                          <Text style={styles.sessionMetaText}>{(state?.history || []).length} events</Text>
-                          <Text style={[styles.sessionMetaText, { color: isActive ? "#10B981" : "#8899AA" }]}>
-                            {isActive ? "active" : "idle"}
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  })}
-                  {agents.length === 0 && (
-                    <Text style={styles.emptyText}>No active sessions</Text>
-                  )}
-                </View>
               </ScrollView>
             )}
 
@@ -870,16 +871,7 @@ export default function Dashboard() {
         </View>
       )}
 
-      {/* MOBILE SHEET: Fullscreen overlay sheet for agent dossier on Mobile devices */}
-      {!isDesktop && selectedAgentId && (
-        <Modal visible transparent animationType="slide" onRequestClose={() => selectAgent(null)}>
-          <View style={styles.mobileModalContainer}>
-            <View style={styles.mobileSheetHeader}>
-              <AgentDossier agentId={selectedAgentId} onClose={() => selectAgent(null)} />
-            </View>
-          </View>
-        </Modal>
-      )}
+      {/* Modals are rendered via ModalRenderer in _layout.tsx */}
     </SafeAreaView>
   );
 }
@@ -1177,14 +1169,24 @@ const styles = StyleSheet.create({
   sectionLabel: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
     marginBottom: 8,
     marginTop: 2,
   },
   sectionLabelIcon: {
-    fontSize: 10,
+    fontSize: 13,
     color: "#81ECFF",
-    opacity: 0.7,
+    opacity: 0.8,
+    width: 16,
+    textAlign: "center",
+  },
+  sectionLabelTitle: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#81ECFF",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    fontFamily: "monospace",
   },
   sectionLabelBadge: {
     marginLeft: "auto" as any,
@@ -1720,17 +1722,5 @@ const styles = StyleSheet.create({
     fontFamily: "monospace",
     textAlign: "center",
     paddingVertical: 4,
-  },
-  mobileModalContainer: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end",
-  },
-  mobileSheetHeader: {
-    backgroundColor: "#0F1A2E",
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    height: "90%",
-    overflow: "hidden",
   },
 });

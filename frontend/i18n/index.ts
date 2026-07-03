@@ -1,12 +1,40 @@
 import en from "@/i18n/locales/en.json";
 
 type DeepRecord = { [key: string]: string | DeepRecord };
-type Locale = typeof en;
 
-let currentLocale: Locale = en;
+// Dynamically loaded locale map
+const LOCALE_MAP: Record<string, () => Promise<any>> = {
+  en: () => Promise.resolve(en),
+  tr: () => import("@/i18n/locales/tr.json"),
+};
 
-export function setLocale(locale: Locale): void {
-  currentLocale = locale;
+let currentLocale: DeepRecord = en;
+let currentLocaleName = "en";
+
+export async function setLocale(name: string): Promise<void> {
+  if (name === currentLocaleName) return;
+
+  const loader = LOCALE_MAP[name];
+  if (!loader) {
+    console.warn(`[i18n] unknown locale "${name}", falling back to en`);
+    currentLocale = en;
+    currentLocaleName = "en";
+    return;
+  }
+
+  try {
+    const mod = await loader();
+    currentLocale = mod.default ?? mod;
+    currentLocaleName = name;
+  } catch (e) {
+    console.error(`[i18n] failed to load "${name}":`, e);
+    currentLocale = en;
+    currentLocaleName = "en";
+  }
+}
+
+export function getLocale(): string {
+  return currentLocaleName;
 }
 
 export function t(path: string, params?: Record<string, string | number>): string {
