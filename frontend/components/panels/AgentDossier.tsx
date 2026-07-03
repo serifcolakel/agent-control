@@ -141,6 +141,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
   };
 
   const handleOpenTerminal = async () => {
+    if (!agent) return;
     const dir = agent.runtime?.working_dir;
     if (!dir || dir === "." || dir === "") return;
     try {
