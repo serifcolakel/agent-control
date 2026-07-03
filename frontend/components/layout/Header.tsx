@@ -58,12 +58,15 @@ export default function Header() {
     <View className="app-header" style={styles.header}>
       {/* Brand */}
       <View style={styles.left}>
-        <Image source={{ uri: logoUrl }} style={{ width: 16, height: 16, marginRight: 8 } as any} resizeMode="contain" />
+        <View style={styles.brandIconWrap}>
+          <Image source={{ uri: logoUrl }} style={styles.brandIcon as any} resizeMode="contain" />
+        </View>
         <Text style={styles.brandName}>AGENT CONTROL</Text>
         <View style={styles.brandSep} />
         <Text style={styles.brandSub}>
-          {t("header.operationsConsole")} <Text style={styles.version}>v0.1</Text>
+          {t("header.operationsConsole")}
         </Text>
+        <Text style={styles.version}>v0.1</Text>
       </View>
 
       {/* Right actions */}
@@ -71,8 +74,7 @@ export default function Header() {
         <View style={styles.actionsRow}>
           {/* Language toggle */}
           <Pressable style={styles.langBtn} onPress={toggleLanguage}>
-            {/* Globe SVG via unicode approximation */}
-            <Text style={styles.langIcon}>🌐</Text>
+            <Text style={[styles.langIcon, { fontSize: 12, color: "#A5ABB8" }]}>🌐</Text>
             <Text style={styles.langText}>{lang.toUpperCase()}</Text>
           </Pressable>
 
@@ -91,13 +93,13 @@ export default function Header() {
                 {/* Backdrop to close */}
                 <Pressable style={styles.dropdownBackdrop} onPress={() => setDropdownOpen(false)} />
                 <View style={styles.dropdown}>
-                  <DropdownItem icon="+" label={t("header.controlPlane")} onPress={() => handleMenuSelect("create-agent")} />
+                  <DropdownItem icon="＋" label={t("header.controlPlane")} onPress={() => handleMenuSelect("control-plane")} />
                   <DropdownItem icon="⚙" label={t("header.configure")} onPress={() => handleMenuSelect("settings")} />
                   <DropdownItem icon="✏" label={t("header.promptEditor")} onPress={() => handleMenuSelect("prompt-editor")} />
-                  <DropdownItem icon="📂" label={t("header.gitProjects")} onPress={() => handleMenuSelect("git-projects")} />
-                  <DropdownItem icon="⚡" label={t("header.hooks")} onPress={() => handleMenuSelect("hooks")} />
+                  <DropdownItem icon="⊞" label={t("header.gitProjects")} onPress={() => handleMenuSelect("git-projects")} />
+                  <DropdownItem icon="⚡" label="⚡ Hooks" onPress={() => handleMenuSelect("hooks")} />
                   <View style={styles.dropdownDivider} />
-                  <DropdownItem icon="↺" label={t("header.reset")} onPress={handleResetDashboard} danger />
+                  <DropdownItem icon="↺" label={t("header.reset")} onPress={handleResetDashboard} />
                   <View style={styles.dropdownDivider} />
                   <DropdownItem
                     icon="◁"
@@ -188,34 +190,53 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  brandIcon: {
-    width: 16,
-    height: 16,
+  brandIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 4,
+    padding: 2,
+    backgroundColor: "rgba(129, 236, 255, 0.25)",
+    shadowColor: "rgba(129, 236, 255, 0.25)",
+    shadowOffset: { width: 0, height: 0 },
+    shadowRadius: 10,
     marginRight: 8,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  brandIcon: {
+    width: 32,
+    height: 32,
   },
   brandName: {
-    fontSize: 12,
+    fontSize: 17,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "monospace",
-    letterSpacing: 1.2,
+    color: "#81ECFF",
+    fontFamily: "Space Grotesk",
+    letterSpacing: -0.34,
   },
   brandSep: {
     width: 1,
-    height: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    height: 16,
+    backgroundColor: "#1D2634",
     marginHorizontal: 10,
   },
   brandSub: {
     fontSize: 10,
-    color: "#8899AA",
-    fontWeight: "500",
-    fontFamily: "monospace",
+    color: "#6F7682",
+    fontWeight: "600",
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
+    fontFamily: "Space Grotesk",
   },
   version: {
     opacity: 0.5,
     fontSize: 9,
-    fontFamily: "monospace",
+    fontFamily: "Space Grotesk",
+    color: "#6F7682",
+    fontWeight: "600",
+    marginLeft: 4,
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
   },
   actions: {
     position: "relative",
@@ -229,22 +250,23 @@ const styles = StyleSheet.create({
   langBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
+    gap: 6,
+    paddingHorizontal: 14,
     paddingVertical: 6,
-    borderRadius: 4,
+    cursor: "pointer" as any,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.08)",
+    borderColor: "rgba(255, 255, 255, 0.1)",
     backgroundColor: "transparent",
   },
   langIcon: {
-    fontSize: 9,
+    fontSize: 12,
   },
   langText: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#8899AA",
-    fontFamily: "monospace",
+    color: "#A5ABB8",
+    fontFamily: "Space Grotesk",
+    letterSpacing: 0.8,
   },
   dropdownWrapper: {
     position: "relative",
@@ -253,12 +275,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(129, 236, 255, 0.05)",
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 6,
-    borderRadius: 4,
+    cursor: "pointer" as any,
     borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.15)",
+    borderColor: "rgba(255, 255, 255, 0.1)",
+    backgroundColor: "transparent",
   },
   menuBtnActive: {
     backgroundColor: "rgba(129, 236, 255, 0.12)",
@@ -269,11 +291,11 @@ const styles = StyleSheet.create({
     color: "#81ECFF",
   },
   menuBtnText: {
-    color: "#81ECFF",
+    color: "#A5ABB8",
     fontSize: 10,
     fontWeight: "700",
-    fontFamily: "monospace",
-    letterSpacing: 0.5,
+    fontFamily: "Space Grotesk",
+    letterSpacing: 0.8,
   },
   dropdownBackdrop: {
     position: "fixed" as any,
@@ -285,14 +307,14 @@ const styles = StyleSheet.create({
   },
   dropdown: {
     position: "absolute",
-    top: 36,
+    top: 40,
     right: 0,
-    minWidth: 190,
-    backgroundColor: "#0C141E",
-    borderRadius: 6,
+    minWidth: 200,
+    backgroundColor: "#080F18",
+    borderRadius: 4,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.18)",
-    paddingVertical: 4,
+    paddingVertical: 6,
     zIndex: 999,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
@@ -303,20 +325,22 @@ const styles = StyleSheet.create({
   dropdownItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "transparent",
   },
   dropdownItemPressed: {
-    backgroundColor: "rgba(255, 255, 255, 0.04)",
+    backgroundColor: "rgba(255, 255, 255, 0.03)",
   },
   dropdownItemActive: {
-    backgroundColor: "rgba(129, 236, 255, 0.05)",
+    borderColor: "rgba(255, 255, 255, 0.06)",
   },
   dropdownIcon: {
-    fontSize: 12,
-    color: "#8899AA",
-    width: 18,
+    fontSize: 11,
+    color: "#81ECFF",
+    width: 16,
     textAlign: "center",
     lineHeight: 16,
   },
@@ -327,10 +351,11 @@ const styles = StyleSheet.create({
     color: "#81ECFF",
   },
   dropdownText: {
-    fontSize: 11,
-    color: "#C8D0DC",
-    fontFamily: "monospace",
-    fontWeight: "600",
+    fontSize: 10,
+    color: "#81ECFF",
+    fontFamily: "Space Grotesk",
+    fontWeight: "700",
+    letterSpacing: 0.8,
   },
   dropdownTextDanger: {
     color: "#FF716C",
@@ -340,40 +365,41 @@ const styles = StyleSheet.create({
   },
   dropdownDivider: {
     height: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.04)",
-    marginVertical: 3,
+    backgroundColor: "rgba(255, 255, 255, 0.06)",
+    marginVertical: 4,
+    width: "100%",
   },
   verticalSep: {
     width: 1,
     height: 16,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    backgroundColor: "#1D2634",
   },
   connStatus: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
   },
   statusDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: "#10B981",
   },
   statusText: {
     fontSize: 10,
     fontWeight: "700",
     color: "#10B981",
-    fontFamily: "monospace",
-    letterSpacing: 0.5,
+    fontFamily: "JetBrains Mono",
   },
   aiLabel: {
     fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "monospace",
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
     marginLeft: 4,
   },
   aiOn: {
     color: "#81ECFF",
     fontWeight: "700",
+    fontFamily: "JetBrains Mono",
   },
 });
