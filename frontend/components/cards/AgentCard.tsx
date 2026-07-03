@@ -1,0 +1,121 @@
+import { View, Text, StyleSheet, Pressable } from "react-native";
+import type { Agent, AgentState } from "@/types";
+import StatusBadge from "@/components/shared/StatusBadge";
+import { useUiStore } from "@/stores/uiStore";
+
+interface AgentCardProps {
+  agent: Agent;
+  state?: AgentState;
+}
+
+export default function AgentCard({ agent, state }: AgentCardProps) {
+  const selectAgent = useUiStore((s) => s.selectAgent);
+  const activeStatus = state?.status || "Offline";
+  const taskLabel = state?.task || agent.task_source?.type || "—";
+
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.card,
+        pressed && styles.cardPressed,
+      ]}
+      onPress={() => selectAgent(agent.id)}
+    >
+      <View style={styles.topRow}>
+        <View style={styles.nameRow}>
+          {agent.emoji ? <Text style={styles.emoji}>{agent.emoji}</Text> : null}
+          <View>
+            <Text style={styles.name}>{agent.role || agent.id}</Text>
+            <Text style={styles.id}>{agent.id}</Text>
+          </View>
+        </View>
+        <StatusBadge status={activeStatus} size="md" />
+      </View>
+
+      <View style={styles.detailRow}>
+        <View style={styles.detail}>
+          <Text style={styles.detailLabel}>Provider</Text>
+          <Text style={styles.detailValue}>{agent.provider || "—"}</Text>
+        </View>
+        <View style={styles.detail}>
+          <Text style={styles.detailLabel}>Model</Text>
+          <Text style={styles.detailValue} numberOfLines={1}>
+            {agent.model || "—"}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.detailRow}>
+        <View style={styles.detail}>
+          <Text style={styles.detailLabel}>Task</Text>
+          <Text style={styles.detailValue} numberOfLines={1}>
+            {taskLabel}
+          </Text>
+        </View>
+        {state?.room ? (
+          <View style={styles.detail}>
+            <Text style={styles.detailLabel}>Room</Text>
+            <Text style={styles.detailValue}>{state.room}</Text>
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: "#0F1A2E",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.08)",
+    padding: 16,
+    gap: 12,
+  },
+  cardPressed: {
+    opacity: 0.85,
+    borderColor: "rgba(129, 236, 255, 0.25)",
+  },
+  topRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+  },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  emoji: {
+    fontSize: 24,
+  },
+  name: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#E8EEFC",
+  },
+  id: {
+    fontSize: 11,
+    color: "#8899AA",
+    fontFamily: "monospace",
+    marginTop: 1,
+  },
+  detailRow: {
+    flexDirection: "row",
+    gap: 16,
+  },
+  detail: {
+    flex: 1,
+  },
+  detailLabel: {
+    fontSize: 10,
+    color: "rgba(136, 153, 170, 0.6)",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    marginBottom: 2,
+  },
+  detailValue: {
+    fontSize: 13,
+    color: "#C8D0DC",
+  },
+});

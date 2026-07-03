@@ -1,0 +1,58 @@
+import { useUiStore } from "@/stores/uiStore";
+import Modal from "@/components/shared/Modal";
+import SettingsModal from "./SettingsModal";
+import SecretsModal from "./SecretsModal";
+import PromptsModal from "./PromptsModal";
+import CreateAgentModal from "./CreateAgentModal";
+import EditAgentModal from "./EditAgentModal";
+import RuntimeInspectorModal from "./RuntimeInspectorModal";
+import GitProjectsModal from "./GitProjectsModal";
+import CliToolsModal from "./CliToolsModal";
+import LogsModal from "./LogsModal";
+import HooksModal from "./HooksModal";
+import PromptEditorModal from "./PromptEditorModal";
+
+const TITLES: Record<string, string> = {
+  "settings": "Settings",
+  "secrets": "Secrets",
+  "prompts": "Prompts",
+  "create-agent": "Create Agent",
+  "edit-agent": "Edit Agent",
+  "runtime-inspector": "Runtime Inspector",
+  "git-projects": "Git Projects",
+  "cli-tools": "CLI Tools",
+  "logs": "Logs",
+  "hooks": "Hooks",
+  "prompt-editor": "Prompt Editor",
+};
+
+const MODALS: Record<string, React.ComponentType<{ data: Record<string, unknown>; onClose: () => void }>> = {
+  "settings": SettingsModal,
+  "secrets": SecretsModal,
+  "prompts": PromptsModal,
+  "create-agent": CreateAgentModal,
+  "edit-agent": EditAgentModal,
+  "runtime-inspector": RuntimeInspectorModal,
+  "git-projects": GitProjectsModal,
+  "cli-tools": CliToolsModal,
+  "logs": LogsModal,
+  "hooks": HooksModal,
+  "prompt-editor": PromptEditorModal,
+};
+
+export default function ModalRenderer() {
+  const activeModal = useUiStore((s) => s.activeModal);
+  const modalData = useUiStore((s) => s.modalData);
+  const closeModal = useUiStore((s) => s.closeModal);
+
+  if (!activeModal) return null;
+
+  const Content = MODALS[activeModal];
+  if (!Content) return null;
+
+  return (
+    <Modal visible title={TITLES[activeModal] || activeModal} onClose={closeModal}>
+      <Content data={modalData} onClose={closeModal} />
+    </Modal>
+  );
+}

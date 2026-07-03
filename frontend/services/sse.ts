@@ -1,0 +1,174 @@
+import { AgentState } from '@/types';
+
+type SSECallback = (state: AgentState) => void;
+type SSEStatusCallback = (status: 'connected' | 'disconnected' | 'reconnecting') => void;
+
+const RECONNECT_DELAY_MS = 3000;
+
+export class SSEClient {
+  private abortController: AbortController | null = null;
+  private agentStateCallbacks = new Set<SSECallback>();
+  private statusCallbacks = new Set<SSEStatusCallback>();
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private connected = false;
+  private apiBase: string;
+
+  constructor(apiBase = 'http://localhost:8080') {
+    this.apiBase = apiBase;
+  }
+
+  setApiBaseUrl(url: string): void {
+    this.apiBase = url;
+  }
+
+  onAgentState(callback: SSECallback): () => void {
+    this.agentStateCallbacks.add(callback);
+    return () => {
+      this.agentStateCallbacks.delete(callback);
+    };
+  }
+
+  onStatusChange(callback: SSEStatusCallback): () => void {
+    this.statusCallbacks.add(callback);
+    return () => {
+      this.statusCallbacks.delete(callback);
+    };
+  }
+
+  connect(): void {
+    if (this.connected) return;
+    this.startConnection();
+  }
+
+  disconnect(): void {
+    this.teardown();
+    this.notifyStatus('disconnected');
+  }
+
+  /* ─── Internal ─── */
+
+  private async startConnection(): Promise<void> {
+    this.teardown();
+
+    const abortController = new AbortController();
+    this.abortController = abortController;
+    this.connected = true;
+    this.notifyStatus('connected');
+
+    try {
+      const response = await fetch(`${this.apiBase}/api/stream`, {
+        signal: abortController.signal,
+        headers: { Accept: 'text/event-stream' },
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const body = response.body as ReadableStream<Uint8Array> | null;
+      if (body && typeof body.getReader === 'function') {
+        await this.readLoop(body.getReader(), abortController.signal);
+      } else {
+        const text = await response.text();
+        if (!abortController.signal.aborted) {
+          this.dispatchEvents(text);
+        }
+      }
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      this.connected = false;
+      this.notifyStatus('reconnecting');
+      this.scheduleReconnect();
+      return;
+    }
+
+    // Stream ended — reconnect
+    if (!abortController.signal.aborted) {
+      this.connected = false;
+      this.notifyStatus('reconnecting');
+      this.scheduleReconnect();
+    }
+  }
+
+  private async readLoop(
+    reader: ReadableStreamDefaultReader<Uint8Array>,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (!signal.aborted) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop() || '';
+
+      for (const part of parts) {
+        if (part.trim()) {
+          this.dispatchEvent(part);
+        }
+      }
+    }
+
+    if (buffer.trim()) {
+      this.dispatchEvent(buffer);
+    }
+  }
+
+  private dispatchEvents(text: string): void {
+    const parts = text.split('\n\n');
+    for (const part of parts) {
+      if (part.trim()) {
+        this.dispatchEvent(part);
+      }
+    }
+  }
+
+  private dispatchEvent(block: string): void {
+    for (const line of block.split('\n')) {
+      if (line.startsWith('data: ')) {
+        const raw = line.slice(6).trim();
+        if (!raw) continue;
+        try {
+          const state: AgentState = JSON.parse(raw);
+          this.agentStateCallbacks.forEach((cb) => cb(state));
+        } catch {
+          // skip unparseable SSE data
+        }
+        break;
+      }
+    }
+  }
+
+  private scheduleReconnect(): void {
+    if (this.reconnectTimer) return;
+    if (this.abortController?.signal.aborted) return;
+
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.startConnection();
+    }, RECONNECT_DELAY_MS);
+  }
+
+  private teardown(): void {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.abortController) {
+      this.abortController.abort();
+      this.abortController = null;
+    }
+    this.connected = false;
+  }
+
+  private notifyStatus(status: 'connected' | 'disconnected' | 'reconnecting'): void {
+    this.statusCallbacks.forEach((cb) => cb(status));
+  }
+}
+
+export const sseClient = new SSEClient();

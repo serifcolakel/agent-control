@@ -1,0 +1,110 @@
+import { View, Text, StyleSheet, Pressable, Modal as RNModal, useWindowDimensions } from "react-native";
+import type { ReactNode } from "react";
+
+interface ModalProps {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+export default function Modal({ visible, title, onClose, children }: ModalProps) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
+
+  return (
+    <RNModal
+      visible={visible}
+      transparent
+      animationType={isDesktop ? "fade" : "slide"}
+      onRequestClose={onClose}
+    >
+      <View style={[styles.overlay, isDesktop && styles.overlayDesktop]}>
+        <View style={[styles.sheet, isDesktop && styles.sheetDesktop]}>
+          {/* Top Neon Edge Indicator */}
+          <View style={styles.neonTop} />
+
+          <View style={styles.header}>
+            <Text style={styles.title}>{title}</Text>
+            <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
+              <Text style={styles.closeIcon}>✕</Text>
+            </Pressable>
+          </View>
+          <View style={styles.body}>{children}</View>
+        </View>
+      </View>
+    </RNModal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(2, 5, 8, 0.85)",
+    justifyContent: "flex-end",
+  },
+  overlayDesktop: {
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  sheet: {
+    backgroundColor: "#080F18",
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    maxHeight: "85%",
+    overflow: "hidden",
+  },
+  sheetDesktop: {
+    width: 600,
+    maxWidth: "95%",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.22)",
+    maxHeight: "90%",
+    shadowColor: "#81ECFF",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  neonTop: {
+    height: 2,
+    backgroundColor: "#81ECFF",
+    opacity: 0.8,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.05)",
+    backgroundColor: "#0C141E",
+  },
+  title: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#E8EEFC",
+    fontFamily: "monospace",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+  },
+  closeBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.04)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  closeIcon: {
+    fontSize: 11,
+    color: "#8899AA",
+  },
+  body: {
+    padding: 16,
+    backgroundColor: "#0C141E",
+  },
+});

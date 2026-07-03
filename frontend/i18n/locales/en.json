@@ -1,0 +1,49 @@
+{
+  "app": {
+    "name": "Agent Control",
+    "tagline": "Control Plane",
+    "version": "v1.0.0"
+  },
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "connecting": "Connecting...",
+    "reconnecting": "Reconnecting...",
+    "systemOnline": "System Online",
+    "server": "Server"
+  },
+  "agent": {
+    "noAgents": "No Agents Connected",
+    "noAgentsDesc": "Agent cards will appear here once connected to the control plane.",
+    "agents": "agents",
+    "provider": "Provider",
+    "model": "Model",
+    "task": "Task",
+    "room": "Room",
+    "status": "Status"
+  },
+  "modal": {
+    "settings": "Settings",
+    "secrets": "Secrets",
+    "prompts": "Prompts",
+    "hooks": "Hooks",
+    "createAgent": "Create Agent",
+    "editAgent": "Edit Agent",
+    "runtimeInspector": "Runtime Inspector",
+    "gitProjects": "Git Projects",
+    "cliTools": "CLI Tools",
+    "close": "Close",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "retry": "Retry",
+    "ok": "OK",
+    "yes": "Yes",
+    "no": "No",
+    "confirm": "Confirm",
+    "delete": "Delete"
+  }
+}
