@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, Pressable, Modal as RNModal, useWindowDimensions } from "react-native";
+import { View, Text, StyleSheet, Pressable, Modal as RNModal, useWindowDimensions, ScrollView } from "react-native";
 import type { ReactNode } from "react";
 
 interface ModalProps {
@@ -6,11 +6,15 @@ interface ModalProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  showHeader?: boolean;
+  size?: "medium" | "large";
 }
 
-export default function Modal({ visible, title, onClose, children }: ModalProps) {
+export default function Modal({ visible, title, onClose, children, showHeader = true, size = "medium" }: ModalProps) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
+
+  const sheetWidth = size === "large" ? 1000 : 600;
 
   return (
     <RNModal
@@ -20,17 +24,25 @@ export default function Modal({ visible, title, onClose, children }: ModalProps)
       onRequestClose={onClose}
     >
       <View style={[styles.overlay, isDesktop && styles.overlayDesktop]}>
-        <View style={[styles.sheet, isDesktop && styles.sheetDesktop]}>
+        <View style={[styles.sheet, isDesktop && styles.sheetDesktop, isDesktop && { width: sheetWidth }]}>
           {/* Top Neon Edge Indicator */}
           <View style={styles.neonTop} />
 
-          <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
-            <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
-              <Text style={styles.closeIcon}>✕</Text>
-            </Pressable>
-          </View>
-          <View style={styles.body}>{children}</View>
+          {showHeader && (
+            <View style={styles.header}>
+              <Text style={styles.title}>{title}</Text>
+              <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
+                <Text style={styles.closeIcon}>✕</Text>
+              </Pressable>
+            </View>
+          )}
+          <ScrollView
+            style={styles.bodyScroll}
+            contentContainerStyle={styles.bodyContent}
+            showsVerticalScrollIndicator={true}
+          >
+            {children}
+          </ScrollView>
         </View>
       </View>
     </RNModal>
@@ -56,7 +68,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   sheetDesktop: {
-    width: 600,
     maxWidth: "95%",
     borderRadius: 12,
     borderWidth: 1,
@@ -103,8 +114,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#8899AA",
   },
-  body: {
-    padding: 16,
+  bodyScroll: {
+    flex: 1,
     backgroundColor: "#0C141E",
+  },
+  bodyContent: {
+    padding: 16,
   },
 });

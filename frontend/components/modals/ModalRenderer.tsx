@@ -52,8 +52,17 @@ export default function ModalRenderer() {
   const Content = MODALS[activeModal];
   if (!Content) return null;
 
+  const showHeader = activeModal !== "agent-dossier";
+  const size = activeModal === "agent-dossier" ? "large" : "medium";
+
   return (
-    <Modal visible title={TITLES[activeModal] || activeModal} onClose={closeModal}>
+    <Modal
+      visible
+      title={TITLES[activeModal] || activeModal}
+      onClose={closeModal}
+      showHeader={showHeader}
+      size={size}
+    >
       <Content data={modalData} onClose={closeModal} />
     </Modal>
   );

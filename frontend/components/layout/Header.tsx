@@ -15,7 +15,7 @@ export default function Header() {
   const rightSidebarOpen = useUiStore((s) => s.rightSidebarOpen);
   const toggleRightSidebar = useUiStore((s) => s.toggleRightSidebar);
 
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [logoUrl, setLogoUrl] = useState("http://127.0.0.1:8080/assets/logo.ico");
   const [lang, setLang] = useState("en");
 
@@ -27,39 +27,33 @@ export default function Header() {
         setLogoUrl(`${base}/assets/logo.ico`);
       }
       const storedLang = await getItem("ac_lang");
-      if (storedLang) {
-        setLang(storedLang);
-      }
+      if (storedLang) setLang(storedLang);
     }
     initSettings();
   }, []);
 
-  const handleMenuSelect = (modalType: any) => {
-    setMenuOpen(false);
-    openModal(modalType);
+  const handleMenuSelect = (modalType: string) => {
+    setDropdownOpen(false);
+    openModal(modalType as any);
   };
 
   const handleResetDashboard = () => {
-    if (typeof window !== "undefined") {
-      window.location.reload();
-    }
+    setDropdownOpen(false);
+    if (typeof window !== "undefined") window.location.reload();
   };
 
   const toggleLanguage = async () => {
     const nextLang = lang === "en" ? "tr" : "en";
     setLang(nextLang);
     await saveItem("ac_lang", nextLang);
-    // Reload window to trigger backend/frontend dictionary update on web
-    if (typeof window !== "undefined") {
-      window.location.reload();
-    }
+    if (typeof window !== "undefined") window.location.reload();
   };
 
   return (
-    <View style={styles.header}>
-      {/* Brand area */}
+    <View className="app-header" style={styles.header}>
+      {/* Brand */}
       <View style={styles.left}>
-        <Image source={{ uri: logoUrl }} style={styles.brandIcon} />
+        <Image source={{ uri: logoUrl }} style={{ width: 16, height: 16, marginRight: 8 } as any} resizeMode="contain" />
         <Text style={styles.brandName}>AGENT CONTROL</Text>
         <View style={styles.brandSep} />
         <Text style={styles.brandSub}>
@@ -67,109 +61,102 @@ export default function Header() {
         </Text>
       </View>
 
-      {/* Action / nav buttons */}
+      {/* Right actions */}
       <View style={styles.actions}>
-        {isDesktop ? (
-          <View style={styles.desktopNav}>
-            <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={toggleLanguage}>
-              <Text style={styles.navBtnText}>{lang.toUpperCase()}</Text>
-            </Pressable>
-            <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={() => openModal("create-agent")}>
-              <Text style={styles.navBtnText}>+ CONTROL PLANE</Text>
-            </Pressable>
-            <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={() => openModal("settings")}>
-              <Text style={styles.navBtnText}>CONFIGURE</Text>
-            </Pressable>
-            <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={() => openModal("secrets")}>
-              <Text style={styles.navBtnText}>SECRETS</Text>
-            </Pressable>
-            <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={() => openModal("prompt-editor")}>
-              <Text style={styles.navBtnText}>PROMPT EDITOR</Text>
-            </Pressable>
-            <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={() => openModal("git-projects")}>
-              <Text style={styles.navBtnText}>GIT PROJECTS</Text>
-            </Pressable>
-            <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={() => openModal("hooks")}>
-              <Text style={styles.navBtnText}>⚡ HOOKS</Text>
-            </Pressable>
-            <Pressable className="btn btn-secondary" style={[styles.navBtn, styles.navBtnSecondary]} onPress={handleResetDashboard}>
-              <Text style={styles.navBtnTextSecondary}>RESET</Text>
-            </Pressable>
-            <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={toggleSidebar}>
-              <Text style={styles.navBtnText}>{sidebarOpen ? "< LEFT PANEL" : "> LEFT PANEL"}</Text>
-            </Pressable>
-            <Pressable className="btn btn-ghost" style={styles.navBtn} onPress={toggleRightSidebar}>
-              <Text style={styles.navBtnText}>{rightSidebarOpen ? "> RIGHT PANEL" : "< RIGHT PANEL"}</Text>
-            </Pressable>
+        <View style={styles.actionsRow}>
+          {/* Language toggle */}
+          <Pressable style={styles.langBtn} onPress={toggleLanguage}>
+            {/* Globe SVG via unicode approximation */}
+            <Text style={styles.langIcon}>🌐</Text>
+            <Text style={styles.langText}>{lang.toUpperCase()}</Text>
+          </Pressable>
 
-            <View style={styles.verticalSep} />
-
-            <View style={styles.connStatus}>
-              <View style={styles.statusDot} />
-              <Text style={styles.statusText}>CONNECTED</Text>
-              <Text style={styles.aiLabel}>
-                AI: <Text style={styles.aiOn}>ON</Text>
-              </Text>
-            </View>
-          </View>
-        ) : (
-          <View style={styles.actionsRow}>
+          {/* Dropdown trigger */}
+          <View style={styles.dropdownWrapper}>
             <Pressable
-              style={({ pressed }) => [
-                styles.menuBtn,
-                menuOpen && styles.menuBtnActive,
-                pressed && { opacity: 0.8 },
-              ]}
-              onPress={() => setMenuOpen((v) => !v)}
+              style={[styles.menuBtn, dropdownOpen && styles.menuBtnActive]}
+              onPress={() => setDropdownOpen((v) => !v)}
             >
+              <Text style={styles.menuLines}>☰</Text>
               <Text style={styles.menuBtnText}>CONSOLE MENU ▾</Text>
             </Pressable>
 
-            <View style={styles.verticalSep} />
-
-            <View style={styles.connStatus}>
-              <View style={styles.statusDot} />
-              <Text style={styles.statusText}>CONNECTED</Text>
-              <Text style={styles.aiLabel}>
-                AI: <Text style={styles.aiOn}>ON</Text>
-              </Text>
-            </View>
+            {dropdownOpen && (
+              <>
+                {/* Backdrop to close */}
+                <Pressable style={styles.dropdownBackdrop} onPress={() => setDropdownOpen(false)} />
+                <View style={styles.dropdown}>
+                  <DropdownItem icon="+" label="CONTROL PLANE" onPress={() => handleMenuSelect("create-agent")} />
+                  <DropdownItem icon="⚙" label="CONFIGURE" onPress={() => handleMenuSelect("settings")} />
+                  <DropdownItem icon="✏" label="PROMPT EDITOR" onPress={() => handleMenuSelect("prompt-editor")} />
+                  <DropdownItem icon="📂" label="GIT PROJECTS" onPress={() => handleMenuSelect("git-projects")} />
+                  <DropdownItem icon="⚡" label="HOOKS" onPress={() => handleMenuSelect("hooks")} />
+                  <View style={styles.dropdownDivider} />
+                  <DropdownItem icon="↺" label="RESET" onPress={handleResetDashboard} danger />
+                  <View style={styles.dropdownDivider} />
+                  <DropdownItem
+                    icon="◁"
+                    label="LEFT PANEL"
+                    onPress={() => { setDropdownOpen(false); toggleSidebar(); }}
+                    active={sidebarOpen}
+                  />
+                  <DropdownItem
+                    icon="▷"
+                    label="RIGHT PANEL"
+                    onPress={() => { setDropdownOpen(false); toggleRightSidebar(); }}
+                    active={rightSidebarOpen}
+                  />
+                </View>
+              </>
+            )}
           </View>
-        )}
 
-        {!isDesktop && menuOpen && (
-          <View style={styles.dropdown}>
-            <Pressable style={styles.dropdownItem} onPress={() => handleMenuSelect("create-agent")}>
-              <Text style={styles.dropdownText}>✚ Create Agent</Text>
-            </Pressable>
-            <Pressable style={styles.dropdownItem} onPress={() => handleMenuSelect("settings")}>
-              <Text style={styles.dropdownText}>⚙ Settings</Text>
-            </Pressable>
-            <Pressable style={styles.dropdownItem} onPress={() => handleMenuSelect("secrets")}>
-              <Text style={styles.dropdownText}>🔑 Secrets</Text>
-            </Pressable>
-            <Pressable style={styles.dropdownItem} onPress={() => handleMenuSelect("cli-tools")}>
-              <Text style={styles.dropdownText}>🛠 CLI Tools status</Text>
-            </Pressable>
-            <Pressable style={styles.dropdownItem} onPress={() => handleMenuSelect("git-projects")}>
-              <Text style={styles.dropdownText}>📂 Git Projects sync</Text>
-            </Pressable>
-            <Pressable style={styles.dropdownItem} onPress={() => handleMenuSelect("runtime-inspector")}>
-              <Text style={styles.dropdownText}>🔎 Runtime Inspector</Text>
-            </Pressable>
-            <Pressable style={styles.dropdownItem} onPress={() => handleMenuSelect("prompts")}>
-              <Text style={styles.dropdownText}>📄 Prompts Templates</Text>
-            </Pressable>
-            <Pressable style={styles.dropdownItem} onPress={() => handleMenuSelect("prompt-editor")}>
-              <Text style={styles.dropdownText}>📝 Prompt Editor</Text>
-            </Pressable>
-            <Pressable style={styles.dropdownItem} onPress={() => handleMenuSelect("hooks")}>
-              <Text style={styles.dropdownText}>⚓ Event Hooks</Text>
-            </Pressable>
+          {/* Separator */}
+          <View style={styles.verticalSep} />
+
+          {/* Connection status */}
+          <View style={styles.connStatus}>
+            <View style={styles.statusDot} />
+            <Text style={styles.statusText}>CONNECTED</Text>
+            <Text style={styles.aiLabel}>
+              AI: <Text style={styles.aiOn}>ON</Text>
+            </Text>
           </View>
-        )}
+        </View>
       </View>
     </View>
+  );
+}
+
+function DropdownItem({
+  icon,
+  label,
+  onPress,
+  danger = false,
+  active = false,
+}: {
+  icon: string;
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+  active?: boolean;
+}) {
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.dropdownItem,
+        pressed && styles.dropdownItemPressed,
+        active && styles.dropdownItemActive,
+      ]}
+      onPress={onPress}
+    >
+      <Text style={[styles.dropdownIcon, danger && styles.dropdownIconDanger, active && styles.dropdownIconActive]}>
+        {icon}
+      </Text>
+      <Text style={[styles.dropdownText, danger && styles.dropdownTextDanger, active && styles.dropdownTextActive]}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -178,12 +165,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: "#080F18",
+    paddingHorizontal: 24,
+    paddingVertical: 0,
+    height: 56,
+    backgroundColor: "rgba(8, 15, 24, 0.92)",
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(255, 255, 255, 0.05)",
+    borderBottomColor: "rgba(129, 236, 255, 0.1)",
     zIndex: 1000,
+    // @ts-ignore — web-only sticky positioning
+    position: "sticky",
+    top: 0,
+    backdropFilter: "blur(12px)",
+    WebkitBackdropFilter: "blur(12px)",
+    flexShrink: 0,
   },
   left: {
     flexDirection: "row",
@@ -193,7 +187,6 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     marginRight: 8,
-    resizeMode: "contain",
   },
   brandName: {
     fontSize: 12,
@@ -212,6 +205,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#8899AA",
     fontWeight: "500",
+    fontFamily: "monospace",
   },
   version: {
     opacity: 0.5,
@@ -222,41 +216,38 @@ const styles = StyleSheet.create({
     position: "relative",
     zIndex: 1001,
   },
-  desktopNav: {
+  actionsRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
-  navBtn: {
+  langBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
+    borderColor: "rgba(255, 255, 255, 0.08)",
     backgroundColor: "transparent",
   },
-  navBtnSecondary: {
-    backgroundColor: "rgba(255, 113, 108, 0.08)",
-    borderColor: "rgba(255, 113, 108, 0.2)",
+  langIcon: {
+    fontSize: 9,
   },
-  navBtnText: {
+  langText: {
+    fontSize: 10,
+    fontWeight: "700",
     color: "#8899AA",
-    fontSize: 10,
-    fontWeight: "700",
     fontFamily: "monospace",
   },
-  navBtnTextSecondary: {
-    color: "#FF716C",
-    fontSize: 10,
-    fontWeight: "700",
-    fontFamily: "monospace",
-  },
-  actionsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+  dropdownWrapper: {
+    position: "relative",
   },
   menuBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     backgroundColor: "rgba(129, 236, 255, 0.05)",
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -265,15 +256,86 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129, 236, 255, 0.15)",
   },
   menuBtnActive: {
-    backgroundColor: "rgba(129, 236, 255, 0.15)",
-    borderColor: "#81ECFF",
+    backgroundColor: "rgba(129, 236, 255, 0.12)",
+    borderColor: "rgba(129, 236, 255, 0.4)",
+  },
+  menuLines: {
+    fontSize: 10,
+    color: "#81ECFF",
   },
   menuBtnText: {
     color: "#81ECFF",
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "700",
     fontFamily: "monospace",
     letterSpacing: 0.5,
+  },
+  dropdownBackdrop: {
+    position: "fixed" as any,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 998,
+  },
+  dropdown: {
+    position: "absolute",
+    top: 36,
+    right: 0,
+    minWidth: 190,
+    backgroundColor: "#0C141E",
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.18)",
+    paddingVertical: 4,
+    zIndex: 999,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.6,
+    shadowRadius: 20,
+    elevation: 20,
+  },
+  dropdownItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  dropdownItemPressed: {
+    backgroundColor: "rgba(255, 255, 255, 0.04)",
+  },
+  dropdownItemActive: {
+    backgroundColor: "rgba(129, 236, 255, 0.05)",
+  },
+  dropdownIcon: {
+    fontSize: 11,
+    color: "#8899AA",
+    width: 14,
+    textAlign: "center",
+  },
+  dropdownIconDanger: {
+    color: "#FF716C",
+  },
+  dropdownIconActive: {
+    color: "#81ECFF",
+  },
+  dropdownText: {
+    fontSize: 11,
+    color: "#C8D0DC",
+    fontFamily: "monospace",
+    fontWeight: "600",
+  },
+  dropdownTextDanger: {
+    color: "#FF716C",
+  },
+  dropdownTextActive: {
+    color: "#81ECFF",
+  },
+  dropdownDivider: {
+    height: 1,
+    backgroundColor: "rgba(255, 255, 255, 0.04)",
+    marginVertical: 3,
   },
   verticalSep: {
     width: 1,
@@ -307,33 +369,5 @@ const styles = StyleSheet.create({
   aiOn: {
     color: "#81ECFF",
     fontWeight: "700",
-  },
-  dropdown: {
-    position: "absolute",
-    top: 36,
-    right: 0,
-    width: 200,
-    backgroundColor: "#0C141E",
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.15)",
-    paddingVertical: 4,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    elevation: 10,
-  },
-  dropdownItem: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255, 255, 255, 0.03)",
-  },
-  dropdownText: {
-    fontSize: 11,
-    color: "#E8EEFC",
-    fontFamily: "monospace",
-    fontWeight: "600",
   },
 });

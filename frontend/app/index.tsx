@@ -203,7 +203,7 @@ export default function Dashboard() {
   const handleLeftMouseDown = (e: any) => {
     e.preventDefault();
     const onMove = (ev: MouseEvent) => {
-      const w = Math.max(180, Math.min(450, ev.clientX));
+      const w = Math.max(160, Math.min(620, ev.clientX));
       setLeftWidth(w);
       if (typeof window !== "undefined") {
         window.localStorage.setItem("ac_left_w", String(w));
@@ -220,7 +220,7 @@ export default function Dashboard() {
   const handleRightMouseDown = (e: any) => {
     e.preventDefault();
     const onMove = (ev: MouseEvent) => {
-      const w = Math.max(220, Math.min(500, window.innerWidth - ev.clientX));
+      const w = Math.max(180, Math.min(620, window.innerWidth - ev.clientX));
       setRightWidth(w);
       if (typeof window !== "undefined") {
         window.localStorage.setItem("ac_right_w", String(w));
@@ -383,7 +383,13 @@ export default function Dashboard() {
           <View style={styles.layoutRow}>
             {/* 1. LEFT SIDEBAR: System Monitor sidebar scroll */}
             {isDesktop && sidebarOpen && (
-              <ScrollView style={[styles.leftSidebar, { width: leftWidth }]} showsVerticalScrollIndicator={false}>
+              <ScrollView
+                style={[
+                  styles.leftSidebar,
+                  { width: leftWidth, minWidth: leftWidth, maxWidth: leftWidth, flexShrink: 0 },
+                ]}
+                showsVerticalScrollIndicator={false}
+              >
                 {/* GitHub Authentication */}
                 <Text style={styles.sidebarTitle}>Authentication</Text>
                 <View style={[styles.sidebarSection, styles.sidebarSectionAlt]}>
@@ -406,7 +412,10 @@ export default function Dashboard() {
                 </View>
 
                 {/* System usage monitor */}
-                <Text style={styles.sidebarTitle}>System Monitor</Text>
+                <View style={styles.sectionLabel}>
+                  <Text style={styles.sectionLabelIcon}>▤</Text>
+                  <Text style={styles.sidebarTitle}>System Monitor</Text>
+                </View>
                 <View style={styles.sidebarSection}>
                   <View style={styles.monitorRow}>
                     <Text style={styles.monitorKey}>RAM</Text>
@@ -426,7 +435,11 @@ export default function Dashboard() {
                 </View>
 
                 {/* Agent processes */}
-                <Text style={[styles.sidebarTitle, { marginTop: 14 }]}>Agent Processes</Text>
+                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
+                  <Text style={styles.sectionLabelIcon}>⌨</Text>
+                  <Text style={styles.sidebarTitle}>Agent Processes</Text>
+                  <View style={styles.ocIndicator} />
+                </View>
                 <View style={styles.sidebarSectionAlt}>
                   <View className="proc-list">
                     {(sysInfo?.processes || []).slice(0, 4).map((proc, idx) => {
@@ -459,7 +472,10 @@ export default function Dashboard() {
                 </View>
 
                 {/* Native Services launchd list */}
-                <Text style={[styles.sidebarTitle, { marginTop: 14 }]}>Native Services</Text>
+                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
+                  <Text style={styles.sectionLabelIcon}>⚡</Text>
+                  <Text style={styles.sidebarTitle}>Native Services</Text>
+                </View>
                 <View style={styles.sidebarSection}>
                   <View className="proc-list">
                     {(sysInfo?.native_services || []).slice(0, 4).map((srv, idx) => {
@@ -485,7 +501,13 @@ export default function Dashboard() {
                 </View>
 
                 {/* CLI Tools Status */}
-                <Text style={[styles.sidebarTitle, { marginTop: 14 }]}>CLI Tools</Text>
+                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
+                  <Text style={styles.sectionLabelIcon}>▣</Text>
+                  <Text style={styles.sidebarTitle}>CLI Tools</Text>
+                  <Pressable onPress={() => {}} style={styles.sectionReloadBtn}>
+                    <Text style={styles.sectionReloadText}>↻</Text>
+                  </Pressable>
+                </View>
                 <View style={styles.sidebarSectionAlt}>
                   <View className="cli-status-list">
                     {cliStatus.map((tool) => (
@@ -503,18 +525,53 @@ export default function Dashboard() {
                   </View>
                 </View>
 
-                {/* Git Status / Workspaces */}
-                <Text style={[styles.sidebarTitle, { marginTop: 14 }]}>Git Workspaces</Text>
-                <View style={styles.sidebarSection}>
+                {/* Git Status */}
+                <View style={styles.sectionLabel}>
+                  <Text style={styles.sectionLabelIcon}>◈</Text>
+                  <Text style={styles.sidebarTitle}>Git Status</Text>
+                </View>
+                <View style={styles.sidebarSectionAlt}>
                   {gitProjects.map((proj, idx) => (
                     <View key={idx} style={styles.gitBox}>
-                      <Text style={styles.gitBranch}>{proj.branch || "main"}</Text>
+                      <Text style={styles.gitBranch}>⎇ {proj.branch || "main"}</Text>
                       <Text style={styles.gitName} numberOfLines={1}>{proj.name}</Text>
+                      <View style={styles.gitStatRow}>
+                        <Text style={styles.gitStat}>CHANGED</Text>
+                        <Text style={[styles.gitStat, { color: "#10B981" }]}>synced</Text>
+                      </View>
                       <Text style={styles.gitPath} numberOfLines={1}>{proj.repo}</Text>
                     </View>
                   ))}
                   {gitProjects.length === 0 && (
                     <Text style={styles.emptyText}>No workspaces registered</Text>
+                  )}
+                </View>
+
+                {/* Sessions */}
+                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
+                  <Text style={styles.sectionLabelIcon}>◷</Text>
+                  <Text style={styles.sidebarTitle}>Sessions</Text>
+                  <Text style={styles.sectionLabelBadge}>{agents.length}</Text>
+                </View>
+                <View style={styles.sidebarSection}>
+                  {agents.map((a) => {
+                    const state = agentStates.get(a.id);
+                    const isActive = state?.active || false;
+                    return (
+                      <View key={a.id} style={[styles.sessionItem, isActive && styles.sessionItemActive]}>
+                        <Text style={styles.sessionName} numberOfLines={1}>{a.id}</Text>
+                        <Text style={styles.sessionId} numberOfLines={1}>{state?.task_id || a.id.slice(0, 12) + "..."}</Text>
+                        <View style={styles.sessionMeta}>
+                          <Text style={styles.sessionMetaText}>{(state?.history || []).length} events</Text>
+                          <Text style={[styles.sessionMetaText, { color: isActive ? "#10B981" : "#8899AA" }]}>
+                            {isActive ? "active" : "idle"}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                  {agents.length === 0 && (
+                    <Text style={styles.emptyText}>No active sessions</Text>
                   )}
                 </View>
               </ScrollView>
@@ -545,6 +602,15 @@ export default function Dashboard() {
                   <View style={styles.pulseDot} />
                   <Text style={styles.sysActiveText}>SYS_ACTIVE: TRUE</Text>
                 </View>
+
+                {/* Clock Widget — top right */}
+                {isDesktop && (
+                  <View className="clock-widget" style={styles.clockWidget}>
+                    <Text style={styles.clockLabel}>UTC TIME</Text>
+                    <Text style={styles.clockTime}>{utcTime || "00:00:00"}</Text>
+                    <Text style={styles.clockDate}>{utcDate || "---"}</Text>
+                  </View>
+                )}
 
                 {/* 3D Desks cluster */}
                 <ScrollView
@@ -662,7 +728,7 @@ export default function Dashboard() {
 
             {/* 3. RIGHT COL: sidebar-right always visible on desktop showing Agent State list */}
             {isDesktop && rightSidebarOpen && (
-              <View className="sidebar-right" style={[styles.rightSidebar, { width: rightWidth }]}>
+              <View className="sidebar-right" style={[styles.rightSidebar, { width: rightWidth, minWidth: rightWidth, maxWidth: rightWidth, flexShrink: 0 }]}>
                 <View className="agent-panel-header" style={styles.rightSidebarHeader}>
                   <Text style={styles.rightSidebarTitle}>AGENT STATE</Text>
                   <Text style={styles.rightSidebarActiveCount}>
@@ -858,6 +924,8 @@ const styles = StyleSheet.create({
   layoutRow: {
     flexDirection: "row",
     flex: 1,
+    // @ts-ignore — overflow:hidden is valid on web for flex containers
+    overflow: "hidden",
   },
   leftSidebar: {
     backgroundColor: "#0C141E",
@@ -1096,8 +1164,122 @@ const styles = StyleSheet.create({
     color: "rgba(136, 153, 170, 0.6)",
     fontFamily: "monospace",
   },
+  gitStatRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginVertical: 2,
+  },
+  gitStat: {
+    fontSize: 9,
+    fontFamily: "monospace",
+    color: "#8899AA",
+  },
+  sectionLabel: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 8,
+    marginTop: 2,
+  },
+  sectionLabelIcon: {
+    fontSize: 10,
+    color: "#81ECFF",
+    opacity: 0.7,
+  },
+  sectionLabelBadge: {
+    marginLeft: "auto" as any,
+    fontSize: 9,
+    color: "#81ECFF",
+    fontFamily: "monospace",
+    backgroundColor: "rgba(129, 236, 255, 0.1)",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 3,
+  },
+  sectionReloadBtn: {
+    marginLeft: "auto" as any,
+    padding: 2,
+  },
+  sectionReloadText: {
+    fontSize: 11,
+    color: "#81ECFF",
+    opacity: 0.7,
+  },
+  ocIndicator: {
+    marginLeft: "auto" as any,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#8899AA",
+  },
+  sessionItem: {
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.03)",
+  },
+  sessionItemActive: {
+    backgroundColor: "rgba(129, 236, 255, 0.04)",
+    borderRadius: 4,
+    borderBottomColor: "transparent",
+    marginBottom: 2,
+  },
+  sessionName: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#E8EEFC",
+    fontFamily: "monospace",
+    marginBottom: 2,
+  },
+  sessionId: {
+    fontSize: 9,
+    color: "#8899AA",
+    fontFamily: "monospace",
+  },
+  sessionMeta: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 3,
+  },
+  sessionMetaText: {
+    fontSize: 9,
+    color: "#8899AA",
+    fontFamily: "monospace",
+  },
+  clockWidget: {
+    position: "absolute",
+    top: 16,
+    right: 20,
+    alignItems: "flex-end",
+    zIndex: 10,
+  },
+  clockLabel: {
+    fontSize: 8,
+    fontFamily: "monospace",
+    color: "rgba(129, 236, 255, 0.4)",
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
+    marginBottom: 2,
+  },
+  clockTime: {
+    fontSize: 18,
+    fontFamily: "monospace",
+    fontWeight: "700",
+    color: "#81ECFF",
+    letterSpacing: 2,
+    textShadowColor: "rgba(129, 236, 255, 0.4)",
+    textShadowRadius: 8,
+  },
+  clockDate: {
+    fontSize: 8,
+    fontFamily: "monospace",
+    color: "rgba(129, 236, 255, 0.5)",
+    letterSpacing: 1,
+    marginTop: 2,
+  },
   mainViewport: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: "#020810",
   },
   sceneArea: {
