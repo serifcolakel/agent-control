@@ -11,7 +11,8 @@ type ModalType =
   | "git-projects"
   | "cli-tools"
   | "logs"
-  | "prompt-editor";
+  | "prompt-editor"
+  | "agent-dossier";
 
 interface UiStore {
   selectedAgentId: string | null;

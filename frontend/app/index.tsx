@@ -281,6 +281,18 @@ export default function Dashboard() {
     });
   }, [unifiedLogs, activeLogFilter, logSearch]);
 
+  // Footer dynamic stats calculation
+  const activeCount = agents.filter((a) => agentStates.get(a.id)?.active).length;
+  const workingCount = agents.filter((a) =>
+    ["working", "executing"].includes((agentStates.get(a.id)?.status || "").toLowerCase())
+  ).length;
+  const blockedCount = agents.filter((a) =>
+    (agentStates.get(a.id)?.status || "").toLowerCase() === "blocked"
+  ).length;
+  const eventsCount = agents.reduce((acc, a) => acc + (agentStates.get(a.id)?.logs || []).length, 0);
+  const health = blockedCount > 0 ? "DEGRADED" : workingCount > 0 ? "BUSY" : "OPTIMAL";
+  const threatLevel = blockedCount > 0 ? "CRITICAL" : "MINIMAL";
+
   const connColor =
     connStatus === "connected"
       ? "#10B981"
@@ -578,15 +590,149 @@ export default function Dashboard() {
               )}
             </View>
 
-            {/* 3. RIGHT COL: Dossier inline drawer (Visible on Desktop only) */}
-            {isDesktop && selectedAgentId && (
-              <View style={styles.rightDossierPanel}>
-                <AgentDossier agentId={selectedAgentId} onClose={() => selectAgent(null)} />
+            {/* 3. RIGHT COL: sidebar-right always visible on desktop showing Agent State list */}
+            {isDesktop && (
+              <View className="sidebar-right" style={styles.rightSidebar}>
+                <View className="agent-panel-header" style={styles.rightSidebarHeader}>
+                  <Text style={styles.rightSidebarTitle}>AGENT STATE</Text>
+                  <Text style={styles.rightSidebarActiveCount}>
+                    <Text style={{ color: "#81ECFF" }}>{activeCount}</Text> active
+                  </Text>
+                </View>
+                <ScrollView className="agents-list" style={styles.rightSidebarList} showsVerticalScrollIndicator={false}>
+                  {agents.map((a, idx) => {
+                    const state = agentStates.get(a.id);
+                    const isActive = state?.active || false;
+                    const status = (state?.status || "Offline").toLowerCase();
+                    const color = a.color || "#81ECFF";
+
+                    let statusLabel = "STANDBY";
+                    let badgeColor = "#FFD709"; // yellow
+                    if (!isActive) {
+                      statusLabel = "OFFLINE";
+                      badgeColor = "#FF716C";
+                    } else if (status === "working") {
+                      statusLabel = "WORKING";
+                      badgeColor = "#10B981";
+                    } else if (status === "blocked") {
+                      statusLabel = "BLOCKED";
+                      badgeColor = "#FF716C";
+                    }
+
+                    const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(
+                      a.id
+                    )}&backgroundColor=0a1520&radius=4&size=48`;
+
+                    return (
+                      <Pressable
+                        key={a.id}
+                        className={`agent-card ${status === "blocked" ? "blocked" : ""}`}
+                        style={styles.agentCard}
+                        onPress={() => openModal("agent-dossier", { id: a.id })}
+                      >
+                        <View className="desk-badge" style={styles.deskBadge}>
+                          <Text style={styles.deskBadgeText}>D{idx + 1}</Text>
+                        </View>
+                        <View style={styles.cardInner}>
+                          <View style={styles.cardTop}>
+                            <Image source={{ uri: avatarUrl }} style={styles.cardAvatar} />
+                            <View style={styles.cardInfo}>
+                              <Text style={styles.cardName}>{a.id}</Text>
+                              <Text style={styles.cardRole} numberOfLines={1}>{a.role || "Agent"}</Text>
+                              <View style={[styles.cardBadges, { backgroundColor: badgeColor + "15", borderColor: badgeColor }]}>
+                                <Text style={[styles.cardBadgeText, { color: badgeColor }]}>{statusLabel.toUpperCase()}</Text>
+                              </View>
+                            </View>
+                          </View>
+                          <View style={styles.cardTask}>
+                            <Text style={styles.cardTaskText} numberOfLines={2}>
+                              <Text style={styles.cardArrow}>▹</Text>
+                              {state?.task || "Awaiting directives..."}
+                            </Text>
+                          </View>
+                          {isActive && state?.task_id ? (
+                            <View style={styles.cardFile}>
+                              <Text style={styles.cardFileText}>&gt;_ {state.task_id}</Text>
+                            </View>
+                          ) : null}
+                          <View style={styles.cardIconRow}>
+                            <Text style={[styles.iconStat, isActive && { color: "#10B981" }]}>
+                              🌐 {isActive ? "ACTIVE" : "OFFLINE"}
+                            </Text>
+                            <Text style={[styles.iconStat, (state?.history || []).length > 0 && { color: "#10B981" }]}>
+                              📝 {(state?.history || []).length} done
+                            </Text>
+                            <Text style={[styles.iconStat, isActive && { color: "#ECC94B" }]}>
+                              🔒 {isActive ? "LOCK_OK" : "UNSECURED"}
+                            </Text>
+                          </View>
+                          <View style={styles.cardMetaRow}>
+                            <Text style={styles.cardMetaText}>ROOM: {(state?.room || "WORKSPACE").toUpperCase()}</Text>
+                            <Text style={styles.cardMetaText}>CMD: {(state?.status || "OFFLINE").toUpperCase()}</Text>
+                          </View>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
               </View>
             )}
           </View>
         )}
       </View>
+
+      {/* FOOTER */}
+      {isDesktop && (
+        <View className="app-footer" style={styles.footer}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 20 }}>
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>HEALTH:</Text>
+              <Text style={[styles.footerVal, health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow]}>
+                {health}
+              </Text>
+            </View>
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>ACTIVE:</Text>
+              <Text style={[styles.footerVal, styles.footerValCyan]}>{activeCount}</Text>
+            </View>
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>WORKING:</Text>
+              <Text style={[styles.footerVal, styles.footerValWhite]}>{workingCount}</Text>
+            </View>
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>BLOCKED:</Text>
+              <Text style={[styles.footerVal, styles.footerValWhite]}>{blockedCount}</Text>
+            </View>
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>EVENTS:</Text>
+              <Text style={[styles.footerVal, styles.footerValCyan]}>{eventsCount}</Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>THREAT:</Text>
+              <View style={styles.threatBars}>
+                <View style={[styles.threatBar, styles.threatBarOn, threatLevel === "CRITICAL" && { backgroundColor: "#FF716C" }]} />
+                <View style={[styles.threatBar, threatLevel === "CRITICAL" ? [styles.threatBarOn, { backgroundColor: "#FF716C" }] : styles.threatBarOff]} />
+                <View style={[styles.threatBar, styles.threatBarOff]} />
+              </View>
+              <Text style={[styles.footerVal, threatLevel === "CRITICAL" ? styles.footerValRed : styles.footerValGreen]}>
+                {threatLevel}
+              </Text>
+            </View>
+            <View style={styles.footerSep} />
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>CONTACT:</Text>
+              <Text style={[styles.footerVal, styles.footerValWhite]}>serifcolakel0@gmail.com</Text>
+            </View>
+            <View style={styles.footerSep} />
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>UTC:</Text>
+              <Text style={[styles.footerVal, styles.footerValWhite]}>{utcTime || "00:00:00"}</Text>
+            </View>
+          </View>
+        </View>
+      )}
 
       {/* MOBILE SHEET: Fullscreen overlay sheet for agent dossier on Mobile devices */}
       {!isDesktop && selectedAgentId && (
@@ -1045,6 +1191,221 @@ const styles = StyleSheet.create({
     color: "#C8D0DC",
     fontFamily: "monospace",
     flex: 1,
+  },
+  rightSidebar: {
+    width: 250,
+    backgroundColor: "#0C141E",
+    borderLeftWidth: 1,
+    borderLeftColor: "rgba(255, 255, 255, 0.05)",
+    alignSelf: "stretch",
+  },
+  rightSidebarHeader: {
+    height: 44,
+    backgroundColor: "#17202C",
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.04)",
+  },
+  rightSidebarTitle: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.5,
+    color: "#8899AA",
+    fontFamily: "monospace",
+  },
+  rightSidebarActiveCount: {
+    fontSize: 10,
+    color: "#A5ABB8",
+    fontFamily: "monospace",
+  },
+  rightSidebarList: {
+    flex: 1,
+    padding: 12,
+  },
+  agentCard: {
+    backgroundColor: "#17202C",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.05)",
+    position: "relative",
+    overflow: "hidden",
+    marginBottom: 10,
+  },
+  deskBadge: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    backgroundColor: "#1D2634",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderBottomLeftRadius: 6,
+  },
+  deskBadgeText: {
+    fontSize: 8,
+    color: "#8899AA",
+    fontFamily: "monospace",
+    fontWeight: "700",
+  },
+  cardInner: {
+    padding: 12,
+  },
+  cardTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    marginBottom: 8,
+  },
+  cardAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 6,
+    backgroundColor: "#0A1520",
+  },
+  cardInfo: {
+    flex: 1,
+  },
+  cardName: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#E8EEFC",
+    fontFamily: "monospace",
+  },
+  cardRole: {
+    fontSize: 10,
+    color: "#8899AA",
+    marginTop: 1,
+  },
+  cardBadges: {
+    borderWidth: 0.5,
+    borderRadius: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    alignSelf: "flex-start",
+    marginTop: 4,
+  },
+  cardBadgeText: {
+    fontSize: 8,
+    fontWeight: "700",
+    fontFamily: "monospace",
+  },
+  cardTask: {
+    marginTop: 2,
+    marginBottom: 6,
+  },
+  cardTaskText: {
+    fontSize: 10,
+    color: "#E8EEFC",
+    lineHeight: 14,
+  },
+  cardArrow: {
+    color: "#81ECFF",
+    marginRight: 4,
+    fontWeight: "700",
+  },
+  cardFile: {
+    backgroundColor: "#080F18",
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    borderRadius: 4,
+    marginBottom: 6,
+  },
+  cardFileText: {
+    fontSize: 9,
+    fontFamily: "monospace",
+    color: "#81ECFF",
+  },
+  cardIconRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "#080F18",
+    borderRadius: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+    marginBottom: 6,
+  },
+  iconStat: {
+    fontSize: 8,
+    fontFamily: "monospace",
+    color: "#6F7682",
+  },
+  cardMetaRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.02)",
+    paddingTop: 4,
+  },
+  cardMetaText: {
+    fontSize: 8,
+    fontFamily: "monospace",
+    color: "rgba(136, 153, 170, 0.5)",
+  },
+  footer: {
+    height: 32,
+    backgroundColor: "#0C141E",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.05)",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+  },
+  footerStat: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  footerLabel: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#6F7682",
+    fontFamily: "monospace",
+  },
+  footerVal: {
+    fontSize: 9,
+    fontFamily: "monospace",
+    marginLeft: 4,
+    fontWeight: "700",
+  },
+  footerValGreen: {
+    color: "#10B981",
+  },
+  footerValYellow: {
+    color: "#ECC94B",
+  },
+  footerValRed: {
+    color: "#FF716C",
+  },
+  footerValCyan: {
+    color: "#81ECFF",
+  },
+  footerValWhite: {
+    color: "#E8EEFC",
+  },
+  footerSep: {
+    width: 1,
+    height: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+  },
+  threatBars: {
+    flexDirection: "row",
+    gap: 2,
+    marginHorizontal: 4,
+  },
+  threatBar: {
+    width: 4,
+    height: 8,
+    borderRadius: 1,
+  },
+  threatBarOn: {
+    backgroundColor: "#10B981",
+  },
+  threatBarOff: {
+    backgroundColor: "#1D2634",
   },
   rightDossierPanel: {
     width: 380,

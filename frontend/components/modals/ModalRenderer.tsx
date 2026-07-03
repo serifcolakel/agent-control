@@ -11,6 +11,7 @@ import CliToolsModal from "./CliToolsModal";
 import LogsModal from "./LogsModal";
 import HooksModal from "./HooksModal";
 import PromptEditorModal from "./PromptEditorModal";
+import AgentDossier from "@/components/panels/AgentDossier";
 
 const TITLES: Record<string, string> = {
   "settings": "Settings",
@@ -24,6 +25,7 @@ const TITLES: Record<string, string> = {
   "logs": "Logs",
   "hooks": "Hooks",
   "prompt-editor": "Prompt Editor",
+  "agent-dossier": "Agent Dossier",
 };
 
 const MODALS: Record<string, React.ComponentType<{ data: Record<string, unknown>; onClose: () => void }>> = {
@@ -38,6 +40,7 @@ const MODALS: Record<string, React.ComponentType<{ data: Record<string, unknown>
   "logs": LogsModal,
   "hooks": HooksModal,
   "prompt-editor": PromptEditorModal,
+  "agent-dossier": AgentDossier,
 };
 
 export default function ModalRenderer() {

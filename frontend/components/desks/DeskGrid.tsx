@@ -5,8 +5,7 @@ import { useUiStore } from "@/stores/uiStore";
 export default function DeskGrid() {
   const agents = useAgentStore((s) => s.agents);
   const agentStates = useAgentStore((s) => s.agentStates);
-  const selectedAgentId = useUiStore((s) => s.selectedAgentId);
-  const selectAgent = useUiStore((s) => s.selectAgent);
+  const openModal = useUiStore((s) => s.openModal);
 
   const hexToRgb = (hex: string) => {
     if (!hex || hex.length < 7) return "8,180,220";
@@ -23,7 +22,6 @@ export default function DeskGrid() {
         const isActive = state?.active || false;
         const color = agent.color || "#81ECFF";
         const rgb = hexToRgb(color);
-        const isSelected = selectedAgentId === agent.id;
         const status = (state?.status || "Offline").toUpperCase();
 
         const screenLines = isActive
@@ -39,13 +37,12 @@ export default function DeskGrid() {
         return (
           <Pressable
             key={agent.id}
-            className={`desk-3d ${isSelected ? "selected" : ""}`}
+            className="desk-3d"
             style={[
               styles.deskCard,
-              isSelected && styles.deskCardSelected,
               { animationDelay } as any,
             ]}
-            onPress={() => selectAgent(agent.id)}
+            onPress={() => openModal("agent-dossier", { id: agent.id })}
           >
             {/* Hover Tooltip */}
             <View className="desk-tooltip" style={styles.tooltip}>

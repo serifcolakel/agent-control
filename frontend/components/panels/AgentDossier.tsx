@@ -24,19 +24,21 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import type { Agent, AgentState, RunRecord } from "@/types";
 
 interface AgentDossierProps {
-  agentId: string;
+  agentId?: string;
+  data?: Record<string, unknown>;
   onClose: () => void;
 }
 
 type TabType = "details" | "logs" | "tasks" | "runs" | "prompt";
 
-export default function AgentDossier({ agentId, onClose }: AgentDossierProps) {
+export default function AgentDossier({ agentId, data, onClose }: AgentDossierProps) {
   const agents = useAgentStore((s) => s.agents);
   const agentStates = useAgentStore((s) => s.agentStates);
   const openModal = useUiStore((s) => s.openModal);
 
-  const agent = agents.find((a) => a.id === agentId);
-  const state = agentStates.get(agentId);
+  const resolvedAgentId = agentId || String(data?.id || "");
+  const agent = agents.find((a) => a.id === resolvedAgentId);
+  const state = agentStates.get(resolvedAgentId);
 
   const [activeTab, setActiveTab] = useState<TabType>("details");
   const [loading, setLoading] = useState(false);
@@ -61,12 +63,12 @@ export default function AgentDossier({ agentId, onClose }: AgentDossierProps) {
     } else if (activeTab === "prompt") {
       fetchPromptAndDocs();
     }
-  }, [activeTab, agentId]);
+  }, [activeTab, resolvedAgentId]);
 
   const fetchRuns = async () => {
     setLoading(true);
     try {
-      const data = await getAgentRuns(agentId, { limit: 30 });
+      const data = await getAgentRuns(resolvedAgentId, { limit: 30 });
       setRuns((data as any).items || []);
     } catch (err: any) {
       setError("Failed to fetch run records");
@@ -78,7 +80,7 @@ export default function AgentDossier({ agentId, onClose }: AgentDossierProps) {
   const fetchTasks = async () => {
     setLoading(true);
     try {
-      const data = await getAgentTaskPreview(agentId);
+      const data = await getAgentTaskPreview(resolvedAgentId);
       setTasksInfo(data);
     } catch (err: any) {
       setError("Failed to fetch task queue preview");
@@ -91,8 +93,8 @@ export default function AgentDossier({ agentId, onClose }: AgentDossierProps) {
     setLoading(true);
     try {
       const [p, d] = await Promise.all([
-        getAgentPrompt(agentId).catch(() => ({ prompt: "" })),
-        getAgentDocs(agentId).catch(() => ({ docs: "" })),
+        getAgentPrompt(resolvedAgentId).catch(() => ({ prompt: "" })),
+        getAgentDocs(resolvedAgentId).catch(() => ({ docs: "" })),
       ]);
       setPromptData(p.prompt || "");
       setDocsData(d.docs || "");
@@ -107,7 +109,7 @@ export default function AgentDossier({ agentId, onClose }: AgentDossierProps) {
     setActionLoading(true);
     setError(null);
     try {
-      const res = await postAgentAction(agentId, { action });
+      const res = await postAgentAction(resolvedAgentId, { action });
       if (res && (res as any).error) {
         throw new Error((res as any).error);
       }
@@ -123,8 +125,8 @@ export default function AgentDossier({ agentId, onClose }: AgentDossierProps) {
     setError(null);
     try {
       await Promise.all([
-        setAgentPrompt(agentId, promptData),
-        setAgentDocs(agentId, docsData),
+        setAgentPrompt(resolvedAgentId, promptData),
+        setAgentDocs(resolvedAgentId, docsData),
       ]);
     } catch (err: any) {
       setError("Failed to save instructions");
