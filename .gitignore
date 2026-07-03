@@ -26,3 +26,5 @@ prompts/
 
 # Local agent loop state
 .sisyphus/
+.playwright-mcp/
+*.txt
