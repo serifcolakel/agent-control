@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useState } from "react";
+import { useEffect, useCallback, useState, useMemo, useRef } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   Pressable,
   Image,
   Platform,
+  TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAgentStore } from "@/stores/agentStore";
@@ -35,6 +36,15 @@ interface GitHubUser {
   login: string;
   name?: string;
   avatar?: string;
+}
+
+interface UnifiedLog {
+  m: string;
+  id: string;
+  color: string;
+  tagClass: string;
+  tagText: string;
+  ts: string;
 }
 
 export default function Dashboard() {
@@ -63,6 +73,11 @@ export default function Dashboard() {
   const [gitProjects, setGitProjects] = useState<GitProject[]>([]);
   const [utcTime, setUtcTime] = useState("");
   const [utcDate, setUtcDate] = useState("");
+
+  // Event Log filters & search
+  const [logSearch, setLogSearch] = useState("");
+  const [activeLogFilter, setActiveLogFilter] = useState<"all" | "pre" | "post" | "sub" | "agent">("all");
+  const eventLogEndRef = useRef<ScrollView>(null);
 
   // GitHub Auth session states
   const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
@@ -189,6 +204,82 @@ export default function Dashboard() {
       window.location.href = logoutUrl;
     }
   };
+
+  // Compile unified system-wide log stream
+  const unifiedLogs = useMemo(() => {
+    const rows: UnifiedLog[] = [];
+    const ts = new Date().toTimeString().slice(0, 8);
+
+    const classifyLog = (m: string) => {
+      const low = m.toLowerCase();
+      if (
+        low.includes("[task_start]") ||
+        low.includes("processing ") ||
+        low.includes("command started for")
+      ) {
+        return { tagClass: "pre", tagText: "[TASK START]" };
+      }
+      if (
+        low.includes("[task_done]") ||
+        low.includes(" status=completed") ||
+        low.includes(" status=success") ||
+        low.includes("completed with status=completed") ||
+        low.includes("completed with status=success")
+      ) {
+        return { tagClass: "post", tagText: "[TASK DONE]" };
+      }
+      if (
+        low.includes("[task_blocked]") ||
+        low.includes(" status=blocked") ||
+        low.includes(" blocked:")
+      ) {
+        return { tagClass: "post", tagText: "[TASK BLOCKED]" };
+      }
+      if (
+        low.includes("[task_failed]") ||
+        low.includes(" status=failed") ||
+        low.includes("error")
+      ) {
+        return { tagClass: "post", tagText: "[TASK ERROR]" };
+      }
+      if (low.includes("spawn") || low.includes("subagent")) {
+        return { tagClass: "sub", tagText: "[SUBAGENT]" };
+      }
+      return { tagClass: "agent", tagText: "[AGENT LOG]" };
+    };
+
+    agents.forEach((a) => {
+      const state = agentStates.get(a.id);
+      const entries = (state?.logs || []).slice(-20);
+      entries.forEach((raw) => {
+        const m = (raw || "").trim();
+        if (!m || m.toLowerCase() === "[cycle_start] -" || m.toLowerCase() === "[idle] -") return;
+        const cls = classifyLog(m);
+        rows.push({
+          m: m.slice(0, 160),
+          id: a.id,
+          color: a.color || "#81ECFF",
+          tagClass: cls.tagClass,
+          tagText: cls.tagText,
+          ts,
+        });
+      });
+    });
+
+    return rows.slice(-100);
+  }, [agents, agentStates]);
+
+  // Filter logs list based on activeFilter and logSearch
+  const filteredLogs = useMemo(() => {
+    return unifiedLogs.filter((log) => {
+      const matchFilter = activeLogFilter === "all" || log.tagClass === activeLogFilter;
+      const matchSearch =
+        !logSearch ||
+        log.m.toLowerCase().includes(logSearch.toLowerCase()) ||
+        log.id.toLowerCase().includes(logSearch.toLowerCase());
+      return matchFilter && matchSearch;
+    });
+  }, [unifiedLogs, activeLogFilter, logSearch]);
 
   const connColor =
     connStatus === "connected"
@@ -366,26 +457,125 @@ export default function Dashboard() {
               </ScrollView>
             )}
 
-            {/* 2. MIDDLE AREA: Clock widget + Desks 3D Grid */}
-            <View style={styles.mainGrid}>
-              <View style={styles.dashboardWidgetRow}>
+            {/* 2. MIDDLE AREA: Floor grid + Desks 3D Grid + Event Log terminal */}
+            <View className="viewport" style={styles.mainViewport}>
+              <View className="scene-area" style={styles.sceneArea}>
+                <View className="scene-bg" style={StyleSheet.absoluteFill} />
+                <View className="floor-grid" style={StyleSheet.absoluteFill} />
+                <View className="scanline-overlay" style={StyleSheet.absoluteFill} />
+
                 {/* Active Indicator */}
-                <View style={styles.sysActiveBadge}>
+                <View className="sys-badge" style={styles.sysActiveBadge}>
                   <View style={styles.pulseDot} />
                   <Text style={styles.sysActiveText}>SYS_ACTIVE: TRUE</Text>
                 </View>
 
-                {/* Futuristic Clock */}
-                <View style={styles.clockWidget}>
+                {/* Clock widget */}
+                <View className="clock-widget" style={styles.clockWidget}>
                   <Text style={styles.clockLabel}>UTC TIME</Text>
                   <Text style={styles.clockTime}>{utcTime || "00:00:00"}</Text>
                   <Text style={styles.clockDate}>{utcDate || "—"}</Text>
                 </View>
+
+                {/* 3D Desks cluster */}
+                <ScrollView
+                  className="desk-scroll-wrapper"
+                  contentContainerStyle={{ paddingBottom: 64 }}
+                  showsHorizontalScrollIndicator={false}
+                >
+                  <DeskGrid />
+                </ScrollView>
+
+                {/* Rest Area (plant + couch) */}
+                {isDesktop && (
+                  <View className="rest-area" style={styles.restArea}>
+                    <Text style={styles.plant}>🌿</Text>
+                    <View className="couch" style={styles.couch} />
+                    <Text style={styles.breakZoneText}>BREAK ZONE</Text>
+                  </View>
+                )}
               </View>
 
-              <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-                <DeskGrid />
-              </ScrollView>
+              {/* LIVE EVENT LOG TERMINAL */}
+              {isDesktop && (
+                <View className="event-log" style={styles.eventLog}>
+                  <View className="log-header" style={styles.logHeader}>
+                    <View className="log-title" style={styles.logTitle}>
+                      <Text style={{ color: "#81ECFF", marginRight: 6 }}>⚡</Text>
+                      <Text style={styles.logTitleText}>EVENT LOG</Text>
+                      <Text style={styles.logCountText}>{filteredLogs.length} events</Text>
+                    </View>
+                    <View className="log-controls" style={styles.logControls}>
+                      <Pressable
+                        className={`filter-pill ${activeLogFilter === "all" ? "active" : ""}`}
+                        style={[styles.filterPill, activeLogFilter === "all" && styles.filterPillActive]}
+                        onPress={() => setActiveLogFilter("all")}
+                      >
+                        <Text style={[styles.filterPillText, activeLogFilter === "all" && { color: "#81ECFF" }]}>ALL</Text>
+                      </Pressable>
+                      <Pressable
+                        className={`filter-pill yellow ${activeLogFilter === "pre" ? "active" : ""}`}
+                        style={[styles.filterPill, activeLogFilter === "pre" && styles.filterPillActivePre]}
+                        onPress={() => setActiveLogFilter("pre")}
+                      >
+                        <Text style={[styles.filterPillText, activeLogFilter === "pre" && { color: "#ECC94B" }]}>PRE</Text>
+                      </Pressable>
+                      <Pressable
+                        className={`filter-pill green ${activeLogFilter === "post" ? "active" : ""}`}
+                        style={[styles.filterPill, activeLogFilter === "post" && styles.filterPillActivePost]}
+                        onPress={() => setActiveLogFilter("post")}
+                      >
+                        <Text style={[styles.filterPillText, activeLogFilter === "post" && { color: "#10B981" }]}>POST</Text>
+                      </Pressable>
+                      <Pressable
+                        className={`filter-pill blue ${activeLogFilter === "sub" ? "active" : ""}`}
+                        style={[styles.filterPill, activeLogFilter === "sub" && styles.filterPillActiveSub]}
+                        onPress={() => setActiveLogFilter("sub")}
+                      >
+                        <Text style={[styles.filterPillText, activeLogFilter === "sub" && { color: "#63B3ED" }]}>AGENT</Text>
+                      </Pressable>
+
+                      <TextInput
+                        className="log-search"
+                        style={styles.logSearchInput}
+                        value={logSearch}
+                        onChangeText={setLogSearch}
+                        placeholder="🔍 filter logs..."
+                        placeholderTextColor="rgba(165, 171, 184, 0.4)"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                      />
+                    </View>
+                  </View>
+
+                  <ScrollView
+                    ref={eventLogEndRef}
+                    className="log-body"
+                    style={styles.logBody}
+                    contentContainerStyle={{ paddingBottom: 10 }}
+                    onContentSizeChange={() => eventLogEndRef.current?.scrollToEnd({ animated: true })}
+                  >
+                    {filteredLogs.map((log, index) => {
+                      let tagColor = "#A5ABB8";
+                      if (log.tagClass === "pre") tagColor = "#ECC94B";
+                      else if (log.tagClass === "post") tagColor = "#10B981";
+                      else if (log.tagClass === "sub") tagColor = "#63B3ED";
+
+                      return (
+                        <View key={index} className="log-row" style={styles.logRow}>
+                          <Text style={styles.logTs}>{log.ts}</Text>
+                          <Text style={[styles.logTag, { color: tagColor }]}>{log.tagText}</Text>
+                          <Text style={[styles.logAgentName, { color: log.color }]}>@{log.id}...</Text>
+                          <Text style={styles.logMsg} numberOfLines={1}>{log.m}</Text>
+                        </View>
+                      );
+                    })}
+                    {filteredLogs.length === 0 && (
+                      <Text style={styles.emptyText}>No matching log event data stream</Text>
+                    )}
+                  </ScrollView>
+                </View>
+              )}
             </View>
 
             {/* 3. RIGHT COL: Dossier inline drawer (Visible on Desktop only) */}
@@ -663,28 +853,23 @@ const styles = StyleSheet.create({
     color: "rgba(136, 153, 170, 0.6)",
     fontFamily: "monospace",
   },
-  mainGrid: {
+  mainViewport: {
     flex: 1,
-    backgroundColor: "#080F18",
+    backgroundColor: "#020810",
   },
-  dashboardWidgetRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 4,
+  sceneArea: {
+    flex: 1,
+    position: "relative",
+    overflow: "hidden",
   },
   sysActiveBadge: {
+    position: "absolute",
+    top: 16,
+    left: 20,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(129, 236, 255, 0.04)",
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.1)",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
+    zIndex: 10,
   },
   pulseDot: {
     width: 6,
@@ -699,14 +884,12 @@ const styles = StyleSheet.create({
     fontFamily: "monospace",
   },
   clockWidget: {
-    backgroundColor: "#0C141E",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.05)",
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    position: "absolute",
+    top: 16,
+    right: 20,
     alignItems: "flex-end",
     gap: 2,
+    zIndex: 10,
   },
   clockLabel: {
     fontSize: 8,
@@ -724,6 +907,144 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: "rgba(136, 153, 170, 0.6)",
     fontFamily: "monospace",
+  },
+  restArea: {
+    position: "absolute",
+    right: 32,
+    bottom: "22%",
+    alignItems: "center",
+    zIndex: 5,
+  },
+  plant: {
+    fontSize: 20,
+    textShadowColor: "rgba(16, 185, 129, 0.4)",
+    textShadowRadius: 8,
+  },
+  couch: {
+    width: 70,
+    height: 30,
+  },
+  breakZoneText: {
+    fontSize: 8,
+    fontFamily: "monospace",
+    color: "rgba(100, 80, 160, 0.5)",
+    marginTop: 4,
+  },
+  eventLog: {
+    height: 220,
+    backgroundColor: "#0C141E",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.05)",
+  },
+  logHeader: {
+    height: 40,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#17202C",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.03)",
+  },
+  logTitle: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  logTitleText: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.5,
+    color: "#8899AA",
+    fontFamily: "monospace",
+  },
+  logCountText: {
+    fontSize: 9,
+    color: "rgba(136, 153, 170, 0.5)",
+    fontFamily: "monospace",
+    marginLeft: 8,
+  },
+  logControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  filterPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: "#1D2634",
+    borderRadius: 3,
+  },
+  filterPillActive: {
+    backgroundColor: "rgba(129, 236, 255, 0.12)",
+    borderColor: "#81ECFF",
+    borderWidth: 0.5,
+  },
+  filterPillActivePre: {
+    backgroundColor: "rgba(236, 201, 75, 0.12)",
+    borderColor: "#ECC94B",
+    borderWidth: 0.5,
+  },
+  filterPillActivePost: {
+    backgroundColor: "rgba(16, 185, 129, 0.12)",
+    borderColor: "#10B981",
+    borderWidth: 0.5,
+  },
+  filterPillActiveSub: {
+    backgroundColor: "rgba(99, 179, 237, 0.12)",
+    borderColor: "#63B3ED",
+    borderWidth: 0.5,
+  },
+  filterPillText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#A5ABB8",
+    fontFamily: "monospace",
+  },
+  logSearchInput: {
+    backgroundColor: "#1D2634",
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    fontSize: 10,
+    color: "#E8EEFC",
+    fontFamily: "monospace",
+    width: 120,
+    marginLeft: 6,
+  },
+  logBody: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  logRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  logTs: {
+    fontSize: 10,
+    color: "rgba(136, 153, 170, 0.4)",
+    fontFamily: "monospace",
+    marginRight: 8,
+  },
+  logTag: {
+    fontSize: 9,
+    fontFamily: "monospace",
+    fontWeight: "700",
+    width: 110,
+  },
+  logAgentName: {
+    fontSize: 10,
+    fontFamily: "monospace",
+    fontWeight: "600",
+    width: 70,
+    marginRight: 6,
+  },
+  logMsg: {
+    fontSize: 10,
+    color: "#C8D0DC",
+    fontFamily: "monospace",
+    flex: 1,
   },
   rightDossierPanel: {
     width: 380,
