@@ -19,12 +19,14 @@ interface UiStore {
   activeModal: ModalType | null;
   modalData: Record<string, unknown>;
   sidebarOpen: boolean;
+  rightSidebarOpen: boolean;
   logPanelHeight: number;
 
   selectAgent: (id: string | null) => void;
   openModal: (modal: ModalType, data?: Record<string, unknown>) => void;
   closeModal: () => void;
   toggleSidebar: () => void;
+  toggleRightSidebar: () => void;
   setLogPanelHeight: (height: number) => void;
 }
 
@@ -33,6 +35,7 @@ export const useUiStore = create<UiStore>((set) => ({
   activeModal: null,
   modalData: {},
   sidebarOpen: true,
+  rightSidebarOpen: true,
   logPanelHeight: 220,
 
   selectAgent: (id) => set({ selectedAgentId: id }),
@@ -43,6 +46,8 @@ export const useUiStore = create<UiStore>((set) => ({
   closeModal: () => set({ activeModal: null, modalData: {} }),
 
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+
+  toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
 
   setLogPanelHeight: (height) => set({ logPanelHeight: height }),
 }));

@@ -65,6 +65,8 @@ export default function Dashboard() {
   const selectedAgentId = useUiStore((s) => s.selectedAgentId);
   const selectAgent = useUiStore((s) => s.selectAgent);
   const openModal = useUiStore((s) => s.openModal);
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen);
+  const rightSidebarOpen = useUiStore((s) => s.rightSidebarOpen);
   const [connStatus, setConnStatus] = useState<ConnStatus>("disconnected");
 
   // System Monitor stats states
@@ -311,17 +313,6 @@ export default function Dashboard() {
     <SafeAreaView style={styles.container}>
       <Header />
 
-      {/* Top Status Bar indicator */}
-      <View style={styles.statusBar}>
-        <View style={styles.statusLeft}>
-          <View style={[styles.connDot, { backgroundColor: connColor }]} />
-          <Text style={styles.connText}>{connLabel}</Text>
-        </View>
-        <Text style={styles.statusRight}>
-          {agents.length} agent{agents.length !== 1 ? "s" : ""} registered
-        </Text>
-      </View>
-
       {/* Responsive Workspace Grid */}
       <View style={styles.workspace}>
         {loading && agents.length === 0 ? (
@@ -346,7 +337,7 @@ export default function Dashboard() {
         ) : (
           <View style={styles.layoutRow}>
             {/* 1. LEFT SIDEBAR: System Monitor sidebar scroll */}
-            {isDesktop && (
+            {isDesktop && sidebarOpen && (
               <ScrollView style={styles.leftSidebar} showsVerticalScrollIndicator={false}>
                 {/* GitHub Authentication */}
                 <Text style={styles.sidebarTitle}>Authentication</Text>
@@ -369,37 +360,15 @@ export default function Dashboard() {
                   )}
                 </View>
 
-                {/* Agent list */}
-                <Text style={styles.sidebarTitle}>Agent Nodes</Text>
-                <View style={styles.sidebarSection}>
-                  {agents.map((a) => (
-                    <Pressable
-                      key={a.id}
-                      style={[styles.sidebarCard, selectedAgentId === a.id && styles.sidebarCardActive]}
-                      onPress={() => selectAgent(a.id)}
-                    >
-                      <Text style={styles.sidebarEmoji}>{a.emoji || "🤖"}</Text>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.sidebarName} numberOfLines={1}>
-                          {a.id}
-                        </Text>
-                        <Text style={styles.sidebarSub} numberOfLines={1}>
-                          {agentStates.get(a.id)?.status || "Offline"}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  ))}
-                </View>
-
                 {/* System usage monitor */}
-                <Text style={[styles.sidebarTitle, { marginTop: 14 }]}>System Monitor</Text>
+                <Text style={styles.sidebarTitle}>System Monitor</Text>
                 <View style={styles.sidebarSection}>
                   <View style={styles.monitorRow}>
                     <Text style={styles.monitorKey}>RAM</Text>
                     <Text style={styles.monitorValue}>{sysInfo?.ram_pct || 0}%</Text>
                   </View>
                   <View style={styles.barTrack}>
-                    <View style={[styles.barFill, { width: `${sysInfo?.ram_pct || 0}%`, backgroundColor: "#81ECFF" }]} />
+                    <View style={[styles.barFill, { width: `${sysInfo?.ram_pct || 0}%`, backgroundColor: "rgba(129, 236, 255, 0.5)" }]} />
                   </View>
 
                   <View style={[styles.monitorRow, { marginTop: 8 }]}>
@@ -414,42 +383,79 @@ export default function Dashboard() {
                 {/* Agent processes */}
                 <Text style={[styles.sidebarTitle, { marginTop: 14 }]}>Agent Processes</Text>
                 <View style={styles.sidebarSectionAlt}>
-                  {(sysInfo?.processes || []).slice(0, 4).map((proc, idx) => (
-                    <View key={idx} style={styles.procRow}>
-                      <Text style={styles.procCmd} numberOfLines={1}>{proc.cmd}</Text>
-                      <Text style={styles.procStats}>{proc.pid} · {proc.cpu}% cpu</Text>
-                    </View>
-                  ))}
-                  {(sysInfo?.processes || []).length === 0 && (
-                    <Text style={styles.emptyText}>No running agent processes</Text>
-                  )}
+                  <View className="proc-list">
+                    {(sysInfo?.processes || []).slice(0, 4).map((proc, idx) => {
+                      const cmdLower = (proc.cmd || "").toLowerCase();
+                      const isOC = cmdLower.includes("opencode") || cmdLower.includes("codex");
+                      const isSupv = cmdLower.includes("supervisor") || cmdLower.includes("office.py") || cmdLower.includes("main.py");
+                      const icon = isOC ? "🤖" : isSupv ? "🔧" : "⚙️";
+                      const bClass = proc.cpu > 5 ? "active" : "idle";
+                      const bLabel = proc.cpu > 5 ? "ACTIVE" : "IDLE";
+
+                      return (
+                        <View key={idx} className="proc-item" style={styles.procItem}>
+                          <Text className="proc-icon" style={styles.procIcon}>{icon}</Text>
+                          <View className="proc-info" style={styles.procInfo}>
+                            <Text className="proc-name" style={styles.procName} numberOfLines={1}>{proc.cmd}</Text>
+                            <Text className="proc-cpu" style={styles.procCpu}>
+                              PID:{proc.pid} · CPU:{proc.cpu}% · MEM:{proc.mem}%
+                            </Text>
+                          </View>
+                          <Text className={`proc-badge ${bClass}`} style={[styles.procBadge, bClass === "active" ? styles.procBadgeActive : styles.procBadgeIdle]}>
+                            {bLabel}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                    {(sysInfo?.processes || []).length === 0 && (
+                      <Text style={styles.emptyText}>No running processes found</Text>
+                    )}
+                  </View>
                 </View>
 
                 {/* Native Services launchd list */}
                 <Text style={[styles.sidebarTitle, { marginTop: 14 }]}>Native Services</Text>
                 <View style={styles.sidebarSection}>
-                  {(sysInfo?.native_services || []).slice(0, 4).map((srv, idx) => (
-                    <View key={idx} style={styles.procRow}>
-                      <Text style={styles.srvName} numberOfLines={1}>{srv.name}</Text>
-                      <Text style={[styles.srvStatus, { color: srv.status === "running" ? "#10B981" : "#FF716C" }]}>
-                        {srv.status}
-                      </Text>
-                    </View>
-                  ))}
-                  {(sysInfo?.native_services || []).length === 0 && (
-                    <Text style={styles.emptyText}>No active services found</Text>
-                  )}
+                  <View className="proc-list">
+                    {(sysInfo?.native_services || []).slice(0, 4).map((srv, idx) => {
+                      const isActive = srv.pid !== "-";
+                      return (
+                        <View key={idx} className="proc-item" style={styles.procItem}>
+                          <Text className={`proc-badge ${isActive ? "active" : "idle"}`} style={[styles.procBadge, isActive ? styles.procBadgeActive : styles.procBadgeIdle]}>
+                            {isActive ? "RUNNING" : "STOPPED"}
+                          </Text>
+                          <View className="proc-info" style={styles.procInfo}>
+                            <Text className="proc-name" style={styles.procName} numberOfLines={1}>{srv.name}</Text>
+                            <Text className="proc-cpu" style={styles.procCpu}>
+                              {isActive ? `PID: ${srv.pid}` : `Exit Code: ${srv.status}`}
+                            </Text>
+                          </View>
+                        </View>
+                      );
+                    })}
+                    {(sysInfo?.native_services || []).length === 0 && (
+                      <Text style={styles.emptyText}>No Agent Control services found.</Text>
+                    )}
+                  </View>
                 </View>
 
                 {/* CLI Tools Status */}
                 <Text style={[styles.sidebarTitle, { marginTop: 14 }]}>CLI Tools</Text>
                 <View style={styles.sidebarSectionAlt}>
-                  {cliStatus.map((tool) => (
-                    <View key={tool.id} style={styles.toolRow}>
-                      <View style={[styles.toolDot, { backgroundColor: tool.installed ? "#10B981" : "#FF716C" }]} />
-                      <Text style={styles.toolName}>{tool.name}</Text>
-                    </View>
-                  ))}
+                  <View className="cli-status-list">
+                    {cliStatus.map((tool) => (
+                      <View key={tool.id} className="cli-status-row" style={styles.cliStatusRow}>
+                        <Text className="cli-name" style={styles.cliName}>{tool.name || tool.id}</Text>
+                        {tool.installed ? (
+                          <Text className="cli-badge cli-installed" style={styles.cliBadgeInstalled}>✓</Text>
+                        ) : (
+                          <Pressable className="btn btn-tiny btn-install-cli" style={styles.cliInstallBtn}>
+                            <Text style={styles.cliInstallBtnText}>INSTALL</Text>
+                          </Pressable>
+                        )}
+                      </View>
+                    ))}
+                  </View>
                 </View>
 
                 {/* Git Status / Workspaces */}
@@ -480,13 +486,6 @@ export default function Dashboard() {
                 <View className="sys-badge" style={styles.sysActiveBadge}>
                   <View style={styles.pulseDot} />
                   <Text style={styles.sysActiveText}>SYS_ACTIVE: TRUE</Text>
-                </View>
-
-                {/* Clock widget */}
-                <View className="clock-widget" style={styles.clockWidget}>
-                  <Text style={styles.clockLabel}>UTC TIME</Text>
-                  <Text style={styles.clockTime}>{utcTime || "00:00:00"}</Text>
-                  <Text style={styles.clockDate}>{utcDate || "—"}</Text>
                 </View>
 
                 {/* 3D Desks cluster */}
@@ -591,7 +590,7 @@ export default function Dashboard() {
             </View>
 
             {/* 3. RIGHT COL: sidebar-right always visible on desktop showing Agent State list */}
-            {isDesktop && (
+            {isDesktop && rightSidebarOpen && (
               <View className="sidebar-right" style={styles.rightSidebar}>
                 <View className="agent-panel-header" style={styles.rightSidebarHeader}>
                   <Text style={styles.rightSidebarTitle}>AGENT STATE</Text>
@@ -927,51 +926,79 @@ const styles = StyleSheet.create({
   barFill: {
     height: "100%",
   },
-  procRow: {
+  procItem: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 2,
+    paddingVertical: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.02)",
+    gap: 8,
+  },
+  procIcon: {
+    fontSize: 12,
+  },
+  procInfo: {
+    flex: 1,
+  },
+  procName: {
+    fontSize: 10,
+    fontFamily: "monospace",
+    color: "#C8D0DC",
+  },
+  procCpu: {
+    fontSize: 9,
+    fontFamily: "monospace",
+    color: "rgba(136, 153, 170, 0.5)",
+    marginTop: 1,
+  },
+  procBadge: {
+    fontSize: 8,
+    fontFamily: "monospace",
+    fontWeight: "700",
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 2,
+  },
+  procBadgeActive: {
+    backgroundColor: "rgba(16, 185, 129, 0.12)",
+    color: "#10B981",
+  },
+  procBadgeIdle: {
+    backgroundColor: "rgba(136, 153, 170, 0.08)",
+    color: "rgba(136, 153, 170, 0.6)",
+  },
+  cliStatusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 4,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255, 255, 255, 0.02)",
   },
-  procCmd: {
+  cliName: {
     fontSize: 10,
-    fontFamily: "monospace",
     color: "#C8D0DC",
-    width: "60%",
-  },
-  procStats: {
-    fontSize: 9,
     fontFamily: "monospace",
-    color: "rgba(136, 153, 170, 0.6)",
   },
-  srvName: {
+  cliBadgeInstalled: {
     fontSize: 10,
+    color: "#10B981",
+    fontWeight: "700",
     fontFamily: "monospace",
-    color: "#C8D0DC",
-    width: "65%",
   },
-  srvStatus: {
-    fontSize: 9,
-    fontFamily: "monospace",
-    fontWeight: "600",
-  },
-  toolRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
+  cliInstallBtn: {
+    paddingHorizontal: 6,
     paddingVertical: 2,
-  },
-  toolDot: {
-    width: 6,
-    height: 6,
+    backgroundColor: "rgba(129, 236, 255, 0.08)",
+    borderWidth: 0.5,
+    borderColor: "rgba(129, 236, 255, 0.3)",
     borderRadius: 3,
   },
-  toolName: {
-    fontSize: 10,
-    color: "#C8D0DC",
+  cliInstallBtnText: {
+    fontSize: 8,
     fontFamily: "monospace",
+    color: "#81ECFF",
+    fontWeight: "700",
   },
   gitBox: {
     backgroundColor: "#0C141E",
@@ -1027,31 +1054,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#81ECFF",
     fontWeight: "700",
-    fontFamily: "monospace",
-  },
-  clockWidget: {
-    position: "absolute",
-    top: 16,
-    right: 20,
-    alignItems: "flex-end",
-    gap: 2,
-    zIndex: 10,
-  },
-  clockLabel: {
-    fontSize: 8,
-    color: "#8899AA",
-    fontFamily: "monospace",
-    fontWeight: "700",
-  },
-  clockTime: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "monospace",
-  },
-  clockDate: {
-    fontSize: 9,
-    color: "rgba(136, 153, 170, 0.6)",
     fontFamily: "monospace",
   },
   restArea: {
@@ -1406,11 +1408,6 @@ const styles = StyleSheet.create({
   },
   threatBarOff: {
     backgroundColor: "#1D2634",
-  },
-  rightDossierPanel: {
-    width: 380,
-    borderLeftWidth: 1,
-    borderLeftColor: "rgba(255, 255, 255, 0.05)",
   },
   center: {
     flex: 1,
