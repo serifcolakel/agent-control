@@ -158,12 +158,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   pathLabel: {
     fontSize: 10,
     color: "rgba(136, 153, 170, 0.6)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginBottom: 6,
   },
   chevron: {
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#8899AA",
     lineHeight: 18,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   pressed: {
     opacity: 0.8,

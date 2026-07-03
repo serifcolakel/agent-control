@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
     color: "#8899AA",
   },
   monoInput: {
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontSize: 13,
   },
   pickerRow: {
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   advancedBlock: {
     gap: 14,

@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#E8EEFC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   cardRow: {
     flexDirection: "row",
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   rowValueMono: {
     fontSize: 10,
     color: "#C8D0DC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     flex: 1,
     textAlign: "right",
     marginLeft: 12,
@@ -271,12 +271,12 @@ const styles = StyleSheet.create({
   },
   tableName: {
     fontSize: 11,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     color: "#8899AA",
   },
   tableCount: {
     fontSize: 11,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     color: "#C8D0DC",
     fontWeight: "600",
   },
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
   },
   lockContentText: {
     fontSize: 11,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     color: "#81ECFF",
     marginTop: 2,
   },

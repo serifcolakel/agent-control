@@ -271,18 +271,18 @@ const styles = StyleSheet.create({
   branchText: {
     fontSize: 11,
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontWeight: "500",
   },
   repoUrl: {
     fontSize: 12,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   pathText: {
     fontSize: 11,
     color: "rgba(136, 153, 170, 0.7)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   cardActions: {
     flexDirection: "row",
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
     color: "#E8EEFC",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.06)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginBottom: 8,
   },
   formButtons: {

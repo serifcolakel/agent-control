@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   },
   pathLabel: {
     fontSize: 11,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     color: "rgba(136, 153, 170, 0.7)",
   },
   textArea: {
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     minHeight: 220,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.06)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   footer: {
     flexDirection: "row",

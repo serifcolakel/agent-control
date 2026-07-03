@@ -908,7 +908,7 @@ const styles = StyleSheet.create({
   statusRight: {
     fontSize: 11,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   workspace: {
     flex: 1,
@@ -1014,7 +1014,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: "#E8EEFC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   sidebarSub: {
     fontSize: 10,
@@ -1356,7 +1356,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(100, 80, 160, 0.3)",
     transform: [{ perspective: 400 }, { rotateX: "60deg" }, { rotateZ: "-45deg" }],
-    boxShadow: "0 0 15px rgba(100, 80, 160, 0.15)",
+    shadowColor: "rgba(100, 80, 160, 0.15)",
+    shadowOffset: { width: 0, height: 0 },
+    shadowRadius: 15,
   },
   breakZoneText: {
     fontSize: 6,
@@ -1765,12 +1767,12 @@ const styles = StyleSheet.create({
     color: "#81ECFF",
     fontSize: 13,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   emptyText: {
     fontSize: 10,
     color: "rgba(136, 153, 170, 0.5)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     textAlign: "center",
     paddingVertical: 4,
   },

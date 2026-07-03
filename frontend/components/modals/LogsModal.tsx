@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: "#E8EEFC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   filterRow: {
     flexDirection: "row",
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   timestamp: {
     fontSize: 11,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   levelBadge: {
     paddingHorizontal: 6,
@@ -217,13 +217,13 @@ const styles = StyleSheet.create({
   levelText: {
     fontSize: 9,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     letterSpacing: 0.5,
   },
   message: {
     fontSize: 12,
     color: "#C8D0DC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     lineHeight: 18,
   },
   empty: {

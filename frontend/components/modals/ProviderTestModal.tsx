@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   agentLabel: {
     fontSize: 11,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   statusRow: {
     flexDirection: "row",
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 11,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     flex: 1,
   },
   statsGrid: {
@@ -243,14 +243,14 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 9,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   statVal: {
     fontSize: 16,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   section: {
     gap: 4,
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 9,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: 4,
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   commandText: {
     fontSize: 9,
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   outputGrid: {
     flexDirection: "row",
@@ -297,13 +297,13 @@ const styles = StyleSheet.create({
   stdoutText: {
     fontSize: 9,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     lineHeight: 14,
   },
   stderrText: {
     fontSize: 9,
     color: "#F4A261",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     lineHeight: 14,
   },
   footer: {
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     color: "#A5ABB8",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   runBtn: {
     paddingHorizontal: 16,
@@ -341,6 +341,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     color: "#080F18",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
 });

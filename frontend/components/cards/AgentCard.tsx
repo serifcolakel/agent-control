@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   id: {
     fontSize: 11,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginTop: 1,
   },
   detailRow: {

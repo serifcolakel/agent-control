@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#E8EEFC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   badge: {
     paddingHorizontal: 8,
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   pathText: {
     fontSize: 11,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginTop: 4,
   },
   statusText: {

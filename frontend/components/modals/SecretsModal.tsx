@@ -269,17 +269,17 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#E8EEFC",
     marginBottom: 4,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   newBadge: {
     fontSize: 10,
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   valueText: {
     fontSize: 12,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     paddingVertical: 4,
   },
   valueInput: {
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     color: "#81ECFF",
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.15)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   rowActions: {
     flexDirection: "row",
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     color: "#E8EEFC",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.06)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   formButtons: {
     flexDirection: "row",

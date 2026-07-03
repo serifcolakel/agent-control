@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     fontSize: 8,
     color: "#81ECFF",
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginBottom: 4,
   },
   tooltipTask: {
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   },
   tooltipId: {
     fontSize: 9,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     color: "#81ECFF",
     marginBottom: 4,
   },
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   },
   tooltipStatusText: {
     fontSize: 9,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   tooltipDone: {
     fontSize: 8,
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   agentIdText: {
     fontSize: 12,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginTop: 4,
   },
   workstation: {
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   },
   screenText: {
     fontSize: 8,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     textAlign: "center",
     lineHeight: 11,
   },
@@ -318,12 +318,12 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 9,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontWeight: "700",
   },
   tasksCount: {
     fontSize: 9,
     color: "rgba(136, 153, 170, 0.6)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
 });

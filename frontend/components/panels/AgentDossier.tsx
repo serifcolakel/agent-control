@@ -507,7 +507,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     color: "#E8EEFC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   subtitle: {
     fontSize: 11,
@@ -582,7 +582,7 @@ const styles = StyleSheet.create({
   propValMono: {
     fontSize: 11,
     color: "#E8EEFC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     maxWidth: "60%",
   },
   sectionTitle: {
@@ -683,14 +683,14 @@ const styles = StyleSheet.create({
   },
   terminalLine: {
     fontSize: 11,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     lineHeight: 16,
     marginBottom: 4,
   },
   emptyTerminal: {
     fontSize: 12,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     textAlign: "center",
     marginTop: 40,
   },
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginBottom: 6,
   },
   bucketSection: {
@@ -712,7 +712,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#81ECFF",
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   taskCard: {
     backgroundColor: "#080F18",
@@ -726,17 +726,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#E8EEFC",
     fontWeight: "600",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   taskMeta: {
     fontSize: 10,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   taskState: {
     fontSize: 10,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   taskDesc: {
     fontSize: 11,
@@ -746,7 +746,7 @@ const styles = StyleSheet.create({
   emptyTasks: {
     fontSize: 11,
     color: "rgba(136, 153, 170, 0.5)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     paddingLeft: 8,
   },
   runsList: {
@@ -764,12 +764,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#81ECFF",
     fontWeight: "600",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   runStatus: {
     fontSize: 10,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   runSummary: {
     fontSize: 11,
@@ -788,12 +788,12 @@ const styles = StyleSheet.create({
   runTime: {
     fontSize: 10,
     color: "rgba(136, 153, 170, 0.4)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   runDuration: {
     fontSize: 10,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   promptForm: {
     gap: 12,
@@ -814,7 +814,7 @@ const styles = StyleSheet.create({
     minHeight: 140,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.06)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     lineHeight: 18,
   },
   submitBtn: {
@@ -832,7 +832,7 @@ const styles = StyleSheet.create({
   empty: {
     fontSize: 12,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     textAlign: "center",
     paddingVertical: 20,
   },

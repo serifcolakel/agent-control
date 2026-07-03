@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   tagText: {
     fontSize: 10,
     color: "#FF716C",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontWeight: "700",
   },
   body: {
@@ -63,20 +63,20 @@ const styles = StyleSheet.create({
   bodyIcon: {
     fontSize: 12,
     color: "#FF716C",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontWeight: "700",
   },
   bodyText: {
     fontSize: 11,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     textAlign: "center",
     lineHeight: 16,
   },
   cursor: {
     fontSize: 14,
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     opacity: 0.7,
   },
   footer: {
@@ -98,6 +98,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     color: "#A5ABB8",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
 });

@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     color: "#E8EEFC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   badge: {
     paddingHorizontal: 8,
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   target: {
     fontSize: 11,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   toggle: {
     width: 44,
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
     color: "#E8EEFC",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.06)",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginVertical: 4,
   },
   formButtons: {

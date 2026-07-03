@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   agentLabel: {
     fontSize: 11,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   statusRow: {
     flexDirection: "row",
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 11,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     flex: 1,
   },
   detailsBox: {
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   detailsText: {
     fontSize: 9,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   detailsLabel: {
     color: "#81ECFF",
@@ -268,12 +268,12 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 10,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   emptyText: {
     fontSize: 10,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     textAlign: "center",
     paddingVertical: 20,
   },
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 10,
     color: "#FF716C",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   taskCard: {
     flexDirection: "row",
@@ -306,13 +306,13 @@ const styles = StyleSheet.create({
   taskTitle: {
     fontSize: 10,
     color: "#C8D0DC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontWeight: "600",
   },
   taskMeta: {
     fontSize: 9,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginTop: 2,
   },
   bucketBadge: {
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   },
   bucketText: {
     fontSize: 9,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontWeight: "700",
     textTransform: "uppercase",
   },
@@ -343,13 +343,13 @@ const styles = StyleSheet.create({
   issueIdentifier: {
     fontSize: 10,
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontWeight: "700",
     flex: 1,
   },
   issueState: {
     fontSize: 9,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontWeight: "700",
   },
   issueTitle: {
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   issueDesc: {
     fontSize: 9,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     lineHeight: 13,
     backgroundColor: "rgba(0,0,0,0.15)",
     padding: 6,
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   labelText: {
     fontSize: 8,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   footer: {
     flexDirection: "row",
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
   countText: {
     fontSize: 10,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   footerActions: {
     flexDirection: "row",
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     color: "#A5ABB8",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   refreshBtn: {
     paddingHorizontal: 14,
@@ -432,6 +432,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     color: "#080F18",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
 });

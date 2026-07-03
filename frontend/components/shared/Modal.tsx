@@ -123,9 +123,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: "#E8EEFC",
-    fontFamily: "monospace",
+    fontFamily: "Space Grotesk",
     textTransform: "uppercase",
-    letterSpacing: 0.8,
+    letterSpacing: 1.5,
   },
   closeBtn: {
     width: 24,

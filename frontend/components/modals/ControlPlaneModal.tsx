@@ -860,7 +860,7 @@ const styles = StyleSheet.create({
     color: "#080F18",
     fontSize: 10,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   btnSecondary: {
     flex: 1.3,
@@ -875,14 +875,14 @@ const styles = StyleSheet.create({
     color: "#A5ABB8",
     fontSize: 10,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   emptyHint: {
     fontSize: 10,
     color: "#8899AA",
     textAlign: "center",
     marginTop: 16,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   agentRow: {
     flexDirection: "row",
@@ -904,7 +904,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     color: "#E8EEFC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   agentSub: { fontSize: 9, color: "#8899AA" },
   dot: { width: 6, height: 6, borderRadius: 3 },
@@ -935,7 +935,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.8,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginBottom: 2,
   },
   input: {
@@ -949,7 +949,7 @@ const styles = StyleSheet.create({
     color: "#E8EEFC",
   },
   mono: {
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontSize: 11,
   },
   textarea: {
@@ -968,7 +968,7 @@ const styles = StyleSheet.create({
   mini: {
     fontSize: 9,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginTop: 4,
   },
   rowHead: {
@@ -980,7 +980,7 @@ const styles = StyleSheet.create({
   docsLink: {
     fontSize: 9,
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   editorBtn: {
     paddingHorizontal: 8,
@@ -992,12 +992,12 @@ const styles = StyleSheet.create({
   editorBtnText: {
     fontSize: 9,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   promptPath: {
     fontSize: 10,
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     marginBottom: 4,
   },
 
@@ -1022,7 +1022,7 @@ const styles = StyleSheet.create({
   pillText: {
     fontSize: 10,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   pillTextActive: {
     color: "#81ECFF",
@@ -1040,7 +1040,7 @@ const styles = StyleSheet.create({
   },
   cliBadgeText: {
     fontSize: 9,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   twoCol: {
     flexDirection: "row",
@@ -1075,7 +1075,7 @@ const styles = StyleSheet.create({
     color: "#81ECFF",
     letterSpacing: 0.8,
     textTransform: "uppercase",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   gitActions: {
     flexDirection: "row",
@@ -1093,12 +1093,12 @@ const styles = StyleSheet.create({
   btnGitSyncText: {
     fontSize: 10,
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   gitSyncStatus: {
     fontSize: 10,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
 
   // Run Without Tasks toggle
@@ -1145,7 +1145,7 @@ const styles = StyleSheet.create({
   skillsEmpty: {
     fontSize: 10,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     textAlign: "center",
     paddingVertical: 8,
   },
@@ -1181,7 +1181,7 @@ const styles = StyleSheet.create({
   skillContentText: {
     fontSize: 9,
     color: "#8899AA",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     lineHeight: 14,
   },
   skillCheck: {
@@ -1206,7 +1206,7 @@ const styles = StyleSheet.create({
   skillName: {
     fontSize: 10,
     color: "#C8D0DC",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontWeight: "600",
   },
   skillNameActive: {
@@ -1228,7 +1228,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 10,
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
 
   // Form actions
@@ -1248,7 +1248,7 @@ const styles = StyleSheet.create({
     color: "#080F18",
     fontSize: 11,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   dupBtn: {
     flex: 1.2,
@@ -1263,7 +1263,7 @@ const styles = StyleSheet.create({
     color: "#A5ABB8",
     fontSize: 10,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   delBtn: {
     flex: 1,
@@ -1278,7 +1278,7 @@ const styles = StyleSheet.create({
     color: "#FF716C",
     fontSize: 10,
     fontWeight: "700",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
   },
   inputRow: {
     flexDirection: "row",
@@ -1297,7 +1297,7 @@ const styles = StyleSheet.create({
   browseBtnText: {
     fontSize: 9,
     color: "#81ECFF",
-    fontFamily: "monospace",
+    fontFamily: "JetBrains Mono",
     fontWeight: "600",
   },
 });
