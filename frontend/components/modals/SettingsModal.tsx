@@ -18,6 +18,7 @@ import {
   getRuntimeInspector,
   testNotification,
 } from "@/services/api";
+import { InfoBadge } from "@/components/icons/Icons";
 import type { RuntimeInspectEntry, CliTool } from "@/types";
 
 interface Props {
@@ -252,7 +253,10 @@ export default function SettingsModal({ onClose }: Props) {
         {/* ─── Left Column ─── */}
         <View style={styles.col}>
           {/* Runtime Settings */}
-          <Text style={styles.label}>Runtime Settings</Text>
+          <View style={styles.labelRow}>
+            <Text style={styles.label}>Runtime Settings</Text>
+            <InfoBadge size={10} />
+          </View>
           <Text style={styles.desc}>
             Only the following core settings are used internally by the system:
           </Text>
@@ -293,7 +297,10 @@ export default function SettingsModal({ onClose }: Props) {
           </Pressable>
 
           {/* Secrets */}
-          <Text style={[styles.label, { marginTop: 12 }]}>Secrets</Text>
+          <View style={[styles.labelRow, { marginTop: 12 }]}>
+            <Text style={styles.label}>Secrets</Text>
+            <InfoBadge size={10} />
+          </View>
           <View style={styles.kvList}>
             {secretsRows.map((row) => (
               <View key={row.id} style={styles.kvRow}>
@@ -402,7 +409,10 @@ export default function SettingsModal({ onClose }: Props) {
 
         {/* ─── Right Column ─── */}
         <View style={[styles.col, styles.colRight]}>
-          <Text style={styles.label}>Runtime Inspector</Text>
+          <View style={styles.labelRow}>
+            <Text style={styles.label}>Runtime Inspector</Text>
+            <InfoBadge size={10} />
+          </View>
           <View style={styles.actions}>
             <Pressable
               style={[styles.actionBtn, styles.actionGhost]}
@@ -508,13 +518,18 @@ const styles = StyleSheet.create({
   colRight: {
     borderRightWidth: 0,
   },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 5,
+  },
   label: {
     fontSize: 10,
     fontFamily: "JetBrains Mono",
     color: "#6F7682",
     textTransform: "uppercase",
     letterSpacing: 1.2,
-    marginBottom: 5,
   },
   desc: {
     fontSize: 9.5,

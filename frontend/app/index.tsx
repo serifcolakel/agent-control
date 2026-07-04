@@ -621,7 +621,8 @@ export default function Dashboard() {
                 {/* Active Indicator */}
                 <View className="sys-badge" style={styles.sysActiveBadge}>
                   <View style={styles.pulseDot} />
-                  <Text style={styles.sysActiveText}>SYS_ACTIVE: TRUE</Text>
+                  <Text style={styles.sysActiveLabel}>SYS_ACTIVE</Text>
+                  <Text style={styles.sysActiveValue}>: TRUE</Text>
                 </View>
 
                 {/* Clock Widget — top right */}
@@ -1363,10 +1364,15 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: "#81ECFF",
   },
-  sysActiveText: {
+  sysActiveLabel: {
     fontSize: 9,
     color: "#81ECFF",
     fontWeight: "700",
+    fontFamily: "JetBrains Mono",
+  },
+  sysActiveValue: {
+    fontSize: 9,
+    color: "#81ECFF",
     fontFamily: "JetBrains Mono",
   },
   restArea: {
