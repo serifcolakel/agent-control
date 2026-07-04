@@ -6,30 +6,18 @@ import {
   Pressable,
   ScrollView,
   ActivityIndicator,
-  TextInput,
   Image,
 } from "react-native";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
-import {
-  postAgentAction,
-  getAgentPrompt,
-  setAgentPrompt,
-  getAgentDocs,
-  setAgentDocs,
-  getAgentRuns,
-  getAgentTaskPreview,
-} from "@/services/api";
-import StatusBadge from "@/components/shared/StatusBadge";
-import type { Agent, AgentState, RunRecord } from "@/types";
+import { getAgentRuns, getAgentTaskPreview } from "@/services/api";
+import type { Agent, RunRecord } from "@/types";
 
 interface AgentDossierProps {
   agentId?: string;
   data?: Record<string, unknown>;
   onClose: () => void;
 }
-
-type TabType = "details" | "logs" | "tasks" | "runs" | "prompt";
 
 export default function AgentDossier({ agentId, data, onClose }: AgentDossierProps) {
   const agents = useAgentStore((s) => s.agents);
@@ -40,148 +28,66 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
   const agent = agents.find((a) => a.id === resolvedAgentId);
   const state = agentStates.get(resolvedAgentId);
 
-  const [activeTab, setActiveTab] = useState<TabType>("details");
   const [loading, setLoading] = useState(false);
-  const [actionLoading, setActionLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Tab content states
   const [runs, setRuns] = useState<RunRecord[]>([]);
-  const [tasksInfo, setTasksInfo] = useState<any>(null);
-  const [promptData, setPromptData] = useState("");
-  const [docsData, setDocsData] = useState("");
-  const [savingPrompt, setSavingPrompt] = useState(false);
 
-  const logsEndRef = useRef<ScrollView>(null);
+  const terminalEndRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    setError(null);
-    if (activeTab === "runs") {
-      fetchRuns();
-    } else if (activeTab === "tasks") {
-      fetchTasks();
-    } else if (activeTab === "prompt") {
-      fetchPromptAndDocs();
-    }
-  }, [activeTab, resolvedAgentId]);
+    fetchRuns();
+  }, [resolvedAgentId]);
 
   const fetchRuns = async () => {
     setLoading(true);
     try {
       const data = await getAgentRuns(resolvedAgentId, { limit: 30 });
       setRuns((data as any).items || []);
-    } catch (err: any) {
-      setError("Failed to fetch run records");
+    } catch {
+      // silent
     } finally {
       setLoading(false);
-    }
-  };
-
-  const fetchTasks = async () => {
-    setLoading(true);
-    try {
-      const data = await getAgentTaskPreview(resolvedAgentId);
-      setTasksInfo(data);
-    } catch (err: any) {
-      setError("Failed to fetch task queue preview");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchPromptAndDocs = async () => {
-    setLoading(true);
-    try {
-      const [p, d] = await Promise.all([
-        getAgentPrompt(resolvedAgentId).catch(() => ({ prompt: "" })),
-        getAgentDocs(resolvedAgentId).catch(() => ({ docs: "" })),
-      ]);
-      setPromptData(p.prompt || "");
-      setDocsData(d.docs || "");
-    } catch (err: any) {
-      setError("Failed to fetch instructions");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAction = async (action: string, extra?: Record<string, string>) => {
-    setActionLoading(true);
-    setError(null);
-    try {
-      const payload: Record<string, unknown> = { action };
-      if (extra) Object.assign(payload, extra);
-      const res = await postAgentAction(resolvedAgentId, payload);
-      if (res && (res as any).error) {
-        throw new Error((res as any).error);
-      }
-    } catch (err: any) {
-      setError(err?.message || `Failed to perform action: ${action}`);
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleDeleteAgent = async () => {
-    if (!confirm(`Delete agent "${resolvedAgentId}"? This cannot be undone.`)) return;
-    setActionLoading(true);
-    setError(null);
-    try {
-      const { deleteAgent } = await import("@/services/api");
-      const res = await deleteAgent(resolvedAgentId);
-      if (res && (res as any).error) {
-        throw new Error((res as any).error);
-      }
-      onClose();
-    } catch (err: any) {
-      setError(err?.message || "Failed to delete agent");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleOpenTerminal = async () => {
-    if (!agent) return;
-    const dir = agent.runtime?.working_dir;
-    if (!dir || dir === "." || dir === "") return;
-    try {
-      await fetch(`/api/terminal/open?dir=${encodeURIComponent(dir)}`);
-    } catch (err: any) {
-      setError(err?.message || "Failed to open terminal");
-    }
-  };
-
-  const handleSavePromptAndDocs = async () => {
-    setSavingPrompt(true);
-    setError(null);
-    try {
-      await Promise.all([
-        setAgentPrompt(resolvedAgentId, promptData),
-        setAgentDocs(resolvedAgentId, docsData),
-      ]);
-    } catch (err: any) {
-      setError("Failed to save instructions");
-    } finally {
-      setSavingPrompt(false);
     }
   };
 
   if (!agent) return null;
 
+  const isActive = state?.active || false;
+  const status = (state?.status || "Offline").toLowerCase();
   const color = agent.color || "#81ECFF";
   const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(
     agent.id
-  )}&backgroundColor=0a1520&radius=4&size=64`;
+  )}&backgroundColor=0a1520&radius=4&size=80`;
+
+  let statusLabel = "STANDBY";
+  let badgeColor = "#FFD709";
+  if (!isActive) {
+    statusLabel = "OFFLINE";
+    badgeColor = "#FF716C";
+  } else if (status === "working" || status === "executing") {
+    statusLabel = "WORKING";
+    badgeColor = "#10B981";
+  } else if (status === "blocked") {
+    statusLabel = "BLOCKED";
+    badgeColor = "#FF716C";
+  }
+
+  const isBlocked = status === "blocked";
+  const tasksDone = (state?.history || []).length;
+
+  const timelineEntries = (state?.logs || []).slice(-8).reverse();
 
   return (
-    <View style={[styles.panel, { borderLeftColor: color }]}>
-      {/* Dossier Header */}
+    <View style={styles.container}>
+      {/* HEADER: Avatar + Name + ID + Status */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Image source={{ uri: avatarUrl }} style={styles.avatar} />
-          <View>
-            <Text style={styles.title}>{agent.id}</Text>
-            <Text style={styles.subtitle}>{agent.role || "Agent Node"}</Text>
+          <View style={styles.headerInfo}>
+            <Text style={styles.agentName}>{agent.id}</Text>
+            <Text style={styles.agentUid}>IDENT_UID: {agent.id.slice(0, 3).toUpperCase()}-{agent.id.slice(-4).toUpperCase() || "ALPHA"}</Text>
+          </View>
+          <View style={[styles.statusBadge, { backgroundColor: badgeColor + "18", borderColor: badgeColor }]}>
+            <Text style={[styles.statusBadgeText, { color: badgeColor }]}>{statusLabel}</Text>
           </View>
         </View>
         <Pressable onPress={onClose} style={styles.closeBtn}>
@@ -189,330 +95,187 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
         </Pressable>
       </View>
 
-      {/* Tabs list */}
-      <View style={styles.tabsRow}>
-        {(["details", "logs", "tasks", "runs", "prompt"] as TabType[]).map((tab) => (
-          <Pressable
-            key={tab}
-            style={[styles.tabButton, activeTab === tab && styles.tabButtonActive]}
-            onPress={() => setActiveTab(tab)}
-          >
-            <Text style={[styles.tabText, activeTab === tab && { color: "#81ECFF" }]}>
-              {tab.toUpperCase()}
-            </Text>
-          </Pressable>
-        ))}
+      {/* STATS GRID */}
+      <View style={styles.statsGrid}>
+        <View style={styles.statBox}>
+          <Text style={styles.statLabel}>Tasks Completed</Text>
+          <Text style={styles.statVal}>{tasksDone}</Text>
+        </View>
+        <View style={styles.statBox}>
+          <Text style={styles.statLabel}>Current Status</Text>
+          <Text style={[styles.statVal, { color: badgeColor }]}>{statusLabel}</Text>
+        </View>
+        <View style={styles.statBox}>
+          <Text style={styles.statLabel}>Active Time</Text>
+          <Text style={styles.statVal}>{state?.active ? "ACTIVE" : "OFFLINE"}</Text>
+        </View>
       </View>
 
-      {/* Tab Content area */}
-      <View style={styles.content}>
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {/* WARNING BANNER */}
+      {isBlocked && (
+        <View style={styles.warningBanner}>
+          <Text style={styles.warningText}>
+            ⚠ AGENT IS IN BLOCKED STATE — manual intervention may be required to resolve the current operation.
+          </Text>
+        </View>
+      )}
 
-        {activeTab === "details" && (
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.tabScroll}>
-            {/* Agent Properties Table */}
-            <View style={styles.propSection}>
-              <View style={styles.propRow}>
-                <Text style={styles.propLabel}>Provider</Text>
-                <Text style={styles.propVal}>{agent.provider}</Text>
-              </View>
-              <View style={styles.propRow}>
-                <Text style={styles.propLabel}>Model</Text>
-                <Text style={styles.propVal} numberOfLines={1}>{agent.model || "—"}</Text>
-              </View>
-              <View style={styles.propRow}>
-                <Text style={styles.propLabel}>Working Dir</Text>
-                <Text style={styles.propValMono} numberOfLines={1}>{agent.runtime?.working_dir || "."}</Text>
-              </View>
-              <View style={styles.propRow}>
-                <Text style={styles.propLabel}>Launchd Mode</Text>
-                <Text style={styles.propVal}>{agent.launchd?.mode || "daemon"}</Text>
-              </View>
-              <View style={styles.propRow}>
-                <Text style={styles.propLabel}>Interval</Text>
-                <Text style={styles.propVal}>{agent.start_interval_seconds || agent.launchd?.start_interval || "—"}s</Text>
-              </View>
-            </View>
-
-            {/* Action Operations */}
-            <Text style={styles.sectionTitle}>Process Operations</Text>
-            <View style={styles.actionsWrap}>
-              {actionLoading ? (
-                <ActivityIndicator size="small" color="#81ECFF" style={{ padding: 10 }} />
+      {/* TWO-COLUMN GRID */}
+      <View style={styles.grid}>
+        {/* LEFT: Timeline */}
+        <View style={styles.gridCol}>
+          <Text style={styles.sectionHeading}>OPERATION_LOG_SEQUENCE</Text>
+          <View style={styles.timelineWrap}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {timelineEntries.length === 0 ? (
+                <Text style={styles.emptyText}>No operation log entries recorded yet.</Text>
               ) : (
-                <>
-                  <Pressable style={styles.actionBtn} onPress={() => handleAction("run_once")}>
-                    <Text style={styles.actionBtnText}>⚡ Run Cycle Once</Text>
-                  </Pressable>
-                  <Pressable style={styles.actionBtn} onPress={() => handleAction("start")}>
-                    <Text style={styles.actionBtnText}>▶ Start Daemon</Text>
-                  </Pressable>
-                  <Pressable style={styles.actionBtn} onPress={() => handleAction("stop")}>
-                    <Text style={styles.actionBtnText}>■ Stop Daemon</Text>
-                  </Pressable>
-                  <Pressable style={styles.actionBtn} onPress={() => handleAction("restart")}>
-                    <Text style={styles.actionBtnText}>↻ Restart Daemon</Text>
-                  </Pressable>
-                  <Pressable style={styles.secActionBtn} onPress={() => handleAction("install")}>
-                    <Text style={styles.secActionBtnText}>📦 Install Daemon</Text>
-                  </Pressable>
-                  <Pressable style={styles.secActionBtn} onPress={() => handleAction("clear_agent_runtime")}>
-                    <Text style={styles.secActionBtnText}>🗑 Clear Runtime</Text>
-                  </Pressable>
-                </>
-              )}
-            </View>
-
-            {agent.runtime?.working_dir && agent.runtime.working_dir !== "." && agent.runtime.working_dir !== "" && (
-              <>
-                <Text style={styles.sectionTitle}>Desktop Tools</Text>
-                <View style={styles.actionsWrap}>
-                  <Pressable style={styles.secActionBtn} onPress={handleOpenTerminal}>
-                    <Text style={styles.secActionBtnText}>💻 Open Terminal</Text>
-                  </Pressable>
-                </View>
-              </>
-            )}
-
-            {/* Configuration Editing options */}
-            <Text style={styles.sectionTitle}>Registry Operations</Text>
-            <View style={styles.actionsWrap}>
-              <Pressable style={styles.opBtn} onPress={() => openModal("edit-agent", { id: agentId })}>
-                <Text style={styles.opBtnText}>⚙ Edit Agent Configuration</Text>
-              </Pressable>
-              <Pressable style={styles.opBtn} onPress={() => openModal("hooks", { id: agentId })}>
-                <Text style={styles.opBtnText}>⚓ Webhooks & Command Hooks</Text>
-              </Pressable>
-              <Pressable style={styles.opBtn} onPress={() => openModal("prompt-editor", { id: agentId })}>
-                <Text style={styles.opBtnText}>📝 Main Prompt Template</Text>
-              </Pressable>
-              <Pressable style={[styles.opBtn, { borderColor: "rgba(244, 162, 97, 0.3)" }]} onPress={() => openModal("provider-test", { id: agentId })}>
-                <Text style={[styles.opBtnText, { color: "#F4A261" }]}>✔ Test Provider</Text>
-              </Pressable>
-            </View>
-
-            {/* Advanced Actions */}
-            <Text style={styles.sectionTitle}>Advanced</Text>
-            <View style={styles.actionsWrap}>
-              <Pressable style={styles.advBtn} onPress={() => handleAction("clear_cooldown")}>
-                <Text style={styles.advBtnText}>🧊 Clear Cooldown</Text>
-              </Pressable>
-              <Pressable style={styles.advBtn} onPress={() => handleAction("uninstall")}>
-                <Text style={styles.advBtnText}>🗑 Uninstall Daemon</Text>
-              </Pressable>
-              <Pressable style={styles.advBtn} onPress={() => openModal("task-preview", { id: agentId })}>
-                <Text style={styles.advBtnText}>👁 Preview Tasks</Text>
-              </Pressable>
-              <Pressable style={styles.dangerBtn} onPress={handleDeleteAgent}>
-                <Text style={styles.dangerBtnText}>✕ Delete Agent</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
-        )}
-
-        {activeTab === "logs" && (
-          <View style={{ flex: 1 }}>
-            <ScrollView
-              ref={logsEndRef}
-              style={styles.terminal}
-              contentContainerStyle={{ padding: 8 }}
-              onContentSizeChange={() => logsEndRef.current?.scrollToEnd({ animated: true })}
-            >
-              {(state?.logs || []).map((l, index) => {
-                let colorVal = "#A5ABB8";
-                if (l.toLowerCase().includes("error") || l.toLowerCase().includes("fail")) {
-                  colorVal = "#FF716C";
-                } else if (l.toLowerCase().includes("processing") || l.toLowerCase().includes("task")) {
-                  colorVal = "#81ECFF";
-                }
-                return (
-                  <Text key={index} style={[styles.terminalLine, { color: colorVal }]}>
-                    {l}
-                  </Text>
-                );
-              })}
-              {(state?.logs || []).length === 0 && (
-                <Text style={styles.emptyTerminal}>No log logs collected yet.</Text>
-              )}
-            </ScrollView>
-          </View>
-        )}
-
-        {activeTab === "tasks" && (
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.tabScroll}>
-            {loading ? (
-              <ActivityIndicator size="small" color="#81ECFF" />
-            ) : tasksInfo ? (
-              <View style={styles.tasksList}>
-                <Text style={styles.tasksSummary}>
-                  Source: {String(tasksInfo.source || "").toUpperCase()}
-                </Text>
-                {tasksInfo.source === "local" ? (
-                  Object.entries(tasksInfo.buckets || {}).map(([bucketName, items]: [string, any]) => (
-                    <View key={bucketName} style={styles.bucketSection}>
-                      <Text style={styles.bucketTitle}>{bucketName.toUpperCase()}</Text>
-                      {items.map((item: any, idx: number) => (
-                        <View key={idx} style={styles.taskCard}>
-                          <Text style={styles.taskTitle}>{item.title}</Text>
-                          <Text style={styles.taskMeta}>File: {item.id}.md</Text>
-                        </View>
-                      ))}
-                      {items.length === 0 && (
-                        <Text style={styles.emptyTasks}>No tasks in this bucket</Text>
-                      )}
-                    </View>
-                  ))
-                ) : (
-                  (tasksInfo.items || []).map((item: any, idx: number) => (
-                    <View key={idx} style={styles.taskCard}>
-                      <View style={styles.row}>
-                        <Text style={styles.taskTitle}>{item.identifier} · {item.title}</Text>
-                        <Text style={[styles.taskState, { color: item.state === "open" ? "#10B981" : "#FF716C" }]}>
-                          {item.state}
-                        </Text>
-                      </View>
-                      {item.description_preview ? (
-                        <Text style={styles.taskDesc}>{item.description_preview}</Text>
-                      ) : null}
-                    </View>
-                  ))
-                )}
-                {(!tasksInfo.items && !tasksInfo.buckets) ||
-                (tasksInfo.items && tasksInfo.items.length === 0) ? (
-                  <Text style={styles.empty}>No active tasks found in source queue.</Text>
-                ) : null}
-              </View>
-            ) : (
-              <Text style={styles.empty}>No tasks fetched.</Text>
-            )}
-          </ScrollView>
-        )}
-
-        {activeTab === "runs" && (
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.tabScroll}>
-            {loading ? (
-              <ActivityIndicator size="small" color="#81ECFF" />
-            ) : (
-              <View style={styles.runsList}>
-                {runs.map((r, index) => {
-                  const isSuccess = ["success", "completed"].includes(r.status?.toLowerCase());
-                  const isBlocked = ["blocked"].includes(r.status?.toLowerCase());
-                  const statusColor = isSuccess ? "#10B981" : isBlocked ? "#FFD709" : "#FF716C";
+                timelineEntries.map((entry, idx) => {
+                  const isError = entry.toLowerCase().includes("error") || entry.toLowerCase().includes("fail");
                   return (
-                    <View key={index} style={styles.runCard}>
-                      <View style={styles.row}>
-                        <Text style={styles.runId}>{r.task_identifier || "SYS_CYCLE"}</Text>
-                        <Text style={[styles.runStatus, { color: statusColor }]}>
-                          {r.status?.toUpperCase()}
+                    <View key={idx} style={styles.timelineItem}>
+                      <View style={[styles.timelineDot, { backgroundColor: isError ? "#FF716C" : "#81ECFF" }]} />
+                      <View style={styles.timelineContent}>
+                        <Text style={[styles.timelineText, isError && { color: "#FF716C" }]} numberOfLines={2}>
+                          {entry}
                         </Text>
-                      </View>
-                      {r.summary ? <Text style={styles.runSummary}>{r.summary}</Text> : null}
-                      <View style={styles.runFooter}>
-                        <Text style={styles.runTime}>{r.started_at?.replace("T", " ").slice(0, 19)}</Text>
-                        <Text style={styles.runDuration}>{r.duration_s}s</Text>
                       </View>
                     </View>
                   );
-                })}
-                {runs.length === 0 && (
-                  <Text style={styles.empty}>No run records logged in database yet.</Text>
-                )}
-              </View>
-            )}
-          </ScrollView>
-        )}
+                })
+              )}
+            </ScrollView>
+          </View>
+        </View>
 
-        {activeTab === "prompt" && (
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.tabScroll}>
-            {loading ? (
-              <ActivityIndicator size="small" color="#81ECFF" />
+        {/* RIGHT: Terminal + Run History */}
+        <View style={styles.gridCol}>
+          <Text style={styles.sectionHeading}>LIVE_TERMINAL_FEED</Text>
+          <ScrollView
+            ref={terminalEndRef}
+            style={styles.terminal}
+            contentContainerStyle={{ padding: 12 }}
+            onContentSizeChange={() => terminalEndRef.current?.scrollToEnd({ animated: true })}
+          >
+            {(state?.logs || []).length === 0 ? (
+              <Text style={styles.emptyText}>Waiting for log output...</Text>
             ) : (
-              <View style={styles.promptForm}>
-                <Text style={styles.fieldLabel}>System Prompt Instructions</Text>
-                <TextInput
-                  style={styles.promptArea}
-                  value={promptData}
-                  onChangeText={setPromptData}
-                  multiline
-                  textAlignVertical="top"
-                  placeholder="Enter system prompt instructions..."
-                  placeholderTextColor="#8899AA"
-                  autoCapitalize="sentences"
-                  autoCorrect={false}
-                />
-
-                <Text style={[styles.fieldLabel, { marginTop: 12 }]}>Agent Documentation / ADRs</Text>
-                <TextInput
-                  style={styles.promptArea}
-                  value={docsData}
-                  onChangeText={setDocsData}
-                  multiline
-                  textAlignVertical="top"
-                  placeholder="Enter documentation ADR details..."
-                  placeholderTextColor="#8899AA"
-                  autoCapitalize="sentences"
-                  autoCorrect={false}
-                />
-
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.submitBtn,
-                    pressed && { opacity: 0.85 },
-                    savingPrompt && { opacity: 0.8 },
-                  ]}
-                  onPress={handleSavePromptAndDocs}
-                  disabled={savingPrompt}
-                >
-                  {savingPrompt ? (
-                    <ActivityIndicator size="small" color="#080F18" />
-                  ) : (
-                    <Text style={styles.submitText}>Save Prompts & Docs</Text>
-                  )}
-                </Pressable>
-              </View>
+              (state?.logs || []).slice(-15).map((line, idx) => {
+                let lineColor = "#A5ABB8";
+                if (line.toLowerCase().includes("error") || line.toLowerCase().includes("fail")) lineColor = "#FF716C";
+                else if (line.toLowerCase().includes("processing") || line.toLowerCase().includes("task")) lineColor = "#81ECFF";
+                else if (line.toLowerCase().includes("success") || line.toLowerCase().includes("completed")) lineColor = "#10B981";
+                return (
+                  <Text key={idx} style={[styles.terminalLine, { color: lineColor }]}>
+                    {line}
+                  </Text>
+                );
+              })
             )}
           </ScrollView>
-        )}
+
+          <View style={styles.runHistoryHeader}>
+            <Text style={styles.sectionHeading}>RUN_HISTORY</Text>
+            <Pressable style={styles.refreshBtn} onPress={fetchRuns}>
+              <Text style={styles.refreshBtnText}>↻ REFRESH</Text>
+            </Pressable>
+          </View>
+          <ScrollView style={styles.runHistoryList} showsVerticalScrollIndicator={false}>
+            {loading ? (
+              <ActivityIndicator size="small" color="#81ECFF" style={{ marginTop: 10 }} />
+            ) : runs.length === 0 ? (
+              <Text style={styles.emptyText}>No run history available.</Text>
+            ) : (
+              runs.slice(0, 10).map((r, idx) => {
+                const isSuccess = ["success", "completed"].includes(r.status?.toLowerCase());
+                const isFailed = ["failed", "error"].includes(r.status?.toLowerCase());
+                const rColor = isSuccess ? "#10B981" : isFailed ? "#FF716C" : "#FFD709";
+                return (
+                  <View key={idx} style={styles.runItem}>
+                    <View style={styles.runItemRow}>
+                      <Text style={styles.runTaskId}>{r.task_identifier || "SYS_CYCLE"}</Text>
+                      <Text style={[styles.runStatus, { color: rColor }]}>{r.status?.toUpperCase()}</Text>
+                    </View>
+                    {r.summary ? <Text style={styles.runSummary} numberOfLines={1}>{r.summary}</Text> : null}
+                    <Text style={styles.runMeta}>
+                      {r.started_at?.replace("T", " ").slice(0, 19)} · {r.duration_s || "—"}s
+                    </Text>
+                  </View>
+                );
+              })
+            )}
+          </ScrollView>
+        </View>
+      </View>
+
+      {/* FOOTER */}
+      <View style={styles.footer}>
+        <Pressable
+          style={styles.actionsBtn}
+          onPress={() => openModal("provider-test", { id: agentId })}
+        >
+          <Text style={styles.actionsBtnText}>ACTIONS ▾</Text>
+        </Pressable>
+        <Pressable style={styles.ghostBtn} onPress={onClose}>
+          <Text style={styles.ghostBtnText}>CLOSE</Text>
+        </Pressable>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: {
+  container: {
     flex: 1,
-    backgroundColor: "#0F1A2E",
-    borderLeftWidth: 3,
-    height: "100%",
+    backgroundColor: "#0C141E",
+    padding: 0,
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    padding: 16,
+    alignItems: "flex-start",
+    padding: 20,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255, 255, 255, 0.05)",
   },
   headerLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 14,
+    flex: 1,
   },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 8,
+    width: 80,
+    height: 80,
+    borderRadius: 6,
     backgroundColor: "#0A1520",
   },
-  title: {
-    fontSize: 16,
+  headerInfo: {
+    flex: 1,
+  },
+  agentName: {
+    fontSize: 18,
     fontWeight: "700",
     color: "#E8EEFC",
     fontFamily: "JetBrains Mono",
   },
-  subtitle: {
-    fontSize: 11,
-    color: "#8899AA",
+  agentUid: {
+    fontSize: 10,
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
+    marginTop: 4,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 4,
+    borderWidth: 1,
+    marginLeft: 12,
+  },
+  statusBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+    fontFamily: "JetBrains Mono",
   },
   closeBtn: {
     width: 28,
@@ -521,331 +284,216 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.06)",
     justifyContent: "center",
     alignItems: "center",
+    flexShrink: 0,
   },
   closeBtnText: {
     color: "#8899AA",
     fontSize: 12,
   },
-  tabsRow: {
+  statsGrid: {
     flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255, 255, 255, 0.05)",
-    backgroundColor: "#0C141E",
+    marginHorizontal: 20,
+    marginTop: 12,
+    gap: 8,
   },
-  tabButton: {
+  statBox: {
     flex: 1,
-    paddingVertical: 12,
-    alignItems: "center",
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
-  },
-  tabButtonActive: {
-    borderBottomColor: "#81ECFF",
-  },
-  tabText: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: "#8899AA",
-  },
-  content: {
-    flex: 1,
-    padding: 14,
-  },
-  tabScroll: {
-    paddingBottom: 24,
-  },
-  propSection: {
-    backgroundColor: "#080F18",
-    borderRadius: 10,
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
-    paddingVertical: 6,
-    marginBottom: 16,
-  },
-  propRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    borderColor: "rgba(255, 255, 255, 0.04)",
+    padding: 12,
     alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255, 255, 255, 0.04)",
   },
-  propLabel: {
-    fontSize: 12,
-    color: "#8899AA",
-  },
-  propVal: {
-    fontSize: 12,
-    color: "#E8EEFC",
-    fontWeight: "600",
-  },
-  propValMono: {
-    fontSize: 11,
-    color: "#E8EEFC",
+  statLabel: {
+    fontSize: 8,
+    color: "#6F7682",
     fontFamily: "JetBrains Mono",
-    maxWidth: "60%",
-  },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#81ECFF",
     textTransform: "uppercase",
     letterSpacing: 0.8,
-    marginBottom: 10,
-    marginTop: 8,
+    marginBottom: 4,
   },
-  actionsWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 16,
-  },
-  actionBtn: {
-    flex: 1,
-    minWidth: 120,
-    backgroundColor: "rgba(129, 236, 255, 0.1)",
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.25)",
-  },
-  actionBtnText: {
-    fontSize: 11,
+  statVal: {
+    fontSize: 18,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: "#E8EEFC",
+    fontFamily: "JetBrains Mono",
   },
-  secActionBtn: {
-    flex: 1,
-    minWidth: 120,
-    backgroundColor: "rgba(136, 153, 170, 0.08)",
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: "center",
+  warningBanner: {
+    marginHorizontal: 20,
+    marginTop: 10,
+    padding: 12,
+    backgroundColor: "rgba(244, 162, 97, 0.1)",
     borderWidth: 1,
-    borderColor: "rgba(136, 153, 170, 0.2)",
+    borderColor: "rgba(244, 162, 97, 0.3)",
+    borderRadius: 4,
   },
-  secActionBtnText: {
+  warningText: {
     fontSize: 11,
-    fontWeight: "700",
-    color: "#8899AA",
-  },
-  advBtn: {
-    flex: 1,
-    minWidth: 120,
-    backgroundColor: "rgba(244, 162, 97, 0.06)",
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(244, 162, 97, 0.15)",
-  },
-  advBtnText: {
-    fontSize: 11,
-    fontWeight: "700",
     color: "#F4A261",
+    fontFamily: "JetBrains Mono",
+    lineHeight: 16,
   },
-  dangerBtn: {
+  grid: {
     flex: 1,
-    minWidth: 120,
-    backgroundColor: "rgba(255, 107, 107, 0.08)",
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255, 107, 107, 0.2)",
+    flexDirection: "row",
+    gap: 12,
+    padding: 20,
+    paddingTop: 12,
   },
-  dangerBtnText: {
-    fontSize: 11,
+  gridCol: {
+    flex: 1,
+    gap: 8,
+  },
+  sectionHeading: {
+    fontSize: 9,
     fontWeight: "700",
-    color: "#FF6B6B",
+    color: "#6F7682",
+    fontFamily: "Space Grotesk",
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
   },
-  opBtn: {
-    width: "100%",
-    backgroundColor: "rgba(255, 255, 255, 0.03)",
-    borderRadius: 8,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
+  timelineWrap: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
+    borderColor: "rgba(255, 255, 255, 0.04)",
+    borderRadius: 4,
+    padding: 8,
   },
-  opBtnText: {
-    fontSize: 12,
-    color: "#C8D0DC",
-    fontWeight: "500",
+  timelineItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    paddingVertical: 4,
+  },
+  timelineDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    marginTop: 5,
+    flexShrink: 0,
+  },
+  timelineContent: {
+    flex: 1,
+  },
+  timelineText: {
+    fontSize: 9,
+    fontFamily: "JetBrains Mono",
+    color: "#A5ABB8",
+    lineHeight: 14,
   },
   terminal: {
     flex: 1,
-    backgroundColor: "#020810",
-    borderRadius: 8,
+    maxHeight: 160,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.08)",
+    borderColor: "rgba(255, 255, 255, 0.04)",
+    borderRadius: 4,
   },
   terminalLine: {
-    fontSize: 11,
+    fontSize: 9,
     fontFamily: "JetBrains Mono",
-    lineHeight: 16,
-    marginBottom: 4,
+    lineHeight: 14,
+    marginBottom: 2,
   },
-  emptyTerminal: {
-    fontSize: 12,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
-    textAlign: "center",
-    marginTop: 40,
+  runHistoryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 4,
   },
-  tasksList: {
-    gap: 10,
+  refreshBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
-  tasksSummary: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
-    marginBottom: 6,
-  },
-  bucketSection: {
-    gap: 6,
-    marginBottom: 10,
-  },
-  bucketTitle: {
-    fontSize: 10,
+  refreshBtnText: {
+    fontSize: 8,
     color: "#81ECFF",
+    fontFamily: "JetBrains Mono",
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    letterSpacing: 0.5,
   },
-  taskCard: {
-    backgroundColor: "#080F18",
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.05)",
-    gap: 4,
+  runHistoryList: {
+    flex: 1,
+    maxHeight: 200,
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
+    borderRadius: 4,
+    padding: 8,
   },
-  taskTitle: {
-    fontSize: 12,
-    color: "#E8EEFC",
-    fontWeight: "600",
-    fontFamily: "JetBrains Mono",
+  runItem: {
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.03)",
   },
-  taskMeta: {
-    fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+  runItemRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
-  taskState: {
-    fontSize: 10,
-    fontWeight: "700",
-    fontFamily: "JetBrains Mono",
-  },
-  taskDesc: {
-    fontSize: 11,
-    color: "#8899AA",
-    lineHeight: 15,
-  },
-  emptyTasks: {
-    fontSize: 11,
-    color: "rgba(136, 153, 170, 0.5)",
-    fontFamily: "JetBrains Mono",
-    paddingLeft: 8,
-  },
-  runsList: {
-    gap: 8,
-  },
-  runCard: {
-    backgroundColor: "#080F18",
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.05)",
-    gap: 6,
-  },
-  runId: {
-    fontSize: 12,
+  runTaskId: {
+    fontSize: 9,
     color: "#81ECFF",
-    fontWeight: "600",
     fontFamily: "JetBrains Mono",
+    fontWeight: "600",
   },
   runStatus: {
-    fontSize: 10,
+    fontSize: 8,
     fontWeight: "700",
     fontFamily: "JetBrains Mono",
   },
   runSummary: {
-    fontSize: 11,
+    fontSize: 8,
     color: "#8899AA",
-    lineHeight: 15,
-  },
-  runFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    fontFamily: "JetBrains Mono",
     marginTop: 2,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.03)",
-    paddingTop: 4,
   },
-  runTime: {
-    fontSize: 10,
+  runMeta: {
+    fontSize: 8,
     color: "rgba(136, 153, 170, 0.4)",
     fontFamily: "JetBrains Mono",
+    marginTop: 2,
   },
-  runDuration: {
-    fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
-  },
-  promptForm: {
-    gap: 12,
-  },
-  fieldLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#8899AA",
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  promptArea: {
-    backgroundColor: "#080F18",
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 12,
-    color: "#E8EEFC",
-    minHeight: 140,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
-    fontFamily: "JetBrains Mono",
-    lineHeight: 18,
-  },
-  submitBtn: {
-    backgroundColor: "#81ECFF",
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: "center",
-    marginTop: 10,
-  },
-  submitText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#080F18",
-  },
-  empty: {
-    fontSize: 12,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
-    textAlign: "center",
-    paddingVertical: 20,
-  },
-  errorText: {
-    color: "#FF716C",
-    fontSize: 13,
-    textAlign: "center",
-    marginBottom: 10,
-  },
-  row: {
+  footer: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
     alignItems: "center",
+    gap: 10,
+    padding: 16,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.05)",
+    backgroundColor: "#080F18",
+  },
+  actionsBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.3)",
+    borderRadius: 4,
+  },
+  actionsBtnText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#81ECFF",
+    fontFamily: "JetBrains Mono",
+    letterSpacing: 0.8,
+  },
+  ghostBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  ghostBtnText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
+    letterSpacing: 0.8,
+  },
+  emptyText: {
+    fontSize: 10,
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
+    paddingVertical: 8,
+    textAlign: "center",
   },
 });
