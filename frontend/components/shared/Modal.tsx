@@ -84,6 +84,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
+    // @ts-ignore - web-only backdrop-filter
+    backdropFilter: "blur(12px)",
+    WebkitBackdropFilter: "blur(12px)",
   },
   sheet: {
     backgroundColor: "#080F18",
@@ -108,6 +111,11 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: "#81ECFF",
     opacity: 0.8,
+    shadowColor: "#81ECFF",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
+    elevation: 5,
   },
   header: {
     flexDirection: "row",

@@ -34,6 +34,8 @@ import {
   ClockIcon,
   GitBranchIcon,
   RefreshIcon,
+  GlobeIcon,
+  LockIcon,
 } from "@/components/icons/Icons";
 import type { Agent, AgentState, SysInfo, ToolStatus, GitProject } from "@/types";
 
@@ -396,7 +398,6 @@ export default function Dashboard() {
                 showsVerticalScrollIndicator={false}
               >
                 {/* GitHub Authentication */}
-                <Text style={styles.sidebarTitle}>Authentication</Text>
                 <View style={[styles.sidebarSection, styles.sidebarSectionAlt]}>
                   {ghUser ? (
                     <View style={styles.githubProfile}>
@@ -534,7 +535,7 @@ export default function Dashboard() {
                 <View style={[styles.sectionLabel, { marginTop: 14 }]}>
                   <ClockIcon size={12} />
                   <Text style={styles.sectionLabelTitle}>Sessions</Text>
-                  <Text style={styles.sectionLabelBadge}>{agents.length}</Text>
+                  <Text style={styles.sectionLabelBadge}>({agents.length})</Text>
                 </View>
                 <View style={styles.sidebarSection}>
                   {agents.map((a) => {
@@ -647,8 +648,8 @@ export default function Dashboard() {
                   <View className="log-header" style={styles.logHeader}>
                     <View className="log-title" style={styles.logTitle}>
                       <Text style={{ color: "#81ECFF", marginRight: 6 }}>⚡</Text>
-                      <Text style={styles.logTitleText}>EVENT LOG</Text>
-                      <Text style={styles.logCountText}>{filteredLogs.length} events</Text>
+                      <Text style={styles.logTitleText}>Event Log</Text>
+                      <Text style={styles.logCountText}>{filteredLogs.length}</Text>
                     </View>
                     <View className="log-controls" style={styles.logControls}>
                       <Pressable
@@ -805,15 +806,24 @@ export default function Dashboard() {
                             </View>
                           ) : null}
                           <View style={styles.cardIconRow}>
-                            <Text style={[styles.iconStat, isActive && { color: "#10B981" }]}>
-                              🌐 {isActive ? "ACTIVE" : "OFFLINE"}
-                            </Text>
-                            <Text style={[styles.iconStat, (state?.history || []).length > 0 && { color: "#10B981" }]}>
-                              📝 {(state?.history || []).length} done
-                            </Text>
-                            <Text style={[styles.iconStat, isActive && { color: "#ECC94B" }]}>
-                              🔒 {isActive ? "LOCK_OK" : "UNSECURED"}
-                            </Text>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                              <GlobeIcon size={8} color={isActive ? "#10B981" : "#6F7682"} />
+                              <Text style={[styles.iconStat, isActive && { color: "#10B981" }]}>
+                                {isActive ? "ACTIVE" : "OFFLINE"}
+                              </Text>
+                            </View>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                              <DocumentIcon size={8} color={(state?.history || []).length > 0 ? "#10B981" : "#6F7682"} />
+                              <Text style={[styles.iconStat, (state?.history || []).length > 0 && { color: "#10B981" }]}>
+                                {(state?.history || []).length} done
+                              </Text>
+                            </View>
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                              <LockIcon size={8} color={isActive ? "#ECC94B" : "#6F7682"} />
+                              <Text style={[styles.iconStat, isActive && { color: "#ECC94B" }]}>
+                                {isActive ? "LOCK_OK" : "UNSECURED"}
+                              </Text>
+                            </View>
                           </View>
                           <View style={styles.cardMetaRow}>
                             <Text style={styles.cardMetaText}>ROOM: {(state?.room || "WORKSPACE").toUpperCase()}</Text>

@@ -136,8 +136,8 @@ export default function Header() {
           <View style={styles.verticalSep} />
 
           {/* Connection status */}
-          <View style={styles.connStatus}>
-            <View style={styles.statusDot} />
+            <View style={styles.connStatus}>
+            <View className="pulse" style={styles.statusDot} />
             <Text style={styles.statusText}>{t("header.connected")}</Text>
             <Text style={styles.aiLabel}>
               {t("header.ai")}: <Text style={styles.aiOn}>{t("header.on")}</Text>
