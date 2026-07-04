@@ -95,7 +95,7 @@ export default function DeskGrid() {
                 },
               ]}
             >
-              <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
+              <Image source={{ uri: avatarUrl }} style={styles.avatarImg} resizeMode="contain" />
               <Text style={[styles.agentIdText, { color: isActive ? color : "#8899AA" }]} numberOfLines={1}>
                 {agent.id}
               </Text>
@@ -182,6 +182,7 @@ const styles = StyleSheet.create({
     gap: 32,
     padding: 24,
     justifyContent: "center",
+    transform: [{ perspective: 900 }],
   },
   deskCard: {
     width: 140,
@@ -256,7 +257,6 @@ const styles = StyleSheet.create({
   avatarImg: {
     width: 48,
     height: 48,
-    resizeMode: "contain",
   },
   agentIdText: {
     fontSize: 12,
@@ -267,6 +267,7 @@ const styles = StyleSheet.create({
   workstation: {
     width: 140,
     alignItems: "center",
+    transform: [{ perspective: 900 }, { rotateX: "8deg" }],
   },
   monitorWrap: {
     width: "100%",
@@ -310,11 +311,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     alignItems: "center",
     marginTop: 1,
+    backgroundColor: "#0c1e2c",
   },
   keyboard: {
     width: 50,
     height: 8,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    backgroundColor: "rgba(129, 236, 255, 0.07)",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.12)",
     borderRadius: 1,
   },
   mug: {
@@ -323,11 +327,18 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 215, 9, 0.12)",
     borderWidth: 1,
     borderColor: "rgba(255, 215, 9, 0.25)",
+    shadowColor: "rgba(255, 215, 9, 0.15)",
+    shadowOffset: { width: 0, height: 0 },
+    shadowRadius: 6,
+    shadowOpacity: 1,
   },
   deskLedge: {
     width: 140,
     height: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    backgroundColor: "#070e18",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.07)",
+    borderTopWidth: 0,
     marginTop: 1,
   },
   statusRow: {

@@ -312,13 +312,19 @@ const styles = StyleSheet.create({
   inlineBtnText: {
     fontSize: 9,
     fontWeight: "700",
-    color: "#A5ABB8",
+    color: "#81ECFF",
     fontFamily: "Space Grotesk",
     letterSpacing: 0.6,
+    textTransform: "uppercase",
   },
   inlineTip: {
     opacity: 0.4,
     marginLeft: 2,
+  },
+  inlineBtnGhost: {
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.25)",
+    backgroundColor: "transparent",
   },
   dropdownWrapper: {
     position: "relative",

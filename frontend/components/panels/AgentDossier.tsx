@@ -132,7 +132,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
             </View>
             <View style={styles.timelineWrap}>
               <ScrollView showsVerticalScrollIndicator={false}>
-                <View style={styles.timelineLine} pointerEvents="none" />
+                <View style={[styles.timelineLine, { pointerEvents: "none" as any }]} />
                 {timelineEntries.length === 0 ? (
                   <Text style={styles.emptyText}>No operation log entries recorded yet.</Text>
                 ) : (

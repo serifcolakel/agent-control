@@ -16,7 +16,7 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: "#080F18" },
           }}
         />
-        <View style={styles.neonEdge} pointerEvents="none" />
+        <View style={[styles.neonEdge, { pointerEvents: "none" as any }]} />
         <ModalRenderer />
       </View>
     </SafeAreaProvider>
