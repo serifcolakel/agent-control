@@ -70,6 +70,7 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
 
   // Git Repo Sync
   const [gitRepo, setGitRepo] = useState("");
+  const [showGitSection, setShowGitSection] = useState(false);
   const [gitBranch, setGitBranch] = useState("main");
   const [gitTargetDir, setGitTargetDir] = useState("");
   const [gitSyncStatus, setGitSyncStatus] = useState("Ready");
@@ -551,6 +552,7 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
         </CtrlRow>
 
         {/* Git Integration */}
+        {showGitSection && (
         <View style={styles.gitContainer}>
           <View style={styles.gitHeader}>
             <Text style={styles.gitHeaderIcon}>⎇</Text>
@@ -597,6 +599,13 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
             <Text style={styles.gitSyncStatus}>{gitSyncStatus}</Text>
           </View>
         </View>
+        )}
+
+        <Pressable style={styles.gitToggleBtn} onPress={() => setShowGitSection(!showGitSection)}>
+          <Text style={styles.gitToggleBtnText}>
+            {showGitSection ? "− HIDE GIT SYNC" : "+ GIT SYNC"}
+          </Text>
+        </Pressable>
       </ScrollView>
 
       {/* ─── COL 3: Task Source + Prompt + Skills ─── */}
@@ -1099,6 +1108,17 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#8899AA",
     fontFamily: "JetBrains Mono",
+  },
+  gitToggleBtn: {
+    marginTop: 8,
+    paddingVertical: 4,
+  },
+  gitToggleBtnText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#81ECFF",
+    fontFamily: "JetBrains Mono",
+    letterSpacing: 0.8,
   },
 
   // Run Without Tasks toggle
