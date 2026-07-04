@@ -16,7 +16,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   InfoBadge,
-  CrossIcon,
 } from "@/components/icons/Icons";
 
 export default function Header() {
@@ -68,6 +67,18 @@ export default function Header() {
     if (typeof window !== "undefined") window.location.reload();
   };
 
+  const inlineButton = (icon: React.ReactNode, label: string, onPress: () => void, tip = false) => (
+    <Pressable style={styles.inlineBtn} onPress={onPress}>
+      <View style={styles.inlineBtnIcon}>{icon}</View>
+      <Text style={styles.inlineBtnText}>{label}</Text>
+      {tip && (
+        <View style={styles.inlineTip}>
+          <InfoBadge size={10} />
+        </View>
+      )}
+    </Pressable>
+  );
+
   return (
     <View className="app-header" style={styles.header}>
       {/* Brand */}
@@ -91,51 +102,55 @@ export default function Header() {
             <Text style={styles.langText}>{lang.toUpperCase()}</Text>
           </Pressable>
 
-          {/* Dropdown trigger */}
-          <View style={styles.dropdownWrapper}>
-            <Pressable
-              style={[styles.menuBtn, dropdownOpen && styles.menuBtnActive]}
-              onPress={() => setDropdownOpen((v) => !v)}
-            >
-                <HamburgerIcon size={10} color="#81ECFF" />
-              <Text style={styles.menuBtnText}>{t("header.consoleMenu")} ▾</Text>
-            </Pressable>
+          {/* Desktop: inline action buttons */}
+          {isDesktop && (
+            <View style={styles.inlineActions}>
+              {inlineButton(<PlusIcon size={10} />, t("header.controlPlane"), () => handleMenuSelect("control-plane"), true)}
+              {inlineButton(<GearIcon size={10} />, t("header.configure"), () => handleMenuSelect("settings"), true)}
+              {inlineButton(<EditIcon size={10} />, t("header.promptEditor"), () => handleMenuSelect("prompt-editor"), true)}
+              {inlineButton(<GitProjectsIcon size={10} />, t("header.gitProjects"), () => handleMenuSelect("git-projects"), true)}
+              {inlineButton(<LightningIcon size={10} />, "Hooks", () => handleMenuSelect("hooks"))}
+              {inlineButton(<ResetIcon size={10} />, t("header.reset"), handleResetDashboard)}
+              {inlineButton(<ChevronLeftIcon size={10} />, t("header.leftPanel"), () => { toggleSidebar(); }, false)}
+              {inlineButton(<ChevronRightIcon size={10} />, t("header.rightPanel"), () => { toggleRightSidebar(); }, false)}
+            </View>
+          )}
 
-            {dropdownOpen && (
-              <>
-                {/* Backdrop to close */}
-                <Pressable style={styles.dropdownBackdrop} onPress={() => setDropdownOpen(false)} />
-                <View style={styles.dropdown}>
-                  <DropdownItem icon={<PlusIcon size={10} />} label={t("header.controlPlane")} onPress={() => handleMenuSelect("control-plane")} tip />
-                  <DropdownItem icon={<GearIcon size={10} />} label={t("header.configure")} onPress={() => handleMenuSelect("settings")} tip />
-                  <DropdownItem icon={<EditIcon size={10} />} label={t("header.promptEditor")} onPress={() => handleMenuSelect("prompt-editor")} tip />
-                  <DropdownItem icon={<GitProjectsIcon size={10} />} label={t("header.gitProjects")} onPress={() => handleMenuSelect("git-projects")} tip />
-                  <DropdownItem icon={<LightningIcon size={10} />} label="⚡ Hooks" onPress={() => handleMenuSelect("hooks")} />
-                  <View style={styles.dropdownDivider} />
-                  <DropdownItem icon={<ResetIcon size={10} />} label={t("header.reset")} onPress={handleResetDashboard} />
-                  <View style={styles.dropdownDivider} />
-                  <DropdownItem
-                    icon={<ChevronLeftIcon size={10} />}
-                    label={t("header.leftPanel")}
-                    onPress={() => { setDropdownOpen(false); toggleSidebar(); }}
-                    active={sidebarOpen}
-                  />
-                  <DropdownItem
-                    icon={<ChevronRightIcon size={10} />}
-                    label={t("header.rightPanel")}
-                    onPress={() => { setDropdownOpen(false); toggleRightSidebar(); }}
-                    active={rightSidebarOpen}
-                  />
-                </View>
-              </>
-            )}
-          </View>
+          {/* Mobile: dropdown trigger */}
+          {!isDesktop && (
+            <View style={styles.dropdownWrapper}>
+              <Pressable
+                style={[styles.menuBtn, dropdownOpen && styles.menuBtnActive]}
+                onPress={() => setDropdownOpen((v) => !v)}
+              >
+                <HamburgerIcon size={10} color="#81ECFF" />
+                <Text style={styles.menuBtnText}>{t("header.consoleMenu")} ▾</Text>
+              </Pressable>
+              {dropdownOpen && (
+                <>
+                  <Pressable style={styles.dropdownBackdrop} onPress={() => setDropdownOpen(false)} />
+                  <View style={styles.dropdown}>
+                    <DropdownItem icon={<PlusIcon size={10} />} label={t("header.controlPlane")} onPress={() => handleMenuSelect("control-plane")} tip />
+                    <DropdownItem icon={<GearIcon size={10} />} label={t("header.configure")} onPress={() => handleMenuSelect("settings")} tip />
+                    <DropdownItem icon={<EditIcon size={10} />} label={t("header.promptEditor")} onPress={() => handleMenuSelect("prompt-editor")} tip />
+                    <DropdownItem icon={<GitProjectsIcon size={10} />} label={t("header.gitProjects")} onPress={() => handleMenuSelect("git-projects")} tip />
+                    <DropdownItem icon={<LightningIcon size={10} />} label="⚡ Hooks" onPress={() => handleMenuSelect("hooks")} />
+                    <View style={styles.dropdownDivider} />
+                    <DropdownItem icon={<ResetIcon size={10} />} label={t("header.reset")} onPress={handleResetDashboard} />
+                    <View style={styles.dropdownDivider} />
+                    <DropdownItem icon={<ChevronLeftIcon size={10} />} label={t("header.leftPanel")} onPress={() => { setDropdownOpen(false); toggleSidebar(); }} active={sidebarOpen} />
+                    <DropdownItem icon={<ChevronRightIcon size={10} />} label={t("header.rightPanel")} onPress={() => { setDropdownOpen(false); toggleRightSidebar(); }} active={rightSidebarOpen} />
+                  </View>
+                </>
+              )}
+            </View>
+          )}
 
           {/* Separator */}
           <View style={styles.verticalSep} />
 
           {/* Connection status */}
-            <View style={styles.connStatus}>
+          <View style={styles.connStatus}>
             <View className="pulse" style={styles.statusDot} />
             <Text style={styles.statusText}>{t("header.connected")}</Text>
             <Text style={styles.aiLabel}>
@@ -274,6 +289,36 @@ const styles = StyleSheet.create({
     color: "#A5ABB8",
     fontFamily: "Space Grotesk",
     letterSpacing: 0.8,
+  },
+  inlineActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  inlineBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    cursor: "pointer" as any,
+  },
+  inlineBtnIcon: {
+    width: 14,
+    height: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inlineBtnText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#A5ABB8",
+    fontFamily: "Space Grotesk",
+    letterSpacing: 0.6,
+  },
+  inlineTip: {
+    opacity: 0.4,
+    marginLeft: 2,
   },
   dropdownWrapper: {
     position: "relative",
