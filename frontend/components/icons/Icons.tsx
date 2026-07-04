@@ -174,3 +174,81 @@ export function ChevronDownIcon({ size = 10, color = "#6F7682" }) {
     </Svg>
   );
 }
+
+export function SaveIcon({ size = 11, color = "#10B981" }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5">
+      <Path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function DuplicateIcon({ size = 10, color = "#A5ABB8" }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+      <Rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <Path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+    </Svg>
+  );
+}
+
+export function TrashIcon({ size = 11, color = "#FF716C" }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+      <Path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function TerminalIcon({ size = 11, color = "#A5ABB8" }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+      <Polyline points="4 17 10 11 4 5" strokeLinecap="round" strokeLinejoin="round" />
+      <Line x1="12" y1="19" x2="20" y2="19" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function AnthropicIcon({ size = 11, color = "#A5ABB8" }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+      <Path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function BanIcon({ size = 11, color = "#A5ABB8" }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+      <Circle cx="12" cy="12" r="10" />
+      <Line x1="4.93" y1="4.93" x2="19.07" y2="19.07" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+// Classic closed folder
+export function FolderIcon({ size = 12, color = "#4A6480" }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+      <Path
+        d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+// Open folder (for parent / active navigation)
+export function FolderOpenIcon({ size = 12, color = "#81ECFF" }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+      <Path
+        d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path d="M2 10h20" strokeLinecap="round" />
+    </Svg>
+  );
+}

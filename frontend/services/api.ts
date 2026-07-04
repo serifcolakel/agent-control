@@ -198,8 +198,8 @@ export async function getHooks(agentId?: string, signal?: AbortSignal): Promise<
   return res?.items || [];
 }
 
-export function getDirectories(path?: string, signal?: AbortSignal): Promise<DirEntry[]> {
-  return request<DirEntry[]>('GET', '/api/fs/dirs', undefined, path !== undefined ? { path } : undefined, signal);
+export function getDirectories(path?: string, signal?: AbortSignal): Promise<any> {
+  return request<any>('GET', '/api/fs/dirs', undefined, path !== undefined ? { path } : undefined, signal);
 }
 
 export function resolveCliPath(tool?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
@@ -209,10 +209,14 @@ export function resolveCliPath(tool?: string, signal?: AbortSignal): Promise<Rec
   );
 }
 
-export function getCliModels(cmd?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+export function getCliModels(tool?: string, provider?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
   return request<Record<string, unknown>>(
     'GET', '/api/cli-models', undefined,
-    cmd !== undefined ? { cmd } : undefined, signal,
+    {
+      ...(tool !== undefined ? { tool } : {}),
+      ...(provider !== undefined ? { provider } : {}),
+    },
+    signal,
   );
 }
 

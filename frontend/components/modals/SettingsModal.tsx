@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useUiStore } from "@/stores/uiStore";
 import {
   View,
   Text,
@@ -7,6 +8,7 @@ import {
   Pressable,
   StyleSheet,
   ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
 import {
   getSettings,
@@ -86,6 +88,9 @@ function rowsToRecord(rows: KvRowState[]): Record<string, string> {
 }
 
 export default function SettingsModal({ onClose }: Props) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 992;
+  const openModal = useUiStore((s) => s.openModal);
   const [settingsRows, setSettingsRows] = useState<KvRowState[]>([]);
   const [secretsRows, setSecretsRows] = useState<KvRowState[]>([]);
   const [cliTools, setCliTools] = useState<CliToolState[]>([]);
@@ -229,7 +234,7 @@ export default function SettingsModal({ onClose }: Props) {
   };
 
   const handleOpenInspector = () => {
-    loadAll();
+    openModal("runtime-inspector");
   };
 
   const maskSecret = (val: unknown): string => {
@@ -249,9 +254,20 @@ export default function SettingsModal({ onClose }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.grid}>
+      <View style={[styles.grid, !isDesktop && styles.gridMobile]}>
         {/* ─── Left Column ─── */}
-        <View style={styles.col}>
+        <ScrollView
+          style={[
+            styles.col,
+            !isDesktop && {
+              borderRightWidth: 0,
+              borderBottomWidth: 1,
+              borderBottomColor: "rgba(255, 255, 255, 0.05)",
+            },
+          ]}
+          contentContainerStyle={{ paddingBottom: 24 }}
+          showsVerticalScrollIndicator={false}
+        >
           {/* Runtime Settings */}
           <View style={styles.labelRow}>
             <Text style={styles.label}>Runtime Settings</Text>
@@ -276,7 +292,7 @@ export default function SettingsModal({ onClose }: Props) {
               <Text style={{ fontWeight: "700" }}> Note:</Text> No application-level integration is required or provided for external tools like Linear or GitHub. Your selected CLI agents must handle their own authentication and integration; these settings simply inject the plain text values into the prompt sent to the CLI.
             </Text>
           </View>
-          <View style={styles.kvList}>
+          <ScrollView style={styles.kvList} nestedScrollEnabled={true}>
             {settingsRows.map((row) => (
               <View key={row.id} style={styles.kvRow}>
                 <TextInput
@@ -306,7 +322,7 @@ export default function SettingsModal({ onClose }: Props) {
                 </Pressable>
               </View>
             ))}
-          </View>
+          </ScrollView>
           <Pressable style={styles.addBtn} onPress={addSettingRow}>
             <Text style={styles.addBtnIcon}>+</Text>
             <Text style={styles.addBtnText}>ADD SETTING</Text>
@@ -317,7 +333,7 @@ export default function SettingsModal({ onClose }: Props) {
             <Text style={styles.label}>Secrets</Text>
             <InfoBadge size={10} />
           </View>
-          <View style={styles.kvList}>
+          <ScrollView style={styles.kvList} nestedScrollEnabled={true}>
             {secretsRows.map((row) => (
               <View key={row.id} style={styles.kvRow}>
                 <TextInput
@@ -347,7 +363,7 @@ export default function SettingsModal({ onClose }: Props) {
                 </Pressable>
               </View>
             ))}
-          </View>
+          </ScrollView>
           <Pressable style={styles.addBtn} onPress={addSecretRow}>
             <Text style={styles.addBtnIcon}>+</Text>
             <Text style={styles.addBtnText}>ADD SECRET</Text>
@@ -357,7 +373,7 @@ export default function SettingsModal({ onClose }: Props) {
           <Text style={[styles.label, { marginTop: 12 }]}>
             CLI Tools Configuration
           </Text>
-          <View style={styles.cliToolsBox}>
+          <ScrollView style={styles.cliToolsBox} nestedScrollEnabled={true}>
             {cliTools.map((tool) => (
               <View key={tool.id} style={styles.cliToolRow}>
                 <Text style={styles.cliToolName}>{tool.name}</Text>
@@ -383,7 +399,7 @@ export default function SettingsModal({ onClose }: Props) {
                 />
               </View>
             ))}
-          </View>
+          </ScrollView>
 
           {/* Action buttons */}
           {statusMsg && (
@@ -421,10 +437,10 @@ export default function SettingsModal({ onClose }: Props) {
               <Text style={styles.actionGhostText}>TEST NOTIFY</Text>
             </Pressable>
           </View>
-        </View>
+        </ScrollView>
 
         {/* ─── Right Column ─── */}
-        <View style={[styles.col, styles.colRight]}>
+        <View style={[styles.col, styles.colRight, !isDesktop && { borderLeftWidth: 0 }]}>
           <View style={styles.labelRow}>
             <Text style={styles.label}>Runtime Inspector</Text>
             <InfoBadge size={10} />
@@ -524,6 +540,9 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     minHeight: 0,
+  },
+  gridMobile: {
+    flexDirection: "column",
   },
   col: {
     flex: 1,

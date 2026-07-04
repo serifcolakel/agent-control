@@ -49,17 +49,31 @@ export default function Header() {
     initSettings();
   }, []);
 
-  const inlineButton = (icon: React.ReactNode, label: string, onPress: () => void, tip = false) => (
-    <Pressable style={styles.inlineBtn} onPress={onPress}>
-      <View style={styles.inlineBtnIcon}>{icon}</View>
-      <Text style={styles.inlineBtnText}>{label}</Text>
-      {tip && (
-        <View style={styles.inlineTip}>
-          <InfoBadge size={10} />
-        </View>
-      )}
-    </Pressable>
-  );
+  const inlineButton = (
+    icon: React.ReactNode,
+    label: string,
+    onPress: () => void,
+    variant: "ghost" | "secondary" = "ghost",
+    tip = false
+  ) => {
+    const isGhost = variant === "ghost";
+    return (
+      <Pressable
+        style={[styles.inlineBtn, isGhost ? styles.inlineBtnGhost : styles.inlineBtnSecondary]}
+        onPress={onPress}
+      >
+        <View style={styles.inlineBtnIcon}>{icon}</View>
+        <Text style={[styles.inlineBtnText, { color: isGhost ? "#81ECFF" : "#A5ABB8" }]}>
+          {label}
+        </Text>
+        {tip && (
+          <View style={styles.inlineTip}>
+            <InfoBadge size={10} />
+          </View>
+        )}
+      </Pressable>
+    );
+  };
 
   const handleMenuSelect = (modalType: string) => {
     setDropdownOpen(false);
@@ -87,10 +101,14 @@ export default function Header() {
           <Image source={{ uri: logoUrl }} style={styles.brandIcon as any} resizeMode="contain" />
         </View>
         <Text style={styles.brandName}>AGENT CONTROL</Text>
-        <View style={styles.brandSep} />
-        <Text style={styles.brandSub}>
-          {t("header.operationsConsole")} v0.1
-        </Text>
+        {isDesktop && (
+          <>
+            <View style={styles.brandSep} />
+            <Text style={styles.brandSub}>
+              {t("header.operationsConsole")} v0.1
+            </Text>
+          </>
+        )}
       </View>
 
       {/* Right actions */}
@@ -105,14 +123,14 @@ export default function Header() {
           {/* Desktop: inline action buttons (matching reference .actions-dropdown .dropdown-content on wide screens) */}
           {isDesktop && (
             <View style={styles.inlineActions}>
-              {inlineButton(<PlusIcon size={10} />, t("header.controlPlane"), () => handleMenuSelect("control-plane"), true)}
-              {inlineButton(<GearIcon size={10} />, t("header.configure"), () => handleMenuSelect("settings"), true)}
-              {inlineButton(<EditIcon size={10} />, t("header.promptEditor"), () => handleMenuSelect("prompt-editor"), true)}
-              {inlineButton(<GitProjectsIcon size={10} />, t("header.gitProjects"), () => handleMenuSelect("git-projects"), true)}
-              {inlineButton(<LightningIcon size={10} />, "Hooks", () => handleMenuSelect("hooks"))}
-              {inlineButton(<ResetIcon size={10} />, t("header.reset"), handleResetDashboard)}
-              {inlineButton(<ChevronLeftIcon size={10} />, t("header.leftPanel"), () => { toggleSidebar(); }, false)}
-              {inlineButton(<ChevronRightIcon size={10} />, t("header.rightPanel"), () => { toggleRightSidebar(); }, false)}
+              {inlineButton(<PlusIcon size={10} color="#81ECFF" />, t("header.controlPlane"), () => handleMenuSelect("control-plane"), "ghost", true)}
+              {inlineButton(<GearIcon size={10} color="#81ECFF" />, t("header.configure"), () => handleMenuSelect("settings"), "ghost", true)}
+              {inlineButton(<EditIcon size={10} color="#81ECFF" />, t("header.promptEditor"), () => handleMenuSelect("prompt-editor"), "ghost", true)}
+              {inlineButton(<GitProjectsIcon size={10} color="#81ECFF" />, t("header.gitProjects"), () => handleMenuSelect("git-projects"), "ghost", true)}
+              {inlineButton(<LightningIcon size={10} color="#A5ABB8" />, "Hooks", () => handleMenuSelect("hooks"), "secondary")}
+              {inlineButton(<ResetIcon size={10} color="#A5ABB8" />, t("header.reset"), handleResetDashboard, "secondary")}
+              {inlineButton(<ChevronLeftIcon size={10} color="#A5ABB8" />, t("header.leftPanel"), () => { toggleSidebar(); }, "secondary", false)}
+              {inlineButton(<ChevronRightIcon size={10} color="#A5ABB8" />, t("header.rightPanel"), () => { toggleRightSidebar(); }, "secondary", false)}
             </View>
           )}
 
@@ -138,8 +156,8 @@ export default function Header() {
                     <View style={styles.dropdownDivider} />
                     <DropdownItem icon={<ResetIcon size={10} />} label={t("header.reset")} onPress={handleResetDashboard} />
                     <View style={styles.dropdownDivider} />
-                    <DropdownItem icon={<ChevronLeftIcon size={10} />} label={t("header.leftPanel")} onPress={() => { setDropdownOpen(false); toggleSidebar(); }} active={sidebarOpen} />
-                    <DropdownItem icon={<ChevronRightIcon size={10} />} label={t("header.rightPanel")} onPress={() => { setDropdownOpen(false); toggleRightSidebar(); }} active={rightSidebarOpen} />
+                    <DropdownItem icon={<ChevronLeftIcon size={10} />} label={t("header.leftPanel")} onPress={() => { setDropdownOpen(false); openModal("left-panel"); }} />
+                    <DropdownItem icon={<ChevronRightIcon size={10} />} label={t("header.rightPanel")} onPress={() => { setDropdownOpen(false); openModal("right-panel"); }} />
                   </View>
                 </>
               )}
@@ -231,9 +249,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     padding: 2,
     backgroundColor: "rgba(129, 236, 255, 0.25)",
-    shadowColor: "rgba(129, 236, 255, 0.25)",
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 10,
+    boxShadow: "0px 0px 10px rgba(129, 236, 255, 0.25)",
     marginRight: 8,
     justifyContent: "center",
     alignItems: "center",
@@ -293,14 +309,15 @@ const styles = StyleSheet.create({
   inlineActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
+    gap: 6,
   },
   inlineBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
+    gap: 6,
+    paddingHorizontal: 10,
     paddingVertical: 6,
+    borderWidth: 1,
     cursor: "pointer" as any,
   },
   inlineBtnIcon: {
@@ -310,20 +327,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   inlineBtnText: {
-    fontSize: 9,
+    fontSize: 9.5,
     fontWeight: "700",
-    color: "#81ECFF",
     fontFamily: "Space Grotesk",
-    letterSpacing: 0.6,
+    letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   inlineTip: {
-    opacity: 0.4,
+    opacity: 0.5,
     marginLeft: 2,
   },
   inlineBtnGhost: {
-    borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.25)",
+    backgroundColor: "transparent",
+  },
+  inlineBtnSecondary: {
+    borderColor: "rgba(255, 255, 255, 0.1)",
     backgroundColor: "transparent",
   },
   dropdownWrapper: {
@@ -371,11 +390,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129, 236, 255, 0.18)",
     paddingVertical: 6,
     zIndex: 999,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.6,
-    shadowRadius: 20,
-    elevation: 20,
+    boxShadow: "0px 8px 20px rgba(0, 0, 0, 0.6)",
   },
   dropdownItem: {
     flexDirection: "row",

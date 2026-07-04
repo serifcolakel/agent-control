@@ -1,4 +1,5 @@
-import { View, Text, StyleSheet, Pressable, Image } from "react-native";
+import { View, Text, StyleSheet, Pressable, Image, Platform } from "react-native";
+import { useState, useCallback } from "react";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 
@@ -6,6 +7,7 @@ export default function DeskGrid() {
   const agents = useAgentStore((s) => s.agents);
   const agentStates = useAgentStore((s) => s.agentStates);
   const openModal = useUiStore((s) => s.openModal);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const hexToRgb = (hex: string) => {
     if (!hex || hex.length < 7) return "8,180,220";
@@ -15,6 +17,9 @@ export default function DeskGrid() {
     return isNaN(r) || isNaN(g) || isNaN(b) ? "8,180,220" : `${r},${g},${b}`;
   };
 
+  const handlePointerEnter = useCallback((id: string) => setHoveredId(id), []);
+  const handlePointerLeave = useCallback(() => setHoveredId(null), []);
+
   return (
     <View className="desk-container" style={styles.grid}>
       {agents.map((agent, idx) => {
@@ -23,6 +28,7 @@ export default function DeskGrid() {
         const color = agent.color || "#81ECFF";
         const rgb = hexToRgb(color);
         const status = (state?.status || "Offline").toUpperCase();
+        const showTooltip = hoveredId === agent.id;
 
         const screenLines = isActive
           ? [`▶ ${agent.id}`, `▸ WORKING`, state?.task_id || "SYS_OK"]
@@ -43,41 +49,44 @@ export default function DeskGrid() {
               { animationDelay } as any,
             ]}
             onPress={() => openModal("agent-dossier", { id: agent.id })}
+            onPointerEnter={Platform.OS === "web" ? () => handlePointerEnter(agent.id) : undefined}
+            onPointerLeave={Platform.OS === "web" ? handlePointerLeave : undefined}
+            onPressIn={Platform.OS !== "web" ? () => handlePointerEnter(agent.id) : undefined}
+            onPressOut={Platform.OS !== "web" ? handlePointerLeave : undefined}
           >
             {/* Hover Tooltip */}
-            <View className="desk-tooltip" style={styles.tooltip}>
-              <Text className="tooltip-tag" style={styles.tooltipTag}>
-                {isActive ? "■ ACTIVE NODE" : "□ STANDBY"} · DESK {idx + 1}
-              </Text>
-              <Text style={styles.tooltipTask} numberOfLines={3}>
-                {state?.task || "Awaiting directives..."}
-              </Text>
-              {state?.task_id ? (
-                <Text style={styles.tooltipId}>&gt;_ {state.task_id}</Text>
-              ) : null}
-              <View style={styles.tooltipStatusRow}>
-                <View
-                  style={[
-                    styles.tooltipDot,
-                    {
-                      backgroundColor: isActive ? color : "#444",
-                      ...(isActive ? {
-                        shadowColor: color,
-                        shadowOffset: { width: 0, height: 0 },
-                        shadowRadius: 6,
-                        shadowOpacity: 1,
-                      } : {}),
-                    },
-                  ]}
-                />
-                <Text style={[styles.tooltipStatusText, { color: isActive ? color : "#8899AA" }]}>
-                  {status}
+            {showTooltip && (
+              <View style={styles.tooltip}>
+                <Text style={styles.tooltipTag}>
+                  {isActive ? "■ ACTIVE NODE" : "□ STANDBY"} · DESK {idx + 1}
                 </Text>
-                <Text style={styles.tooltipDone}>
-                  {(state?.history || []).length} done
+                <Text style={styles.tooltipTask} numberOfLines={3}>
+                  {state?.task || "Awaiting directives..."}
                 </Text>
+                {state?.task_id ? (
+                  <Text style={styles.tooltipId}>&gt;_ {state.task_id}</Text>
+                ) : null}
+                <View style={styles.tooltipStatusRow}>
+                  <View
+                    style={[
+                      styles.tooltipDot,
+                      {
+                        backgroundColor: isActive ? color : "#444",
+                        ...(isActive ? {
+                          boxShadow: `0px 0px 6px ${color}` as any,
+                        } : {}),
+                      },
+                    ]}
+                  />
+                  <Text style={[styles.tooltipStatusText, { color: isActive ? color : "#8899AA" }]}>
+                    {status}
+                  </Text>
+                  <Text style={styles.tooltipDone}>
+                    {(state?.history || []).length} done
+                  </Text>
+                </View>
               </View>
-            </View>
+            )}
 
             {/* Agent Avatar */}
             <View
@@ -87,11 +96,7 @@ export default function DeskGrid() {
                 isActive && {
                   backgroundColor: "rgba(0,0,0,0.25)",
                   borderColor: color,
-                  shadowColor: color,
-                  shadowOffset: { width: 0, height: 0 },
-                  shadowRadius: 22,
-                  shadowOpacity: 0.33,
-                  elevation: 10,
+                  boxShadow: `0px 0px 22px ${color}54`,
                 },
               ]}
             >
@@ -112,11 +117,7 @@ export default function DeskGrid() {
                       borderColor: `rgba(${rgb}, ${isActive ? 0.5 : 0.15})`,
                       backgroundColor: isActive ? "rgba(0, 0, 0, 0.6)" : "rgba(0, 0, 0, 0.3)",
                       ...(isActive ? {
-                        shadowColor: `rgba(${rgb}, 0.25)`,
-                        shadowOffset: { width: 0, height: 0 },
-                        shadowRadius: 18,
-                        shadowOpacity: 1,
-                        elevation: 8,
+                        boxShadow: `0px 0px 18px rgba(${rgb}, 0.25)`,
                       } : {}),
                     },
                   ]}
@@ -146,11 +147,7 @@ export default function DeskGrid() {
                   {
                     borderColor: `rgba(${rgb}, 0.2)`,
                     ...(isActive ? {
-                      shadowColor: `rgba(${rgb}, 0.06)`,
-                      shadowOffset: { width: 0, height: 4 },
-                      shadowRadius: 15,
-                      shadowOpacity: 1,
-                      elevation: 4,
+                      boxShadow: `0px 4px 15px rgba(${rgb}, 0.06)`,
                     } : {}),
                   },
                 ]}
@@ -198,13 +195,12 @@ const styles = StyleSheet.create({
     left: "50%",
     transform: [{ translateX: -85 }],
     width: 170,
-    backgroundColor: "rgba(8, 15, 24, 0.95)",
+    backgroundColor: "rgba(8, 15, 24, 0.96)",
     borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.3)",
+    borderColor: "rgba(129, 236, 255, 0.35)",
     borderRadius: 6,
     padding: 8,
-    zIndex: 99,
-    display: "none", // Will be shown on hover in web via CSS class `.desk-tooltip`
+    zIndex: 999,
   },
   tooltipTag: {
     fontSize: 8,
@@ -327,10 +323,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 215, 9, 0.12)",
     borderWidth: 1,
     borderColor: "rgba(255, 215, 9, 0.25)",
-    shadowColor: "rgba(255, 215, 9, 0.15)",
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 6,
-    shadowOpacity: 1,
+    boxShadow: "0px 0px 6px rgba(255, 215, 9, 0.15)",
   },
   deskLedge: {
     width: 140,

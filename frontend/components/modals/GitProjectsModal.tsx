@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,8 +8,15 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
+  useWindowDimensions,
+  Platform,
 } from "react-native";
-import { getGitProjects, createGitProject, deleteGitProject } from "@/services/api";
+import {
+  getGitProjects,
+  createGitProject,
+  deleteGitProject,
+} from "@/services/api";
+import { useUiStore } from "@/stores/uiStore";
 import type { GitProject } from "@/types";
 
 interface GitProjectsModalProps {
@@ -17,33 +24,99 @@ interface GitProjectsModalProps {
   onClose: () => void;
 }
 
+type GitHubRepo = {
+  clone_url: string;
+  full_name: string;
+  private: boolean;
+};
+
 export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModalProps) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
+  const openModal = useUiStore((s) => s.openModal);
+
   const [projects, setProjects] = useState<GitProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [cloning, setCloning] = useState(false);
+  const [syncingPath, setSyncingPath] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  // Form state
-  const [showAddForm, setShowAddForm] = useState(false);
   const [repo, setRepo] = useState("");
   const [branch, setBranch] = useState("main");
   const [path, setPath] = useState("");
 
-  const fetchProjects = async () => {
+  const [githubRepos, setGithubRepos] = useState<GitHubRepo[]>([]);
+  const [loadingRepos, setLoadingRepos] = useState(false);
+  const [showRepoDropdown, setShowRepoDropdown] = useState(false);
+
+  const fetchProjects = useCallback(async () => {
     try {
       const data = await getGitProjects();
       setProjects(data || []);
-    } catch (err: any) {
+    } catch {
       setError("Failed to fetch git projects");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const fetchGitHubRepos = useCallback(async () => {
+    try {
+      const cookies = typeof document !== "undefined" ? document.cookie : "";
+      const match = cookies.match(/github_user=([^;]+)/);
+      if (!match) return;
+
+      const decoded = decodeURIComponent(escape(window.atob(match[1])));
+      const user = JSON.parse(decoded);
+      const token = user.access_token;
+      if (!token) return;
+
+      setLoadingRepos(true);
+      const res = await fetch(
+        "https://api.github.com/user/repos?per_page=100&sort=updated",
+        {
+          headers: {
+            Authorization: "Bearer " + token,
+            Accept: "application/vnd.github+json",
+          },
+        },
+      );
+      if (!res.ok) throw new Error("GitHub API error");
+      const repos: any[] = await res.json();
+      setGithubRepos(
+        repos.map((r) => ({
+          clone_url: r.clone_url,
+          full_name: r.full_name,
+          private: r.private,
+        })),
+      );
+    } catch {
+      // noop
+    } finally {
+      setLoadingRepos(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetchProjects();
-  }, []);
+    fetchGitHubRepos();
+  }, [fetchProjects, fetchGitHubRepos]);
+
+  const handleRepoUrlChange = useCallback(
+    (url: string) => {
+      setRepo(url);
+      if (!url) return;
+      let name = url.trim().split("/").pop() || "";
+      if (name.endsWith(".git")) name = name.slice(0, -4);
+      name = name.replace(/[^a-zA-Z0-9_\-]/g, "");
+      if (name) {
+        const b = branch || "main";
+        setPath(`${name}-${b}`);
+      }
+    },
+    [branch],
+  );
 
   const handleClone = async () => {
     if (!repo.trim() || !path.trim()) {
@@ -59,20 +132,38 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
         branch: branch.trim() || "main",
         path: path.trim(),
       });
-      if ((res as any)?.error) {
-        throw new Error((res as any).error);
-      }
-      setStatusMsg("Successfully cloned and registered project!");
+      if ((res as any)?.error) throw new Error((res as any).error);
+      setStatusMsg("Project cloned successfully!");
       setRepo("");
       setBranch("main");
       setPath("");
-      setShowAddForm(false);
       await fetchProjects();
     } catch (err: any) {
       setError(err?.message || "Failed to clone repository");
       setStatusMsg(null);
     } finally {
       setCloning(false);
+    }
+  };
+
+  const handleSync = async (project: GitProject) => {
+    if (typeof window !== "undefined" && typeof window.confirm === "function") {
+      if (!window.confirm(`Sync project at "${project.path}"?`)) return;
+    }
+    setSyncingPath(project.path);
+    setError(null);
+    try {
+      const res = await createGitProject({
+        repo: project.repo,
+        branch: project.branch,
+        path: project.path,
+      });
+      if ((res as any)?.error) throw new Error((res as any).error);
+      await fetchProjects();
+    } catch (err: any) {
+      setError(err?.message || "Sync failed");
+    } finally {
+      setSyncingPath(null);
     }
   };
 
@@ -89,24 +180,27 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
       }
     };
 
-    // Use window.confirm for web, Alert for native
     if (typeof window !== "undefined" && typeof window.confirm === "function") {
-      if (window.confirm(`Are you sure you want to delete and wipe the directory: ${project.path}?`)) {
+      if (
+        window.confirm(
+          `Delete and wipe directory: ${project.path}? This will permanently delete the folder from disk!`,
+        )
+      ) {
         performDelete();
       }
     } else {
       Alert.alert(
         "Delete Project",
-        `Are you sure you want to delete and wipe the directory: ${project.path}?`,
+        `Delete and wipe directory: ${project.path}?`,
         [
           { text: "Cancel", style: "cancel" },
           { text: "Delete", style: "destructive", onPress: performDelete },
-        ]
+        ],
       );
     }
   };
 
-  if (loading) {
+  if (loading && projects.length === 0) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#81ECFF" />
@@ -114,116 +208,246 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
     );
   }
 
+  const formContent = (
+    <>
+      <Text style={styles.formTitle}>Clone & Register Project</Text>
+
+      {githubRepos.length > 0 && (
+        <View style={styles.repoListSection}>
+          {loadingRepos ? (
+            <Text style={styles.repoLoading}>Loading repositories...</Text>
+          ) : (
+            <>
+              <Text style={styles.fieldLabel}>or select from GitHub</Text>
+              <Pressable
+                style={styles.repoDropdownBtn}
+                onPress={() => setShowRepoDropdown(!showRepoDropdown)}
+              >
+                <Text
+                  style={[
+                    styles.repoDropdownText,
+                    !repo && { color: "#6F7682" },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {repo || "Select a repository..."}
+                </Text>
+                <Text style={styles.repoDropdownArrow}>
+                  {showRepoDropdown ? "▴" : "▾"}
+                </Text>
+              </Pressable>
+              {showRepoDropdown && (
+                <View style={styles.repoDropdownList}>
+                  <ScrollView
+                    style={{ maxHeight: 180 }}
+                    nestedScrollEnabled
+                  >
+                    {githubRepos.map((r) => (
+                      <Pressable
+                        key={r.clone_url}
+                        style={[
+                          styles.repoDropdownItem,
+                          repo === r.clone_url &&
+                            styles.repoDropdownItemActive,
+                        ]}
+                        onPress={() => {
+                          setRepo(r.clone_url);
+                          setShowRepoDropdown(false);
+                          handleRepoUrlChange(r.clone_url);
+                        }}
+                      >
+                        <Text style={styles.repoDropdownItemName} numberOfLines={1}>
+                          {r.full_name}
+                        </Text>
+                        {r.private && (
+                          <Text style={styles.repoBadge}>Private</Text>
+                        )}
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+            </>
+          )}
+        </View>
+      )}
+
+      <Text style={styles.fieldLabel}>Git Repository URL</Text>
+      <TextInput
+        style={styles.formInput}
+        placeholder="https://github.com/user/repo.git"
+        placeholderTextColor="#8899AA"
+        value={repo}
+        onChangeText={handleRepoUrlChange}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+
+      <Text style={styles.fieldLabel}>Branch</Text>
+      <TextInput
+        style={styles.formInput}
+        placeholder="main"
+        placeholderTextColor="#8899AA"
+        value={branch}
+        onChangeText={setBranch}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+
+      <Text style={styles.fieldLabel}>Target Directory</Text>
+      <View style={styles.inputRow}>
+        <TextInput
+          style={[styles.formInput, { flex: 1 }]}
+          placeholder={`target-${branch}`}
+          placeholderTextColor="#8899AA"
+          value={path}
+          onChangeText={setPath}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <Pressable
+          style={styles.browseBtn}
+          onPress={() =>
+            openModal("dir-browser", {
+              target: "gitCloneTarget",
+              initialPath: path || ".",
+              onSelect: (p: string) => setPath(p),
+            })
+          }
+        >
+          <Text style={styles.browseBtnText}>BROWSE</Text>
+        </Pressable>
+      </View>
+
+      <Pressable
+        style={[styles.cloneBtn, cloning && { opacity: 0.7 }]}
+        onPress={handleClone}
+        disabled={cloning}
+      >
+        {cloning ? (
+          <ActivityIndicator size="small" color="#080F18" />
+        ) : (
+          <Text style={styles.cloneBtnText}>Clone & Register</Text>
+        )}
+      </Pressable>
+
+      {statusMsg && (
+        <Text style={styles.statusMessage}>{statusMsg}</Text>
+      )}
+      {error && (
+        <Text style={styles.errorText}>{error}</Text>
+      )}
+    </>
+  );
+
   return (
     <View style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <View style={styles.list}>
-          {projects.map((project) => (
-            <View key={project.path} style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.projectName}>{project.name}</Text>
-                <View style={styles.branchBadge}>
-                  <Text style={styles.branchText}>{project.branch}</Text>
-                </View>
-              </View>
-              <Text style={styles.repoUrl} numberOfLines={1}>
-                {project.repo}
-              </Text>
-              <Text style={styles.pathText} numberOfLines={1}>
-                Path: {project.path}
-              </Text>
-              <View style={styles.cardActions}>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.deleteBtn,
-                    pressed && { opacity: 0.8 },
-                  ]}
-                  onPress={() => handleDelete(project)}
-                >
-                  <Text style={styles.deleteBtnText}>Wipe & Delete</Text>
-                </Pressable>
-              </View>
-            </View>
-          ))}
+      {isDesktop ? (
+        <View style={styles.grid}>
+          <View style={styles.gridLeft}>{formContent}</View>
+          <View style={styles.gridRight}>
+            <Text style={styles.listTitle}>Registered Git Projects</Text>
+            <ProjectList
+              projects={projects}
+              syncingPath={syncingPath}
+              onSync={handleSync}
+              onDelete={handleDelete}
+            />
+          </View>
         </View>
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scroll}
+        >
+          {formContent}
+          <View style={styles.mobileDivider} />
+          <Text style={styles.listTitle}>Registered Git Projects</Text>
+          <ProjectList
+            projects={projects}
+            syncingPath={syncingPath}
+            onSync={handleSync}
+            onDelete={handleDelete}
+          />
+        </ScrollView>
+      )}
+    </View>
+  );
+}
 
-        {projects.length === 0 && !showAddForm && (
-          <View style={styles.empty}>
-            <Text style={styles.emptyText}>No git projects registered</Text>
-          </View>
-        )}
+function ProjectList({
+  projects,
+  syncingPath,
+  onSync,
+  onDelete,
+}: {
+  projects: GitProject[];
+  syncingPath: string | null;
+  onSync: (p: GitProject) => void;
+  onDelete: (p: GitProject) => void;
+}) {
+  if (projects.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <Text style={styles.emptyText}>
+          No Git projects registered yet. Use the form to clone one.
+        </Text>
+      </View>
+    );
+  }
 
-        {showAddForm ? (
-          <View style={styles.addForm}>
-            <Text style={styles.formTitle}>Clone & Register Git Project</Text>
-            
-            <Text style={styles.fieldLabel}>Repository URL</Text>
-            <TextInput
-              style={styles.formInput}
-              placeholder="https://github.com/user/repo.git"
-              placeholderTextColor="#8899AA"
-              value={repo}
-              onChangeText={setRepo}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-
-            <Text style={styles.fieldLabel}>Branch</Text>
-            <TextInput
-              style={styles.formInput}
-              placeholder="main"
-              placeholderTextColor="#8899AA"
-              value={branch}
-              onChangeText={setBranch}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-
-            <Text style={styles.fieldLabel}>Destination Path (Relative to Workspace Root)</Text>
-            <TextInput
-              style={styles.formInput}
-              placeholder="data/workspaces/my-repo"
-              placeholderTextColor="#8899AA"
-              value={path}
-              onChangeText={setPath}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-
-            <View style={styles.formButtons}>
-              <Pressable
-                style={[styles.formSubmitBtn, cloning && { opacity: 0.7 }]}
-                onPress={handleClone}
-                disabled={cloning}
-              >
-                {cloning ? (
-                  <ActivityIndicator size="small" color="#080F18" />
-                ) : (
-                  <Text style={styles.formSubmitText}>Clone Project</Text>
-                )}
-              </Pressable>
-              <Pressable
-                style={styles.formCancelBtn}
-                onPress={() => setShowAddForm(false)}
-                disabled={cloning}
-              >
-                <Text style={styles.formCancelText}>Cancel</Text>
-              </Pressable>
+  return (
+    <View style={styles.projectsList}>
+      {projects.map((project) => (
+        <View key={project.path} style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Text style={styles.projectName} numberOfLines={1}>
+              {project.name}
+            </Text>
+            <View style={styles.branchBadge}>
+              <Text style={styles.branchText}>{project.branch}</Text>
             </View>
           </View>
-        ) : (
-          <Pressable
-            style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.85 }]}
-            onPress={() => setShowAddForm(true)}
-          >
-            <Text style={styles.addBtnIcon}>+</Text>
-            <Text style={styles.addBtnText}>Clone New Git Repository</Text>
-          </Pressable>
-        )}
-      </ScrollView>
-
-      {statusMsg ? <Text style={styles.statusMessage}>{statusMsg}</Text> : null}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          <View style={styles.cardMeta}>
+            <Text style={styles.metaIcon}>📦</Text>
+            <Text style={styles.repoUrl} numberOfLines={1}>
+              {project.repo}
+            </Text>
+          </View>
+          <View style={styles.cardMeta}>
+            <Text style={styles.metaIcon}>📁</Text>
+            <Text style={styles.pathText} numberOfLines={1}>
+              {project.path}
+            </Text>
+          </View>
+          <View style={styles.cardActions}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.actionBtn,
+                styles.syncBtn,
+                pressed && { opacity: 0.8 },
+                syncingPath === project.path && { opacity: 0.6 },
+              ]}
+              onPress={() => onSync(project)}
+              disabled={syncingPath === project.path}
+            >
+              <Text style={styles.syncBtnText}>
+                {syncingPath === project.path ? "Syncing..." : "SYNC"}
+              </Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.actionBtn,
+                styles.deleteBtn,
+                pressed && { opacity: 0.8 },
+              ]}
+              onPress={() => onDelete(project)}
+            >
+              <Text style={styles.deleteBtnText}>DELETE</Text>
+            </Pressable>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -231,7 +455,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    maxHeight: 520,
+    maxHeight: 560,
   },
   center: {
     padding: 40,
@@ -239,174 +463,271 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scroll: {
-    paddingBottom: 16,
+    padding: 16,
+    paddingBottom: 24,
   },
-  list: {
+  grid: {
+    flexDirection: "row",
+    flex: 1,
+  },
+  gridLeft: {
+    flex: 1,
+    padding: 20,
+    borderRightWidth: 1,
+    borderRightColor: "rgba(129, 236, 255, 0.1)",
+  },
+  gridRight: {
+    flex: 1,
+    padding: 20,
+  },
+  formTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#81ECFF",
+    textTransform: "uppercase",
+    letterSpacing: 0.08,
+    marginBottom: 16,
+  },
+  fieldLabel: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: "#6F7682",
+    textTransform: "uppercase",
+    letterSpacing: 0.1,
+    marginBottom: 5,
+    marginTop: 10,
+  },
+  formInput: {
+    backgroundColor: "#0a1622",
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.2)",
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 11,
+    color: "#E8EEFC",
+    fontFamily: "JetBrains Mono",
+  },
+  repoListSection: {
+    marginBottom: 4,
+  },
+  repoLoading: {
+    fontSize: 10,
+    color: "#6F7682",
+    marginTop: 6,
+  },
+  repoDropdownBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#0a1622",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.2)",
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    gap: 6,
+  },
+  repoDropdownText: {
+    flex: 1,
+    fontSize: 11,
+    color: "#E8EEFC",
+    fontFamily: "JetBrains Mono",
+  },
+  repoDropdownArrow: {
+    fontSize: 10,
+    color: "#81ECFF",
+  },
+  repoDropdownList: {
+    backgroundColor: "#0C1A28",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.25)",
+    borderRadius: 6,
+    marginTop: 2,
+    overflow: "hidden",
+  },
+  repoDropdownItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.04)",
+    gap: 6,
+  },
+  repoDropdownItemActive: {
+    backgroundColor: "rgba(129, 236, 255, 0.08)",
+  },
+  repoDropdownItemName: {
+    flex: 1,
+    fontSize: 11,
+    color: "#E8EEFC",
+    fontFamily: "JetBrains Mono",
+  },
+  repoBadge: {
+    fontSize: 8,
+    fontWeight: "600",
+    color: "#FFD709",
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 3,
+    borderWidth: 1,
+    borderColor: "rgba(255, 215, 9, 0.3)",
+  },
+  cloneBtn: {
+    backgroundColor: "#81ECFF",
+    borderRadius: 6,
+    paddingVertical: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    marginTop: 16,
+    gap: 6,
+  },
+  cloneBtnText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#080F18",
+  },
+  listTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#81ECFF",
+    textTransform: "uppercase",
+    letterSpacing: 0.08,
+    marginBottom: 12,
+  },
+  projectsList: {
     gap: 10,
   },
   card: {
-    backgroundColor: "#080F18",
-    borderRadius: 12,
+    backgroundColor: "rgba(23, 32, 44, 0.4)",
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.08)",
-    padding: 14,
-    gap: 8,
+    borderColor: "rgba(129, 236, 255, 0.15)",
+    padding: 12,
+    gap: 5,
   },
   cardHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: 8,
   },
   projectName: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#E8EEFC",
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#81ECFF",
+    fontFamily: "JetBrains Mono",
+    flex: 1,
   },
   branchBadge: {
-    backgroundColor: "rgba(129, 236, 255, 0.08)",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    backgroundColor: "rgba(129, 236, 255, 0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.2)",
   },
   branchText: {
-    fontSize: 11,
+    fontSize: 10,
     color: "#81ECFF",
     fontFamily: "JetBrains Mono",
     fontWeight: "500",
   },
+  cardMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  metaIcon: {
+    fontSize: 10,
+    width: 16,
+    textAlign: "center",
+  },
   repoUrl: {
-    fontSize: 12,
-    color: "#8899AA",
+    fontSize: 10,
+    color: "rgba(232, 238, 252, 0.6)",
     fontFamily: "JetBrains Mono",
+    flex: 1,
   },
   pathText: {
-    fontSize: 11,
-    color: "rgba(136, 153, 170, 0.7)",
+    fontSize: 10,
+    color: "rgba(232, 238, 252, 0.5)",
     fontFamily: "JetBrains Mono",
+    flex: 1,
   },
   cardActions: {
     flexDirection: "row",
+    gap: 8,
     justifyContent: "flex-end",
-    marginTop: 4,
+    marginTop: 6,
+  },
+  actionBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 4,
+    borderWidth: 1,
+  },
+  syncBtn: {
+    borderColor: "rgba(129, 236, 255, 0.25)",
+  },
+  syncBtnText: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: "#81ECFF",
   },
   deleteBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-    backgroundColor: "rgba(255, 113, 108, 0.1)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 113, 108, 0.2)",
+    borderColor: "rgba(255, 107, 107, 0.25)",
   },
   deleteBtnText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "600",
     color: "#FF716C",
   },
   empty: {
     alignItems: "center",
-    paddingVertical: 32,
+    paddingVertical: 24,
   },
   emptyText: {
-    fontSize: 14,
-    color: "#8899AA",
-  },
-  addBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: "rgba(129, 236, 255, 0.06)",
-    borderRadius: 12,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.15)",
-    borderStyle: "dashed",
-    marginTop: 16,
-  },
-  addBtnIcon: {
-    fontSize: 18,
-    color: "#81ECFF",
-  },
-  addBtnText: {
-    fontSize: 14,
-    color: "#81ECFF",
-    fontWeight: "600",
-  },
-  addForm: {
-    backgroundColor: "#0F1A2E",
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.15)",
-    marginTop: 16,
-    gap: 8,
-  },
-  formTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#81ECFF",
-    textTransform: "uppercase",
-    marginBottom: 8,
-  },
-  fieldLabel: {
     fontSize: 11,
-    fontWeight: "600",
-    color: "#8899AA",
-    textTransform: "uppercase",
+    color: "#6F7682",
+    textAlign: "center",
   },
-  formInput: {
-    backgroundColor: "#080F18",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 13,
-    color: "#E8EEFC",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
-    fontFamily: "JetBrains Mono",
-    marginBottom: 8,
+  mobileDivider: {
+    height: 1,
+    backgroundColor: "rgba(129, 236, 255, 0.1)",
+    marginVertical: 20,
   },
-  formButtons: {
+  inputRow: {
     flexDirection: "row",
-    gap: 10,
-    marginTop: 8,
-  },
-  formSubmitBtn: {
-    flex: 1,
-    backgroundColor: "#81ECFF",
-    borderRadius: 8,
-    paddingVertical: 12,
+    gap: 6,
     alignItems: "center",
-    justifyContent: "center",
   },
-  formSubmitText: {
-    fontSize: 13,
+  browseBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.2)",
+    backgroundColor: "#0a1622",
+  },
+  browseBtnText: {
+    fontSize: 10,
     fontWeight: "700",
-    color: "#080F18",
-  },
-  formCancelBtn: {
-    flex: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  formCancelText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#8899AA",
+    color: "#81ECFF",
+    fontFamily: "JetBrains Mono",
   },
   statusMessage: {
-    color: "#81ECFF",
-    fontSize: 13,
+    color: "#10B981",
+    fontSize: 11,
     textAlign: "center",
     marginTop: 10,
+    fontFamily: "JetBrains Mono",
   },
   errorText: {
     color: "#FF716C",
-    fontSize: 13,
+    fontSize: 11,
     textAlign: "center",
     marginTop: 10,
+    fontFamily: "JetBrains Mono",
   },
 });

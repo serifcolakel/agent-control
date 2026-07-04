@@ -2,6 +2,7 @@ import { AgentState } from '@/types';
 
 type SSECallback = (state: AgentState) => void;
 type SSEStatusCallback = (status: 'connected' | 'disconnected' | 'reconnecting') => void;
+type StateMap = Record<string, AgentState>;
 
 const RECONNECT_DELAY_MS = 3000;
 
@@ -134,8 +135,26 @@ export class SSEClient {
         const raw = line.slice(6).trim();
         if (!raw) continue;
         try {
-          const state: AgentState = JSON.parse(raw);
-          this.agentStateCallbacks.forEach((cb) => cb(state));
+          const parsed: unknown = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            const asMap = parsed as StateMap;
+            // If keys look like agent IDs (not AgentState fields), treat as state map
+            const keys = Object.keys(asMap);
+            const hasAgentKeys = keys.length > 0 && keys.some((k) => {
+              const v = asMap[k];
+              return v && typeof v === 'object' && ('agent_id' in v || 'active' in v || 'status' in v || 'task_id' in v);
+            });
+            if (hasAgentKeys) {
+              for (const key of keys) {
+                const entry = asMap[key];
+                if (entry && typeof entry === 'object') {
+                  this.agentStateCallbacks.forEach((cb) => cb(entry as AgentState));
+                }
+              }
+            } else {
+              this.agentStateCallbacks.forEach((cb) => cb(parsed as AgentState));
+            }
+          }
         } catch {
           // skip unparseable SSE data
         }

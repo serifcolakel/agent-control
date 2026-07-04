@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -7,14 +7,34 @@ import {
   Pressable,
   StyleSheet,
   ActivityIndicator,
-  Platform,
+  useWindowDimensions,
 } from "react-native";
+import { LightningIcon, DocumentIcon } from "@/components/icons/Icons";
 import {
   getAgentPrompt,
   setAgentPrompt,
   getAgentPromptPreview,
+  getPrompts,
 } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
+
+const DEFAULT_IMPROVE_INSTRUCTION =
+  "Improve the following system/developer prompt for autonomous coding agents. " +
+  "Keep intent unchanged, make it clearer, more testable, and robust for non-interactive execution. " +
+  "Return only improved prompt text.";
+
+const DEFAULT_PROMPT_SUGGESTIONS = [
+  { name: "Dev - Strict Workflow", text: "Follow mandatory git workflow and include concrete commands run. If structured output is needed, define it explicitly in the prompt." },
+  { name: "Dev - Lint Fix", text: "Fix only lint errors for the task scope. Avoid formatter noise. Run lint command and report result with exact command and exit code." },
+  { name: "Dev - Bugfix Minimal", text: "Apply minimal fix with smallest safe diff. Keep existing architecture/patterns. Add focused tests only where behavior changed." },
+  { name: "Dev - Refactor Safe", text: "Refactor for duplication reduction without behavior change. Preserve public contracts and add regression checks." },
+  { name: "Reviewer - Code Review", text: "Review by severity first. Report only concrete issues with file references and risk impact. If no issue, say explicitly." },
+  { name: "QA - Regression Check", text: "List test scenarios with preconditions, steps, expected result, and edge cases. Mark untestable areas explicitly." },
+  { name: "PO - Technical Analysis", text: "Produce technical impact analysis in Turkish: Yapılan Değişiklikler, Etkilenen Alanlar, Riskler & Regresyon, Test Senaryoları." },
+  { name: "Git Blocker Handling", text: "If git/permissions block mandatory workflow, return status=blocked with exact stderr and next actionable remediation." },
+  { name: "Non-interactive CLI", text: "Never request interactive confirmations. Operate non-interactive and return structured output deterministically." },
+  { name: "PR Completion", text: "Ensure commit message follows conventional format, push branch, create PR to feature, include PR link in final summary." },
+];
 
 interface Props {
   data: Record<string, unknown>;
@@ -22,6 +42,8 @@ interface Props {
 }
 
 export default function PromptEditorModal({ data, onClose }: Props) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
   const agents = useAgentStore((s) => s.agents);
   const initialAgentId = String(data.id || (agents[0]?.id || ""));
 
@@ -32,20 +54,34 @@ export default function PromptEditorModal({ data, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   const [showPreview, setShowPreview] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
 
-  const [suggestionName, setSuggestionName] = useState("");
-  const [orModel, setOrModel] = useState("openrouter/auto");
-  const [improveInstruction, setImproveInstruction] = useState("");
-  const [suggestionPreview, setSuggestionPreview] = useState("");
-  const [selectedSuggestion, setSelectedSuggestion] = useState("");
+  const [promptLibrary, setPromptLibrary] = useState<any[]>([]);
+  const [selectedLibIdx, setSelectedLibIdx] = useState<number | null>(null);
 
-  const fetchPrompt = async (id: string) => {
+  // Suggestions
+  const [suggestions, setSuggestions] = useState(DEFAULT_PROMPT_SUGGESTIONS);
+  const [selectedSuggIdx, setSelectedSuggIdx] = useState(0);
+  const [suggName, setSuggName] = useState(suggestions[0]?.name || "");
+  const [suggPreview, setSuggPreview] = useState(suggestions[0]?.text || "");
+  const [improveInstruction, setImproveInstruction] = useState(DEFAULT_IMPROVE_INSTRUCTION);
+  const [improving, setImproving] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+
+  useEffect(() => {
+    getPrompts()
+      .then((items: any) => setPromptLibrary(items || []))
+      .catch(() => {});
+  }, []);
+
+  const fetchAgentPrompt = async (id: string) => {
     if (!id) return;
     setLoading(true);
     setError(null);
+    setSelectedLibIdx(null);
     try {
       const res = await getAgentPrompt(id);
       setPromptText(res.prompt || "");
@@ -60,10 +96,95 @@ export default function PromptEditorModal({ data, onClose }: Props) {
   };
 
   useEffect(() => {
-    fetchPrompt(selectedAgent);
-  }, [selectedAgent]);
+    if (data.text !== undefined) {
+      setPromptText(String(data.text));
+      setPromptPath(String(data.path || "Unsaved Buffer"));
+    } else {
+      fetchAgentPrompt(selectedAgent);
+    }
+  }, [selectedAgent, data.text]);
+
+  const selectSuggestion = (idx: number) => {
+    const s = suggestions[idx];
+    if (!s) return;
+    setSelectedSuggIdx(idx);
+    setSuggName(s.name);
+    setSuggPreview(s.text);
+    setShowDropdown(false);
+  };
+
+  const persistSuggestions = async (updated: typeof DEFAULT_PROMPT_SUGGESTIONS) => {
+    try {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ items: { PROMPT_SUGGESTIONS_JSON: JSON.stringify(updated) } }),
+      });
+    } catch {}
+  };
+
+  const handleSaveSuggestionItem = () => {
+    const updated = [...suggestions];
+    const s = updated[selectedSuggIdx];
+    if (s) {
+      s.name = suggName;
+      s.text = suggPreview;
+    }
+    setSuggestions(updated);
+    persistSuggestions(updated);
+  };
+
+  const handleDeleteSuggestionItem = () => {
+    if (suggestions.length <= 1) return;
+    const updated = suggestions.filter((_, i) => i !== selectedSuggIdx);
+    setSuggestions(updated);
+    const nextIdx = Math.min(selectedSuggIdx, updated.length - 1);
+    selectSuggestion(nextIdx);
+    persistSuggestions(updated);
+  };
+
+  const handleInsertSuggestion = () => {
+    setPromptText((prev) => (prev ? `${prev}\n\n${suggPreview}` : suggPreview));
+  };
+
+  const handleReplaceWithSuggestion = () => {
+    setPromptText(suggPreview);
+  };
+
+  const handleImprove = async () => {
+    if (!suggPreview) return;
+    setImproving(true);
+    try {
+      const res = await fetch("/api/llm/improve-prompt", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          prompt: suggPreview,
+          instruction: improveInstruction,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok && data.result) {
+        setSuggPreview(data.result);
+      }
+    } catch {}
+    setImproving(false);
+  };
+
+  const loadLibraryItem = (idx: number) => {
+    const item = promptLibrary[idx];
+    if (!item) return;
+    setSelectedLibIdx(idx);
+    setPromptText(item.content || "");
+    setPromptPath(item.path || item.name || "");
+  };
 
   const handleApply = async () => {
+    if (data.onSave) {
+      (data.onSave as (text: string) => void)(promptText);
+      onClose();
+      return;
+    }
     if (!selectedAgent) return;
     setSaving(true);
     setError(null);
@@ -97,19 +218,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
     }
   }, [showPreview, previewHtml, selectedAgent]);
 
-  const handleInsertSuggestion = () => {
-    if (suggestionPreview) {
-      setPromptText((prev) => prev + "\n" + suggestionPreview);
-    }
-  };
-
-  const handleReplaceWithSuggestion = () => {
-    if (suggestionPreview) {
-      setPromptText(suggestionPreview);
-    }
-  };
-
-  if (agents.length === 0) {
+  if (agents.length === 0 && !data.onSave) {
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>No agents registered to edit prompts.</Text>
@@ -118,233 +227,131 @@ export default function PromptEditorModal({ data, onClose }: Props) {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.grid}>
-        <View style={styles.col}>
-          <Text style={styles.colTitle}>Select Agent</Text>
-          <Text style={styles.help}>Choose an agent to edit its prompt file.</Text>
-          <ScrollView style={styles.list}>
-            {agents.map((agent) => (
-              <Pressable
-                key={agent.id}
-                style={[
-                  styles.listItem,
-                  agent.id === selectedAgent && styles.listItemActive,
-                ]}
-                onPress={() => setSelectedAgent(agent.id)}
-              >
-                <View style={styles.listItemRow}>
-                  <Text
-                    style={[
-                      styles.listItemName,
-                      agent.id === selectedAgent && styles.listItemNameActive,
-                    ]}
-                  >
-                    {agent.id}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.listItemRole,
-                      agent.id === selectedAgent && styles.listItemRoleActive,
-                    ]}
-                  >
-                    {agent.role || "No Role"}
-                  </Text>
-                </View>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-
-        <View style={[styles.col, styles.colMid]}>
-          <View style={styles.editorHead}>
-            <View style={styles.editorLabelRow}>
-              <Text style={styles.colTitle}>Editor</Text>
-              <View style={styles.infoBadge}>
-                <Text style={styles.infoBadgeText}>?</Text>
-              </View>
-            </View>
-            <Pressable style={styles.varPreviewBtn} onPress={togglePreview}>
-              <Text style={styles.varPreviewBtnText}>
-                ⬡ {showPreview ? "HIDE PREVIEW" : "VAR PREVIEW"}
-              </Text>
-            </Pressable>
-          </View>
-
-          {loading ? (
-            <View style={styles.loadingBox}>
-              <ActivityIndicator size="small" color="#81ECFF" />
-              <Text style={styles.loadingText}>Loading prompt...</Text>
-            </View>
-          ) : (
-            <>
-              {promptPath ? (
-                <Text style={styles.pathLabel}>{promptPath}</Text>
-              ) : null}
-
-              <TextInput
-                style={styles.textArea}
-                value={promptText}
-                onChangeText={setPromptText}
-                multiline
-                textAlignVertical="top"
-                placeholder="Enter instructions/prompt here..."
-                placeholderTextColor="#3A4A5A"
-                autoCapitalize="sentences"
-                autoCorrect={false}
+    <View style={styles.wrapper}>
+      {isDesktop ? (
+        /* Desktop: 3-column row layout */
+        <View style={styles.gridRow}>
+          {!data.onSave && (
+            <View style={styles.colLeft}>
+              <Text style={styles.ctrlLabel}>EXISTING PROMPT FILES</Text>
+              <Text style={styles.ctrlMini}>Select a prompt to load into the editor.</Text>
+              <AgentLibraryList
+                agents={agents}
+                selectedAgent={selectedAgent}
+                selectedLibIdx={selectedLibIdx}
+                promptLibrary={promptLibrary}
+                onSelectAgent={setSelectedAgent}
+                onSelectLibrary={loadLibraryItem}
               />
-            </>
-          )}
-
-          {showPreview && (
-            <View style={styles.previewPanel}>
-              <View style={styles.previewHead}>
-                <Text style={styles.previewSectionTitle}>VARIABLE RESOLUTION</Text>
-                <Pressable style={styles.refreshBtn}>
-                  <Text style={styles.refreshBtnText}>↻</Text>
-                </Pressable>
-              </View>
-              {previewLoading ? (
-                <View style={styles.previewLoadingBox}>
-                  <ActivityIndicator size="small" color="#81ECFF" />
-                  <Text style={styles.previewLoadingText}>Resolving...</Text>
-                </View>
-              ) : previewHtml ? (
-                <View style={styles.varTable}>
-                  {(previewHtml as string).split("\n").slice(0, 20).map((line, i) => (
-                    <Text key={i} style={styles.varLine}>{line}</Text>
-                  ))}
-                </View>
-              ) : (
-                <View style={styles.varTable}>
-                  <Text style={styles.noVarText}>No {'{{variables}}'} detected in prompt.</Text>
-                </View>
-              )}
-              <Text style={[styles.previewSectionTitle, { marginTop: 8 }]}>RENDERED PREVIEW</Text>
-              <View style={styles.renderedPreview}>
-                <Text style={styles.renderedText}>{previewHtml || "(no variables)"}</Text>
-              </View>
             </View>
           )}
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-        </View>
-
-        <View style={[styles.col, styles.colRight]}>
-          <Text style={styles.colTitle}>Suggestions</Text>
-          <Text style={styles.help}>Select a suggestion, edit text, save or improve with AI.</Text>
-
-          <View style={styles.suggestSelectWrap}>
-            <View style={styles.suggestSelect}>
-              <Text style={styles.selectPlaceholder}>
-                {selectedSuggestion || "Select a suggestion..."}
-              </Text>
-              <Text style={styles.chevron}>▼</Text>
-            </View>
-          </View>
-
-          <View style={styles.suggestActions}>
-            <Pressable style={styles.suggestBtn}>
-              <Text style={styles.suggestBtnIcon}>+</Text>
-              <Text style={styles.suggestBtnLabel}>NEW</Text>
-            </Pressable>
-            <Pressable style={styles.suggestBtn}>
-              <Text style={styles.suggestBtnIcon}>✓</Text>
-              <Text style={styles.suggestBtnLabel}>SAVE ITEM</Text>
-            </Pressable>
-            <Pressable style={styles.suggestBtn}>
-              <Text style={styles.suggestBtnIcon}>🗑</Text>
-              <Text style={styles.suggestBtnLabel}>DELETE ITEM</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.fieldRow}>
-            <Text style={styles.fieldLabel}>Suggestion Name</Text>
-            <TextInput
-              style={styles.fieldInput}
-              value={suggestionName}
-              onChangeText={setSuggestionName}
-              placeholder="Suggestion name"
-              placeholderTextColor="#3A4A5A"
-            />
-          </View>
-
-          <View style={styles.fieldRow}>
-            <Text style={styles.fieldLabel}>OpenRouter Model</Text>
-            <TextInput
-              style={styles.fieldInput}
-              value={orModel}
-              onChangeText={setOrModel}
-              placeholder="openrouter/auto"
-              placeholderTextColor="#3A4A5A"
-            />
-            <Text style={styles.fieldHelp}>
-              e.g., openrouter/auto or specific model.
-            </Text>
-          </View>
-
-          <View style={styles.fieldRow}>
-            <Text style={styles.fieldLabel}>Improve Instruction</Text>
-            <TextInput
-              style={[styles.fieldInput, styles.fieldInputArea]}
-              value={improveInstruction}
-              onChangeText={setImproveInstruction}
-              multiline
-              placeholder="AI improvement instruction..."
-              placeholderTextColor="#3A4A5A"
-              textAlignVertical="top"
-            />
-            <Text style={styles.fieldHelp}>
-              Sent as system instruction to AI improvement call.
-            </Text>
-          </View>
-
-          <View style={styles.suggestActionRow}>
-            <Pressable style={styles.suggestGhostBtn} onPress={handleInsertSuggestion}>
-              <Text style={styles.suggestGhostBtnIcon}>+</Text>
-              <Text style={styles.suggestGhostBtnLabel}>INSERT</Text>
-            </Pressable>
-            <Pressable style={styles.suggestGhostBtn} onPress={handleReplaceWithSuggestion}>
-              <Text style={styles.suggestGhostBtnIcon}>≡</Text>
-              <Text style={styles.suggestGhostBtnLabel}>REPLACE</Text>
-            </Pressable>
-            <Pressable style={styles.suggestPrimaryBtn}>
-              <Text style={styles.suggestPrimaryBtnIcon}>★</Text>
-              <Text style={styles.suggestPrimaryBtnLabel}>IMPROVE (AI)</Text>
-            </Pressable>
-          </View>
-
-          <TextInput
-            style={[styles.fieldInput, styles.suggestionPreviewArea]}
-            value={suggestionPreview}
-            onChangeText={setSuggestionPreview}
-            multiline
-            placeholder="Suggestion preview..."
-            placeholderTextColor="#3A4A5A"
-            textAlignVertical="top"
+          <EditorColumn
+            loading={loading}
+            promptPath={promptPath}
+            promptText={promptText}
+            setPromptText={setPromptText}
+            showPreview={showPreview}
+            togglePreview={togglePreview}
+            previewHtml={previewHtml}
+            previewLoading={previewLoading}
+            error={error}
           />
-        </View>
-      </View>
 
+          <View style={{ width: 300 }}>
+            <SuggestionsColumn
+              suggestions={suggestions}
+              selectedSuggIdx={selectedSuggIdx}
+              suggName={suggName}
+              setSuggName={setSuggName}
+              suggPreview={suggPreview}
+              setSuggPreview={setSuggPreview}
+              improveInstruction={improveInstruction}
+              setImproveInstruction={setImproveInstruction}
+              improving={improving}
+              showDropdown={showDropdown}
+              setShowDropdown={setShowDropdown}
+              onSelectSuggestion={selectSuggestion}
+              onInsert={handleInsertSuggestion}
+              onReplace={handleReplaceWithSuggestion}
+              onImprove={handleImprove}
+              onSaveItem={handleSaveSuggestionItem}
+              onDeleteItem={handleDeleteSuggestionItem}
+            />
+          </View>
+        </View>
+      ) : (
+        /* Mobile: stacked column layout */
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
+          {!data.onSave && (
+            <View style={styles.mobileSection}>
+              <Text style={styles.ctrlLabel}>EXISTING PROMPT FILES</Text>
+              <Text style={styles.ctrlMini}>Select a prompt to load into the editor.</Text>
+              <AgentLibraryList
+                agents={agents}
+                selectedAgent={selectedAgent}
+                selectedLibIdx={selectedLibIdx}
+                promptLibrary={promptLibrary}
+                onSelectAgent={setSelectedAgent}
+                onSelectLibrary={loadLibraryItem}
+              />
+            </View>
+          )}
+
+          <View style={styles.mobileSection}>
+            <EditorColumn
+              loading={loading}
+              promptPath={promptPath}
+              promptText={promptText}
+              setPromptText={setPromptText}
+              showPreview={showPreview}
+              togglePreview={togglePreview}
+              previewHtml={previewHtml}
+              previewLoading={previewLoading}
+              error={error}
+              isMobile
+            />
+          </View>
+
+          <View style={styles.mobileSection}>
+            <SuggestionsColumn
+              suggestions={suggestions}
+              selectedSuggIdx={selectedSuggIdx}
+              suggName={suggName}
+              setSuggName={setSuggName}
+              suggPreview={suggPreview}
+              setSuggPreview={setSuggPreview}
+              improveInstruction={improveInstruction}
+              setImproveInstruction={setImproveInstruction}
+              improving={improving}
+              showDropdown={showDropdown}
+              setShowDropdown={setShowDropdown}
+              onSelectSuggestion={selectSuggestion}
+              onInsert={handleInsertSuggestion}
+              onReplace={handleReplaceWithSuggestion}
+              onImprove={handleImprove}
+              onSaveItem={handleSaveSuggestionItem}
+              onDeleteItem={handleDeleteSuggestionItem}
+              isMobile
+            />
+          </View>
+        </ScrollView>
+      )}
+
+      {/* Footer */}
       <View style={styles.footer}>
         <Pressable style={styles.closeBtn} onPress={onClose} disabled={saving}>
           <Text style={styles.closeBtnText}>CLOSE</Text>
         </Pressable>
         <Pressable
-          style={[
-            styles.applyBtn,
-            saving && { opacity: 0.8 },
-            saved && styles.applyBtnSaved,
-          ]}
+          style={[styles.applyBtn, saving && { opacity: 0.8 }, saved && styles.applyBtnSaved]}
           onPress={handleApply}
-          disabled={saving || !selectedAgent}
+          disabled={saving || (!selectedAgent && !data.onSave)}
         >
           {saving ? (
             <ActivityIndicator size="small" color="#080F18" />
           ) : (
-            <Text style={styles.applyBtnText}>
-              {saved ? "APPLIED" : "APPLY"}
-            </Text>
+            <Text style={styles.applyBtnText}>{saved ? "APPLIED" : "APPLY"}</Text>
           )}
         </Pressable>
       </View>
@@ -352,402 +359,297 @@ export default function PromptEditorModal({ data, onClose }: Props) {
   );
 }
 
+// ─── Sub-components ──────────────────────────────────────────
+
+function AgentLibraryList({ agents, selectedAgent, selectedLibIdx, promptLibrary, onSelectAgent, onSelectLibrary }: any) {
+  return (
+    <ScrollView style={{ flex: 1 }}>
+      <Text style={[styles.ctrlLabel, { marginTop: 8, fontSize: 8 }]}>AGENT PROMPTS</Text>
+      {agents.map((agent: any) => {
+        const isSel = selectedAgent === agent.id && selectedLibIdx === null;
+        return (
+          <Pressable
+            key={agent.id}
+            style={[styles.listItem, styles.listItemAgent, isSel && styles.listItemActive]}
+            onPress={() => onSelectAgent(agent.id)}
+          >
+            <View style={styles.listItemRow}>
+              <LightningIcon size={10} color={isSel ? "#81ECFF" : "#8899AA"} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.listItemName, isSel && styles.textActive]}>{agent.id}</Text>
+                <Text style={[styles.listItemSub, isSel && styles.textActive]}>{agent.role || "No Role"}</Text>
+              </View>
+            </View>
+          </Pressable>
+        );
+      })}
+      {promptLibrary.length > 0 && (
+        <>
+          <Text style={[styles.ctrlLabel, { marginTop: 12, fontSize: 8 }]}>SYSTEM PROMPTS</Text>
+          {promptLibrary.map((item: any, idx: number) => {
+            const isSel = selectedLibIdx === idx;
+            return (
+              <Pressable
+                key={item.path || idx}
+                style={[styles.listItem, styles.listItemFile, isSel && styles.listItemActive]}
+                onPress={() => onSelectLibrary(idx)}
+              >
+                <View style={styles.listItemRow}>
+                  <DocumentIcon size={10} color={isSel ? "#81ECFF" : "#6F7682"} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.listItemName, isSel && styles.textActive]}>{item.name || "?"}</Text>
+                    <Text style={[styles.listItemSub, isSel && styles.textActive]}>{item.path || ""}</Text>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })}
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+function EditorColumn({ loading, promptPath, promptText, setPromptText, showPreview, togglePreview, previewHtml, previewLoading, error, isMobile }: any) {
+  return (
+    <View style={isMobile ? styles.colMidMobile : styles.colMid}>
+      <View style={styles.editorHead}>
+        <View style={styles.editorLabelRow}>
+          <Text style={styles.ctrlLabel}>EDITOR</Text>
+          <View style={styles.infoTipWrap}>
+            <Text style={styles.infoTipIcon}>?</Text>
+          </View>
+        </View>
+        <Pressable style={styles.ghostBtn} onPress={togglePreview}>
+          <Text style={styles.ghostBtnText}>⬡ {showPreview ? "HIDE PREVIEW" : "VAR PREVIEW"}</Text>
+        </Pressable>
+      </View>
+      {loading ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator size="small" color="#81ECFF" />
+          <Text style={styles.loadingText}>Loading prompt...</Text>
+        </View>
+      ) : (
+        <>
+          {promptPath ? <Text style={styles.ctrlMini}>{promptPath}</Text> : null}
+          <TextInput
+            style={styles.editor}
+            value={promptText}
+            onChangeText={setPromptText}
+            multiline
+            textAlignVertical="top"
+            placeholder="Enter prompt here..."
+            placeholderTextColor="#3A4A5A"
+          />
+          {showPreview && (
+            <View style={styles.previewPanel}>
+              <View style={styles.previewHead}>
+                <Text style={styles.sectionHeading}>VARIABLE RESOLUTION</Text>
+                <Pressable style={styles.ghostBtn}><Text style={styles.ghostBtnText}>↻</Text></Pressable>
+              </View>
+              {previewLoading ? (
+                <View style={styles.previewLoadingBox}>
+                  <ActivityIndicator size="small" color="#81ECFF" />
+                </View>
+              ) : (
+                <View style={styles.varTable}>
+                  {(previewHtml as string)?.split("\n").slice(0, 20).map((line: string, i: number) => (
+                    <Text key={i} style={styles.varLine}>{line}</Text>
+                  )) || <Text style={styles.noVarText}>No {'{{variables}}'} detected.</Text>}
+                </View>
+              )}
+              <Text style={[styles.sectionHeading, { marginTop: 8 }]}>RENDERED PREVIEW</Text>
+              <View style={styles.renderedPreview}>
+                <Text style={styles.varLine}>{previewHtml || "(no variables)"}</Text>
+              </View>
+            </View>
+          )}
+        </>
+      )}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+    </View>
+  );
+}
+
+function SuggestionsColumn({
+  suggestions, selectedSuggIdx, suggName, setSuggName, suggPreview, setSuggPreview,
+  improveInstruction, setImproveInstruction, improving, showDropdown, setShowDropdown,
+  onSelectSuggestion, onInsert, onReplace, onImprove, onSaveItem, onDeleteItem, isMobile,
+}: any) {
+  return (
+    <View style={isMobile ? styles.colRightMobile : styles.colRight}>
+      {isMobile ? (
+        <>
+          <Text style={styles.ctrlLabel}>SUGGESTIONS POOL</Text>
+          <Text style={styles.ctrlMini}>Select a suggestion, edit text, save or improve with AI.</Text>
+          <View style={styles.selectWrap}>
+            <Pressable style={styles.selectBox} onPress={() => setShowDropdown(!showDropdown)}>
+              <Text style={styles.selectText} numberOfLines={1}>
+                {suggestions[selectedSuggIdx]?.name || "Select..."}
+              </Text>
+              <Text style={styles.selectArrow}>{showDropdown ? "▴" : "▾"}</Text>
+            </Pressable>
+          </View>
+          {showDropdown && (
+            <View style={styles.dropdown}>
+              {suggestions.map((s: any, i: number) => (
+                <Pressable
+                  key={i}
+                  style={[styles.dropdownItem, i === selectedSuggIdx && styles.dropdownItemActive]}
+                  onPress={() => onSelectSuggestion(i)}
+                >
+                  <Text style={[styles.dropdownItemText, i === selectedSuggIdx && styles.dropdownItemTextActive]}>{s.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          <View style={styles.suggActions}>
+            <Pressable style={styles.suggBtn}><Text style={styles.suggBtnLabel}>+ NEW</Text></Pressable>
+            <Pressable style={styles.suggBtn} onPress={onSaveItem}><Text style={styles.suggBtnLabel}>✓ SAVE ITEM</Text></Pressable>
+            <Pressable style={styles.suggBtn} onPress={onDeleteItem}><Text style={[styles.suggBtnLabel, { color: "#FF716C" }]}>🗑 DELETE</Text></Pressable>
+          </View>
+          <Text style={styles.fieldLabel}>SUGGESTION NAME</Text>
+          <TextInput style={styles.fieldInput} value={suggName} onChangeText={setSuggName} placeholder="Suggestion name" placeholderTextColor="#3A4A5A" />
+          <View style={styles.actionRow}>
+            <Pressable style={styles.ghostCompactBtn} onPress={onInsert}><Text style={styles.ghostCompactBtnText}>+ INSERT</Text></Pressable>
+            <Pressable style={styles.ghostCompactBtn} onPress={onReplace}><Text style={styles.ghostCompactBtnText}>≡ REPLACE</Text></Pressable>
+            <Pressable style={styles.primaryCompactBtn} onPress={onImprove} disabled={improving}>
+              <Text style={styles.primaryCompactBtnText}>{improving ? "..." : "★ IMPROVE (AI)"}</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.fieldLabel}>SUGGESTION PREVIEW</Text>
+          <Text style={styles.fieldHint}>Edit the suggestion text directly above.</Text>
+          <TextInput style={[styles.fieldInput, { minHeight: 100, textAlignVertical: "top", fontSize: 11, lineHeight: 16 }]} value={suggPreview} onChangeText={setSuggPreview} multiline placeholder="Suggestion preview..." placeholderTextColor="#3A4A5A" textAlignVertical="top" />
+          <Text style={styles.fieldLabel}>IMPROVE INSTRUCTION</Text>
+          <TextInput style={[styles.fieldInput, { minHeight: 50, textAlignVertical: "top" }]} value={improveInstruction} onChangeText={setImproveInstruction} multiline placeholder="AI improvement instruction..." placeholderTextColor="#3A4A5A" textAlignVertical="top" />
+          <Text style={styles.fieldHelp}>Sent as system instruction to AI improvement call.</Text>
+        </>
+      ) : (
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+        <Text style={styles.ctrlLabel}>SUGGESTIONS POOL</Text>
+        <Text style={styles.ctrlMini}>Select a suggestion, edit text, save or improve with AI.</Text>
+
+        <View style={styles.selectWrap}>
+          <Pressable style={styles.selectBox} onPress={() => setShowDropdown(!showDropdown)}>
+            <Text style={styles.selectText} numberOfLines={1}>
+              {suggestions[selectedSuggIdx]?.name || "Select..."}
+            </Text>
+            <Text style={styles.selectArrow}>{showDropdown ? "▴" : "▾"}</Text>
+          </Pressable>
+        </View>
+        {showDropdown && (
+          <View style={styles.dropdown}>
+            <ScrollView style={{ maxHeight: 140 }} nestedScrollEnabled>
+              {suggestions.map((s: any, i: number) => (
+                <Pressable
+                  key={i}
+                  style={[styles.dropdownItem, i === selectedSuggIdx && styles.dropdownItemActive]}
+                  onPress={() => onSelectSuggestion(i)}
+                >
+                  <Text style={[styles.dropdownItemText, i === selectedSuggIdx && styles.dropdownItemTextActive]}>{s.name}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        <View style={styles.suggActions}>
+          <Pressable style={styles.suggBtn}><Text style={styles.suggBtnLabel}>+ NEW</Text></Pressable>
+          <Pressable style={styles.suggBtn} onPress={onSaveItem}><Text style={styles.suggBtnLabel}>✓ SAVE ITEM</Text></Pressable>
+          <Pressable style={styles.suggBtn} onPress={onDeleteItem}><Text style={[styles.suggBtnLabel, { color: "#FF716C" }]}>🗑 DELETE</Text></Pressable>
+        </View>
+
+        <Text style={styles.fieldLabel}>SUGGESTION NAME</Text>
+        <TextInput style={styles.fieldInput} value={suggName} onChangeText={setSuggName} placeholder="Suggestion name" placeholderTextColor="#3A4A5A" />
+
+        <View style={styles.actionRow}>
+          <Pressable style={styles.ghostCompactBtn} onPress={onInsert}><Text style={styles.ghostCompactBtnText}>+ INSERT</Text></Pressable>
+          <Pressable style={styles.ghostCompactBtn} onPress={onReplace}><Text style={styles.ghostCompactBtnText}>≡ REPLACE</Text></Pressable>
+          <Pressable style={styles.primaryCompactBtn} onPress={onImprove} disabled={improving}>
+            <Text style={styles.primaryCompactBtnText}>{improving ? "..." : "★ IMPROVE (AI)"}</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.fieldLabel}>SUGGESTION PREVIEW</Text>
+        <Text style={styles.fieldHint}>Edit the suggestion text directly above.</Text>
+        <TextInput style={[styles.fieldInput, { minHeight: 120, textAlignVertical: "top", fontSize: 11, lineHeight: 16 }]} value={suggPreview} onChangeText={setSuggPreview} multiline placeholder="Suggestion preview..." placeholderTextColor="#3A4A5A" textAlignVertical="top" />
+
+        <Text style={styles.fieldLabel}>IMPROVE INSTRUCTION</Text>
+        <TextInput style={[styles.fieldInput, { minHeight: 50, textAlignVertical: "top" }]} value={improveInstruction} onChangeText={setImproveInstruction} multiline placeholder="AI improvement instruction..." placeholderTextColor="#3A4A5A" textAlignVertical="top" />
+        <Text style={styles.fieldHelp}>Sent as system instruction to AI improvement call.</Text>
+      </ScrollView>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    display: "flex",
-    flexDirection: "column",
-  },
-  center: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 40,
-  },
-  grid: {
-    flex: 1,
-    flexDirection: "row",
-    minHeight: 0,
-  },
-  col: {
-    width: 220,
-    padding: 12,
-    borderRightWidth: 1,
-    borderRightColor: "rgba(255, 255, 255, 0.06)",
-  },
-  colMid: {
-    flex: 1,
-    width: undefined,
-  },
-  colRight: {
-    width: 240,
-    borderRightWidth: 0,
-  },
-  colTitle: {
-    fontSize: 10,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
-    textTransform: "uppercase",
-    letterSpacing: 1.2,
-    marginBottom: 4,
-    fontWeight: "700",
-  },
-  help: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
-    marginBottom: 8,
-    lineHeight: 13,
-  },
-  list: {
-    flex: 1,
-    maxHeight: undefined,
-  },
-  listItem: {
-    padding: 8,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.14)",
-    marginBottom: 6,
-  },
-  listItemActive: {
-    backgroundColor: "rgba(129, 236, 255, 0.14)",
-    borderColor: "rgba(129, 236, 255, 0.45)",
-  },
-  listItemRow: {},
-  listItemName: {
-    fontSize: 11,
-    fontFamily: "JetBrains Mono",
-    color: "#E8EEFC",
-    fontWeight: "600",
-  },
-  listItemNameActive: {
-    color: "#81ECFF",
-  },
-  listItemRole: {
-    fontSize: 9,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
-    marginTop: 2,
-  },
-  listItemRoleActive: {
-    color: "#81ECFF",
-  },
-  editorHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  editorLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  infoBadge: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: "rgba(129, 236, 255, 0.15)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  infoBadgeText: {
-    fontSize: 7,
-    fontWeight: "700",
-    color: "#81ECFF",
-  },
-  varPreviewBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.15)",
-  },
-  varPreviewBtnText: {
-    fontSize: 8,
-    fontWeight: "700",
-    color: "#81ECFF",
-    letterSpacing: 1,
-    fontFamily: "Inter",
-  },
-  loadingBox: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  loadingText: {
-    marginTop: 8,
-    fontSize: 11,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
-  },
-  pathLabel: {
-    fontSize: 10,
-    fontFamily: "JetBrains Mono",
-    color: "rgba(136, 153, 170, 0.7)",
-    marginBottom: 4,
-  },
-  textArea: {
-    flex: 1,
-    minHeight: 300,
-    backgroundColor: "#07131F",
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.22)",
-    color: "#E8EEFC",
-    padding: 10,
-    fontSize: 11,
-    fontFamily: "JetBrains Mono",
-    textAlignVertical: "top",
-  },
-  previewPanel: {
-    marginTop: 8,
-  },
-  previewHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 6,
-  },
-  previewSectionTitle: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
-    color: "#81ECFF",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    fontWeight: "700",
-  },
-  refreshBtn: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.15)",
-  },
-  refreshBtnText: {
-    fontSize: 9,
-    color: "#81ECFF",
-  },
-  previewLoadingBox: {
-    padding: 12,
-    alignItems: "center",
-  },
-  previewLoadingText: {
-    marginTop: 6,
-    fontSize: 10,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
-  },
-  varTable: {
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
-    borderRadius: 4,
-    padding: 8,
-    backgroundColor: "rgba(0, 0, 0, 0.2)",
-    maxHeight: 120,
-    overflow: "hidden",
-  },
-  varLine: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
-    color: "#8899AA",
-    lineHeight: 14,
-  },
-  noVarText: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
-  },
-  renderedPreview: {
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.04)",
-    borderRadius: 4,
-    padding: 10,
-    backgroundColor: "rgba(0, 0, 0, 0.3)",
-    maxHeight: 140,
-    overflow: "hidden",
-  },
-  renderedText: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
-    lineHeight: 14,
-  },
-  errorText: {
-    color: "#FF716C",
-    fontSize: 11,
-    textAlign: "center",
-    marginTop: 8,
-    fontFamily: "JetBrains Mono",
-  },
-  footer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(129, 236, 255, 0.12)",
-    backgroundColor: "rgba(8, 15, 24, 0.98)",
-  },
-  closeBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.1)",
-  },
-  closeBtnText: {
-    fontSize: 9,
-    fontWeight: "700",
-    color: "#A5ABB8",
-    letterSpacing: 1,
-    fontFamily: "Inter",
-  },
-  applyBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderWidth: 1,
-    borderColor: "#81ECFF",
-    backgroundColor: "#81ECFF",
-  },
-  applyBtnSaved: {
-    backgroundColor: "#10B981",
-    borderColor: "#10B981",
-  },
-  applyBtnText: {
-    fontSize: 9,
-    fontWeight: "700",
-    color: "#080F18",
-    letterSpacing: 1,
-    fontFamily: "Inter",
-  },
-  suggestSelectWrap: {
-    marginBottom: 8,
-  },
-  suggestSelect: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#07131F",
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.22)",
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-  selectPlaceholder: {
-    fontSize: 10,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
-  },
-  chevron: {
-    fontSize: 8,
-    color: "#6F7682",
-  },
-  suggestActions: {
-    flexDirection: "row",
-    gap: 4,
-    marginBottom: 8,
-  },
-  suggestBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 3,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.15)",
-  },
-  suggestBtnIcon: {
-    fontSize: 8,
-    color: "#81ECFF",
-  },
-  suggestBtnLabel: {
-    fontSize: 7,
-    fontWeight: "700",
-    color: "#81ECFF",
-    letterSpacing: 0.8,
-    fontFamily: "Inter",
-  },
-  fieldRow: {
-    marginBottom: 8,
-  },
-  fieldLabel: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
-    marginBottom: 3,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-  },
-  fieldInput: {
-    backgroundColor: "#07131F",
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.22)",
-    color: "#E8EEFC",
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    fontSize: 10,
-    fontFamily: "JetBrains Mono",
-  },
-  fieldInputArea: {
-    minHeight: 80,
-    textAlignVertical: "top",
-  },
-  fieldHelp: {
-    fontSize: 8,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
-    marginTop: 3,
-    lineHeight: 11,
-  },
-  suggestActionRow: {
-    flexDirection: "row",
-    gap: 4,
-    marginBottom: 8,
-  },
-  suggestGhostBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 3,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.08)",
-  },
-  suggestGhostBtnIcon: {
-    fontSize: 8,
-    color: "#A5ABB8",
-  },
-  suggestGhostBtnLabel: {
-    fontSize: 7,
-    fontWeight: "700",
-    color: "#A5ABB8",
-    letterSpacing: 0.8,
-    fontFamily: "Inter",
-  },
-  suggestPrimaryBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 3,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: "#81ECFF",
-    backgroundColor: "#81ECFF",
-  },
-  suggestPrimaryBtnIcon: {
-    fontSize: 8,
-    color: "#080F18",
-  },
-  suggestPrimaryBtnLabel: {
-    fontSize: 7,
-    fontWeight: "700",
-    color: "#080F18",
-    letterSpacing: 0.8,
-    fontFamily: "Inter",
-  },
-  suggestionPreviewArea: {
-    minHeight: 200,
-    textAlignVertical: "top",
-  },
+  wrapper: { flex: 1, flexDirection: "column" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40 },
+  gridRow: { flex: 1, minHeight: 0, flexDirection: "row" },
+  mobileSection: { padding: 6 },
+  colLeft: { width: 220, borderRightWidth: 1, borderRightColor: "rgba(255,255,255,0.06)", padding: 10 },
+  colMid: { flex: 1, padding: 10, paddingBottom: 0 },
+  colMidMobile: { padding: 10, paddingBottom: 0 },
+  colRight: { width: "100%", maxWidth: 300, padding: 10, borderLeftWidth: 1, borderLeftColor: "rgba(255,255,255,0.06)" },
+  colRightMobile: { width: "100%", padding: 10 },
+  ctrlLabel: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", textTransform: "uppercase", letterSpacing: 0.12, marginBottom: 4 },
+  ctrlMini: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", marginBottom: 6, lineHeight: 16 },
+  list: { flex: 1 },
+  listItem: { padding: 10, borderWidth: 1, borderColor: "rgba(129,236,255,0.14)", marginBottom: 5 },
+  listItemAgent: { borderColor: "rgba(129,236,255,0.10)" },
+  listItemFile: { borderColor: "rgba(129,236,255,0.06)" },
+  listItemActive: { backgroundColor: "rgba(129,236,255,0.14)", borderColor: "rgba(129,236,255,0.45)" },
+  listItemRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  listItemName: { fontSize: 13, fontWeight: "700", fontFamily: "JetBrains Mono", color: "#E8EEFC" },
+  listItemSub: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", marginTop: 2 },
+  textActive: { color: "#81ECFF" },
+  editorHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
+  editorLabelRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  infoTipWrap: { width: 16, height: 16, borderRadius: 8, backgroundColor: "rgba(129,236,255,0.15)", alignItems: "center", justifyContent: "center" },
+  infoTipIcon: { fontSize: 10, fontWeight: "700", color: "#81ECFF" },
+  ghostBtn: { paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: "rgba(129,236,255,0.15)" },
+  ghostBtnText: { fontSize: 10, fontWeight: "700", color: "#81ECFF", letterSpacing: 0.8 },
+  loadingBox: { flex: 1, alignItems: "center", justifyContent: "center" },
+  loadingText: { marginTop: 6, fontSize: 13, color: "#6F7682", fontFamily: "JetBrains Mono" },
+  editor: { flex: 1, minHeight: 280, backgroundColor: "#07131F", borderWidth: 1, borderColor: "rgba(129,236,255,0.22)", color: "#E8EEFC", padding: 12, fontSize: 13, fontFamily: "JetBrains Mono", lineHeight: 20, textAlignVertical: "top" },
+  previewPanel: { marginTop: 8 },
+  previewHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
+  sectionHeading: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#81ECFF", fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.08, margin: 0 },
+  previewLoadingBox: { padding: 16, alignItems: "center" },
+  varTable: { borderWidth: 1, borderColor: "rgba(255,255,255,0.06)", borderRadius: 4, padding: 8, backgroundColor: "rgba(0,0,0,0.2)", maxHeight: 120, overflow: "hidden" },
+  varLine: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", lineHeight: 16 },
+  noVarText: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682" },
+  renderedPreview: { borderWidth: 1, borderColor: "rgba(255,255,255,0.04)", borderRadius: 4, padding: 10, backgroundColor: "rgba(0,0,0,0.3)", maxHeight: 140, overflow: "hidden" },
+  errorText: { color: "#FF716C", fontSize: 12, textAlign: "center", marginTop: 8, fontFamily: "JetBrains Mono" },
+  // Right column: suggestions
+  selectWrap: { marginBottom: 6 },
+  selectBox: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#07131F", borderWidth: 1, borderColor: "rgba(129,236,255,0.22)", paddingHorizontal: 8, paddingVertical: 6 },
+  selectText: { fontSize: 12, fontFamily: "JetBrains Mono", color: "#6F7682", flex: 1 },
+  selectArrow: { fontSize: 11, color: "#6F7682" },
+  dropdown: { backgroundColor: "#0C1A28", borderWidth: 1, borderColor: "rgba(129,236,255,0.25)", marginBottom: 6, overflow: "hidden" },
+  dropdownItem: { paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.04)" },
+  dropdownItemActive: { backgroundColor: "rgba(129,236,255,0.08)" },
+  dropdownItemText: { fontSize: 12, fontFamily: "JetBrains Mono", color: "#C8D0DC" },
+  dropdownItemTextActive: { color: "#81ECFF" },
+  suggActions: { flexDirection: "row", gap: 6, marginBottom: 10 },
+  suggBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(129,236,255,0.15)" },
+  suggBtnLabel: { fontSize: 10, fontWeight: "700", color: "#81ECFF", letterSpacing: 0.8 },
+  fieldLabel: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.8 },
+  fieldInput: { backgroundColor: "#07131F", borderWidth: 1, borderColor: "rgba(129,236,255,0.22)", color: "#E8EEFC", paddingHorizontal: 10, paddingVertical: 7, fontSize: 12, fontFamily: "JetBrains Mono" },
+  fieldHelp: { fontSize: 10, fontFamily: "JetBrains Mono", color: "#6F7682", marginTop: 3, lineHeight: 14, marginBottom: 8 },
+  fieldHint: { fontSize: 10, fontFamily: "JetBrains Mono", color: "#4A5568", marginBottom: 4, lineHeight: 13 },
+  actionRow: { flexDirection: "row", gap: 6, marginVertical: 10 },
+  ghostCompactBtn: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 7, borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
+  ghostCompactBtnText: { fontSize: 10, fontWeight: "700", color: "#A5ABB8", letterSpacing: 0.8 },
+  primaryCompactBtn: { flex: 1.2, alignItems: "center", justifyContent: "center", paddingVertical: 7, borderWidth: 1, borderColor: "#81ECFF", backgroundColor: "#81ECFF" },
+  primaryCompactBtnText: { fontSize: 10, fontWeight: "700", color: "#080F18", letterSpacing: 0.8 },
+  suggPreviewArea: { minHeight: 200, textAlignVertical: "top", fontSize: 12, lineHeight: 18 },
+  // Footer
+  footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: "rgba(129,236,255,0.12)", backgroundColor: "rgba(8,15,24,0.98)" },
+  closeBtn: { paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" },
+  closeBtnText: { fontSize: 11, fontWeight: "700", color: "#A5ABB8", letterSpacing: 0.8 },
+  applyBtn: { paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: "#81ECFF", backgroundColor: "#81ECFF" },
+  applyBtnSaved: { backgroundColor: "#10B981", borderColor: "#10B981" },
+  applyBtnText: { fontSize: 11, fontWeight: "700", color: "#080F18", letterSpacing: 0.8 },
 });

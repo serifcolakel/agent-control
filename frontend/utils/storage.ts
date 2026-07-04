@@ -1,36 +1,74 @@
-import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-export async function saveItem(key: string, value: string): Promise<void> {
-  if (Platform.OS === "web") {
+let mmkv: any = null;
+let mmkvLoaded = false;
+
+function getMmkv() {
+  if (!mmkvLoaded) {
+    mmkvLoaded = true;
     try {
-      localStorage.setItem(key, value);
-    } catch (e) {
-      console.warn("localStorage save failed", e);
+      const { MMKV } = require("react-native-mmkv");
+      mmkv = new MMKV({ id: "agent-control-storage" });
+    } catch {
+      mmkv = null;
     }
+  }
+  return mmkv;
+}
+
+export function saveItem(key: string, value: string): void {
+  if (Platform.OS === "web") {
+    try { localStorage.setItem(key, value); } catch {}
   } else {
-    try {
-      await SecureStore.setItemAsync(key, value);
-    } catch (e) {
-      console.warn("SecureStore save failed", e);
+    const store = getMmkv();
+    if (store) {
+      store.set(key, value);
     }
   }
 }
 
-export async function getItem(key: string): Promise<string | null> {
+export function getItem(key: string): string | null {
   if (Platform.OS === "web") {
-    try {
-      return localStorage.getItem(key);
-    } catch (e) {
-      console.warn("localStorage read failed", e);
-      return null;
-    }
+    try { return localStorage.getItem(key); } catch { return null; }
   } else {
-    try {
-      return await SecureStore.getItemAsync(key);
-    } catch (e) {
-      console.warn("SecureStore read failed", e);
-      return null;
+    const store = getMmkv();
+    if (store) {
+      return store.getString(key) ?? null;
     }
+    return null;
+  }
+}
+
+export function deleteItem(key: string): void {
+  if (Platform.OS === "web") {
+    try { localStorage.removeItem(key); } catch {}
+  } else {
+    const store = getMmkv();
+    if (store) {
+      store.delete(key);
+    }
+  }
+}
+
+export function clearAll(): void {
+  if (Platform.OS === "web") {
+    try { localStorage.clear(); } catch {}
+  } else {
+    const store = getMmkv();
+    if (store) {
+      store.clearAll();
+    }
+  }
+}
+
+export function getAllKeys(): string[] {
+  if (Platform.OS === "web") {
+    try { return Object.keys(localStorage); } catch { return []; }
+  } else {
+    const store = getMmkv();
+    if (store) {
+      return store.getAllKeys();
+    }
+    return [];
   }
 }

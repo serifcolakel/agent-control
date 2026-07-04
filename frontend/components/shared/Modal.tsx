@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, Pressable, Modal as RNModal, useWindowDimensions, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
+import InfoTip from "./InfoTip";
 
 interface ModalProps {
   visible: boolean;
@@ -9,12 +10,14 @@ interface ModalProps {
   children: ReactNode;
   showHeader?: boolean;
   size?: "medium" | "large" | "xlarge";
+  tooltipText?: string;
+  overlay?: ReactNode;
 }
 
-export default function Modal({ visible, title, onClose, children, showHeader = true, size = "medium" }: ModalProps) {
+export default function Modal({ visible, title, onClose, children, showHeader = true, size = "medium", tooltipText, overlay }: ModalProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const isDesktop = width >= 768;
+  const isDesktop = width >= 992;
 
   const sheetWidth =
     size === "xlarge" ? Math.min(width * 0.92, 1300) :
@@ -45,7 +48,10 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
 
           {showHeader && (
             <View style={styles.header}>
-              <Text style={styles.title}>{title}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", flex: 1, flexWrap: "wrap" }}>
+                <Text style={styles.title}>{title}</Text>
+                {tooltipText && <InfoTip text={tooltipText} />}
+              </View>
               <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
                 <Text style={styles.closeIcon}>✕</Text>
               </Pressable>
@@ -69,6 +75,11 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
             </ScrollView>
           )}
         </View>
+        {overlay ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            {overlay}
+          </View>
+        ) : null}
       </View>
     </RNModal>
   );
@@ -89,6 +100,7 @@ const styles = StyleSheet.create({
     WebkitBackdropFilter: "blur(12px)",
   },
   sheet: {
+    width: "100%",
     backgroundColor: "#080F18",
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
@@ -101,21 +113,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.22)",
     maxHeight: "90%",
-    shadowColor: "#81ECFF",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
-    elevation: 10,
+    boxShadow: "0px 0px 20px rgba(129, 236, 255, 0.1)",
   },
   neonTop: {
     height: 2,
     backgroundColor: "#81ECFF",
     opacity: 0.8,
-    shadowColor: "#81ECFF",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-    elevation: 5,
+    boxShadow: "0px 0px 10px rgba(129, 236, 255, 0.5)",
   },
   header: {
     flexDirection: "row",

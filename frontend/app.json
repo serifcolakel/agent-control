@@ -7,13 +7,15 @@
     "icon": "./assets/icon.png",
     "scheme": "agent-control",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "splash": {
       "backgroundColor": "#080F18"
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.agentcontrol.app"
+      "bundleIdentifier": "com.agentcontrol.app",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -28,7 +30,14 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-audio",
+      [
+        "expo-dev-client",
+        {
+          "launchMode": "most-recent"
+        }
+      ]
     ]
   }
 }

@@ -16,17 +16,22 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import {
-  getAgents,
-  getAgentStates,
   setApiBaseUrl,
-  getSysInfo,
-  getCliInstallStatus,
-  getGitProjects,
+  installCliTool,
 } from "@/services/api";
 import { sseClient } from "@/services/sse";
+import { sfx } from "@/utils/sfx";
 import { getItem } from "@/utils/storage";
 import Header from "@/components/layout/Header";
 import DeskGrid from "@/components/desks/DeskGrid";
+import QueryState from "@/components/shared/QueryState";
+import {
+  useSysInfoQuery,
+  useCliInstallStatusQuery,
+  useGitProjectsQuery,
+  useAgentsQuery,
+  useAgentStatesQuery,
+} from "@/hooks/useQueries";
 import {
   ChartBarsIcon,
   CodeBracketsIcon,
@@ -82,10 +87,6 @@ export default function Dashboard() {
   const [leftWidth, setLeftWidth] = useState(250);
   const [rightWidth, setRightWidth] = useState(250);
 
-  // System Monitor stats states
-  const [sysInfo, setSysInfoData] = useState<SysInfo | null>(null);
-  const [cliStatus, setCliStatusData] = useState<ToolStatus[]>([]);
-  const [gitProjects, setGitProjects] = useState<GitProject[]>([]);
   const [utcTime, setUtcTime] = useState("");
   const [utcDate, setUtcDate] = useState("");
 
@@ -93,41 +94,17 @@ export default function Dashboard() {
   const [logSearch, setLogSearch] = useState("");
   const [activeLogFilter, setActiveLogFilter] = useState<"all" | "pre" | "post" | "sub" | "agent">("all");
   const eventLogEndRef = useRef<ScrollView>(null);
+  const prevStatesRef = useRef<Record<string, { active?: boolean; task_id?: string }>>({});
 
   // GitHub Auth session states
   const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
 
-  const fetchAgents = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [agentsData, statesData] = await Promise.all([
-        getAgents(),
-        getAgentStates().catch(() => [] as AgentState[]),
-      ]);
-      setAgents(agentsData);
-      setAgentStates(statesData);
-      useAgentStore.getState().setError(null);
-    } catch {
-      useAgentStore.getState().setError("Failed to connect to control plane");
-    } finally {
-      setLoading(false);
-    }
-  }, [setAgents, setAgentStates, setLoading]);
-
-  const fetchSystemData = useCallback(async () => {
-    try {
-      const [info, clis, projects] = await Promise.all([
-        getSysInfo().catch(() => null),
-        getCliInstallStatus().catch(() => []),
-        getGitProjects().catch(() => []),
-      ]);
-      if (info) setSysInfoData(info);
-      if (clis) setCliStatusData(clis);
-      if (projects) setGitProjects(projects);
-    } catch {
-      // Fail silently in background poll
-    }
-  }, []);
+  // TanStack Query custom hooks
+  const { data: sysInfo, refetch: refetchSysInfo, error: sysInfoError, isLoading: sysInfoLoading } = useSysInfoQuery();
+  const { data: cliStatus = [], refetch: refetchCliStatus } = useCliInstallStatusQuery();
+  const { data: gitProjects = [] } = useGitProjectsQuery();
+  const { error: agentsError, isLoading: agentsLoading } = useAgentsQuery();
+  const { error: statesError, isLoading: statesLoading } = useAgentStatesQuery();
 
   // Update Clock every second
   useEffect(() => {
@@ -181,10 +158,6 @@ export default function Dashboard() {
       const rw = await getItem("ac_right_w");
       if (rw) setRightWidth(parseInt(rw) || 250);
 
-      // Fetch initial state
-      await fetchAgents();
-      await fetchSystemData();
-
       // Connect to SSE stream
       sseClient.connect();
     }
@@ -192,22 +165,28 @@ export default function Dashboard() {
     initConnection();
 
     const unsubState = sseClient.onAgentState((state) => {
+      const key = state.agent_id || state.id;
+      if (key) {
+        const prev = prevStatesRef.current[key];
+        if (prev) {
+          if (!prev.active && state.active) sfx.taskStart();
+          else if (prev.active && !state.active) sfx.taskDone();
+          else if (prev.task_id !== state.task_id && state.task_id) sfx.statusChange();
+        }
+        prevStatesRef.current[key] = { active: state.active, task_id: state.task_id };
+      }
       updateAgentState(state);
     });
     const unsubStatus = sseClient.onStatusChange((status) => {
       setConnStatus(status);
     });
 
-    // Start background system info polling
-    const sysPollInterval = setInterval(fetchSystemData, 5000);
-
     return () => {
       unsubState();
       unsubStatus();
-      clearInterval(sysPollInterval);
       sseClient.disconnect();
     };
-  }, [fetchAgents, fetchSystemData, updateAgentState]);
+  }, [updateAgentState]);
 
   // Panel Resizer Drag Handlers (Web-only mouse listeners)
   const handleLeftMouseDown = (e: any) => {
@@ -259,6 +238,25 @@ export default function Dashboard() {
     const logoutUrl = `${base.endsWith("/") ? base.slice(0, -1) : base}/auth/logout`;
     if (Platform.OS === "web") {
       window.location.href = logoutUrl;
+    }
+  };
+
+  const [installingToolId, setInstallingToolId] = useState<string | null>(null);
+
+  const handleInstallCli = async (toolId: string) => {
+    setInstallingToolId(toolId);
+    try {
+      const res = await installCliTool({ tool_id: toolId });
+      if ((res as any)?.success) {
+        refetchSysInfo();
+        refetchCliStatus();
+      } else {
+        alert("Failed to install: " + ((res as any)?.error || "unknown error"));
+      }
+    } catch (err: any) {
+      alert("Error: " + (err.message || String(err)));
+    } finally {
+      setInstallingToolId(null);
     }
   };
 
@@ -385,217 +383,237 @@ export default function Dashboard() {
             >
               <Text style={styles.configureBtnText}>⚙ Configure Target Server Link</Text>
             </Pressable>
-            <Text style={styles.retryText} onPress={fetchAgents}>
+            <Text style={styles.retryText} onPress={() => window.location.reload()}>
               Tap to retry connection
             </Text>
           </View>
         ) : (
           <View style={isDesktop ? styles.layoutRow : styles.layoutCol}>
-            {/* 1. LEFT SIDEBAR: System Monitor sidebar scroll */}
-            {(isDesktop ? sidebarOpen : true) && (
+            {isDesktop && sidebarOpen && (
               <ScrollView
                 style={[
                   styles.leftSidebar,
-                  isDesktop
-                    ? { width: leftWidth, minWidth: leftWidth, maxWidth: leftWidth, flexShrink: 0 }
-                    : styles.leftSidebarMobile,
+                  { width: leftWidth, minWidth: leftWidth, maxWidth: leftWidth, flexShrink: 0 }
                 ]}
-                horizontal={!isDesktop}
-                showsHorizontalScrollIndicator={false}
-                showsVerticalScrollIndicator={false}
+                horizontal={false}
+                showsVerticalScrollIndicator={true}
               >
-                {/* GitHub Authentication */}
-                <View style={styles.sectionLabel}>
-                  <GlobeIcon size={12} />
-                  <Text style={styles.sectionLabelTitle}>Authentication</Text>
-                </View>
-                <View style={styles.sidebarSectionAlt}>
-                  {ghUser ? (
-                    <View style={styles.githubProfile}>
-                      <Image source={{ uri: ghUser.avatar || "https://github.com/identicons/git.png" }} style={styles.githubAvatar} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.githubName}>{ghUser.name || ghUser.login}</Text>
-                        <Text style={styles.githubLogin}>@{ghUser.login}</Text>
-                      </View>
-                      <Pressable style={styles.githubLogoutBtn} onPress={handleGithubLogout}>
-                        <Text style={styles.githubLogoutText}>Logout</Text>
-                      </Pressable>
+                <QueryState isLoading={sysInfoLoading} error={sysInfoError}>
+                  {/* GitHub Authentication */}
+                  <View style={styles.sidebarSectionAlt}>
+                    <View style={styles.sectionLabel}>
+                      <GlobeIcon size={12} />
+                      <Text style={styles.sectionLabelTitle}>Authentication</Text>
                     </View>
-                  ) : (
-                    <Pressable style={styles.githubLoginBtn} onPress={handleGithubLogin}>
-                      <GlobeIcon size={10} color="#A5ABB8" />
-                      <Text style={styles.githubLoginText}>Login with GitHub</Text>
-                    </Pressable>
-                  )}
-                </View>
-
-                {/* System usage monitor */}
-                <View style={styles.sectionLabel}>
-                  <ChartBarsIcon size={12} />
-                  <Text style={styles.sectionLabelTitle}>System Monitor</Text>
-                </View>
-                <View style={styles.sidebarSection}>
-                  <View style={styles.monitorRow}>
-                    <Text style={styles.monitorKey}>RAM</Text>
-                    <Text style={styles.monitorValue}>{sysInfo?.ram_pct || 0}%</Text>
-                  </View>
-                  <View style={styles.barTrack}>
-                    <View style={[styles.barFill, { width: `${sysInfo?.ram_pct || 0}%`, backgroundColor: "rgba(129, 236, 255, 0.5)" }]} />
-                  </View>
-
-                  <View style={[styles.monitorRow, { marginTop: 8 }]}>
-                    <Text style={styles.monitorKey}>CPU</Text>
-                    <Text style={[styles.monitorValue, { color: "#10B981" }]}>{(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%</Text>
-                  </View>
-                  <View style={styles.barTrack}>
-                    <View style={[styles.barFill, { width: (Number(sysInfo?.cpu_pct) || 0).toFixed(1) + "%" as any, backgroundColor: "#10B981" }]} />
-                  </View>
-                </View>
-
-                {/* Agent processes */}
-                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <CodeBracketsIcon size={12} />
-                  <Text style={styles.sectionLabelTitle}>Agent Processes</Text>
-                  <View style={styles.ocIndicator} />
-                </View>
-                <View style={styles.sidebarSectionAlt}>
-                  <View className="proc-list">
-                    {(sysInfo?.processes || []).slice(0, 4).map((proc, idx) => {
-                      const cmdLower = (proc.cmd || "").toLowerCase();
-                      const isOC = cmdLower.includes("opencode") || cmdLower.includes("codex");
-                      const isSupv = cmdLower.includes("supervisor") || cmdLower.includes("office.py") || cmdLower.includes("main.py");
-                      const icon = isOC ? "🤖" : isSupv ? "🔧" : "⚙️";
-                      const bClass = proc.cpu > 5 ? "active" : "idle";
-                      const bLabel = proc.cpu > 5 ? "ACTIVE" : "IDLE";
-
-                      return (
-                        <View key={idx} className="proc-item" style={styles.procItem}>
-                          <Text className="proc-icon" style={styles.procIcon}>{icon}</Text>
-                          <View className="proc-info" style={styles.procInfo}>
-                            <Text className="proc-name" style={styles.procName} numberOfLines={1}>{proc.cmd}</Text>
-                            <Text className="proc-cpu" style={styles.procCpu}>
-                              PID:{proc.pid} · CPU:{(Number(proc.cpu) || 0).toFixed(1)}% · MEM:{(Number(proc.mem) || 0).toFixed(1)}%
-                            </Text>
+                    <View style={{ marginTop: 8 }}>
+                      {ghUser ? (
+                        <View style={styles.githubProfile}>
+                          <Image source={{ uri: ghUser.avatar || "https://github.com/identicons/git.png" }} style={styles.githubAvatar} />
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.githubName}>{ghUser.name || ghUser.login}</Text>
+                            <Text style={styles.githubLogin}>@{ghUser.login}</Text>
                           </View>
-                          <Text className={`proc-badge ${bClass}`} style={[styles.procBadge, bClass === "active" ? styles.procBadgeActive : styles.procBadgeIdle]}>
-                            {bLabel}
-                          </Text>
-                        </View>
-                      );
-                    })}
-                    {(sysInfo?.processes || []).length === 0 && (
-                      <Text style={styles.emptyText}>No running processes found</Text>
-                    )}
-                  </View>
-                </View>
-
-                {/* Native Services launchd list */}
-                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <LightningIcon size={12} />
-                  <Text style={styles.sectionLabelTitle}>Native Services</Text>
-                </View>
-                <View style={styles.sidebarSection}>
-                  <View className="proc-list">
-                    {(sysInfo?.native_services || []).slice(0, 4).map((srv, idx) => {
-                      const isActive = srv.pid !== "-";
-                      return (
-                        <View key={idx} className="proc-item" style={styles.procItem}>
-                          <Text className={`proc-badge ${isActive ? "active" : "idle"}`} style={[styles.procBadge, isActive ? styles.procBadgeActive : styles.procBadgeIdle]}>
-                            {isActive ? "RUNNING" : "STOPPED"}
-                          </Text>
-                          <View className="proc-info" style={styles.procInfo}>
-                            <Text className="proc-name" style={styles.procName} numberOfLines={1}>{srv.name}</Text>
-                            <Text className="proc-cpu" style={styles.procCpu}>
-                              {isActive ? `PID: ${srv.pid}` : `Exit Code: ${srv.status}`}
-                            </Text>
-                          </View>
-                        </View>
-                      );
-                    })}
-                    {(sysInfo?.native_services || []).length === 0 && (
-                      <Text style={styles.emptyText}>No Agent Control services found.</Text>
-                    )}
-                  </View>
-                </View>
-
-                {/* CLI Tools Status */}
-                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <DocumentIcon size={12} />
-                  <Text style={styles.sectionLabelTitle}>CLI Tools</Text>
-                  <Pressable onPress={fetchSystemData} style={styles.sectionReloadBtn}>
-                    <RefreshIcon size={10} />
-                  </Pressable>
-                </View>
-                <View style={styles.sidebarSectionAlt}>
-                  <View className="cli-status-list">
-                    {cliStatus.map((tool) => (
-                      <View key={tool.id} className="cli-status-row" style={styles.cliStatusRow}>
-                        <Text className="cli-name" style={styles.cliName}>{tool.name || tool.id}</Text>
-                        {tool.installed ? (
-                          <Text className="cli-badge cli-installed" style={styles.cliBadgeInstalled}>✓</Text>
-                        ) : (
-                          <Pressable className="btn btn-tiny btn-install-cli" style={styles.cliInstallBtn}>
-                            <Text style={styles.cliInstallBtnText}>INSTALL</Text>
+                          <Pressable style={styles.githubLogoutBtn} onPress={handleGithubLogout}>
+                            <Text style={styles.githubLogoutText}>Logout</Text>
                           </Pressable>
-                        )}
-                      </View>
-                    ))}
-                  </View>
-                </View>
-
-                {/* Sessions */}
-                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <ClockIcon size={12} />
-                  <Text style={styles.sectionLabelTitle}>Sessions</Text>
-                  <Text style={styles.sectionLabelBadge}>({agents.length})</Text>
-                </View>
-                <View style={styles.sidebarSection}>
-                  {agents.map((a) => {
-                    const state = agentStates.get(a.id);
-                    const isActive = state?.active || false;
-                    return (
-                      <Pressable
-                        key={a.id}
-                        style={[styles.sessionItem, isActive && styles.sessionItemActive]}
-                        onPress={() => openModal("agent-dossier", { id: a.id })}
-                      >
-                        <Text style={styles.sessionName} numberOfLines={1}>{a.id}</Text>
-                        <Text style={styles.sessionId} numberOfLines={1}>{state?.task_id || a.id.slice(0, 12) + "..."}</Text>
-                        <View style={styles.sessionMeta}>
-                          <Text style={styles.sessionMetaText}>{(state?.history || []).length} events</Text>
-                          <Text style={[styles.sessionMetaText, { color: isActive ? "#10B981" : "#8899AA" }]}>
-                            {isActive ? "active" : "idle"}
-                          </Text>
                         </View>
-                      </Pressable>
-                    );
-                  })}
-                  {agents.length === 0 && (
-                    <Text style={styles.emptyText}>No active sessions</Text>
-                  )}
-                </View>
-
-                {/* Git Status */}
-                <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <GitBranchIcon size={12} />
-                  <Text style={styles.sectionLabelTitle}>Git Status</Text>
-                </View>
-                <View style={styles.sidebarSectionAlt}>
-                  {gitProjects.map((proj, idx) => (
-                    <View key={idx} style={styles.gitBox}>
-                      <Text style={styles.gitBranch}>⎇ {proj.branch || "main"}</Text>
-                      <Text style={styles.gitName} numberOfLines={1}>{proj.name}</Text>
-                      <View style={styles.gitStatRow}>
-                        <Text style={styles.gitStat}>CHANGED</Text>
-                        <Text style={[styles.gitStat, { color: "#10B981" }]}>synced</Text>
-                      </View>
-                      <Text style={styles.gitPath} numberOfLines={1}>{proj.repo}</Text>
+                      ) : (
+                        <Pressable style={styles.githubLoginBtn} onPress={handleGithubLogin}>
+                          <GlobeIcon size={10} color="#A5ABB8" />
+                          <Text style={styles.githubLoginText}>Login with GitHub</Text>
+                        </Pressable>
+                      )}
                     </View>
-                  ))}
-                  {gitProjects.length === 0 && (
-                    <Text style={styles.emptyText}>No workspaces registered</Text>
-                  )}
-                </View>
+                  </View>
+
+                  {/* System usage monitor */}
+                  <View style={styles.sidebarSection}>
+                    <View style={styles.sectionLabel}>
+                      <ChartBarsIcon size={12} />
+                      <Text style={styles.sectionLabelTitle}>System Monitor</Text>
+                    </View>
+                    <View style={{ marginTop: 8 }}>
+                      <View style={styles.monitorRow}>
+                        <Text style={styles.monitorKey}>RAM</Text>
+                        <Text style={styles.monitorValue}>{sysInfo?.ram_pct || 0}%</Text>
+                      </View>
+                      <View style={styles.barTrack}>
+                        <View style={[styles.barFill, { width: `${sysInfo?.ram_pct || 0}%`, backgroundColor: "rgba(129, 236, 255, 0.5)" }]} />
+                      </View>
+
+                      <View style={[styles.monitorRow, { marginTop: 8 }]}>
+                        <Text style={styles.monitorKey}>CPU</Text>
+                        <Text style={[styles.monitorValue, { color: "#10B981" }]}>{(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%</Text>
+                      </View>
+                      <View style={styles.barTrack}>
+                        <View style={[styles.barFill, { width: (Number(sysInfo?.cpu_pct) || 0).toFixed(1) + "%" as any, backgroundColor: "#10B981" }]} />
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* Agent processes */}
+                  <View style={styles.sidebarSectionAlt}>
+                    <View style={styles.sectionLabel}>
+                      <CodeBracketsIcon size={12} />
+                      <Text style={styles.sectionLabelTitle}>Agent Processes</Text>
+                      <View style={[styles.ocIndicator, {
+                        backgroundColor: sysInfo?.opencode_active ? "#10B981" : "#6F7682",
+                      }]} />
+                    </View>
+                    <View className="proc-list" style={{ marginTop: 8 }}>
+                      {(sysInfo?.processes || []).slice(0, 4).map((proc, idx) => {
+                        const cmdLower = (proc.cmd || "").toLowerCase();
+                        const isOC = cmdLower.includes("opencode") || cmdLower.includes("codex");
+                        const isSupv = cmdLower.includes("supervisor") || cmdLower.includes("office.py") || cmdLower.includes("main.py");
+                        const icon = isOC ? "🤖" : isSupv ? "🔧" : "⚙️";
+                        const bClass = proc.cpu > 5 ? "active" : "idle";
+                        const bLabel = proc.cpu > 5 ? "ACTIVE" : "IDLE";
+
+                        return (
+                          <View key={idx} className="proc-item" style={styles.procItem}>
+                            <Text className="proc-icon" style={styles.procIcon}>{icon}</Text>
+                            <View className="proc-info" style={styles.procInfo}>
+                              <Text className="proc-name" style={styles.procName} numberOfLines={1}>{proc.cmd}</Text>
+                              <Text className="proc-cpu" style={styles.procCpu}>
+                                PID:{proc.pid} · CPU:{(Number(proc.cpu) || 0).toFixed(1)}% · MEM:{(Number(proc.mem) || 0).toFixed(1)}%
+                              </Text>
+                            </View>
+                            <Text className={`proc-badge ${bClass}`} style={[styles.procBadge, bClass === "active" ? styles.procBadgeActive : styles.procBadgeIdle]}>
+                              {bLabel}
+                            </Text>
+                          </View>
+                        );
+                      })}
+                      {(sysInfo?.processes || []).length === 0 && (
+                        <Text style={styles.emptyText}>No running processes found</Text>
+                      )}
+                    </View>
+                  </View>
+
+                  {/* Native Services launchd list */}
+                  <View style={styles.sidebarSection}>
+                    <View style={styles.sectionLabel}>
+                      <LightningIcon size={12} />
+                      <Text style={styles.sectionLabelTitle}>Native Services</Text>
+                    </View>
+                    <View className="proc-list" style={{ marginTop: 8 }}>
+                      {(sysInfo?.native_services || []).slice(0, 4).map((srv, idx) => {
+                        const isActive = srv.pid !== "-";
+                        return (
+                          <View key={idx} className="proc-item" style={styles.procItem}>
+                            <Text className={`proc-badge ${isActive ? "active" : "idle"}`} style={[styles.procBadge, isActive ? styles.procBadgeActive : styles.procBadgeIdle]}>
+                              {isActive ? "RUNNING" : "STOPPED"}
+                            </Text>
+                            <View className="proc-info" style={styles.procInfo}>
+                              <Text className="proc-name" style={styles.procName} numberOfLines={1}>{srv.name}</Text>
+                              <Text className="proc-cpu" style={styles.procCpu}>
+                                {isActive ? `PID: ${srv.pid}` : `Exit Code: ${srv.status}`}
+                              </Text>
+                            </View>
+                          </View>
+                        );
+                      })}
+                      {(sysInfo?.native_services || []).length === 0 && (
+                        <Text style={styles.emptyText}>No Agent Control services found.</Text>
+                      )}
+                    </View>
+                  </View>
+
+                  {/* CLI Tools Status */}
+                  <View style={styles.sidebarSectionAlt}>
+                    <View style={styles.sectionLabel}>
+                      <DocumentIcon size={12} />
+                      <Text style={styles.sectionLabelTitle}>CLI Tools</Text>
+                      <Pressable onPress={() => { refetchSysInfo(); refetchCliStatus(); }} style={styles.sectionReloadBtn}>
+                        <RefreshIcon size={10} />
+                      </Pressable>
+                    </View>
+                    <View className="cli-status-list" style={{ marginTop: 8 }}>
+                      {cliStatus.map((tool) => {
+                        const isInstalling = installingToolId === tool.id;
+                        return (
+                          <View key={tool.id} className="cli-status-row" style={styles.cliStatusRow}>
+                            <Text className="cli-name" style={styles.cliName}>{tool.name || tool.id}</Text>
+                            {tool.installed ? (
+                              <Text className="cli-badge cli-installed" style={styles.cliBadgeInstalled}>✓</Text>
+                            ) : (
+                              <Pressable
+                                className="btn btn-tiny btn-install-cli"
+                                style={[styles.cliInstallBtn, isInstalling && { opacity: 0.5 }]}
+                                onPress={() => !isInstalling && handleInstallCli(tool.id)}
+                                disabled={isInstalling}
+                              >
+                                {isInstalling ? (
+                                  <ActivityIndicator size="small" color="#81ECFF" />
+                                ) : (
+                                  <Text style={styles.cliInstallBtnText}>INSTALL</Text>
+                                )}
+                              </Pressable>
+                            )}
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Sessions */}
+                  <View style={styles.sidebarSection}>
+                    <View style={styles.sectionLabel}>
+                      <ClockIcon size={12} />
+                      <Text style={styles.sectionLabelTitle}>Sessions</Text>
+                      <Text style={styles.sectionLabelBadge}>({agents.length})</Text>
+                    </View>
+                    <View style={{ marginTop: 8 }}>
+                      {agents.map((a) => {
+                        const state = agentStates.get(a.id);
+                        const isActive = state?.active || false;
+                        return (
+                          <Pressable
+                            key={a.id}
+                            style={[styles.sessionItem, isActive && styles.sessionItemActive]}
+                            onPress={() => openModal("agent-dossier", { id: a.id })}
+                          >
+                            <Text style={styles.sessionName} numberOfLines={1}>{a.id}</Text>
+                            <Text style={styles.sessionId} numberOfLines={1}>{state?.task_id || a.id.slice(0, 12) + "..."}</Text>
+                            <View style={styles.sessionMeta}>
+                              <Text style={styles.sessionMetaText}>{(state?.history || []).length} events</Text>
+                              <Text style={[styles.sessionMetaText, { color: isActive ? "#10B981" : "#8899AA" }]}>
+                                {isActive ? "active" : "idle"}
+                              </Text>
+                            </View>
+                          </Pressable>
+                        );
+                      })}
+                      {agents.length === 0 && (
+                        <Text style={styles.emptyText}>No active sessions</Text>
+                      )}
+                    </View>
+                  </View>
+
+                  {/* Git Status */}
+                  <View style={styles.sidebarSectionAlt}>
+                    <View style={styles.sectionLabel}>
+                      <GitBranchIcon size={12} />
+                      <Text style={styles.sectionLabelTitle}>Git Status</Text>
+                    </View>
+                    <View style={{ marginTop: 8 }}>
+                      {gitProjects.map((proj, idx) => (
+                        <View key={idx} style={styles.gitBox}>
+                          <Text style={styles.gitBranch}>⎇ {proj.branch || "main"}</Text>
+                          <Text style={styles.gitName} numberOfLines={1}>{proj.name}</Text>
+                          <View style={styles.gitStatRow}>
+                            <Text style={styles.gitStat}>CHANGED</Text>
+                            <Text style={[styles.gitStat, { color: "#10B981" }]}>synced</Text>
+                          </View>
+                          <Text style={styles.gitPath} numberOfLines={1}>{proj.repo}</Text>
+                        </View>
+                      ))}
+                      {gitProjects.length === 0 && (
+                        <Text style={styles.emptyText}>No workspaces registered</Text>
+                      )}
+                    </View>
+                  </View>
+                </QueryState>
 
               </ScrollView>
             )}
@@ -614,6 +632,16 @@ export default function Dashboard() {
 
             {/* 2. MIDDLE AREA: Floor grid + Desks 3D Grid + Event Log terminal */}
             <View className="viewport" style={styles.mainViewport}>
+              <QueryState
+                isLoading={agentsLoading || statesLoading}
+                error={agentsError || statesError}
+                isEmpty={agents.length === 0}
+                emptyMessage="No agents connected to the control plane"
+                onRetry={() => {
+                  refetchSysInfo();
+                  refetchCliStatus();
+                }}
+              >
               <View className="scene-area" style={styles.sceneArea}>
                 <View className="scene-bg" style={StyleSheet.absoluteFill} />
                 <View className="floor-grid" style={StyleSheet.absoluteFill} />
@@ -636,7 +664,7 @@ export default function Dashboard() {
                 {/* 3D Desks cluster */}
                 <ScrollView
                   className="desk-scroll-wrapper"
-                  contentContainerStyle={{ paddingBottom: 64 }}
+                  contentContainerStyle={{ paddingBottom: 64, paddingTop: 80 }}
                   showsHorizontalScrollIndicator={false}
                 >
                   <DeskGrid />
@@ -728,7 +756,8 @@ export default function Dashboard() {
                     )}
                   </ScrollView>
                 </View>
-              </View>
+              </QueryState>
+            </View>
 
             {/* Right Panel drag Resizer */}
             {isDesktop && rightSidebarOpen && (
@@ -848,7 +877,7 @@ export default function Dashboard() {
 
       {/* FOOTER */}
       <View className="app-footer" style={[styles.footer, isMobile && styles.footerMobile]}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 20 }}>
+          <View style={[styles.footerRow, isMobile && styles.footerRowMobile]}>
             <View style={styles.footerStat}>
               <Text style={styles.footerLabel}>HEALTH:</Text>
               <Text style={[styles.footerVal, health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow]}>
@@ -873,7 +902,7 @@ export default function Dashboard() {
             </View>
 
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+          <View style={[styles.footerRow, isMobile && styles.footerRowMobile]}>
             <View style={styles.footerStat}>
               <Text style={styles.footerLabel}>THREAT:</Text>
               <View style={styles.threatBars}>
@@ -931,11 +960,11 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   connText: {
-    fontSize: 11,
+    fontSize: 12,
     color: "#8899AA",
   },
   statusRight: {
-    fontSize: 11,
+    fontSize: 12,
     color: "#8899AA",
     fontFamily: "JetBrains Mono",
   },
@@ -964,7 +993,7 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255, 255, 255, 0.05)",
   },
   sidebarTitle: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     color: "#81ECFF",
     textTransform: "uppercase",
@@ -993,13 +1022,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#080F18",
   },
   githubName: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     color: "#E8EEFC",
     fontFamily: "Inter",
   },
   githubLogin: {
-    fontSize: 9,
+    fontSize: 12,
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
   },
@@ -1012,7 +1041,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 113, 108, 0.2)",
   },
   githubLogoutText: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     color: "#FF716C",
     fontFamily: "JetBrains Mono",
@@ -1027,7 +1056,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.1)",
   },
   githubLoginText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     color: "#E8EEFC",
     fontFamily: "JetBrains Mono",
@@ -1056,7 +1085,7 @@ const styles = StyleSheet.create({
     fontFamily: "JetBrains Mono",
   },
   sidebarSub: {
-    fontSize: 10,
+    fontSize: 12,
     color: "#8899AA",
   },
   monitorRow: {
@@ -1066,14 +1095,14 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   monitorKey: {
-    fontSize: 9,
+    fontSize: 12,
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
     letterSpacing: 1,
     textTransform: "uppercase",
   },
   monitorValue: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     color: "#E8EEFC",
     fontFamily: "JetBrains Mono",
@@ -1103,18 +1132,18 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   procName: {
-    fontSize: 9,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     color: "#A5ABB8",
   },
   procCpu: {
-    fontSize: 8,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     color: "#6F7682",
     marginTop: 2,
   },
   procBadge: {
-    fontSize: 7,
+    fontSize: 12,
     fontFamily: "Space Grotesk",
     fontWeight: "700",
     letterSpacing: 0.5,
@@ -1145,7 +1174,7 @@ const styles = StyleSheet.create({
   cliName: {
     fontWeight: "500",
     color: "#E8EEFC",
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: "Inter",
   },
   cliBadgeInstalled: {
@@ -1154,7 +1183,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "#10B981",
     color: "#FFFFFF",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "center",
     lineHeight: 20,
@@ -1162,7 +1191,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   cliInstallBtn: {
-    fontSize: 10,
+    fontSize: 12,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,
@@ -1171,7 +1200,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   cliInstallBtnText: {
-    fontSize: 10,
+    fontSize: 12,
     fontFamily: "Space Grotesk",
     color: "#81ECFF",
     fontWeight: "700",
@@ -1185,17 +1214,17 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     fontWeight: "700",
     fontFamily: "JetBrains Mono",
-    fontSize: 10,
+    fontSize: 12,
   },
   gitName: {
-    fontSize: 10,
+    fontSize: 12,
     color: "#A5ABB8",
     fontFamily: "JetBrains Mono",
     fontWeight: "600",
     marginVertical: 2,
   },
   gitPath: {
-    fontSize: 9,
+    fontSize: 12,
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
   },
@@ -1205,7 +1234,7 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   gitStat: {
-    fontSize: 9,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     color: "#A5ABB8",
   },
@@ -1213,7 +1242,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.8,
     textTransform: "uppercase",
@@ -1227,7 +1256,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   sectionLabelTitle: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     color: "#6F7682",
     textTransform: "uppercase",
@@ -1236,7 +1265,7 @@ const styles = StyleSheet.create({
   },
   sectionLabelBadge: {
     marginLeft: "auto" as any,
-    fontSize: 9,
+    fontSize: 12,
     color: "#81ECFF",
     fontFamily: "JetBrains Mono",
     backgroundColor: "rgba(129, 236, 255, 0.1)",
@@ -1249,7 +1278,7 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   sectionReloadText: {
-    fontSize: 11,
+    fontSize: 12,
     color: "#81ECFF",
     opacity: 0.7,
   },
@@ -1279,7 +1308,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter",
   },
   sessionId: {
-    fontSize: 9,
+    fontSize: 12,
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
     marginTop: 2,
@@ -1290,7 +1319,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   sessionMetaText: {
-    fontSize: 8,
+    fontSize: 12,
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
   },
@@ -1305,12 +1334,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.2)",
-    shadowColor: "rgba(129, 236, 255, 0.1)",
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 30,
+    boxShadow: "0px 0px 30px rgba(129, 236, 255, 0.1)",
   },
   clockLabel: {
-    fontSize: 7,
+    fontSize: 12,
     fontFamily: "Space Grotesk",
     color: "rgba(129, 236, 255, 0.4)",
     letterSpacing: 2,
@@ -1324,11 +1351,10 @@ const styles = StyleSheet.create({
     color: "#81ECFF",
     letterSpacing: 2,
     lineHeight: 32,
-    textShadowColor: "rgba(129, 236, 255, 0.5)",
-    textShadowRadius: 12,
+    ...({ textShadow: "0px 0px 12px rgba(129, 236, 255, 0.5)" } as any),
   },
   clockDate: {
-    fontSize: 8,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     color: "#6F7682",
     letterSpacing: 1.5,
@@ -1357,9 +1383,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.2)",
-    shadowColor: "rgba(129, 236, 255, 0.1)",
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 15,
+    boxShadow: "0px 0px 15px rgba(129, 236, 255, 0.1)",
   },
   pulseDot: {
     width: 6,
@@ -1368,13 +1392,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#81ECFF",
   },
   sysActiveLabel: {
-    fontSize: 9,
+    fontSize: 12,
     color: "#81ECFF",
     fontWeight: "700",
     fontFamily: "JetBrains Mono",
   },
   sysActiveValue: {
-    fontSize: 9,
+    fontSize: 12,
     color: "#81ECFF",
     fontFamily: "JetBrains Mono",
   },
@@ -1390,8 +1414,7 @@ const styles = StyleSheet.create({
     top: -40,
     right: 0,
     fontSize: 24,
-    textShadowColor: "rgba(16, 185, 129, 0.4)",
-    textShadowRadius: 8,
+    ...({ textShadow: "0px 0px 8px rgba(16, 185, 129, 0.4)" } as any),
   },
   couch: {
     width: 70,
@@ -1400,12 +1423,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(100, 80, 160, 0.3)",
     transform: [{ perspective: 400 }, { rotateX: "60deg" }, { rotateZ: "-45deg" }],
-    shadowColor: "rgba(100, 80, 160, 0.15)",
-    shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 15,
+    boxShadow: "0px 0px 15px rgba(100, 80, 160, 0.15)",
   },
   breakZoneText: {
-    fontSize: 6,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     color: "rgba(100, 80, 160, 0.5)",
     marginTop: 4,
@@ -1440,14 +1461,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   logTitleText: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.5,
     color: "#6F7682",
     fontFamily: "Space Grotesk",
   },
   logCountText: {
-    fontSize: 8,
+    fontSize: 12,
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
     fontWeight: "400",
@@ -1468,44 +1489,28 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(129, 236, 255, 0.12)",
     borderWidth: 0.5,
     borderColor: "#81ECFF",
-    shadowColor: "rgba(129, 236, 255, 0.15)",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 8,
-    elevation: 3,
+    boxShadow: "0px 0px 8px rgba(129, 236, 255, 0.15)",
   },
   filterPillActivePre: {
     backgroundColor: "rgba(236, 201, 75, 0.12)",
     borderWidth: 0.5,
     borderColor: "#ECC94B",
-    shadowColor: "rgba(236, 201, 75, 0.15)",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 8,
-    elevation: 3,
+    boxShadow: "0px 0px 8px rgba(236, 201, 75, 0.15)",
   },
   filterPillActivePost: {
     backgroundColor: "rgba(16, 185, 129, 0.12)",
     borderWidth: 0.5,
     borderColor: "#10B981",
-    shadowColor: "rgba(16, 185, 129, 0.15)",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 8,
-    elevation: 3,
+    boxShadow: "0px 0px 8px rgba(16, 185, 129, 0.15)",
   },
   filterPillActiveSub: {
     backgroundColor: "rgba(99, 179, 237, 0.12)",
     borderWidth: 0.5,
     borderColor: "#63B3ED",
-    shadowColor: "rgba(99, 179, 237, 0.15)",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 8,
-    elevation: 3,
+    boxShadow: "0px 0px 8px rgba(99, 179, 237, 0.15)",
   },
   filterPillText: {
-    fontSize: 8,
+    fontSize: 12,
     fontWeight: "700",
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
@@ -1515,7 +1520,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#1D2634",
     paddingHorizontal: 10,
     paddingVertical: 3,
-    fontSize: 9,
+    fontSize: 12,
     color: "#A5ABB8",
     fontFamily: "JetBrains Mono",
     width: 140,
@@ -1525,7 +1530,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     fontFamily: "JetBrains Mono",
-    fontSize: 10,
+    fontSize: 12,
   },
   logRow: {
     flexDirection: "row",
@@ -1534,21 +1539,21 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
   },
   logTs: {
-    fontSize: 10,
+    fontSize: 12,
     color: "#6F7682",
     opacity: 0.5,
     fontFamily: "JetBrains Mono",
     flexShrink: 0,
   },
   logTag: {
-    fontSize: 9,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     fontWeight: "700",
     flexShrink: 0,
     width: 100,
   },
   logAgentName: {
-    fontSize: 10,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     fontWeight: "600",
     width: 70,
@@ -1556,7 +1561,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   logMsg: {
-    fontSize: 10,
+    fontSize: 12,
     color: "#A5ABB8",
     fontFamily: "JetBrains Mono",
     flex: 1,
@@ -1577,7 +1582,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   rightSidebarTitle: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1.5,
     textTransform: "uppercase",
@@ -1585,7 +1590,7 @@ const styles = StyleSheet.create({
     fontFamily: "Space Grotesk",
   },
   rightSidebarActiveCount: {
-    fontSize: 10,
+    fontSize: 12,
     color: "#A5ABB8",
     fontFamily: "JetBrains Mono",
   },
@@ -1610,11 +1615,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     fontFamily: "JetBrains Mono",
-    fontSize: 7,
+    fontSize: 12,
     color: "#6F7682",
   },
   deskBadgeText: {
-    fontSize: 7,
+    fontSize: 12,
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
     fontWeight: "700",
@@ -1644,7 +1649,7 @@ const styles = StyleSheet.create({
     fontFamily: "Space Grotesk",
   },
   cardRole: {
-    fontSize: 9,
+    fontSize: 12,
     color: "#6F7682",
     fontFamily: "Inter",
     marginTop: 1,
@@ -1657,7 +1662,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   cardBadgeText: {
-    fontSize: 7,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.6,
     textTransform: "uppercase",
@@ -1668,7 +1673,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   cardTaskText: {
-    fontSize: 10,
+    fontSize: 12,
     color: "#A5ABB8",
     lineHeight: 15,
     fontFamily: "Inter",
@@ -1688,7 +1693,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardFileText: {
-    fontSize: 9,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     color: "rgba(129, 236, 255, 0.6)",
   },
@@ -1702,7 +1707,7 @@ const styles = StyleSheet.create({
     borderTopColor: "rgba(255, 255, 255, 0.04)",
   },
   iconStat: {
-    fontSize: 8,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     color: "#6F7682",
     letterSpacing: 0.6,
@@ -1715,7 +1720,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   cardMetaText: {
-    fontSize: 8,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     color: "#6F7682",
   },
@@ -1727,7 +1732,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(129, 236, 255, 0.08)",
   },
   footer: {
-    height: 32,
     backgroundColor: "#020508",
     borderTopWidth: 1,
     borderTopColor: "rgba(129, 236, 255, 0.07)",
@@ -1736,14 +1740,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 20,
     fontFamily: "JetBrains Mono",
-    fontSize: 9,
+    fontSize: 12,
+    minHeight: 32,
   },
   footerMobile: {
-    height: 56,
     flexWrap: "wrap",
     gap: 4,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 8,
+  },
+  footerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 20,
+  },
+  footerRowMobile: {
+    gap: 10,
   },
   footerStat: {
     flexDirection: "row",
@@ -1752,13 +1764,13 @@ const styles = StyleSheet.create({
     color: "#6F7682",
   },
   footerLabel: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
   },
   footerVal: {
-    fontSize: 9,
+    fontSize: 12,
     fontFamily: "JetBrains Mono",
     marginLeft: 6,
     fontWeight: "700",
@@ -1848,7 +1860,7 @@ const styles = StyleSheet.create({
     fontFamily: "JetBrains Mono",
   },
   emptyText: {
-    fontSize: 10,
+    fontSize: 12,
     color: "rgba(136, 153, 170, 0.5)",
     fontFamily: "JetBrains Mono",
     textAlign: "center",

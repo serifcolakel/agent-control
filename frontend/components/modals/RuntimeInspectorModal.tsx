@@ -16,7 +16,14 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
   const fetchInspector = async () => {
     try {
       const data = await getRuntimeInspector();
-      setEntries(data || []);
+      const normalized: RuntimeInspectEntry[] = Array.isArray(data)
+        ? data
+        : (data as any)?.items
+          ? (data as any).items
+          : typeof data === "object" && data !== null
+            ? Object.entries(data).map(([id, val]) => ({ id, ...(val as any) } as RuntimeInspectEntry))
+            : [];
+      setEntries(normalized);
     } catch (err: any) {
       setError("Failed to fetch runtime inspector data");
     } finally {
@@ -40,7 +47,7 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
     <ScrollView showsVerticalScrollIndicator={false}>
       <View style={styles.container}>
         <View style={styles.headerRow}>
-          <Text style={styles.sectionTitle}>Databases</Text>
+          <Text style={styles.sectionTitle}>Runtime Inspector</Text>
           <Pressable onPress={fetchInspector} style={styles.refreshBtn}>
             <Text style={styles.refreshBtnText}>Refresh</Text>
           </Pressable>
@@ -52,10 +59,12 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
           {entries.map((entry) => {
             const db = entry.db || { exists: false };
             const tables = db.tables || {};
-            const tableEntries = Object.entries(tables).filter(([_, size]) => size !== null);
+            const lock = entry.lock || { exists: false };
+            const events = db.last_events || [];
 
             return (
               <View key={entry.id} style={styles.card}>
+                {/* Card Header: Agent ID and DB Status */}
                 <View style={styles.cardHeader}>
                   <Text style={styles.agentId}>{entry.id}</Text>
                   <View
@@ -70,84 +79,79 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
                         { color: db.exists ? "#10B981" : "#FF716C" },
                       ]}
                     >
-                      {db.exists ? "Exists" : "No DB Found"}
+                      {db.error ? "DB Error" : db.exists ? "DB OK" : "DB MISS"}
                     </Text>
                   </View>
                 </View>
-
-                <View style={styles.cardRow}>
-                  <Text style={styles.rowLabel}>Path</Text>
-                  <Text style={styles.rowValueMono} numberOfLines={1}>
-                    {entry.db_path}
-                  </Text>
-                </View>
-
-                {db.exists && tableEntries.length > 0 ? (
-                  <View style={styles.tablesWrap}>
-                    <Text style={styles.tablesTitle}>Tables & Rows</Text>
-                    {tableEntries.map(([tableName, count]) => (
-                      <View key={tableName} style={styles.tableRow}>
-                        <Text style={styles.tableName}>{tableName}</Text>
-                        <Text style={styles.tableCount}>{count}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
 
                 {db.error ? (
                   <Text style={styles.errorLabel}>DB Error: {db.error}</Text>
                 ) : null}
-              </View>
-            );
-          })}
-        </View>
 
-        <Text style={[styles.sectionTitle, { marginTop: 16 }]}>Locks</Text>
-        <View style={styles.section}>
-          {entries.map((entry) => {
-            const lock = entry.lock || { exists: false };
-            return (
-              <View key={`lock-${entry.id}`} style={styles.card}>
-                <View style={styles.cardHeader}>
-                  <Text style={styles.agentId}>{entry.id}</Text>
-                  <View
-                    style={[
-                      styles.lockBadge,
-                      lock.exists
-                        ? styles.lockBadgeLocked
-                        : styles.lockBadgeUnlocked,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.lockDot,
-                        { backgroundColor: lock.exists ? "#FF716C" : "#10B981" },
-                      ]}
-                    />
-                    <Text
-                      style={[
-                        styles.lockText,
-                        { color: lock.exists ? "#FF716C" : "#10B981" },
-                      ]}
-                    >
-                      {lock.exists ? "Locked" : "Unlocked"}
-                    </Text>
-                  </View>
+                {/* Meta rows */}
+                <View style={styles.metaRow}>
+                  <Text style={styles.metaLabel}>DB:</Text>
+                  <Text style={styles.metaValue} numberOfLines={1}>
+                    {entry.db_path || "-"}
+                  </Text>
                 </View>
-
-                <View style={styles.cardRow}>
-                  <Text style={styles.rowLabel}>Lock Path</Text>
-                  <Text style={styles.rowValueMono} numberOfLines={1}>
-                    {entry.lock_path}
+                <View style={styles.metaRow}>
+                  <Text style={styles.metaLabel}>LOCK:</Text>
+                  <Text style={styles.metaValue} numberOfLines={1}>
+                    {entry.lock_path || "-"}
                   </Text>
                 </View>
 
-                {lock.exists && lock.content ? (
-                  <View style={styles.lockContent}>
-                    <Text style={styles.lockContentTitle}>PID / Content</Text>
-                    <Text style={styles.lockContentText}>{lock.content}</Text>
+                {/* KV Grid (runs, handoffs, cooldowns, agent_events, kv_store) */}
+                <View style={styles.kvGrid}>
+                  <View style={styles.kvCol}>
+                    <Text style={styles.kvKey}>runs</Text>
+                    <Text style={styles.kvVal}>{tables.runs ?? "-"}</Text>
                   </View>
-                ) : null}
+                  <View style={styles.kvCol}>
+                    <Text style={styles.kvKey}>handoffs</Text>
+                    <Text style={styles.kvVal}>{tables.handoffs ?? "-"}</Text>
+                  </View>
+                  <View style={styles.kvCol}>
+                    <Text style={styles.kvKey}>cooldowns</Text>
+                    <Text style={styles.kvVal}>{tables.cooldowns ?? "-"}</Text>
+                  </View>
+                  <View style={styles.kvCol}>
+                    <Text style={styles.kvKey}>events</Text>
+                    <Text style={styles.kvVal}>{tables.agent_events ?? "-"}</Text>
+                  </View>
+                  <View style={[styles.kvCol, { borderRightWidth: 0 }]}>
+                    <Text style={styles.kvKey}>kv_store</Text>
+                    <Text style={styles.kvVal}>{tables.kv_store ?? "-"}</Text>
+                  </View>
+                </View>
+
+                {/* Last Events */}
+                <Text style={styles.subTitle}>Last Events</Text>
+                <View style={styles.eventsBox}>
+                  {events.length === 0 ? (
+                    <Text style={styles.eventText}>No events</Text>
+                  ) : (
+                    events.filter(Boolean).map((e, index) => {
+                      const ts = e.created_at?.split("T")[1]?.slice(0, 8) || "";
+                      const tid = e.task_identifier || "-";
+                      const title = e.task_title || "";
+                      return (
+                        <Text key={index} style={styles.eventText} numberOfLines={1}>
+                          [{ts}] {e.event_type} · {tid} {title}
+                        </Text>
+                      );
+                    })
+                  )}
+                </View>
+
+                {/* Lock Content */}
+                <Text style={styles.subTitle}>Lock Content</Text>
+                <View style={styles.lockBox}>
+                  <Text style={styles.lockTextMono}>
+                    {lock.exists ? lock.content || "(empty)" : "No lock file"}
+                  </Text>
+                </View>
               </View>
             );
           })}
@@ -170,176 +174,172 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   container: {
-    gap: 12,
-    paddingBottom: 20,
+    gap: 14,
+    paddingBottom: 24,
+    padding: 16,
   },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    marginBottom: 8,
   },
   refreshBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: "rgba(129, 236, 255, 0.1)",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.25)",
+    backgroundColor: "transparent",
   },
   refreshBtnText: {
-    fontSize: 11,
+    fontSize: 9,
     color: "#81ECFF",
-    fontWeight: "600",
-  },
-  sectionTitle: {
-    fontSize: 11,
     fontWeight: "700",
-    color: "#8899AA",
     textTransform: "uppercase",
     letterSpacing: 1,
+    fontFamily: "Inter",
+  },
+  sectionTitle: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#6F7682",
+    textTransform: "uppercase",
+    letterSpacing: 1.2,
+    fontFamily: "JetBrains Mono",
   },
   section: {
-    gap: 10,
+    gap: 14,
   },
   card: {
-    backgroundColor: "#080F18",
-    borderRadius: 12,
+    backgroundColor: "#08121D",
     borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.08)",
-    padding: 14,
-    gap: 6,
+    borderColor: "rgba(255, 255, 255, 0.06)",
+    padding: 12,
+    gap: 8,
   },
   cardHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 4,
   },
   agentId: {
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: 12,
+    fontWeight: "700",
     color: "#E8EEFC",
     fontFamily: "JetBrains Mono",
-  },
-  cardRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  rowLabel: {
-    fontSize: 11,
-    color: "#8899AA",
-  },
-  rowValueMono: {
-    fontSize: 10,
-    color: "#C8D0DC",
-    fontFamily: "JetBrains Mono",
-    flex: 1,
-    textAlign: "right",
-    marginLeft: 12,
   },
   statusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderWidth: 1,
   },
   statusBadgeOk: {
-    backgroundColor: "rgba(16, 185, 129, 0.1)",
+    borderColor: "rgba(16, 185, 129, 0.2)",
+    backgroundColor: "rgba(16, 185, 129, 0.05)",
   },
   statusBadgeMissing: {
-    backgroundColor: "rgba(255, 113, 108, 0.1)",
+    borderColor: "rgba(255, 113, 108, 0.2)",
+    backgroundColor: "rgba(255, 113, 108, 0.05)",
   },
   statusText: {
-    fontSize: 10,
+    fontSize: 9,
+    fontFamily: "JetBrains Mono",
     fontWeight: "600",
   },
-  tablesWrap: {
-    marginTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.04)",
-    paddingTop: 6,
-  },
-  tablesTitle: {
+  errorLabel: {
+    color: "#FF716C",
     fontSize: 10,
-    color: "#81ECFF",
-    fontWeight: "700",
-    textTransform: "uppercase",
-    marginBottom: 4,
+    fontFamily: "JetBrains Mono",
+    marginVertical: 2,
   },
-  tableRow: {
+  metaRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 2,
+    gap: 6,
   },
-  tableName: {
-    fontSize: 11,
+  metaLabel: {
+    fontSize: 9.5,
+    fontFamily: "JetBrains Mono",
+    color: "#6F7682",
+    width: 42,
+  },
+  metaValue: {
+    fontSize: 9.5,
     fontFamily: "JetBrains Mono",
     color: "#8899AA",
+    flex: 1,
   },
-  tableCount: {
+  kvGrid: {
+    flexDirection: "row",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.14)",
+    backgroundColor: "#0A1622",
+    paddingVertical: 6,
+    marginVertical: 4,
+  },
+  kvCol: {
+    flex: 1,
+    alignItems: "center",
+    borderRightWidth: 1,
+    borderRightColor: "rgba(129, 236, 255, 0.14)",
+  },
+  kvKey: {
+    fontSize: 8.5,
+    fontFamily: "JetBrains Mono",
+    color: "#6F7682",
+    textTransform: "uppercase",
+    marginBottom: 2,
+  },
+  kvVal: {
     fontSize: 11,
     fontFamily: "JetBrains Mono",
-    color: "#C8D0DC",
-    fontWeight: "600",
+    color: "#81ECFF",
+    fontWeight: "700",
   },
-  lockBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+  subTitle: {
+    fontSize: 9,
+    fontFamily: "JetBrains Mono",
+    color: "#6F7682",
+    textTransform: "uppercase",
+    marginTop: 4,
+    letterSpacing: 0.5,
   },
-  lockBadgeLocked: {
-    backgroundColor: "rgba(255, 113, 108, 0.1)",
-  },
-  lockBadgeUnlocked: {
-    backgroundColor: "rgba(16, 185, 129, 0.1)",
-  },
-  lockDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 999,
-  },
-  lockText: {
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  lockContent: {
-    marginTop: 6,
-    backgroundColor: "#0F1A2E",
+  eventsBox: {
+    backgroundColor: "rgba(0, 0, 0, 0.25)",
+    borderWidth: 0.5,
+    borderColor: "rgba(255, 255, 255, 0.04)",
     padding: 8,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.1)",
+    gap: 4,
   },
-  lockContentTitle: {
+  eventText: {
+    fontSize: 8.5,
+    color: "#8899AA",
+    fontFamily: "JetBrains Mono",
+    lineHeight: 13,
+  },
+  lockBox: {
+    backgroundColor: "rgba(0, 0, 0, 0.25)",
+    borderWidth: 0.5,
+    borderColor: "rgba(255, 255, 255, 0.04)",
+    padding: 8,
+  },
+  lockTextMono: {
     fontSize: 9,
     color: "#8899AA",
-    fontWeight: "700",
-    textTransform: "uppercase",
-  },
-  lockContentText: {
-    fontSize: 11,
     fontFamily: "JetBrains Mono",
-    color: "#81ECFF",
-    marginTop: 2,
   },
   empty: {
     alignItems: "center",
     paddingVertical: 32,
   },
   emptyText: {
-    fontSize: 14,
-    color: "#8899AA",
+    fontSize: 11,
+    fontFamily: "JetBrains Mono",
+    color: "#6F7682",
   },
   errorText: {
     color: "#FF716C",
-    fontSize: 13,
-    textAlign: "center",
-    marginVertical: 10,
-  },
-  errorLabel: {
-    color: "#FF716C",
     fontSize: 11,
-    marginTop: 4,
+    fontFamily: "JetBrains Mono",
+    textAlign: "center",
   },
 });

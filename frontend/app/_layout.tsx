@@ -3,23 +3,35 @@ import { StatusBar } from "expo-status-bar";
 import { View, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import ModalRenderer from "@/components/modals/ModalRenderer";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <StatusBar style="light" />
-      <View style={styles.container}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: "fade",
-            contentStyle: { backgroundColor: "#080F18" },
-          }}
-        />
-        <View style={[styles.neonEdge, { pointerEvents: "none" as any }]} />
-        <ModalRenderer />
-      </View>
-    </SafeAreaProvider>
+    <QueryClientProvider client={queryClient}>
+      <SafeAreaProvider>
+        <StatusBar style="light" />
+        <View style={styles.container}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: "fade",
+              contentStyle: { backgroundColor: "#080F18" },
+            }}
+          />
+          <View style={[styles.neonEdge, { pointerEvents: "none" as any }]} />
+          <ModalRenderer />
+        </View>
+      </SafeAreaProvider>
+    </QueryClientProvider>
   );
 }
 

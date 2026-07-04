@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   View,
   Text,
@@ -23,8 +23,22 @@ import {
   getSkills,
   resolveCliPath,
   updateAgent,
+  getCliModels,
 } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
+import { useUiStore } from "@/stores/uiStore";
+import InfoTip from "@/components/shared/InfoTip";
+import {
+  SaveIcon,
+  DuplicateIcon,
+  TrashIcon,
+  TerminalIcon,
+  AnthropicIcon,
+  BanIcon,
+  CodeBracketsIcon,
+  LightningIcon,
+  GlobeIcon,
+} from "@/components/icons/Icons";
 import type { Skill, ToolStatus } from "@/types";
 import { t } from "@/i18n";
 
@@ -33,6 +47,7 @@ interface ControlPlaneModalProps {
   onClose: () => void;
 }
 
+
 const PROVIDERS = ["cli", "claude", "noop"] as const;
 const CLI_TOOLS = ["codex", "claude", "gemini", "opencode", "copilot"] as const;
 const LAUNCHD_MODES = ["daemon", "job", "cron"] as const;
@@ -40,12 +55,15 @@ const TASK_SOURCES = ["local", "none"] as const;
 
 const DEFAULT_WORKING_DIRS = [".", "agent-ctrl", "engine", "reference"];
 
-export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
+export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalProps) {
   const { width } = useWindowDimensions();
-  const isDesktop = width >= 900;
+  const isDesktop = width >= 992;
   const { agents, agentStates, setAgents, setAgentStates } = useAgentStore();
+  const openModal = useUiStore((s: any) => s.openModal);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const initialId = data?.id ? String(data.id) : null;
+  const [selectedId, setSelectedId] = useState<string | null>(initialId);
+  const autoSelectedRef = useRef(false);
 
   const [agentId, setAgentId] = useState("");
   const [role, setRole] = useState("");
@@ -77,6 +95,8 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [availableSkills, setAvailableSkills] = useState<Skill[]>([]);
   const [expandedSkill, setExpandedSkill] = useState<string | null>(null);
+  const [availableModels, setAvailableModels] = useState<{ value: string; label: string }[]>([]);
+  const [showModelDropdown, setShowModelDropdown] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ text: string; ok: boolean } | null>(null);
@@ -124,6 +144,63 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
     getCliInstallStatus().then(setCliStatus).catch(() => {});
     loadSkills();
   }, [fetchLatestAgents, loadSkills]);
+
+  // Auto-select agent when modal opens with a pre-set id and agents are loaded
+  useEffect(() => {
+    if (initialId && agents.length > 0 && !autoSelectedRef.current) {
+      const agent = agents.find((a) => a.id === initialId);
+      if (agent) {
+        autoSelectedRef.current = true;
+        handleSelectAgent(initialId);
+      }
+    }
+  }, [initialId, agents]);
+
+  const fetchModels = useCallback(async (tool: string, prov: string) => {
+    try {
+      const res = await getCliModels(tool, prov);
+      const items = (res.items || []) as { value: string; label: string }[];
+      setAvailableModels(items);
+    } catch {
+      setAvailableModels([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (cliTool || provider) {
+      fetchModels(cliTool, provider);
+    } else {
+      setAvailableModels([]);
+    }
+  }, [cliTool, provider, fetchModels]);
+
+  const filteredModels = useMemo(() => {
+    const q = model.toLowerCase().trim();
+    if (!q) return availableModels;
+    return availableModels.filter(m =>
+      m.value.toLowerCase().includes(q) ||
+      (m.label || "").toLowerCase().includes(q)
+    );
+  }, [availableModels, model]);
+
+  const openDirBrowser = useCallback((target: "workingDir" | "taskPath", initialVal: string, currentGitRepo: string) => {
+    openModal("dir-browser", {
+      target,
+      initialPath: initialVal || ".",
+      onSelect: (path: string) => {
+        if (target === "workingDir") {
+          setWorkingDir(path);
+          if (path === "[Clone from Git...]" || currentGitRepo.trim().length > 0) {
+            setShowGitSection(true);
+          } else {
+            setShowGitSection(false);
+          }
+        } else {
+          setTaskPath(path);
+        }
+      },
+    });
+  }, [openModal]);
 
   const resetForm = () => {
     setSelectedId(null);
@@ -374,25 +451,29 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
 
   const cliBadge = cliStatus.find((c) => c.name === cliTool);
 
-  const pickDirectory = useCallback(async (): Promise<string | null> => {
-    try {
-      if (typeof window !== "undefined" && (window as any).showDirectoryPicker) {
-        const handle = await (window as any).showDirectoryPicker();
-        return handle.name;
-      }
-    } catch {}
-    return null;
-  }, []);
+  const getProviderIcon = (p: string, active: boolean) => {
+    const color = active ? "#81ECFF" : "#8899AA";
+    if (p === "cli") return <TerminalIcon size={11} color={color} />;
+    if (p === "claude") return <AnthropicIcon size={11} color={color} />;
+    return <BanIcon size={11} color={color} />;
+  };
+
+  const getCliToolIcon = (tool: string, active: boolean) => {
+    const color = active ? "#81ECFF" : "#8899AA";
+    if (tool === "codex") return <CodeBracketsIcon size={11} color={color} />;
+    if (tool === "claude") return <AnthropicIcon size={11} color={color} />;
+    if (tool === "gemini") return <LightningIcon size={11} color={color} />;
+    if (tool === "opencode") return <LightningIcon size={11} color={color} />;
+    return <GlobeIcon size={11} color={color} />;
+  };
 
   const handleBrowseWorkingDir = useCallback(async () => {
-    const dir = await pickDirectory();
-    if (dir) handleWorkingDirChange(dir);
-  }, [pickDirectory]);
+    openDirBrowser("workingDir", workingDir, gitRepo);
+  }, [openDirBrowser, workingDir, gitRepo]);
 
   const handleBrowseTaskDir = useCallback(async () => {
-    const dir = await pickDirectory();
-    if (dir) setTaskPath(dir);
-  }, [pickDirectory]);
+    openDirBrowser("taskPath", taskPath, gitRepo);
+  }, [openDirBrowser, taskPath, gitRepo]);
 
   const workingDirOptions = React.useMemo(() => {
     const set = new Set([...DEFAULT_WORKING_DIRS, workingDir]);
@@ -442,7 +523,10 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
               style={[styles.pill, provider === p && styles.pillActive]}
               onPress={() => setProvider(p)}
             >
-              <Text style={[styles.pillText, provider === p && styles.pillTextActive]}>{p}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                {getProviderIcon(p, provider === p)}
+                <Text style={[styles.pillText, provider === p && styles.pillTextActive]}>{p.toUpperCase()}</Text>
+              </View>
             </Pressable>
           ))}
         </View>
@@ -463,7 +547,10 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
                     setCliCommand(generated);
                   }}
                 >
-                  <Text style={[styles.pillText, cliTool === t && styles.pillTextActive]}>{t}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                    {getCliToolIcon(t, cliTool === t)}
+                    <Text style={[styles.pillText, cliTool === t && styles.pillTextActive]}>{t.toUpperCase()}</Text>
+                  </View>
                 </Pressable>
               ))}
             </View>
@@ -537,18 +624,52 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
 
       {/* Model */}
       <CtrlRow label={t("agent.model")}>
-        <TextInput
-          style={styles.input}
-          value={model}
-          onChangeText={setModel}
-          placeholder="optional — e.g. gemini-2.5-flash"
-          placeholderTextColor="#4A5568"
-          autoCapitalize="none"
-        />
+        <View style={styles.inputRow}>
+          <TextInput
+            style={[styles.input, { flex: 1 }]}
+            value={model}
+            onChangeText={setModel}
+            placeholder="optional — e.g. gemini-2.5-flash"
+            placeholderTextColor="#4A5568"
+            autoCapitalize="none"
+            onFocus={() => setShowModelDropdown(true)}
+          />
+          {filteredModels.length > 0 && (
+            <Pressable
+              style={styles.browseBtn}
+              onPress={() => setShowModelDropdown(!showModelDropdown)}
+            >
+              <Text style={styles.browseBtnText}>{showModelDropdown ? "▲" : "▼"}</Text>
+            </Pressable>
+          )}
+        </View>
+        {showModelDropdown && filteredModels.length > 0 && (
+          <ScrollView
+            style={styles.suggestionsBox}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+          >
+            {filteredModels.map((m) => (
+              <Pressable
+                key={m.value}
+                style={styles.suggestionItem}
+                onPress={() => {
+                  setModel(m.value);
+                  setShowModelDropdown(false);
+                }}
+              >
+                <View style={{ flexDirection: "row", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
+                  <Text style={styles.suggestionText}>{m.label || m.value}</Text>
+                  <Text style={styles.suggestionValue}>{m.value}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
       </CtrlRow>
 
       {/* Timeout */}
-      <CtrlRow label="Timeout (sec)">
+      <CtrlRow label="Timeout (sec)" tooltipText="Maximum seconds a provider run is allowed before timing out. Default 1200 (20 min).">
         <View style={styles.inputRow}>
           <TextInput
             style={[styles.input, styles.mono, { flex: 1 }]}
@@ -695,6 +816,48 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
     </>
   );
 
+  const renderSkillsContent = () => (
+    <>
+      {availableSkills.length === 0 && (
+        <Text style={styles.skillsEmpty}>
+          No skills found in .agents/skills folders.
+        </Text>
+      )}
+      {availableSkills.map((skill) => {
+        const active = selectedSkills.includes(skill.name);
+        const isExpanded = expandedSkill === skill.name;
+        return (
+          <View key={skill.name}>
+            <Pressable
+              style={[styles.skillRow, active && styles.skillRowActive]}
+              onPress={() => setExpandedSkill(isExpanded ? null : skill.name)}
+            >
+              <Pressable
+                hitSlop={4}
+                onPress={() => toggleSkill(skill.name)}
+                style={[styles.skillCheck, active && styles.skillCheckActive]}
+              >
+                {active && <Text style={styles.skillCheckMark}>✓</Text>}
+              </Pressable>
+              <View style={{ flex: 1 }}>
+                <View style={styles.skillRowHeader}>
+                  <Text style={[styles.skillName, active && styles.skillNameActive]}>{skill.name}</Text>
+                  <Text style={styles.skillChevron}>{isExpanded ? "▾" : "▸"}</Text>
+                </View>
+                <Text style={styles.skillHint}>{skill.description || ""}</Text>
+              </View>
+            </Pressable>
+            {isExpanded && skill.content && (
+              <View style={styles.skillContent}>
+                <Text style={styles.skillContentText}>{skill.content}</Text>
+              </View>
+            )}
+          </View>
+        );
+      })}
+    </>
+  );
+
   const renderFormPart2 = () => (
     <>
       {/* Task Source */}
@@ -757,7 +920,10 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
       {/* Run Without Tasks */}
       <View style={styles.toggleRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.label}>Run Without Tasks</Text>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Text style={styles.label}>Run Without Tasks</Text>
+            <InfoTip text="If active, the agent runs prompt-only cycle even if the tracker has no tasks. Requires prompt instruction field to be set. Agent specific." />
+          </View>
           <Text style={styles.mini}>Autonomous prompt-only cycle</Text>
         </View>
         <Switch
@@ -771,7 +937,10 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
       {/* Prompt File path display */}
       <View style={styles.field}>
         <View style={styles.rowHead}>
-          <Text style={styles.label}>Prompt File</Text>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Text style={styles.label}>Prompt File</Text>
+            <InfoTip text="Path to prompt file for selected agent." />
+          </View>
         </View>
         <Text style={styles.promptPath}>{promptFilePath}</Text>
       </View>
@@ -779,7 +948,22 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
       {/* Agent Docs */}
       <View style={styles.field}>
         <View style={styles.rowHead}>
-          <Text style={styles.label}>Agent Docs (AGENTS.md)</Text>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Text style={styles.label}>Agent Docs (AGENTS.md)</Text>
+            <InfoTip text="Agent documentation file path." />
+          </View>
+          <Pressable
+            style={styles.editorBtn}
+            onPress={() =>
+              openModal("prompt-editor", {
+                text: agentDocs,
+                path: "AGENTS.md",
+                onSave: (val: string) => setAgentDocs_(val),
+              })
+            }
+          >
+            <Text style={styles.editorBtnText}>✎ EDITOR</Text>
+          </Pressable>
         </View>
         <TextInput
           style={[styles.textarea, styles.mono]}
@@ -795,7 +979,21 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
       {/* Prompt Instruction */}
       <View style={styles.field}>
         <View style={styles.rowHead}>
-          <Text style={styles.label}>Prompt Instruction</Text>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Text style={styles.label}>Prompt Instruction</Text>
+          </View>
+          <Pressable
+            style={styles.editorBtn}
+            onPress={() =>
+              openModal("prompt-editor", {
+                text: promptInstruction,
+                path: "Prompt Instruction",
+                onSave: (val: string) => setPromptInstruction(val),
+              })
+            }
+          >
+            <Text style={styles.editorBtnText}>✎ EDITOR</Text>
+          </Pressable>
         </View>
         <TextInput
           style={[styles.textarea, styles.mono]}
@@ -816,49 +1014,25 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
             <Text style={styles.editorBtnText}>↺ REFRESH</Text>
           </Pressable>
         </View>
-        <ScrollView
-          style={[styles.skillsList, !isDesktop && { maxHeight: undefined, overflow: "visible" }]}
-          contentContainerStyle={styles.skillsListContent}
-          nestedScrollEnabled
-        >
-          {availableSkills.length === 0 && (
-            <Text style={styles.skillsEmpty}>
-              No skills found in .agents/skills folders.
-            </Text>
-          )}
-          {availableSkills.map((skill) => {
-            const active = selectedSkills.includes(skill.name);
-            const isExpanded = expandedSkill === skill.name;
-            return (
-              <View key={skill.name}>
-                <Pressable
-                  style={[styles.skillRow, active && styles.skillRowActive]}
-                  onPress={() => setExpandedSkill(isExpanded ? null : skill.name)}
-                >
-                  <Pressable
-                    hitSlop={4}
-                    onPress={() => toggleSkill(skill.name)}
-                    style={[styles.skillCheck, active && styles.skillCheckActive]}
-                  >
-                    {active && <Text style={styles.skillCheckMark}>✓</Text>}
-                  </Pressable>
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.skillRowHeader}>
-                      <Text style={[styles.skillName, active && styles.skillNameActive]}>{skill.name}</Text>
-                      <Text style={styles.skillChevron}>{isExpanded ? "▾" : "▸"}</Text>
-                    </View>
-                    <Text style={styles.skillHint}>{skill.description || ""}</Text>
-                  </View>
-                </Pressable>
-                {isExpanded && skill.content && (
-                  <View style={styles.skillContent}>
-                    <Text style={styles.skillContentText}>{skill.content}</Text>
-                  </View>
-                )}
-              </View>
-            );
-          })}
-        </ScrollView>
+        {isDesktop ? (
+          <ScrollView
+            style={styles.skillsList}
+            contentContainerStyle={styles.skillsListContent}
+            nestedScrollEnabled
+            showsVerticalScrollIndicator={true}
+          >
+            {renderSkillsContent()}
+          </ScrollView>
+        ) : (
+          <ScrollView
+            style={[styles.skillsList, { maxHeight: 200 }]}
+            contentContainerStyle={styles.skillsListContent}
+            nestedScrollEnabled
+            showsVerticalScrollIndicator={true}
+          >
+            {renderSkillsContent()}
+          </ScrollView>
+        )}
         <Text style={styles.mini}>
           Discovered from $CWD/.agents/skills, $REPO_ROOT/.agents/skills, and ~/.agents/skills.
         </Text>
@@ -879,16 +1053,25 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
           {saving ? (
             <ActivityIndicator size="small" color="#080F18" />
           ) : (
-            <Text style={styles.saveBtnText}>✓ SAVE</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <SaveIcon size={12} color="#080F18" />
+              <Text style={styles.saveBtnText}>SAVE</Text>
+            </View>
           )}
         </Pressable>
         {selectedId && (
           <>
             <Pressable style={styles.dupBtn} onPress={handleDuplicate}>
-              <Text style={styles.dupBtnText}>⧉ DUPLICATE</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <DuplicateIcon size={11} color="#A5ABB8" />
+                <Text style={styles.dupBtnText}>DUPLICATE</Text>
+              </View>
             </Pressable>
             <Pressable style={styles.delBtn} onPress={handleDelete} disabled={saving}>
-              <Text style={styles.delBtnText}>🗑 DELETE</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <TrashIcon size={12} color="#FF716C" />
+                <Text style={styles.delBtnText}>DELETE</Text>
+              </View>
             </Pressable>
           </>
         )}
@@ -896,113 +1079,122 @@ export default function ControlPlaneModal({ onClose }: ControlPlaneModalProps) {
     </>
   );
 
+
+
   if (isDesktop) {
     return (
-      <View style={styles.ctrlGrid}>
-        {/* ─── COL 1: Agent List ─── */}
-        <View style={styles.col1}>
-          <View style={styles.colActions}>
-            <Pressable style={styles.btnPrimary} onPress={resetForm}>
-              <Text style={styles.btnPrimaryText}>+ NEW</Text>
-            </Pressable>
-            <Pressable style={styles.btnSecondary} onPress={fetchLatestAgents}>
-              <Text style={styles.btnSecondaryText}>↺ REFRESH</Text>
-            </Pressable>
+      <View style={{ flex: 1 }}>
+        <View style={styles.ctrlGrid}>
+          {/* ─── COL 1: Agent List ─── */}
+          <View style={styles.col1}>
+            <View style={styles.colActions}>
+              <Pressable style={styles.btnPrimary} onPress={resetForm}>
+                <Text style={styles.btnPrimaryText}>+ NEW</Text>
+              </Pressable>
+              <Pressable style={styles.btnSecondary} onPress={fetchLatestAgents}>
+                <Text style={styles.btnSecondaryText}>↺ REFRESH</Text>
+              </Pressable>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+              {agents.length === 0 && (
+                <Text style={styles.emptyHint}>No agents configured.</Text>
+              )}
+              {agents.map((a) => {
+                const isSelected = selectedId === a.id;
+                const state = agentStates.get(a.id);
+                const active = state?.active || false;
+                return (
+                  <Pressable
+                    key={a.id}
+                    style={[styles.agentRow, isSelected && styles.agentRowActive]}
+                    onPress={() => handleSelectAgent(a.id)}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.agentName} numberOfLines={1}>{a.id}</Text>
+                      <Text style={styles.agentSub} numberOfLines={1}>{a.role || "Agent"}</Text>
+                    </View>
+                    <View style={[styles.dot, { backgroundColor: active ? "#10B981" : "#8899AA" }]} />
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           </View>
-          <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
-            {agents.length === 0 && (
-              <Text style={styles.emptyHint}>No agents configured.</Text>
-            )}
-            {agents.map((a) => {
-              const isSelected = selectedId === a.id;
-              const state = agentStates.get(a.id);
-              const active = state?.active || false;
-              return (
-                <Pressable
-                  key={a.id}
-                  style={[styles.agentRow, isSelected && styles.agentRowActive]}
-                  onPress={() => handleSelectAgent(a.id)}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.agentName} numberOfLines={1}>{a.id}</Text>
-                    <Text style={styles.agentSub} numberOfLines={1}>{a.role || "Agent"}</Text>
-                  </View>
-                  <View style={[styles.dot, { backgroundColor: active ? "#10B981" : "#8899AA" }]} />
-                </Pressable>
-              );
-            })}
+
+          {/* ─── COL 2: Form Fields Part 1 ─── */}
+          <ScrollView
+            style={styles.col2}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 32 }}
+            nestedScrollEnabled
+          >
+            {renderFormPart1()}
+          </ScrollView>
+
+          {/* ─── COL 3: Form Fields Part 2 ─── */}
+          <ScrollView
+            style={styles.col3}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 32 }}
+            nestedScrollEnabled
+          >
+            {renderFormPart2()}
           </ScrollView>
         </View>
-
-        {/* ─── COL 2: Form Fields Part 1 ─── */}
-        <ScrollView
-          style={styles.col2}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 32 }}
-          nestedScrollEnabled
-        >
-          {renderFormPart1()}
-        </ScrollView>
-
-        {/* ─── COL 3: Form Fields Part 2 ─── */}
-        <ScrollView
-          style={styles.col3}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 32 }}
-          nestedScrollEnabled
-        >
-          {renderFormPart2()}
-        </ScrollView>
       </View>
     );
   }
 
   // Mobile Layout
   return (
-    <View style={styles.ctrlGridMobile}>
-      {/* Agent List Actions */}
-      <View style={[styles.colActions, { marginBottom: 12 }]}>
-        <Pressable style={styles.btnPrimary} onPress={resetForm}>
-          <Text style={styles.btnPrimaryText}>+ NEW</Text>
-        </Pressable>
-        <Pressable style={styles.btnSecondary} onPress={fetchLatestAgents}>
-          <Text style={styles.btnSecondaryText}>↺ REFRESH</Text>
-        </Pressable>
-      </View>
+    <View style={{ flex: 1 }}>
+      <View style={styles.ctrlGridMobile}>
+        {/* Agent List Actions */}
+        <View style={[styles.colActions, { marginBottom: 12 }]}>
+          <Pressable style={styles.btnPrimary} onPress={resetForm}>
+            <Text style={styles.btnPrimaryText}>+ NEW</Text>
+          </Pressable>
+          <Pressable style={styles.btnSecondary} onPress={fetchLatestAgents}>
+            <Text style={styles.btnSecondaryText}>↺ REFRESH</Text>
+          </Pressable>
+        </View>
 
-      {/* Agent List (simple stacked list on mobile, no nested ScrollView) */}
-      <View style={{ marginBottom: 16 }}>
-        {agents.map((a) => {
-          const isSelected = selectedId === a.id;
-          const state = agentStates.get(a.id);
-          const active = state?.active || false;
-          return (
-            <Pressable
-              key={a.id}
-              style={[styles.agentRow, isSelected && styles.agentRowActive]}
-              onPress={() => handleSelectAgent(a.id)}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.agentName} numberOfLines={1}>{a.id}</Text>
-                <Text style={styles.agentSub} numberOfLines={1}>{a.role || "Agent"}</Text>
-              </View>
-              <View style={[styles.dot, { backgroundColor: active ? "#10B981" : "#8899AA" }]} />
-            </Pressable>
-          );
-        })}
-      </View>
+        {/* Agent List (simple stacked list on mobile, no nested ScrollView) */}
+        <View style={{ marginBottom: 16 }}>
+          {agents.map((a) => {
+            const isSelected = selectedId === a.id;
+            const state = agentStates.get(a.id);
+            const active = state?.active || false;
+            return (
+              <Pressable
+                key={a.id}
+                style={[styles.agentRow, isSelected && styles.agentRowActive]}
+                onPress={() => handleSelectAgent(a.id)}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.agentName} numberOfLines={1}>{a.id}</Text>
+                  <Text style={styles.agentSub} numberOfLines={1}>{a.role || "Agent"}</Text>
+                </View>
+                <View style={[styles.dot, { backgroundColor: active ? "#10B981" : "#8899AA" }]} />
+              </Pressable>
+            );
+          })}
+        </View>
 
-      {/* Form Fields Stacked */}
-      {renderFormPart1()}
-      {renderFormPart2()}
+        {/* Form Fields Stacked */}
+        {renderFormPart1()}
+        {renderFormPart2()}
+      </View>
     </View>
   );
 }
 
-function CtrlRow({ label, children }: { label: string; children: React.ReactNode }) {
+function CtrlRow({ label, tooltipText, children }: { label: string; tooltipText?: string; children: React.ReactNode }) {
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Text style={styles.label}>{label}</Text>
+        {tooltipText && <InfoTip text={tooltipText} />}
+      </View>
       {children}
     </View>
   );
@@ -1207,7 +1399,7 @@ const styles = StyleSheet.create({
   },
   pillActive: {
     borderColor: "#81ECFF",
-    backgroundColor: "rgba(129,236,255,0.08)",
+    backgroundColor: "rgba(129,236,255,0.14)",
   },
   pillText: {
     fontSize: 10,
@@ -1413,6 +1605,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#81ECFF",
     paddingVertical: 10,
     alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: "#81ECFF",
   },
@@ -1429,6 +1622,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.1)",
     paddingVertical: 10,
     alignItems: "center",
+    justifyContent: "center",
   },
   dupBtnText: {
     color: "#A5ABB8",
@@ -1443,6 +1637,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,113,108,0.2)",
     paddingVertical: 10,
     alignItems: "center",
+    justifyContent: "center",
   },
   delBtnText: {
     color: "#FF716C",
@@ -1468,5 +1663,128 @@ const styles = StyleSheet.create({
     color: "#81ECFF",
     fontFamily: "JetBrains Mono",
     fontWeight: "600",
+  },
+  suggestionsBox: {
+    maxHeight: 185,
+    backgroundColor: "#08121D",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.2)",
+    marginTop: 4,
+    borderRadius: 4,
+  },
+  suggestionItem: {
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderBottomWidth: 0.5,
+    borderBottomColor: "rgba(255, 255, 255, 0.05)",
+  },
+  suggestionText: {
+    color: "#C8D0DC",
+    fontSize: 10,
+    fontFamily: "Inter",
+    fontWeight: "600",
+  },
+  suggestionValue: {
+    color: "#8899AA",
+    fontSize: 9,
+    fontFamily: "JetBrains Mono",
+  },
+  dirModalOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(8,15,24,0.85)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 1000,
+    padding: 16,
+  },
+  dirModalCard: {
+    width: "100%",
+    maxWidth: 500,
+    backgroundColor: "#0A1622",
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.3)",
+    padding: 16,
+    borderRadius: 4,
+  },
+  dirModalTitle: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#81ECFF",
+    fontFamily: "JetBrains Mono",
+    marginBottom: 8,
+  },
+  dirModalPath: {
+    fontSize: 10,
+    color: "#A5ABB8",
+    fontFamily: "JetBrains Mono",
+    backgroundColor: "#050C14",
+    padding: 6,
+    marginBottom: 12,
+  },
+  dirModalList: {
+    maxHeight: 220,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+    backgroundColor: "#08121D",
+    marginBottom: 14,
+  },
+  dirModalRow: {
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderBottomWidth: 0.5,
+    borderBottomColor: "rgba(255,255,255,0.05)",
+  },
+  dirModalText: {
+    fontSize: 11,
+    color: "#E8EEFC",
+    fontFamily: "Inter",
+  },
+  dirModalParentText: {
+    fontSize: 11,
+    color: "#81ECFF",
+    fontFamily: "Inter",
+  },
+  dirModalEmpty: {
+    fontSize: 10,
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
+    textAlign: "center",
+    paddingVertical: 12,
+  },
+  dirModalActions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  dirModalSelectBtn: {
+    flex: 1,
+    backgroundColor: "#81ECFF",
+    paddingVertical: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dirModalSelectBtnText: {
+    color: "#080F18",
+    fontSize: 10,
+    fontWeight: "700",
+    fontFamily: "JetBrains Mono",
+  },
+  dirModalCancelBtn: {
+    flex: 1,
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    paddingVertical: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dirModalCancelBtnText: {
+    color: "#A5ABB8",
+    fontSize: 10,
+    fontWeight: "700",
+    fontFamily: "JetBrains Mono",
   },
 });

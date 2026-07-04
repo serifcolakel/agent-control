@@ -7,6 +7,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   TextInput,
+  useWindowDimensions,
 } from "react-native";
 import { getHooks, createHook, updateHook, deleteHook } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
@@ -21,97 +22,121 @@ const TRIGGERS = ["pre", "post", "error", "watch"] as const;
 const HOOK_TYPES = ["command", "webhook"] as const;
 
 export default function HooksModal({ data, onClose }: Props) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
   const agents = useAgentStore((s) => s.agents);
   const targetAgentId = String(data.id || data.agent_id || "");
 
   const [hooks, setHooks] = useState<Hook[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [filterAgent, setFilterAgent] = useState(targetAgentId);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  // New hook form state
-  const [showAddForm, setShowAddForm] = useState(false);
+  // Form
+  const [showForm, setShowForm] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
   const [agentId, setAgentId] = useState(targetAgentId || (agents[0]?.id || ""));
   const [trigger, setTrigger] = useState<"pre" | "post" | "error" | "watch">("post");
   const [hookType, setHookType] = useState<"command" | "webhook">("webhook");
   const [command, setCommand] = useState("");
   const [url, setUrl] = useState("");
   const [headersJson, setHeadersJson] = useState("{}");
-  const [timeout, setTimeoutSec] = useState("10");
+  const [timeoutSec, setTimeoutSec] = useState("30");
+  const [abortOnFail, setAbortOnFail] = useState(false);
 
-  const fetchHooks = async () => {
+  const fetchHooks = async (agent?: string) => {
     try {
-      const data = await getHooks(targetAgentId ? targetAgentId : undefined);
+      const data = await getHooks(agent || undefined);
       setHooks(data || []);
-    } catch (err: any) {
-      setError("Failed to fetch hooks list");
+    } catch {
+      setError("Failed to fetch hooks");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchHooks();
-  }, [targetAgentId]);
+    fetchHooks(filterAgent);
+  }, [filterAgent]);
 
   const handleToggleEnabled = async (hook: Hook) => {
     try {
       await updateHook(hook.id, { enabled: !hook.enabled });
-      await fetchHooks();
-    } catch (err: any) {
-      setError("Failed to update hook status");
+      await fetchHooks(filterAgent);
+    } catch {
+      setError("Failed to update hook");
     }
   };
 
   const handleDelete = async (id: string) => {
     try {
       await deleteHook(id);
-      await fetchHooks();
-    } catch (err: any) {
+      if (expandedId === id) setExpandedId(null);
+      await fetchHooks(filterAgent);
+    } catch {
       setError("Failed to delete hook");
     }
   };
 
-  const handleAddHook = async () => {
-    if (!agentId) {
-      setError("Agent ID is required");
-      return;
-    }
-    if (hookType === "command" && !command.trim()) {
-      setError("Command string is required");
-      return;
-    }
-    if (hookType === "webhook" && !url.trim()) {
-      setError("Webhook URL is required");
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-    try {
-      const payload = {
-        agent_id: agentId,
-        trigger,
-        hook_type: hookType,
-        command: hookType === "command" ? command.trim() : "",
-        url: hookType === "webhook" ? url.trim() : "",
-        headers_json: hookType === "webhook" ? headersJson.trim() : "{}",
-        timeout: parseInt(timeout, 10) || 10,
-        enabled: true,
-        abort_on_fail: false,
-      };
-      await createHook(payload);
-      setShowAddForm(false);
+  const openForm = (hook?: Hook) => {
+    if (hook) {
+      setEditId(hook.id);
+      setAgentId(hook.agent_id || "");
+      setTrigger((hook.trigger as any) || "post");
+      setHookType((hook.hook_type as any) || "command");
+      setCommand(hook.command || "");
+      setUrl(hook.url || "");
+      setHeadersJson(hook.headers_json || "{}");
+      setTimeoutSec(String(hook.timeout ?? 30));
+      setAbortOnFail(hook.abort_on_fail || false);
+    } else {
+      setEditId(null);
+      setAgentId(filterAgent || agents[0]?.id || "");
+      setTrigger("post");
+      setHookType("webhook");
       setCommand("");
       setUrl("");
       setHeadersJson("{}");
-      await fetchHooks();
+      setTimeoutSec("30");
+      setAbortOnFail(false);
+    }
+    setShowForm(true);
+    setError(null);
+  };
+
+  const handleSave = async () => {
+    if (!agentId) { setError("Agent is required"); return; }
+    if (hookType === "command" && !command.trim()) { setError("Command is required"); return; }
+    if (hookType === "webhook" && !url.trim()) { setError("Webhook URL is required"); return; }
+
+    const payload = {
+      agent_id: agentId,
+      trigger,
+      hook_type: hookType,
+      command: hookType === "command" ? command.trim() : "",
+      url: hookType === "webhook" ? url.trim() : "",
+      headers_json: hookType === "webhook" ? headersJson.trim() : "{}",
+      timeout: parseInt(timeoutSec, 10) || 30,
+      enabled: true,
+      abort_on_fail: abortOnFail,
+    };
+
+    try {
+      if (editId) {
+        await updateHook(editId, payload);
+      } else {
+        await createHook(payload);
+      }
+      setShowForm(false);
+      setEditId(null);
+      await fetchHooks(filterAgent);
     } catch (err: any) {
-      setError(err?.message || "Failed to create hook");
-      setLoading(false);
+      setError(err?.message || "Failed to save hook");
     }
   };
 
-  if (loading && hooks.length === 0) {
+  if (loading && hooks.length === 0 && !showForm) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#81ECFF" />
@@ -121,157 +146,182 @@ export default function HooksModal({ data, onClose }: Props) {
 
   return (
     <View style={styles.container}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-      >
-        {hooks.map((hook) => (
-          <View key={hook.id} style={styles.row}>
-            <View style={styles.rowTop}>
-              <View style={styles.rowInfo}>
-                <Text style={styles.trigger}>
-                  {hook.agent_id} · {hook.trigger.toUpperCase()}
-                </Text>
-                <View
-                  style={[
-                    styles.badge,
-                    hook.hook_type === "webhook"
-                      ? styles.badgeWebhook
-                      : styles.badgeCommand,
-                  ]}
-                >
-                  <Text style={styles.badgeText}>{hook.hook_type}</Text>
-                </View>
-              </View>
-              <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+      {/* Filter row */}
+      <View style={styles.filterRow}>
+        {/* Agent selector */}
+        <View style={styles.agentSelector}>
+          <Text style={styles.filterLabel}>AGENT</Text>
+          {isDesktop ? (
+            <select
+              style={styles.select as any}
+              value={filterAgent}
+              onChange={(e: any) => setFilterAgent(e.target.value)}
+            >
+              <option value="">All Agents</option>
+              {agents.map((a) => (
+                <option key={a.id} value={a.id}>{a.id}</option>
+              ))}
+            </select>
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
+              <View style={styles.pillRow}>
                 <Pressable
-                  style={[styles.toggle, hook.enabled && styles.toggleOn]}
-                  onPress={() => handleToggleEnabled(hook)}
+                  style={[styles.pill, filterAgent === "" && styles.pillActive]}
+                  onPress={() => setFilterAgent("")}
                 >
-                  <View
-                    style={[
-                      styles.toggleKnob,
-                      hook.enabled && styles.toggleKnobOn,
-                    ]}
-                  />
+                  <Text style={[styles.pillText, filterAgent === "" && styles.pillTextActive]}>ALL</Text>
                 </Pressable>
-                <Pressable
-                  style={styles.deleteMiniBtn}
-                  onPress={() => handleDelete(hook.id)}
-                >
-                  <Text style={styles.deleteMiniText}>✕</Text>
-                </Pressable>
+                {agents.map((a) => (
+                  <Pressable
+                    key={a.id}
+                    style={[styles.pill, filterAgent === a.id && styles.pillActive]}
+                    onPress={() => setFilterAgent(a.id)}
+                  >
+                    <Text style={[styles.pillText, filterAgent === a.id && styles.pillTextActive]}>{a.id}</Text>
+                  </Pressable>
+                ))}
               </View>
-            </View>
-            <Text style={styles.target} numberOfLines={1}>
-              {hook.hook_type === "webhook" ? hook.url : hook.command}
-            </Text>
-          </View>
-        ))}
+            </ScrollView>
+          )}
+        </View>
+        <Pressable style={styles.addBtn} onPress={() => openForm()}>
+          <Text style={styles.addBtnText}>+ Add Hook</Text>
+        </Pressable>
+      </View>
 
-        {hooks.length === 0 && !showAddForm && (
+      {/* Hook list */}
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+        {hooks.length === 0 && !showForm && (
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No hooks configured</Text>
+            <Text style={styles.emptyText}>No hooks configured.</Text>
           </View>
         )}
 
-        {showAddForm ? (
-          <View style={styles.addForm}>
-            <Text style={styles.formTitle}>Add New Hook</Text>
+        {hooks.map((hook) => {
+          const isExpanded = expandedId === hook.id;
+          const hType = hook.hook_type || "command";
+          return (
+            <View key={hook.id} style={styles.hookItem}>
+              <Pressable
+                style={styles.hookHeader}
+                onPress={() => setExpandedId(isExpanded ? null : hook.id)}
+              >
+                <Text style={styles.hookId} numberOfLines={1}>{hook.id}</Text>
+                <Text style={styles.hookAgent} numberOfLines={1}>{hook.agent_id || "—"}</Text>
+                <View style={[styles.badge, (styles as any)[`badge_${hook.trigger}`] || styles.badge_pre]}>
+                  <Text style={styles.badgeText}>{hook.trigger}</Text>
+                </View>
+                <View style={[styles.badge, hType === "webhook" ? styles.badgeWebhook : styles.badgeCommand]}>
+                  <Text style={[styles.badgeText, { color: hType === "webhook" ? "#81ECFF" : "#FFB450" }]}>{hType}</Text>
+                </View>
+                <View style={[styles.dot, hook.enabled !== false && styles.dotOn]} />
+                <Text style={styles.chevron}>{isExpanded ? "▾" : "▸"}</Text>
+              </Pressable>
+
+              {isExpanded && (
+                <View style={styles.hookBody}>
+                  <View style={styles.hookDetail}>
+                    <Text style={styles.detailLabel}>Command / URL</Text>
+                    <Text style={styles.detailValue} numberOfLines={2}>
+                      {hook.command || hook.url || "—"}
+                    </Text>
+                  </View>
+                  <View style={styles.hookDetailRow}>
+                    <View style={styles.hookDetail}>
+                      <Text style={styles.detailLabel}>Timeout</Text>
+                      <Text style={styles.detailValue}>{hook.timeout ?? 30}s</Text>
+                    </View>
+                    <View style={styles.hookDetail}>
+                      <Text style={styles.detailLabel}>Abort on fail</Text>
+                      <Text style={styles.detailValue}>{hook.abort_on_fail ? "Yes" : "No"}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.hookActions}>
+                    <Pressable
+                      style={[styles.miniToggle, hook.enabled !== false && styles.miniToggleOn]}
+                      onPress={() => handleToggleEnabled(hook)}
+                    >
+                      <View style={[styles.miniKnob, hook.enabled !== false && styles.miniKnobOn]} />
+                    </Pressable>
+                    <Pressable style={styles.hookActionBtn} onPress={() => openForm(hook)}>
+                      <Text style={styles.hookActionBtnText}>EDIT</Text>
+                    </Pressable>
+                    <Pressable style={[styles.hookActionBtn, styles.hookActionBtnDanger]} onPress={() => handleDelete(hook.id)}>
+                      <Text style={[styles.hookActionBtnText, { color: "#FF716C" }]}>DELETE</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              )}
+            </View>
+          );
+        })}
+
+        {/* Hook form */}
+        {showForm && (
+          <View style={styles.form}>
+            <Text style={styles.formTitle}>{editId ? "Edit Hook" : "Add Hook"}</Text>
 
             <Text style={styles.formLabel}>Agent</Text>
-            <View style={styles.pickerRow}>
+            <View style={styles.pillRow}>
               {agents.map((a) => (
                 <Pressable
                   key={a.id}
-                  style={[
-                    styles.pickerOption,
-                    agentId === a.id && styles.pickerOptionActive,
-                  ]}
+                  style={[styles.pill, agentId === a.id && styles.pillActive]}
                   onPress={() => setAgentId(a.id)}
                 >
-                  <Text
-                    style={[
-                      styles.pickerText,
-                      agentId === a.id && styles.pickerTextActive,
-                    ]}
-                  >
-                    {a.id}
-                  </Text>
+                  <Text style={[styles.pillText, agentId === a.id && styles.pillTextActive]}>{a.id}</Text>
                 </Pressable>
               ))}
             </View>
 
             <Text style={styles.formLabel}>Trigger</Text>
-            <View style={styles.pickerRow}>
+            <View style={styles.pillRow}>
               {TRIGGERS.map((t) => (
                 <Pressable
                   key={t}
-                  style={[
-                    styles.pickerOption,
-                    trigger === t && styles.pickerOptionActive,
-                  ]}
+                  style={[styles.pill, trigger === t && styles.pillActive]}
                   onPress={() => setTrigger(t)}
                 >
-                  <Text
-                    style={[
-                      styles.pickerText,
-                      trigger === t && styles.pickerTextActive,
-                    ]}
-                  >
-                    {t.toUpperCase()}
-                  </Text>
+                  <Text style={[styles.pillText, trigger === t && styles.pillTextActive]}>{t.toUpperCase()}</Text>
                 </Pressable>
               ))}
             </View>
 
             <Text style={styles.formLabel}>Hook Type</Text>
-            <View style={styles.pickerRow}>
+            <View style={styles.pillRow}>
               {HOOK_TYPES.map((ht) => (
                 <Pressable
                   key={ht}
-                  style={[
-                    styles.pickerOption,
-                    hookType === ht && styles.pickerOptionActive,
-                  ]}
+                  style={[styles.pill, hookType === ht && styles.pillActive]}
                   onPress={() => setHookType(ht)}
                 >
-                  <Text
-                    style={[
-                      styles.pickerText,
-                      hookType === ht && styles.pickerTextActive,
-                    ]}
-                  >
-                    {ht.toUpperCase()}
-                  </Text>
+                  <Text style={[styles.pillText, hookType === ht && styles.pillTextActive]}>{ht.toUpperCase()}</Text>
                 </Pressable>
               ))}
             </View>
 
             {hookType === "command" ? (
-              <View style={styles.field}>
+              <View>
                 <Text style={styles.formLabel}>Shell Command</Text>
                 <TextInput
                   style={styles.formInput}
-                  placeholder="e.g. bash scripts/alert.sh"
+                  placeholder="bash scripts/alert.sh"
                   placeholderTextColor="#8899AA"
                   value={command}
                   onChangeText={setCommand}
                   autoCapitalize="none"
-                  autoCorrect={false}
                 />
               </View>
             ) : (
-              <View style={styles.field}>
+              <View>
                 <Text style={styles.formLabel}>Webhook URL</Text>
                 <TextInput
                   style={styles.formInput}
-                  placeholder="https://api.slack.com/services/..."
+                  placeholder="https://hooks.example.com/..."
                   placeholderTextColor="#8899AA"
                   value={url}
                   onChangeText={setUrl}
                   autoCapitalize="none"
-                  autoCorrect={false}
                 />
                 <Text style={styles.formLabel}>Headers JSON</Text>
                 <TextInput
@@ -281,7 +331,6 @@ export default function HooksModal({ data, onClose }: Props) {
                   value={headersJson}
                   onChangeText={setHeadersJson}
                   autoCapitalize="none"
-                  autoCorrect={false}
                 />
               </View>
             )}
@@ -289,30 +338,32 @@ export default function HooksModal({ data, onClose }: Props) {
             <Text style={styles.formLabel}>Timeout (seconds)</Text>
             <TextInput
               style={styles.formInput}
-              placeholder="10"
+              placeholder="30"
               placeholderTextColor="#8899AA"
-              value={timeout}
+              value={timeoutSec}
               onChangeText={setTimeoutSec}
               keyboardType="numeric"
             />
 
-            <View style={styles.formButtons}>
-              <Pressable style={styles.formAddBtn} onPress={handleAddHook}>
-                <Text style={styles.formAddText}>Create</Text>
+            <View style={styles.formToggleRow}>
+              <Text style={styles.formLabel}>Abort on fail</Text>
+              <Pressable
+                style={[styles.toggleSwitch, abortOnFail && styles.toggleSwitchOn]}
+                onPress={() => setAbortOnFail(!abortOnFail)}
+              >
+                <View style={[styles.toggleSwitchKnob, abortOnFail && styles.toggleSwitchKnobOn]} />
               </Pressable>
-              <Pressable style={styles.formCancelBtn} onPress={() => setShowAddForm(false)}>
+            </View>
+
+            <View style={styles.formActions}>
+              <Pressable style={styles.formSaveBtn} onPress={handleSave}>
+                <Text style={styles.formSaveText}>{editId ? "Save" : "Create"}</Text>
+              </Pressable>
+              <Pressable style={styles.formCancelBtn} onPress={() => { setShowForm(false); setEditId(null); setError(null); }}>
                 <Text style={styles.formCancelText}>Cancel</Text>
               </Pressable>
             </View>
           </View>
-        ) : (
-          <Pressable
-            style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
-            onPress={() => setShowAddForm(true)}
-          >
-            <Text style={styles.fabIcon}>+</Text>
-            <Text style={styles.fabText}>Add Custom Hook</Text>
-          </Pressable>
         )}
       </ScrollView>
 
@@ -322,230 +373,65 @@ export default function HooksModal({ data, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    maxHeight: 520,
-  },
-  center: {
-    padding: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scroll: {
-    paddingBottom: 16,
-  },
-  row: {
-    backgroundColor: "#080F18",
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
-  },
-  rowTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  rowInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flex: 1,
-  },
-  trigger: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  badgeWebhook: {
-    backgroundColor: "rgba(129, 236, 255, 0.15)",
-  },
-  badgeCommand: {
-    backgroundColor: "rgba(255, 180, 80, 0.15)",
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: "#81ECFF",
-    textTransform: "uppercase",
-  },
-  target: {
-    fontSize: 11,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
-  },
-  toggle: {
-    width: 44,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-    justifyContent: "center",
-    paddingHorizontal: 3,
-  },
-  toggleOn: {
-    backgroundColor: "rgba(129, 236, 255, 0.3)",
-  },
-  toggleKnob: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: "#8899AA",
-  },
-  toggleKnobOn: {
-    backgroundColor: "#81ECFF",
-    alignSelf: "flex-end",
-  },
-  deleteMiniBtn: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "rgba(255, 80, 80, 0.12)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  deleteMiniText: {
-    color: "#FF5050",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-  empty: {
-    alignItems: "center",
-    paddingVertical: 32,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: "#8899AA",
-  },
-  fab: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(129, 236, 255, 0.12)",
-    borderRadius: 10,
-    paddingVertical: 12,
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.25)",
-    gap: 6,
-  },
-  fabIcon: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#81ECFF",
-  },
-  fabText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#81ECFF",
-  },
-  addForm: {
-    backgroundColor: "#0F1A2E",
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.15)",
-    marginTop: 16,
-    gap: 8,
-  },
-  formTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#81ECFF",
-    textTransform: "uppercase",
-    marginBottom: 8,
-  },
-  formLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#8899AA",
-    textTransform: "uppercase",
-    marginTop: 6,
-  },
-  pickerRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginVertical: 4,
-  },
-  pickerOption: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.1)",
-    backgroundColor: "#080F18",
-  },
-  pickerOptionActive: {
-    borderColor: "#81ECFF",
-    backgroundColor: "rgba(129, 236, 255, 0.08)",
-  },
-  pickerText: {
-    fontSize: 12,
-    color: "#8899AA",
-  },
-  pickerTextActive: {
-    color: "#81ECFF",
-    fontWeight: "600",
-  },
-  field: {
-    gap: 4,
-  },
-  formInput: {
-    backgroundColor: "#080F18",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 13,
-    color: "#E8EEFC",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
-    fontFamily: "JetBrains Mono",
-    marginVertical: 4,
-  },
-  formButtons: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 12,
-  },
-  formAddBtn: {
-    flex: 1,
-    backgroundColor: "#81ECFF",
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  formAddText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#080F18",
-  },
-  formCancelBtn: {
-    flex: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  formCancelText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#8899AA",
-  },
-  errorText: {
-    color: "#FF716C",
-    fontSize: 13,
-    textAlign: "center",
-    marginTop: 12,
-  },
+  container: { flex: 1 },
+  center: { padding: 40, alignItems: "center", justifyContent: "center" },
+  filterRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.06)" },
+  filterLabel: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", marginRight: 6 },
+  agentSelector: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+  select: { backgroundColor: "#0A1622", borderWidth: 1, borderColor: "rgba(129,236,255,0.2)", color: "#E8EEFC", paddingHorizontal: 10, paddingVertical: 6, fontSize: 12, fontFamily: "JetBrains Mono", minWidth: 160, borderRadius: 4 },
+  addBtn: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: "#81ECFF", borderWidth: 1, borderColor: "#81ECFF", borderRadius: 4 },
+  addBtnText: { fontSize: 12, fontWeight: "700", color: "#080F18", fontFamily: "JetBrains Mono" },
+  pillRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginVertical: 6 },
+  pill: { paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: "rgba(129,236,255,0.2)", backgroundColor: "#0A1622", borderRadius: 4 },
+  pillActive: { borderColor: "#81ECFF", backgroundColor: "rgba(129,236,255,0.14)" },
+  pillText: { fontSize: 11, color: "#8899AA", fontFamily: "JetBrains Mono" },
+  pillTextActive: { color: "#81ECFF", fontWeight: "700" },
+  empty: { alignItems: "center", paddingVertical: 32 },
+  emptyText: { fontSize: 13, color: "#8899AA", fontFamily: "JetBrains Mono" },
+  // Hook item
+  hookItem: { borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.04)" },
+  hookHeader: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
+  hookId: { fontSize: 12, fontWeight: "700", fontFamily: "JetBrains Mono", color: "#E8EEFC", flex: 1 },
+  hookAgent: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", maxWidth: 120 },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
+  badge_pre: { backgroundColor: "rgba(129,236,255,0.12)" },
+  badge_post: { backgroundColor: "rgba(16,185,129,0.12)" },
+  badge_error: { backgroundColor: "rgba(255,113,108,0.12)" },
+  badge_watch: { backgroundColor: "rgba(255,215,9,0.12)" },
+  badgeWebhook: { backgroundColor: "rgba(129,236,255,0.08)" },
+  badgeCommand: { backgroundColor: "rgba(255,180,80,0.08)" },
+  badgeText: { fontSize: 9, fontWeight: "700", color: "#81ECFF", textTransform: "uppercase" },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#444" },
+  dotOn: { backgroundColor: "#10B981" },
+  chevron: { fontSize: 11, color: "#4A5568" },
+  // Hook body
+  hookBody: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: "rgba(0,0,0,0.18)", gap: 8 },
+  hookDetail: { gap: 3 },
+  hookDetailRow: { flexDirection: "row", gap: 24 },
+  detailLabel: { fontSize: 10, fontFamily: "JetBrains Mono", color: "#6F7682", textTransform: "uppercase", letterSpacing: 0.5 },
+  detailValue: { fontSize: 12, fontFamily: "JetBrains Mono", color: "#A5ABB8" },
+  hookActions: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
+  miniToggle: { width: 40, height: 22, borderRadius: 11, backgroundColor: "rgba(255,255,255,0.1)", justifyContent: "center", paddingHorizontal: 3 },
+  miniToggleOn: { backgroundColor: "rgba(129,236,255,0.3)" },
+  miniKnob: { width: 16, height: 16, borderRadius: 8, backgroundColor: "#8899AA" },
+  miniKnobOn: { backgroundColor: "#81ECFF", alignSelf: "flex-end" },
+  hookActionBtn: { paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(129,236,255,0.2)", borderRadius: 4 },
+  hookActionBtnDanger: { borderColor: "rgba(255,113,108,0.2)" },
+  hookActionBtnText: { fontSize: 10, fontWeight: "700", color: "#81ECFF", fontFamily: "JetBrains Mono" },
+  // Form
+  form: { padding: 16, backgroundColor: "#0F1A2E", borderTopWidth: 1, borderTopColor: "rgba(129,236,255,0.12)", gap: 10 },
+  formTitle: { fontSize: 13, fontWeight: "700", color: "#81ECFF", fontFamily: "JetBrains Mono", marginBottom: 6 },
+  formLabel: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", textTransform: "uppercase", letterSpacing: 0.5 },
+  formInput: { backgroundColor: "#080F18", borderWidth: 1, borderColor: "rgba(129,236,255,0.2)", color: "#E8EEFC", paddingHorizontal: 12, paddingVertical: 9, fontSize: 12, fontFamily: "JetBrains Mono", borderRadius: 4 },
+  formToggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 6 },
+  toggleSwitch: { width: 48, height: 26, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.1)", justifyContent: "center", paddingHorizontal: 3 },
+  toggleSwitchOn: { backgroundColor: "rgba(129,236,255,0.3)" },
+  toggleSwitchKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#8899AA" },
+  toggleSwitchKnobOn: { backgroundColor: "#81ECFF", alignSelf: "flex-end" },
+  formActions: { flexDirection: "row", gap: 12, marginTop: 12 },
+  formSaveBtn: { flex: 1, backgroundColor: "#81ECFF", paddingVertical: 11, alignItems: "center", borderRadius: 4 },
+  formSaveText: { fontSize: 13, fontWeight: "700", color: "#080F18" },
+  formCancelBtn: { flex: 1, backgroundColor: "rgba(255,255,255,0.06)", paddingVertical: 11, alignItems: "center", borderRadius: 4 },
+  formCancelText: { fontSize: 13, fontWeight: "600", color: "#8899AA" },
+  errorText: { color: "#FF716C", fontSize: 12, textAlign: "center", marginTop: 10, fontFamily: "JetBrains Mono", paddingHorizontal: 16 },
 });

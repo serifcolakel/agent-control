@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -7,11 +7,76 @@ import {
   ScrollView,
   ActivityIndicator,
   Image,
+  useWindowDimensions,
 } from "react-native";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
-import { getAgentRuns, getAgentTaskPreview } from "@/services/api";
-import type { Agent, RunRecord } from "@/types";
+import {
+  getAgentRuns,
+  postAgentAction,
+  deleteAgent,
+} from "@/services/api";
+import type { RunRecord } from "@/types";
+import Svg, { Path, Rect } from "react-native-svg";
+
+/* ─── tiny SVG icons ─── */
+function EditIcon({ color = "#080F18" }: { color?: string } = {}) {
+  return (
+    <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
+      <Path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </Svg>
+  );
+}
+function RebootIcon({ color = "#A5ABB8" }: { color?: string } = {}) {
+  return (
+    <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
+      <Path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" strokeLinecap="round" />
+    </Svg>
+  );
+}
+function InstallIcon({ color = "#A5ABB8" }: { color?: string } = {}) {
+  return (
+    <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
+      <Path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16" strokeLinecap="round" />
+    </Svg>
+  );
+}
+function PlayIcon({ color = "#8899AA" }: { color?: string } = {}) {
+  return (
+    <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
+      <Path d="M5 3l14 9-14 9V3z" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+function StopIcon({ color = "#8899AA" }: { color?: string } = {}) {
+  return (
+    <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
+      <Rect x={6} y={6} width={12} height={12} />
+    </Svg>
+  );
+}
+function TrashIcon({ color = "#FF716C" }: { color?: string } = {}) {
+  return (
+    <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
+      <Path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+function CheckIcon({ color = "#FFD709" }: { color?: string } = {}) {
+  return (
+    <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
+      <Path d="M5 12l5 5L20 7" strokeLinecap="round" />
+    </Svg>
+  );
+}
+function EyeIcon({ color = "#8899AA" }: { color?: string } = {}) {
+  return (
+    <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
+      <Path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      <Path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+    </Svg>
+  );
+}
 
 interface AgentDossierProps {
   agentId?: string;
@@ -19,7 +84,11 @@ interface AgentDossierProps {
   onClose: () => void;
 }
 
+type ActionKey = "restart" | "install" | "run_once" | "clear_cooldown" | "stop" | "uninstall" | "clear_agent_runtime";
+
 export default function AgentDossier({ agentId, data, onClose }: AgentDossierProps) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 992;
   const agents = useAgentStore((s) => s.agents);
   const agentStates = useAgentStore((s) => s.agentStates);
   const openModal = useUiStore((s) => s.openModal);
@@ -30,86 +99,136 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
 
   const [loading, setLoading] = useState(false);
   const [runs, setRuns] = useState<RunRecord[]>([]);
+  const [actionStates, setActionStates] = useState<Record<string, "idle" | "loading" | "done" | "err">>({});
+  const [showMoreActions, setShowMoreActions] = useState(false);
+  const terminalRef = useRef<ScrollView>(null);
 
-  const terminalEndRef = useRef<ScrollView>(null);
-
-  useEffect(() => {
-    fetchRuns();
-  }, [resolvedAgentId]);
-
-  const fetchRuns = async () => {
+  const fetchRuns = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await getAgentRuns(resolvedAgentId, { limit: 30 });
-      setRuns((data as any).items || []);
+      // getAgentRuns already unwraps .items internally
+      const items = await getAgentRuns(resolvedAgentId, { limit: 30 });
+      setRuns(Array.isArray(items) ? items : []);
     } catch {
       // silent
     } finally {
       setLoading(false);
     }
+  }, [resolvedAgentId]);
+
+  useEffect(() => {
+    fetchRuns();
+  }, [fetchRuns]);
+
+  const doAction = useCallback(async (action: ActionKey, taskId?: string) => {
+    setActionStates((prev) => ({ ...prev, [action]: "loading" }));
+    try {
+      const payload: Record<string, unknown> = { action };
+      if (taskId) payload.task_id = taskId;
+      await postAgentAction(resolvedAgentId, payload);
+      setActionStates((prev) => ({ ...prev, [action]: "done" }));
+      setTimeout(() => setActionStates((prev) => ({ ...prev, [action]: "idle" })), 1200);
+    } catch {
+      setActionStates((prev) => ({ ...prev, [action]: "err" }));
+      setTimeout(() => setActionStates((prev) => ({ ...prev, [action]: "idle" })), 2000);
+    }
+  }, [resolvedAgentId]);
+
+  const doDelete = useCallback(async () => {
+    setActionStates((prev) => ({ ...prev, delete: "loading" }));
+    try {
+      await deleteAgent(resolvedAgentId);
+      setActionStates((prev) => ({ ...prev, delete: "done" }));
+      setTimeout(onClose, 600);
+    } catch {
+      setActionStates((prev) => ({ ...prev, delete: "err" }));
+      setTimeout(() => setActionStates((prev) => ({ ...prev, delete: "idle" })), 2000);
+    }
+  }, [resolvedAgentId, onClose]);
+
+  const btnLabel = (key: string, label: string) => {
+    const st = actionStates[key];
+    if (st === "loading") return "...";
+    if (st === "done") return "DONE";
+    if (st === "err") return "ERR";
+    return label;
   };
 
   if (!agent) return null;
 
   const isActive = state?.active || false;
   const status = (state?.status || "Offline").toLowerCase();
-  const color = agent.color || "#81ECFF";
-  const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(
-    agent.id
-  )}&backgroundColor=0a1520&radius=4&size=80`;
+  const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(agent.id)}&backgroundColor=0a1520&radius=4&size=80`;
 
   let statusLabel = "STANDBY";
   let badgeColor = "#FFD709";
   if (!isActive) {
     statusLabel = "OFFLINE";
-    badgeColor = "#FF716C";
+    badgeColor = "#8899AA";
   } else if (status === "working" || status === "executing") {
     statusLabel = "WORKING";
     badgeColor = "#10B981";
   } else if (status === "blocked") {
     statusLabel = "BLOCKED";
     badgeColor = "#FF716C";
+  } else if (isActive) {
+    statusLabel = "ACTIVE";
+    badgeColor = "#81ECFF";
   }
 
   const isBlocked = status === "blocked";
   const tasksDone = (state?.history || []).length;
+  const taskHeader = state?.task_id ? ` · ${state.task_id}` : "";
+  const uidStr = `IDENT_UID: ${resolvedAgentId.replace(/-/g, "").slice(0, 10).toUpperCase()}-SYS-V6`;
 
-  const timelineEntries = (state?.logs || []).slice(-8).reverse();
+  const logs = (state?.logs || []);
+  const timelineEntries = (state?.history || []).slice(-10).reverse();
 
   return (
     <View style={styles.container}>
-      {/* HEADER: Avatar + Name + ID + Status */}
+      {/* ── Neon top bar ── */}
+      <View style={styles.neonTop} />
+
+      {/* ── HEADER ── */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Image source={{ uri: avatarUrl }} style={styles.avatar} />
           <View style={styles.headerInfo}>
-            <Text style={styles.agentName}>{agent.id}</Text>
-            <Text style={styles.agentUid}>IDENT_UID: {agent.id.slice(0, 3).toUpperCase()}-{agent.id.slice(-4).toUpperCase() || "ALPHA"}</Text>
-          </View>
-          <View style={[styles.statusBadge, { backgroundColor: badgeColor + "18", borderColor: badgeColor }]}>
-            <Text style={[styles.statusBadgeText, { color: badgeColor }]}>{statusLabel}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <Text style={styles.agentName} numberOfLines={1}>{agent.id}{taskHeader}</Text>
+              <View style={[styles.statusBadge, { backgroundColor: badgeColor + "22", borderColor: badgeColor }]}>
+                <View style={[styles.statusDot, { backgroundColor: isActive ? badgeColor : "#4A5568" }]} />
+                <Text style={[styles.statusBadgeText, { color: badgeColor }]}>{statusLabel}</Text>
+              </View>
+            </View>
+            <Text style={styles.agentUid} numberOfLines={1}>{uidStr}</Text>
           </View>
         </View>
-        <Pressable onPress={onClose} style={styles.closeBtn}>
+        <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
           <Text style={styles.closeBtnText}>✕</Text>
         </Pressable>
       </View>
 
-      {/* BODY: matches reference modal-body */}
+      {/* ── BODY ── */}
       <View style={styles.body}>
         {/* STATS GRID */}
         <View style={styles.statsGrid}>
           <View style={styles.statBox}>
+            <Text style={styles.statBg}>✓</Text>
             <Text style={styles.statLabel}>Tasks Completed</Text>
             <Text style={styles.statVal}>{tasksDone}</Text>
           </View>
           <View style={styles.statBox}>
+            <Text style={styles.statBg}>◎</Text>
             <Text style={styles.statLabel}>Current Status</Text>
             <Text style={[styles.statVal, { color: badgeColor }]}>{statusLabel}</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statLabel}>Active Time</Text>
-            <Text style={styles.statVal}>{state?.active ? "ACTIVE" : "OFFLINE"}</Text>
+            <Text style={styles.statBg}>⚡</Text>
+            <Text style={styles.statLabel}>Node State</Text>
+            <Text style={[styles.statVal, { color: isActive ? "#81ECFF" : "#FFD709" }]}>
+              {isActive ? "ACTIVE" : "HALTED"}
+            </Text>
           </View>
         </View>
 
@@ -117,33 +236,38 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
         {isBlocked && (
           <View style={styles.warningBanner}>
             <Text style={styles.warningText}>
-              ⚠ AGENT IS IN BLOCKED STATE — manual intervention may be required to resolve the current operation.
+              ⚠️  AGENT IS IN BLOCKED STATE — manual intervention may be required to resolve the current operation.
             </Text>
           </View>
         )}
 
-        {/* TWO-COLUMN GRID */}
-        <View style={styles.grid}>
-          {/* LEFT: Timeline (260px fixed) */}
-          <View style={styles.gridColLeft}>
+        {/* TWO-COLUMN GRID (desktop) / stacked (mobile) */}
+        <View style={[styles.grid, !isDesktop && { flexDirection: "column" }]}>
+          {/* LEFT: Operation Timeline */}
+          <View style={[styles.gridColLeft, !isDesktop && { width: "100%", maxHeight: 180 }]}>
             <View style={styles.sectionHeading}>
-              <View style={styles.sectionHeadingLine} />
+              <View style={styles.sectionLine} />
               <Text style={styles.sectionHeadingText}>OPERATION_LOG_SEQUENCE</Text>
             </View>
             <View style={styles.timelineWrap}>
               <ScrollView showsVerticalScrollIndicator={false}>
-                <View style={[styles.timelineLine, { pointerEvents: "none" as any }]} />
+                <View style={styles.timelineRail} />
                 {timelineEntries.length === 0 ? (
                   <Text style={styles.emptyText}>No operation log entries recorded yet.</Text>
                 ) : (
                   timelineEntries.map((entry, idx) => {
-                    const isError = entry.toLowerCase().includes("error") || entry.toLowerCase().includes("fail");
+                    const isErr = (entry as string).toLowerCase().includes("error") || (entry as string).toLowerCase().includes("fail");
+                    const isInProgress = entry === state?.task_id;
                     return (
-                      <View key={idx} style={styles.timelineItem}>
-                        <View style={[styles.timelineDot, { backgroundColor: isError ? "#FF716C" : "#81ECFF" }]} />
-                        <View style={styles.timelineContent}>
-                          <Text style={[styles.timelineText, isError && { color: "#FF716C" }]} numberOfLines={2}>
-                            {entry}
+                      <View key={idx} style={styles.tlItem}>
+                        <View style={[styles.tlDot, {
+                          backgroundColor: isInProgress ? "#FFD709" : isErr ? "#FF716C" : "#81ECFF"
+                        }]} />
+                        <View style={styles.tlCard}>
+                          <Text style={styles.tlId} numberOfLines={1}>{entry as string}</Text>
+                          <Text style={styles.tlStatus}>
+                            <View style={[styles.tlDotInline, { backgroundColor: isInProgress ? "#FFD709" : "#81ECFF" }]} />
+                            {" "}{isInProgress ? "IN PROGRESS" : isErr ? "ERROR" : "COMPLETED"}
                           </Text>
                         </View>
                       </View>
@@ -157,61 +281,74 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
           {/* RIGHT: Terminal + Run History */}
           <View style={styles.gridColRight}>
             <View style={styles.sectionHeading}>
-              <View style={styles.sectionHeadingLine} />
+              <View style={styles.sectionLine} />
               <Text style={styles.sectionHeadingText}>LIVE_TERMINAL_FEED</Text>
             </View>
             <ScrollView
-              ref={terminalEndRef}
+              ref={terminalRef}
               style={styles.terminal}
               contentContainerStyle={{ padding: 12 }}
-              onContentSizeChange={() => terminalEndRef.current?.scrollToEnd({ animated: true })}
+              onContentSizeChange={() => terminalRef.current?.scrollToEnd({ animated: true })}
             >
-              {(state?.logs || []).length === 0 ? (
+              {logs.length === 0 ? (
                 <Text style={styles.emptyText}>Waiting for log output...</Text>
               ) : (
-                (state?.logs || []).slice(-15).map((line, idx) => {
-                  let lineColor = "#A5ABB8";
-                  if (line.toLowerCase().includes("error") || line.toLowerCase().includes("fail")) lineColor = "#FF716C";
-                  else if (line.toLowerCase().includes("processing") || line.toLowerCase().includes("task")) lineColor = "#81ECFF";
-                  else if (line.toLowerCase().includes("success") || line.toLowerCase().includes("completed")) lineColor = "#10B981";
+                logs.slice(-20).map((line, idx) => {
+                  const msg = String(line);
+                  let col = "#A5ABB8";
+                  let label = "LOG";
+                  if (msg.toLowerCase().includes("error") || msg.toLowerCase().includes("fail")) {
+                    col = "#FF716C"; label = "WARN";
+                  } else if (msg.toLowerCase().includes("processing") || msg.toLowerCase().includes("task")) {
+                    col = "#81ECFF"; label = "TASK";
+                  } else if (msg.toLowerCase().includes("complet") || msg.toLowerCase().includes("success")) {
+                    col = "#10B981"; label = "OK";
+                  }
                   return (
-                    <Text key={idx} style={[styles.terminalLine, { color: lineColor }]}>
-                      {line}
-                    </Text>
+                    <View key={idx} style={styles.termLine}>
+                      <Text style={styles.termTs}>[SYS]</Text>
+                      <Text style={[styles.termLabel, { color: col }]}>{label}:</Text>
+                      <Text style={styles.termMsg} numberOfLines={2}>{msg}</Text>
+                    </View>
                   );
                 })
               )}
+              <View style={{ paddingTop: 6 }}>
+                <Text style={{ color: "#81ECFF", fontSize: 10, fontFamily: "JetBrains Mono" }}>_</Text>
+              </View>
             </ScrollView>
 
-            <View style={styles.runHistoryHeader}>
+            {/* Run History */}
+            <View style={styles.runHistHead}>
               <View style={styles.sectionHeading}>
-                <View style={styles.sectionHeadingLine} />
+                <View style={styles.sectionLine} />
                 <Text style={styles.sectionHeadingText}>RUN_HISTORY</Text>
               </View>
               <Pressable style={styles.refreshBtn} onPress={fetchRuns}>
                 <Text style={styles.refreshBtnText}>↻ REFRESH</Text>
               </Pressable>
             </View>
-            <ScrollView style={styles.runHistoryList} showsVerticalScrollIndicator={false}>
+            <ScrollView style={styles.runHistList} showsVerticalScrollIndicator={false}>
               {loading ? (
-                <ActivityIndicator size="small" color="#81ECFF" style={{ marginTop: 10 }} />
+                <ActivityIndicator size="small" color="#81ECFF" style={{ marginVertical: 10 }} />
               ) : runs.length === 0 ? (
                 <Text style={styles.emptyText}>No run history available.</Text>
               ) : (
                 runs.slice(0, 10).map((r, idx) => {
-                  const isSuccess = ["success", "completed"].includes(r.status?.toLowerCase());
-                  const isFailed = ["failed", "error"].includes(r.status?.toLowerCase());
-                  const rColor = isSuccess ? "#10B981" : isFailed ? "#FF716C" : "#FFD709";
+                  const isOk = ["success", "completed"].includes((r.status || "").toLowerCase());
+                  const isBad = ["failed", "error"].includes((r.status || "").toLowerCase());
+                  const rCol = isOk ? "#10B981" : isBad ? "#FF716C" : "#FFD709";
+                  const dur = r.duration_s != null ? `${r.duration_s}s` : "—";
+                  const ts = r.started_at?.replace("T", " ").slice(0, 19) || "";
                   return (
                     <View key={idx} style={styles.runItem}>
                       <View style={styles.runItemRow}>
-                        <Text style={styles.runTaskId}>{r.task_identifier || "SYS_CYCLE"}</Text>
-                        <Text style={[styles.runStatus, { color: rColor }]}>{r.status?.toUpperCase()}</Text>
+                        <Text style={[styles.runStatus, { color: rCol }]}>{(r.status || "").toUpperCase()}</Text>
+                        <Text style={styles.runTaskId} numberOfLines={1}>{r.task_identifier || "SYS_CYCLE"}</Text>
+                        <Text style={styles.runDur}>{dur}</Text>
                       </View>
                       {r.summary ? <Text style={styles.runSummary} numberOfLines={1}>{r.summary}</Text> : null}
-                      <Text style={styles.runMeta}>
-                        {r.started_at?.replace("T", " ").slice(0, 19)} · {r.duration_s || "—"}s
-                      </Text>
+                      {ts ? <Text style={styles.runMeta}>{ts}</Text> : null}
                     </View>
                   );
                 })
@@ -221,17 +358,112 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
         </View>
       </View>
 
-      {/* FOOTER */}
+      {/* ── FOOTER ── */}
       <View style={styles.footer}>
-        <Pressable
-          style={styles.actionsBtn}
-          onPress={() => openModal("provider-test", { id: agentId })}
-        >
-          <Text style={styles.actionsBtnText}>ACTIONS ▾</Text>
-        </Pressable>
-        <Pressable style={styles.ghostBtn} onPress={onClose}>
-          <Text style={styles.ghostBtnText}>CLOSE</Text>
-        </Pressable>
+        <View style={styles.footerInner}>
+          {/* Primary actions */}
+          <View style={styles.footerPrimary}>
+            <Pressable
+              style={({ pressed }) => [styles.btnPrimary, pressed && styles.btnPrimaryPressed]}
+              onPress={() => { openModal("edit-agent", { id: resolvedAgentId }); }}
+            >
+              <EditIcon color="#080F18" />
+              <Text style={styles.btnPrimaryText}>EDIT</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.btnDefault, pressed && styles.btnDefaultPressed]}
+              disabled={actionStates.restart === "loading"}
+              onPress={() => doAction("restart")}
+            >
+              <RebootIcon color="#A5ABB8" />
+              <Text style={styles.btnDefaultText}>{btnLabel("restart", "REBOOT")}</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.btnDefault, pressed && styles.btnDefaultPressed]}
+              disabled={actionStates.install === "loading"}
+              onPress={() => doAction("install")}
+            >
+              <InstallIcon color="#A5ABB8" />
+              <Text style={styles.btnDefaultText}>{btnLabel("install", "INSTALL")}</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.btnDefault, pressed && styles.btnDefaultPressed]}
+              disabled={actionStates.clear_agent_runtime === "loading"}
+              onPress={() => doAction("clear_agent_runtime")}
+            >
+              <TrashIcon color="#A5ABB8" />
+              <Text style={styles.btnDefaultText}>{btnLabel("clear_agent_runtime", "CLR RUNTIME")}</Text>
+            </Pressable>
+          </View>
+
+          {/* MORE + CLOSE */}
+          <View style={styles.footerSecondary}>
+            <Pressable
+              style={({ pressed }) => [styles.btnDefault, pressed && styles.btnDefaultPressed]}
+              onPress={() => setShowMoreActions((v) => !v)}
+            >
+              <Text style={[styles.btnDefaultText, { color: showMoreActions ? "#81ECFF" : "#A5ABB8" }]}>
+                {showMoreActions ? "LESS" : "MORE"}
+              </Text>
+              <Text style={[styles.btnDefaultText, { color: "#6F7682", marginLeft: 4 }]}>▸</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.btnPrimary, pressed && styles.btnPrimaryPressed]}
+              onPress={onClose}
+            >
+              <Text style={styles.btnPrimaryText}>CLOSE</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* ── MORE ACTIONS PANEL ── */}
+        {showMoreActions && (
+          <View style={styles.morePanel}>
+            <View style={styles.morePanelSection}>
+              <Text style={styles.morePanelSectionLabel}>CONTROL</Text>
+              <View style={styles.morePanelRow}>
+                <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} disabled={actionStates.run_once === "loading"} onPress={() => doAction("run_once")}>
+                  <PlayIcon color="#81ECFF" />
+                  <Text style={styles.btnActionText}>{btnLabel("run_once", "RUN ONCE")}</Text>
+                </Pressable>
+                <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} disabled={actionStates.clear_cooldown === "loading"} onPress={() => doAction("clear_cooldown", state?.task_id || "")}>
+                  <RebootIcon color="#81ECFF" />
+                  <Text style={styles.btnActionText}>{btnLabel("clear_cooldown", "CLR COOLDOWN")}</Text>
+                </Pressable>
+                <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} disabled={actionStates.stop === "loading"} onPress={() => doAction("stop")}>
+                  <StopIcon color="#FFD709" />
+                  <Text style={styles.btnActionText}>{btnLabel("stop", "HALT NODE")}</Text>
+                </Pressable>
+                <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} disabled={actionStates.uninstall === "loading"} onPress={() => doAction("uninstall")}>
+                  <TrashIcon color="#FF716C" />
+                  <Text style={styles.btnActionText}>{btnLabel("uninstall", "UNINSTALL")}</Text>
+                </Pressable>
+              </View>
+            </View>
+            <View style={styles.morePanelSection}>
+              <Text style={styles.morePanelSectionLabel}>DIAGNOSTICS</Text>
+              <View style={styles.morePanelRow}>
+                <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} onPress={() => openModal("provider-test", { id: resolvedAgentId, role: agent.role || agent.id })}>
+                  <CheckIcon color="#FFD709" />
+                  <Text style={styles.btnActionText}>TEST PROVIDER</Text>
+                </Pressable>
+                <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} onPress={() => openModal("task-preview", { id: resolvedAgentId })}>
+                  <EyeIcon color="#81ECFF" />
+                  <Text style={styles.btnActionText}>PREVIEW TASKS</Text>
+                </Pressable>
+              </View>
+            </View>
+            <View style={styles.morePanelSection}>
+              <Text style={[styles.morePanelSectionLabel, { color: "#FF716C" }]}>DANGER ZONE</Text>
+              <View style={styles.morePanelRow}>
+                <Pressable style={({ pressed }) => [styles.btnDanger, pressed && styles.btnDangerPressed]} disabled={actionStates.delete === "loading"} onPress={doDelete}>
+                  <TrashIcon color="#FF716C" />
+                  <Text style={styles.btnDangerText}>{btnLabel("delete", "DELETE AGENT")}</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -240,21 +472,25 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "rgba(8, 15, 24, 0.94)",
+    backgroundColor: "#080F18",
   },
-  body: {
-    flex: 1,
-    padding: 32,
-    overflow: "hidden",
-    minHeight: 0,
+  neonTop: {
+    height: 2,
+    backgroundColor: "#81ECFF",
+    opacity: 0.8,
+    // @ts-ignore
+    boxShadow: "0px 0px 10px rgba(129, 236, 255, 0.5)",
   },
+
+  // ── header ──────────────────────────────────
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: 24,
+    padding: 20,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(129, 236, 255, 0.07)",
+    backgroundColor: "#0C141E",
   },
   headerLeft: {
     flexDirection: "row",
@@ -263,41 +499,52 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 6,
+    width: 64,
+    height: 64,
+    borderRadius: 4,
     backgroundColor: "#0A1520",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.12)",
+    flexShrink: 0,
   },
   headerInfo: {
     flex: 1,
+    gap: 4,
   },
   agentName: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: "700",
     color: "#E8EEFC",
     fontFamily: "Space Grotesk",
-    letterSpacing: -0.3,
     textTransform: "uppercase",
+    letterSpacing: -0.2,
   },
   agentUid: {
-    fontSize: 10,
-    color: "rgba(129, 236, 255, 0.45)",
+    fontSize: 9,
+    color: "rgba(129, 236, 255, 0.4)",
     fontFamily: "JetBrains Mono",
-    marginTop: 4,
-    textTransform: "uppercase",
     letterSpacing: 1.2,
+    textTransform: "uppercase",
   },
   statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 4,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 3,
     borderWidth: 1,
-    marginLeft: 12,
+  },
+  statusDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
   },
   statusBadgeText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "700",
     fontFamily: "JetBrains Mono",
+    letterSpacing: 0.8,
   },
   closeBtn: {
     width: 28,
@@ -310,12 +557,21 @@ const styles = StyleSheet.create({
   },
   closeBtnText: {
     color: "#8899AA",
-    fontSize: 12,
+    fontSize: 11,
   },
+
+  // ── body ──────────────────────────────────
+  body: {
+    flex: 1,
+    padding: 20,
+    minHeight: 0,
+  },
+
+  // ── stats grid ──────────────────────────────────
   statsGrid: {
     flexDirection: "row",
-    gap: 12,
-    marginBottom: 24,
+    gap: 10,
+    marginBottom: 16,
     flexShrink: 0,
   },
   statBox: {
@@ -323,130 +579,188 @@ const styles = StyleSheet.create({
     backgroundColor: "#0C141E",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.04)",
-    padding: 16,
+    padding: 14,
+    overflow: "hidden",
+    position: "relative",
+  },
+  statBg: {
+    position: "absolute",
+    right: 10,
+    top: 8,
+    fontSize: 28,
+    color: "rgba(255,255,255,0.03)",
+    fontFamily: "JetBrains Mono",
   },
   statLabel: {
-    fontSize: 10,
+    fontSize: 9,
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
     textTransform: "uppercase",
-    letterSpacing: 1.2,
-    marginBottom: 8,
+    letterSpacing: 1,
+    marginBottom: 6,
   },
   statVal: {
-    fontSize: 27,
+    fontSize: 22,
     fontWeight: "700",
     color: "#E8EEFC",
     fontFamily: "JetBrains Mono",
   },
+
+  // ── warning ──────────────────────────────────
   warningBanner: {
-    padding: 12,
+    padding: 10,
     backgroundColor: "rgba(244, 162, 97, 0.1)",
     borderWidth: 1,
     borderColor: "rgba(244, 162, 97, 0.3)",
-    marginBottom: 16,
+    marginBottom: 14,
     flexShrink: 0,
   },
   warningText: {
-    fontSize: 11,
+    fontSize: 10,
     color: "#F4A261",
     fontFamily: "JetBrains Mono",
-    lineHeight: 16,
+    lineHeight: 15,
   },
+
+  // ── grid ──────────────────────────────────
   grid: {
     flex: 1,
     flexDirection: "row",
-    gap: 28,
+    gap: 20,
     minHeight: 0,
     overflow: "hidden",
   },
   gridColLeft: {
-    width: 260,
+    width: 240,
     flexShrink: 0,
-    display: "flex",
     flexDirection: "column",
     minHeight: 0,
     overflow: "hidden",
   },
   gridColRight: {
     flex: 1,
-    display: "flex",
     flexDirection: "column",
     minHeight: 0,
     overflow: "hidden",
   },
+
+  // ── section headings ──────────────────────────────────
   sectionHeading: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 14,
+    gap: 8,
+    marginBottom: 10,
     flexShrink: 0,
   },
-  sectionHeadingLine: {
-    width: 16,
+  sectionLine: {
+    width: 14,
     height: 1,
-    backgroundColor: "rgba(129, 236, 255, 0.3)",
+    backgroundColor: "rgba(129, 236, 255, 0.25)",
   },
   sectionHeadingText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "700",
-    color: "rgba(129, 236, 255, 0.4)",
+    color: "rgba(129, 236, 255, 0.35)",
     fontFamily: "JetBrains Mono",
-    letterSpacing: 2,
+    letterSpacing: 1.8,
     textTransform: "uppercase",
   },
+
+  // ── timeline ──────────────────────────────────
   timelineWrap: {
     flex: 1,
     overflow: "hidden",
     minHeight: 0,
   },
-  timelineLine: {
+  timelineRail: {
     position: "absolute",
-    left: 11,
-    top: 8,
+    left: 9,
+    top: 6,
     bottom: 0,
     width: 1,
-    backgroundColor: "rgba(129, 236, 255, 0.15)",
+    backgroundColor: "rgba(129, 236, 255, 0.12)",
   },
-  timelineItem: {
+  tlItem: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
-    marginBottom: 12,
+    marginBottom: 10,
   },
-  timelineDot: {
+  tlDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    marginTop: 4,
+    marginTop: 3,
     flexShrink: 0,
     borderWidth: 2,
-    borderColor: "rgba(8,15,24,0.94)",
+    borderColor: "#080F18",
   },
-  timelineContent: {
+  tlCard: {
     flex: 1,
+    backgroundColor: "rgba(255,255,255,0.02)",
+    padding: 6,
+    borderWidth: 0.5,
+    borderColor: "rgba(255,255,255,0.04)",
   },
-  timelineText: {
+  tlId: {
     fontSize: 10,
+    color: "#81ECFF",
     fontFamily: "JetBrains Mono",
-    color: "#A5ABB8",
-    lineHeight: 14,
-  },
-  terminal: {
-    flex: 1,
-    maxHeight: 160,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.04)",
-    marginBottom: 18,
-  },
-  terminalLine: {
-    fontSize: 10,
-    fontFamily: "JetBrains Mono",
-    lineHeight: 15,
+    fontWeight: "600",
     marginBottom: 2,
   },
-  runHistoryHeader: {
+  tlStatus: {
+    fontSize: 8,
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  tlDotInline: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    display: "flex",
+  },
+
+  // ── terminal ──────────────────────────────────
+  terminal: {
+    maxHeight: 150,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.04)",
+    marginBottom: 14,
+    flexShrink: 0,
+  },
+  termLine: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 3,
+    flexWrap: "wrap",
+  },
+  termTs: {
+    fontSize: 9,
+    color: "rgba(129,236,255,0.2)",
+    fontFamily: "JetBrains Mono",
+    flexShrink: 0,
+  },
+  termLabel: {
+    fontSize: 9,
+    fontWeight: "700",
+    fontFamily: "JetBrains Mono",
+    minWidth: 35,
+    flexShrink: 0,
+  },
+  termMsg: {
+    fontSize: 9,
+    color: "#8899AA",
+    fontFamily: "JetBrains Mono",
+    flex: 1,
+    lineHeight: 13,
+  },
+
+  // ── run history ──────────────────────────────────
+  runHistHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -455,40 +769,50 @@ const styles = StyleSheet.create({
   refreshBtn: {
     paddingHorizontal: 8,
     paddingVertical: 3,
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.15)",
   },
   refreshBtnText: {
-    fontSize: 9,
+    fontSize: 8,
     color: "#81ECFF",
     fontFamily: "JetBrains Mono",
     fontWeight: "700",
-    letterSpacing: 0.5,
   },
-  runHistoryList: {
+  runHistList: {
     flex: 1,
     maxHeight: 200,
-    backgroundColor: "rgba(0, 0, 0, 0.2)",
-    padding: 8,
+    backgroundColor: "rgba(0,0,0,0.2)",
   },
   runItem: {
     paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255, 255, 255, 0.03)",
+    paddingHorizontal: 8,
+    borderBottomWidth: 0.5,
+    borderBottomColor: "rgba(255,255,255,0.04)",
   },
   runItemRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-  },
-  runTaskId: {
-    fontSize: 9,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
-    fontWeight: "600",
+    gap: 8,
   },
   runStatus: {
     fontSize: 8,
     fontWeight: "700",
     fontFamily: "JetBrains Mono",
+    width: 60,
+    flexShrink: 0,
+  },
+  runTaskId: {
+    flex: 1,
+    fontSize: 9,
+    color: "#81ECFF",
+    fontFamily: "JetBrains Mono",
+    fontWeight: "600",
+  },
+  runDur: {
+    fontSize: 8,
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
+    flexShrink: 0,
   },
   runSummary: {
     fontSize: 8,
@@ -497,47 +821,154 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   runMeta: {
-    fontSize: 8,
-    color: "rgba(136, 153, 170, 0.4)",
+    fontSize: 7,
+    color: "rgba(136, 153, 170, 0.35)",
     fontFamily: "JetBrains Mono",
-    marginTop: 2,
+    marginTop: 1,
   },
+
+  // ── footer ──────────────────────────────────
   footer: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    gap: 10,
-    padding: 16,
     borderTopWidth: 1,
     borderTopColor: "rgba(255, 255, 255, 0.05)",
+    backgroundColor: "#0C141E",
+    padding: 0,
   },
-  actionsBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.3)",
-    borderRadius: 4,
+  footerInner: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  actionsBtnText: {
+  footerPrimary: {
+    flexDirection: "row",
+    gap: 6,
+    flexWrap: "wrap",
+  },
+  footerSecondary: {
+    flexDirection: "row",
+    gap: 6,
+    flexWrap: "wrap",
+    alignItems: "center",
+  },
+  btnPrimary: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    backgroundColor: "#81ECFF",
+    cursor: "pointer" as any,
+  },
+  btnPrimaryPressed: {
+    opacity: 0.8,
+    backgroundColor: "#6BD8E8",
+  },
+  btnPrimaryText: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: "#080F18",
     fontFamily: "JetBrains Mono",
     letterSpacing: 0.8,
   },
-  ghostBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+  btnDefault: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.04)",
+    cursor: "pointer" as any,
   },
-  ghostBtnText: {
+  btnDefaultPressed: {
+    backgroundColor: "rgba(255,255,255,0.1)",
+    borderColor: "rgba(255,255,255,0.2)",
+  },
+  btnDefaultText: {
     fontSize: 10,
+    fontWeight: "700",
+    color: "#A5ABB8",
+    fontFamily: "JetBrains Mono",
+    letterSpacing: 0.6,
+  },
+
+  // ── more panel ──────────────────────────────────
+  morePanel: {
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.06)",
+    backgroundColor: "#060C14",
+    padding: 14,
+    gap: 12,
+  },
+  morePanelSection: {
+    gap: 6,
+  },
+  morePanelSectionLabel: {
+    fontSize: 8,
     fontWeight: "700",
     color: "#6F7682",
+    fontFamily: "Space Grotesk",
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
+    marginBottom: 2,
+  },
+  morePanelRow: {
+    flexDirection: "row",
+    gap: 6,
+    flexWrap: "wrap",
+    alignItems: "center",
+  },
+  btnAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    backgroundColor: "rgba(255,255,255,0.03)",
+    cursor: "pointer" as any,
+  },
+  btnActionPressed: {
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderColor: "rgba(255,255,255,0.18)",
+  },
+  btnActionText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#A5ABB8",
+    fontFamily: "JetBrains Mono",
+    letterSpacing: 0.6,
+  },
+  btnDanger: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: "rgba(255,113,108,0.3)",
+    backgroundColor: "rgba(255,113,108,0.1)",
+    cursor: "pointer" as any,
+  },
+  btnDangerPressed: {
+    backgroundColor: "rgba(255,113,108,0.2)",
+    borderColor: "#FF716C",
+  },
+  btnDangerText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#FF716C",
     fontFamily: "JetBrains Mono",
     letterSpacing: 0.8,
   },
+
+  // ── misc ──────────────────────────────────
   emptyText: {
-    fontSize: 10,
+    fontSize: 9,
     color: "#6F7682",
     fontFamily: "JetBrains Mono",
     paddingVertical: 8,

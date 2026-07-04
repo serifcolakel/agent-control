@@ -41,7 +41,15 @@
     "controlPlane": "Ajan Kontrol Paneli",
     "providerTest": "Sağlayıcı Test Çalıştırması",
     "taskPreview": "Görev Önizleme",
-    "taskDetail": "Görev Detayı"
+    "taskDetail": "Görev Detayı",
+    "leftPanel": "Sistem ve Monitörler",
+    "rightPanel": "Aktif Ajan Durumu",
+    "tip_control_plane": "Agent tanımı, provider, görev kaynağı ve prompt ayarlarını yönetir.",
+    "tip_configure": "Runtime settings, secrets ve inspector alanlarını açar.",
+    "tip_prompt_editor": "Prompt dosyalarını, suggestion havuzunu ve AI iyileştirme akışını yönetir.",
+    "tip_git_projects": "Genel klonlama klasöründeki Git projelerini yönetir.",
+    "tip_secrets": "API anahtarlarını ve hassas kimlik bilgilerini yönetir.",
+    "tip_inspector": "Çalışma zamanı süreci detaylarını ve teşhislerini inceleyin."
   },
   "common": {
     "loading": "Yükleniyor...",
