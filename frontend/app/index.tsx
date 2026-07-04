@@ -871,22 +871,7 @@ export default function Dashboard() {
               <Text style={styles.footerLabel}>EVENTS :</Text>
               <Text style={[styles.footerVal, styles.footerValCyan]}>{eventsCount}</Text>
             </View>
-            <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>ACTIVE:</Text>
-              <Text style={[styles.footerVal, styles.footerValCyan]}>{activeCount}</Text>
-            </View>
-            <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>WORKING:</Text>
-              <Text style={[styles.footerVal, styles.footerValWhite]}>{workingCount}</Text>
-            </View>
-            <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>BLOCKED:</Text>
-              <Text style={[styles.footerVal, styles.footerValWhite]}>{blockedCount}</Text>
-            </View>
-            <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>EVENTS:</Text>
-              <Text style={[styles.footerVal, styles.footerValCyan]}>{eventsCount}</Text>
-            </View>
+
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
             <View style={styles.footerStat}>
