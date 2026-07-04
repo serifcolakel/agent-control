@@ -146,6 +146,8 @@ const LOCALES = {
 		field_cli_path: "CLI Binary Path",
 		field_cli_cmd: "CLI Command",
 		field_model: "Model",
+		field_timeout: "Timeout (sec)",
+		tip_timeout: "Maximum seconds a provider run is allowed before timing out. Default 1200 (20 min).",
 		cli_tools_config: "CLI Tools Configuration",
 		field_default_command: "Default Command",
 		field_models_command: "Models Command",
@@ -356,6 +358,8 @@ const LOCALES = {
 		field_cli_path: "CLI Dosya Yolu",
 		field_cli_cmd: "CLI Komutu",
 		field_model: "Model",
+		field_timeout: "Zaman Aşımı (sn)",
+		tip_timeout: "Provider çalıştırmasının zaman aşımına uğramadan önceki maksimum süresi. Varsayılan 1200 (20 dk).",
 		cli_tools_config: "CLI Araçları Yapılandırması",
 		field_default_command: "Varsayılan Komut",
 		field_models_command: "Modeller Komutu",
@@ -2893,6 +2897,7 @@ async function selectAgent(id) {
 	document.getElementById("c-role").value = a.role || "";
 	document.getElementById("c-provider").value = a.provider || "cli";
 	document.getElementById("c-model").value = a.model || "";
+	document.getElementById("c-timeout").value = String(a.timeout_seconds ?? 1200);
 	const env = (a.runtime || {}).env || {};
 	const cmd = env.AGENT_CLI_COMMAND || "";
 	const cli = (
@@ -2997,6 +3002,7 @@ async function newAgentForm() {
 		"",
 	);
 	document.getElementById("c-model").value = "";
+	document.getElementById("c-timeout").value = "1200";
 	document.getElementById("c-launchd-mode").value = "daemon";
 	document.getElementById("c-cron-expression").value = "";
 	document.getElementById("c-start-interval").value = "";
@@ -3212,6 +3218,9 @@ function buildPayload() {
 					requeue_state: "po-ready",
 				}
 			: {};
+	const timeoutSeconds =
+		parseInt(document.getElementById("c-timeout").value, 10) || 1200;
+
 	return {
 		id,
 		role,
@@ -3220,6 +3229,7 @@ function buildPayload() {
 		cli_binary_path,
 		cli_command,
 		model,
+		timeout_seconds: timeoutSeconds,
 		prompt,
 		instruction: prompt,
 		task_source: taskSource,
