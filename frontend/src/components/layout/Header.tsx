@@ -205,7 +205,7 @@ function DropdownItem({
       ]}
       onPress={onPress}
     >
-      <View style={[styles.dropdownIcon, danger && styles.dropdownIconDanger, active && styles.dropdownIconActive]}>
+      <View style={styles.dropdownIcon}>
         {icon}
       </View>
       <Text style={[styles.dropdownText, danger && styles.dropdownTextDanger, active && styles.dropdownTextActive]}>
@@ -236,7 +236,6 @@ const styles = StyleSheet.create({
     position: "sticky",
     top: 0,
     backdropFilter: "blur(12px)",
-    WebkitBackdropFilter: "blur(12px)",
     flexShrink: 0,
   },
   left: {
@@ -413,12 +412,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  dropdownIconDanger: {
-    color: "#FF716C",
-  },
-  dropdownIconActive: {
-    color: "#81ECFF",
-  },
+
   dropdownText: {
     fontSize: 10,
     color: "#81ECFF",

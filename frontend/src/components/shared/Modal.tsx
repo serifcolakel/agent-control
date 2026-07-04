@@ -97,7 +97,6 @@ const styles = StyleSheet.create({
     padding: 20,
     // @ts-ignore - web-only backdrop-filter
     backdropFilter: "blur(12px)",
-    WebkitBackdropFilter: "blur(12px)",
   },
   sheet: {
     width: "100%",

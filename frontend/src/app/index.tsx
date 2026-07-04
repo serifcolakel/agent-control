@@ -64,7 +64,7 @@ interface UnifiedLog {
 
 export default function Dashboard() {
   const { width } = useWindowDimensions();
-  const isDesktop = width >= 992; // Large tablet or desktop web
+  const isDesktop = width >= 992;
   const isMobile = !isDesktop;
 
   const {
@@ -83,30 +83,25 @@ export default function Dashboard() {
   const rightSidebarOpen = useUiStore((s) => s.rightSidebarOpen);
   const [connStatus, setConnStatus] = useState<ConnStatus>("disconnected");
 
-  // Dynamic Sidebar Widths
   const [leftWidth, setLeftWidth] = useState(250);
   const [rightWidth, setRightWidth] = useState(250);
 
   const [utcTime, setUtcTime] = useState("");
   const [utcDate, setUtcDate] = useState("");
 
-  // Event Log filters & search
   const [logSearch, setLogSearch] = useState("");
   const [activeLogFilter, setActiveLogFilter] = useState<"all" | "pre" | "post" | "sub" | "agent">("all");
   const eventLogEndRef = useRef<ScrollView>(null);
   const prevStatesRef = useRef<Record<string, { active?: boolean; task_id?: string }>>({});
 
-  // GitHub Auth session states
   const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
 
-  // TanStack Query custom hooks
   const { data: sysInfo, refetch: refetchSysInfo, error: sysInfoError, isLoading: sysInfoLoading } = useSysInfoQuery();
   const { data: cliStatus = [], refetch: refetchCliStatus } = useCliInstallStatusQuery();
   const { data: gitProjects = [] } = useGitProjectsQuery();
   const { error: agentsError, isLoading: agentsLoading } = useAgentsQuery();
   const { error: statesError, isLoading: statesLoading } = useAgentStatesQuery();
 
-  // Update Clock every second
   useEffect(() => {
     const updateClock = () => {
       const d = new Date();
@@ -121,7 +116,6 @@ export default function Dashboard() {
     return () => clearInterval(interval);
   }, []);
 
-  // Check GitHub User cookie on Web
   useEffect(() => {
     if (Platform.OS === "web") {
       try {
@@ -143,7 +137,6 @@ export default function Dashboard() {
     }
   }, []);
 
-  // Load width configurations and sync SSE stream on mount
   useEffect(() => {
     async function initConnection() {
       const storedUrl = await getItem("server_url");
@@ -152,13 +145,11 @@ export default function Dashboard() {
         sseClient.setApiBaseUrl(storedUrl);
       }
 
-      // Load saved widths
       const lw = await getItem("ac_left_w");
       if (lw) setLeftWidth(parseInt(lw) || 250);
       const rw = await getItem("ac_right_w");
       if (rw) setRightWidth(parseInt(rw) || 250);
 
-      // Connect to SSE stream
       sseClient.connect();
     }
 
@@ -188,7 +179,6 @@ export default function Dashboard() {
     };
   }, [updateAgentState]);
 
-  // Panel Resizer Drag Handlers (Web-only mouse listeners)
   const handleLeftMouseDown = (e: any) => {
     e.preventDefault();
     const onMove = (ev: MouseEvent) => {
@@ -260,7 +250,6 @@ export default function Dashboard() {
     }
   };
 
-  // Compile unified system-wide log stream
   const unifiedLogs = useMemo(() => {
     const rows: UnifiedLog[] = [];
     const ts = new Date().toTimeString().slice(0, 8);
@@ -324,7 +313,6 @@ export default function Dashboard() {
     return rows.slice(-100);
   }, [agents, agentStates]);
 
-  // Filter logs list based on activeFilter and logSearch
   const filteredLogs = useMemo(() => {
     return unifiedLogs.filter((log) => {
       const matchFilter = activeLogFilter === "all" || log.tagClass === activeLogFilter;
@@ -336,7 +324,6 @@ export default function Dashboard() {
     });
   }, [unifiedLogs, activeLogFilter, logSearch]);
 
-  // Footer dynamic stats calculation
   const activeCount = agents.filter((a) => agentStates.get(a.id)?.active).length;
   const workingCount = agents.filter((a) =>
     ["working", "executing"].includes((agentStates.get(a.id)?.status || "").toLowerCase())
@@ -366,7 +353,6 @@ export default function Dashboard() {
     <SafeAreaView style={styles.container}>
       <Header />
 
-      {/* Responsive Workspace Grid */}
       <View style={styles.workspace}>
         {loading && agents.length === 0 ? (
           <View style={styles.center}>
@@ -383,7 +369,7 @@ export default function Dashboard() {
             >
               <Text style={styles.configureBtnText}>⚙ Configure Target Server Link</Text>
             </Pressable>
-            <Text style={styles.retryText} onPress={() => window.location.reload()}>
+            <Text style={styles.retryText} onPress={() => Platform.OS === "web" && window.location.reload()}>
               Tap to retry connection
             </Text>
           </View>
@@ -399,7 +385,6 @@ export default function Dashboard() {
                 showsVerticalScrollIndicator={true}
               >
                 <QueryState isLoading={sysInfoLoading} error={sysInfoError}>
-                  {/* GitHub Authentication */}
                   <View style={styles.sidebarSectionAlt}>
                     <View style={styles.sectionLabel}>
                       <GlobeIcon size={12} />
@@ -426,7 +411,6 @@ export default function Dashboard() {
                     </View>
                   </View>
 
-                  {/* System usage monitor */}
                   <View style={styles.sidebarSection}>
                     <View style={styles.sectionLabel}>
                       <ChartBarsIcon size={12} />
@@ -451,7 +435,6 @@ export default function Dashboard() {
                     </View>
                   </View>
 
-                  {/* Agent processes */}
                   <View style={styles.sidebarSectionAlt}>
                     <View style={styles.sectionLabel}>
                       <CodeBracketsIcon size={12} />
@@ -490,7 +473,6 @@ export default function Dashboard() {
                     </View>
                   </View>
 
-                  {/* Native Services launchd list */}
                   <View style={styles.sidebarSection}>
                     <View style={styles.sectionLabel}>
                       <LightningIcon size={12} />
@@ -519,7 +501,6 @@ export default function Dashboard() {
                     </View>
                   </View>
 
-                  {/* CLI Tools Status */}
                   <View style={styles.sidebarSectionAlt}>
                     <View style={styles.sectionLabel}>
                       <DocumentIcon size={12} />
@@ -556,7 +537,6 @@ export default function Dashboard() {
                     </View>
                   </View>
 
-                  {/* Sessions */}
                   <View style={styles.sidebarSection}>
                     <View style={styles.sectionLabel}>
                       <ClockIcon size={12} />
@@ -590,7 +570,6 @@ export default function Dashboard() {
                     </View>
                   </View>
 
-                  {/* Git Status */}
                   <View style={styles.sidebarSectionAlt}>
                     <View style={styles.sectionLabel}>
                       <GitBranchIcon size={12} />
@@ -630,7 +609,6 @@ export default function Dashboard() {
               />
             )}
 
-            {/* 2. MIDDLE AREA: Floor grid + Desks 3D Grid + Event Log terminal */}
             <View className="viewport" style={styles.mainViewport}>
               <QueryState
                 isLoading={agentsLoading || statesLoading}
@@ -647,21 +625,18 @@ export default function Dashboard() {
                 <View className="floor-grid" style={StyleSheet.absoluteFill} />
                 <View className="scanline-overlay" style={StyleSheet.absoluteFill} />
 
-                {/* Active Indicator */}
                 <View className="sys-badge" style={styles.sysActiveBadge}>
                   <View style={styles.pulseDot} />
                   <Text style={styles.sysActiveLabel}>SYS_ACTIVE</Text>
                   <Text style={styles.sysActiveValue}>: TRUE</Text>
                 </View>
 
-                {/* Clock Widget — top right */}
                 <View className="clock-widget" style={styles.clockWidget}>
                   <Text style={styles.clockLabel}>UTC TIME</Text>
                   <Text style={[styles.clockTime, isMobile && { fontSize: 20 }]}>{utcTime || "00:00:00"}</Text>
                   <Text style={styles.clockDate}>{utcDate || "---"}</Text>
                 </View>
 
-                {/* 3D Desks cluster */}
                 <ScrollView
                   className="desk-scroll-wrapper"
                   contentContainerStyle={{ paddingBottom: 64, paddingTop: 80 }}
@@ -670,7 +645,6 @@ export default function Dashboard() {
                   <DeskGrid />
                 </ScrollView>
 
-                {/* Rest Area (plant + couch) */}
                 <View className="rest-area" style={styles.restArea}>
                   <Text style={styles.plant}>🌿</Text>
                   <View className="couch" style={styles.couch} />
@@ -678,7 +652,6 @@ export default function Dashboard() {
                 </View>
               </View>
 
-              {/* LIVE EVENT LOG TERMINAL */}
               <View className="event-log" style={[styles.eventLog, isMobile && styles.eventLogMobile]}>
                   <View className="log-header" style={styles.logHeader}>
                     <View className="log-title" style={styles.logTitle}>
@@ -759,7 +732,6 @@ export default function Dashboard() {
               </QueryState>
             </View>
 
-            {/* Right Panel drag Resizer */}
             {isDesktop && rightSidebarOpen && (
               <View
                 id="right-resizer"
@@ -772,7 +744,6 @@ export default function Dashboard() {
               />
             )}
 
-            {/* 3. RIGHT COL: sidebar-right always visible on desktop showing Agent State list */}
             {isDesktop && rightSidebarOpen && (
               <View className="sidebar-right" style={[styles.rightSidebar, { width: rightWidth, minWidth: rightWidth, maxWidth: rightWidth, flexShrink: 0 }]}>
                 <View className="agent-panel-header" style={styles.rightSidebarHeader}>
@@ -792,7 +763,7 @@ export default function Dashboard() {
                     const color = a.color || "#81ECFF";
 
                     let statusLabel = "STANDBY";
-                    let badgeColor = "#FFD709"; // yellow
+                    let badgeColor = "#FFD709";
                     if (!isActive) {
                       statusLabel = "OFFLINE";
                       badgeColor = "#FF716C";
@@ -875,7 +846,6 @@ export default function Dashboard() {
         )}
       </View>
 
-      {/* FOOTER */}
       <View className="app-footer" style={[styles.footer, isMobile && styles.footerMobile]}>
           <View style={[styles.footerRow, isMobile && styles.footerRowMobile]}>
             <View style={styles.footerStat}>
@@ -929,7 +899,6 @@ export default function Dashboard() {
           </View>
         </View>
 
-      {/* Modals are rendered via ModalRenderer in _layout.tsx */}
     </SafeAreaView>
   );
 }
@@ -974,7 +943,6 @@ const styles = StyleSheet.create({
   layoutRow: {
     flexDirection: "row",
     flex: 1,
-    // @ts-ignore — overflow:hidden is valid on web for flex containers
     overflow: "hidden",
   },
   layoutCol: {
@@ -1334,7 +1302,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.2)",
-    boxShadow: "0px 0px 30px rgba(129, 236, 255, 0.1)",
+    boxShadow: "0px 0px 30px rgba(129, 236, 255, 0.1)" as any,
   },
   clockLabel: {
     fontSize: 12,
@@ -1355,10 +1323,10 @@ const styles = StyleSheet.create({
   },
   clockDate: {
     fontSize: 12,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
+    fontFamily: "Space Grotesk",
+    color: "rgba(129, 236, 255, 0.4)",
     letterSpacing: 1.5,
-    marginTop: 6,
+    marginTop: 4,
   },
   mainViewport: {
     flex: 1,
@@ -1383,7 +1351,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.2)",
-    boxShadow: "0px 0px 15px rgba(129, 236, 255, 0.1)",
+    boxShadow: "0px 0px 15px rgba(129, 236, 255, 0.1)" as any,
   },
   pulseDot: {
     width: 6,
@@ -1423,7 +1391,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(100, 80, 160, 0.3)",
     transform: [{ perspective: 400 }, { rotateX: "60deg" }, { rotateZ: "-45deg" }],
-    boxShadow: "0px 0px 15px rgba(100, 80, 160, 0.15)",
+    boxShadow: "0px 0px 15px rgba(100, 80, 160, 0.15)" as any,
   },
   breakZoneText: {
     fontSize: 12,
@@ -1489,25 +1457,25 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(129, 236, 255, 0.12)",
     borderWidth: 0.5,
     borderColor: "#81ECFF",
-    boxShadow: "0px 0px 8px rgba(129, 236, 255, 0.15)",
+    boxShadow: "0px 0px 8px rgba(129, 236, 255, 0.15)" as any,
   },
   filterPillActivePre: {
     backgroundColor: "rgba(236, 201, 75, 0.12)",
     borderWidth: 0.5,
     borderColor: "#ECC94B",
-    boxShadow: "0px 0px 8px rgba(236, 201, 75, 0.15)",
+    boxShadow: "0px 0px 8px rgba(236, 201, 75, 0.15)" as any,
   },
   filterPillActivePost: {
     backgroundColor: "rgba(16, 185, 129, 0.12)",
     borderWidth: 0.5,
     borderColor: "#10B981",
-    boxShadow: "0px 0px 8px rgba(16, 185, 129, 0.15)",
+    boxShadow: "0px 0px 8px rgba(16, 185, 129, 0.15)" as any,
   },
   filterPillActiveSub: {
     backgroundColor: "rgba(99, 179, 237, 0.12)",
     borderWidth: 0.5,
     borderColor: "#63B3ED",
-    boxShadow: "0px 0px 8px rgba(99, 179, 237, 0.15)",
+    boxShadow: "0px 0px 8px rgba(99, 179, 237, 0.15)" as any,
   },
   filterPillText: {
     fontSize: 12,
