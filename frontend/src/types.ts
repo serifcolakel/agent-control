@@ -226,3 +226,25 @@ export interface ApiError {
 export interface ApiOk {
   ok: boolean;
 }
+
+export enum ModalType {
+  CreateAgent = "create-agent",
+  EditAgent = "edit-agent",
+  Settings = "settings",
+  Secrets = "secrets",
+  Prompts = "prompts",
+  ControlPlane = "control-plane",
+  RuntimeInspector = "runtime-inspector",
+  Hooks = "hooks",
+  GitProjects = "git-projects",
+  CliTools = "cli-tools",
+  Logs = "logs",
+  PromptEditor = "prompt-editor",
+  AgentDossier = "agent-dossier",
+  ProviderTest = "provider-test",
+  TaskPreview = "task-preview",
+  TaskDetail = "task-detail",
+  LeftPanel = "left-panel",
+  RightPanel = "right-panel",
+  DirBrowser = "dir-browser",
+}

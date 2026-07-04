@@ -3,6 +3,8 @@ import type { Agent, AgentState } from "@/types";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useUiStore } from "@/stores/uiStore";
 import { t } from "@/i18n";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface AgentCardProps {
   agent: Agent;
@@ -88,17 +90,17 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   emoji: {
-    fontSize: 24,
+    fontSize: font.xxl,
   },
   name: {
-    fontSize: 15,
+    fontSize: font.md,
     fontWeight: "600",
-    color: "#E8EEFC",
+    color: Color.text,
   },
   id: {
-    fontSize: 11,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     marginTop: 1,
   },
   detailRow: {
@@ -109,14 +111,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   detailLabel: {
-    fontSize: 10,
+    fontSize: font.xs,
     color: "rgba(136, 153, 170, 0.6)",
     textTransform: "uppercase",
     letterSpacing: 0.8,
     marginBottom: 2,
   },
   detailValue: {
-    fontSize: 13,
-    color: "#C8D0DC",
+    fontSize: font.base,
+    color: Color.text,
   },
 });

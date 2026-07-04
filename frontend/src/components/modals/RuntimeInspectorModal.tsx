@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable } from "react-native";
 import { getRuntimeInspector } from "@/services/api";
 import type { RuntimeInspectEntry } from "@/types";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface RuntimeInspectorModalProps {
   data: Record<string, unknown>;
@@ -38,7 +40,7 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#81ECFF" />
+        <ActivityIndicator size="large" color={Color.accent} />
       </View>
     );
   }
@@ -76,7 +78,7 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
                     <Text
                       style={[
                         styles.statusText,
-                        { color: db.exists ? "#10B981" : "#FF716C" },
+                        { color: db.exists ? Color.success : Color.error },
                       ]}
                     >
                       {db.error ? "DB Error" : db.exists ? "DB OK" : "DB MISS"}
@@ -192,26 +194,26 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   refreshBtnText: {
-    fontSize: 9,
-    color: "#81ECFF",
+    fontSize: font.xs,
+    color: Color.accent,
     fontWeight: "700",
     textTransform: "uppercase",
     letterSpacing: 1,
-    fontFamily: "Inter",
+    fontFamily: FontFamily.sans,
   },
   sectionTitle: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#6F7682",
+    color: Color.textMuted,
     textTransform: "uppercase",
     letterSpacing: 1.2,
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   section: {
     gap: 14,
   },
   card: {
-    backgroundColor: "#08121D",
+    backgroundColor: Color.input,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.06)",
     padding: 12,
@@ -223,10 +225,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   agentId: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   statusBadge: {
     paddingHorizontal: 8,
@@ -242,14 +244,14 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 113, 108, 0.05)",
   },
   statusText: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
     fontWeight: "600",
   },
   errorLabel: {
-    color: "#FF716C",
-    fontSize: 10,
-    fontFamily: "JetBrains Mono",
+    color: Color.error,
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
     marginVertical: 2,
   },
   metaRow: {
@@ -258,21 +260,21 @@ const styles = StyleSheet.create({
   },
   metaLabel: {
     fontSize: 9.5,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
     width: 42,
   },
   metaValue: {
     fontSize: 9.5,
-    fontFamily: "JetBrains Mono",
-    color: "#8899AA",
+    fontFamily: FontFamily.mono,
+    color: Color.textSecondary,
     flex: 1,
   },
   kvGrid: {
     flexDirection: "row",
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.14)",
-    backgroundColor: "#0A1622",
+    backgroundColor: Color.cardAlt,
     paddingVertical: 6,
     marginVertical: 4,
   },
@@ -284,21 +286,21 @@ const styles = StyleSheet.create({
   },
   kvKey: {
     fontSize: 8.5,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
     textTransform: "uppercase",
     marginBottom: 2,
   },
   kvVal: {
-    fontSize: 11,
-    fontFamily: "JetBrains Mono",
-    color: "#81ECFF",
+    fontSize: font.mini,
+    fontFamily: FontFamily.mono,
+    color: Color.accent,
     fontWeight: "700",
   },
   subTitle: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
     textTransform: "uppercase",
     marginTop: 4,
     letterSpacing: 0.5,
@@ -312,8 +314,8 @@ const styles = StyleSheet.create({
   },
   eventText: {
     fontSize: 8.5,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     lineHeight: 13,
   },
   lockBox: {
@@ -323,23 +325,23 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   lockTextMono: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   empty: {
     alignItems: "center",
     paddingVertical: 32,
   },
   emptyText: {
-    fontSize: 11,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
+    fontSize: font.mini,
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
   },
   errorText: {
-    color: "#FF716C",
-    fontSize: 11,
-    fontFamily: "JetBrains Mono",
+    color: Color.error,
+    fontSize: font.mini,
+    fontFamily: FontFamily.mono,
     textAlign: "center",
   },
 });

@@ -9,6 +9,9 @@ import {
 } from "react-native";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
+import { ModalType } from "@/types";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import {
   LightningIcon,
   GlobeIcon,
@@ -35,7 +38,7 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
           <Text style={styles.rightSidebarTitle}>Agent State</Text>
         </View>
         <Text style={styles.rightSidebarActiveCount}>
-          <Text style={{ color: "#81ECFF" }}>{activeCount}</Text> active
+          <Text style={{ color: Color.accent }}>{activeCount}</Text> active
         </Text>
       </View>
       <ScrollView style={styles.rightSidebarList} showsVerticalScrollIndicator={false}>
@@ -43,19 +46,19 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
           const state = agentStates.get(a.id);
           const isActive = state?.active || false;
           const status = (state?.status || "Offline").toLowerCase();
-          const color = a.color || "#81ECFF";
+          const color = a.color || Color.accent;
 
           let statusLabel = "STANDBY";
-          let badgeColor = "#FFD709"; // yellow
+          let badgeColor: string = Color.warning; // yellow
           if (!isActive) {
             statusLabel = "OFFLINE";
-            badgeColor = "#FF716C";
+            badgeColor = Color.error;
           } else if (status === "working") {
             statusLabel = "WORKING";
-            badgeColor = "#10B981";
+            badgeColor = Color.success;
           } else if (status === "blocked") {
             statusLabel = "BLOCKED";
-            badgeColor = "#FF716C";
+            badgeColor = Color.error;
           }
 
           const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(
@@ -68,7 +71,7 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
               style={styles.agentCard}
               onPress={() => {
                 onClose();
-                openModal("agent-dossier", { id: a.id });
+                openModal(ModalType.AgentDossier, { id: a.id });
               }}
             >
               <View style={styles.deskBadge}>
@@ -110,28 +113,28 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
                 ) : null}
                 <View style={styles.cardIconRow}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                    <GlobeIcon size={8} color={isActive ? "#10B981" : "#6F7682"} />
-                    <Text style={[styles.iconStat, isActive && { color: "#10B981" }]}>
+                    <GlobeIcon size={8} color={isActive ? Color.success : Color.textMuted} />
+                    <Text style={[styles.iconStat, isActive && { color: Color.success }]}>
                       {isActive ? "ACTIVE" : "OFFLINE"}
                     </Text>
                   </View>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                     <DocumentIcon
                       size={8}
-                      color={(state?.history || []).length > 0 ? "#10B981" : "#6F7682"}
+                      color={(state?.history || []).length > 0 ? Color.success : Color.textMuted}
                     />
                     <Text
                       style={[
                         styles.iconStat,
-                        (state?.history || []).length > 0 && { color: "#10B981" },
+                        (state?.history || []).length > 0 && { color: Color.success },
                       ]}
                     >
                       {(state?.history || []).length} done
                     </Text>
                   </View>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                    <LockIcon size={8} color={isActive ? "#ECC94B" : "#6F7682"} />
-                    <Text style={[styles.iconStat, isActive && { color: "#ECC94B" }]}>
+                    <LockIcon size={8} color={isActive ? Color.warningAlt : Color.textMuted} />
+                    <Text style={[styles.iconStat, isActive && { color: Color.warningAlt }]}>
                       {isActive ? "LOCK_OK" : "UNSECURED"}
                     </Text>
                   </View>
@@ -156,7 +159,7 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
   },
   rightSidebarHeader: {
     flexDirection: "row",
@@ -168,17 +171,17 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255, 255, 255, 0.05)",
   },
   rightSidebarTitle: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: Color.accent,
     textTransform: "uppercase",
     letterSpacing: 1.8,
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
   },
   rightSidebarActiveCount: {
-    fontSize: 9,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.5,
   },
   rightSidebarList: {
@@ -186,7 +189,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   agentCard: {
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.05)",
     borderRadius: 6,
@@ -208,10 +211,10 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   deskBadgeText: {
-    fontSize: 8,
-    color: "#81ECFF",
+    fontSize: font.xs,
+    color: Color.accent,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   cardInner: {
     padding: 10,
@@ -234,15 +237,15 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   cardName: {
-    fontSize: 11,
+    fontSize: font.mini,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   cardRole: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "Inter",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.sans,
     marginTop: 1,
   },
   cardBadges: {
@@ -254,9 +257,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   cardBadgeText: {
-    fontSize: 7,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
     letterSpacing: 0.5,
   },
   cardTask: {
@@ -268,13 +271,13 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   cardTaskText: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     lineHeight: 12,
   },
   cardArrow: {
-    color: "#81ECFF",
+    color: Color.accent,
     marginRight: 4,
   },
   cardFile: {
@@ -285,9 +288,9 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   cardFileText: {
-    fontSize: 8,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   cardIconRow: {
     flexDirection: "row",
@@ -298,9 +301,9 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   iconStat: {
-    fontSize: 7,
-    color: "#6F7682",
-    fontFamily: "Space Grotesk",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.display,
     fontWeight: "700",
     letterSpacing: 0.5,
   },
@@ -310,8 +313,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   cardMetaText: {
-    fontSize: 7,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
   },
 });

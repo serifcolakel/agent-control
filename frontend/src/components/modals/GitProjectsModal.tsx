@@ -17,7 +17,10 @@ import {
   deleteGitProject,
 } from "@/services/api";
 import { useUiStore } from "@/stores/uiStore";
+import { ModalType } from "@/types";
 import type { GitProject } from "@/types";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface GitProjectsModalProps {
   data: Record<string, unknown>;
@@ -203,7 +206,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
   if (loading && projects.length === 0) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#81ECFF" />
+        <ActivityIndicator size="large" color={Color.accent} />
       </View>
     );
   }
@@ -226,7 +229,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
                 <Text
                   style={[
                     styles.repoDropdownText,
-                    !repo && { color: "#6F7682" },
+                    !repo && { color: Color.textMuted },
                   ]}
                   numberOfLines={1}
                 >
@@ -276,7 +279,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
       <TextInput
         style={styles.formInput}
         placeholder="https://github.com/user/repo.git"
-        placeholderTextColor="#8899AA"
+        placeholderTextColor={Color.textSecondary}
         value={repo}
         onChangeText={handleRepoUrlChange}
         autoCapitalize="none"
@@ -287,7 +290,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
       <TextInput
         style={styles.formInput}
         placeholder="main"
-        placeholderTextColor="#8899AA"
+        placeholderTextColor={Color.textSecondary}
         value={branch}
         onChangeText={setBranch}
         autoCapitalize="none"
@@ -299,7 +302,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
         <TextInput
           style={[styles.formInput, { flex: 1 }]}
           placeholder={`target-${branch}`}
-          placeholderTextColor="#8899AA"
+          placeholderTextColor={Color.textSecondary}
           value={path}
           onChangeText={setPath}
           autoCapitalize="none"
@@ -308,7 +311,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
         <Pressable
           style={styles.browseBtn}
           onPress={() =>
-            openModal("dir-browser", {
+            openModal(ModalType.DirBrowser, {
               target: "gitCloneTarget",
               initialPath: path || ".",
               onSelect: (p: string) => setPath(p),
@@ -325,7 +328,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
         disabled={cloning}
       >
         {cloning ? (
-          <ActivityIndicator size="small" color="#080F18" />
+          <ActivityIndicator size="small" color={Color.bg} />
         ) : (
           <Text style={styles.cloneBtnText}>Clone & Register</Text>
         )}
@@ -481,17 +484,17 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   formTitle: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: Color.accent,
     textTransform: "uppercase",
     letterSpacing: 0.08,
     marginBottom: 16,
   },
   fieldLabel: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "600",
-    color: "#6F7682",
+    color: Color.textMuted,
     textTransform: "uppercase",
     letterSpacing: 0.1,
     marginBottom: 5,
@@ -504,16 +507,16 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129, 236, 255, 0.2)",
     paddingHorizontal: 12,
     paddingVertical: 9,
-    fontSize: 11,
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   repoListSection: {
     marginBottom: 4,
   },
   repoLoading: {
-    fontSize: 10,
-    color: "#6F7682",
+    fontSize: font.xs,
+    color: Color.textMuted,
     marginTop: 6,
   },
   repoDropdownBtn: {
@@ -529,13 +532,13 @@ const styles = StyleSheet.create({
   },
   repoDropdownText: {
     flex: 1,
-    fontSize: 11,
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   repoDropdownArrow: {
-    fontSize: 10,
-    color: "#81ECFF",
+    fontSize: font.xs,
+    color: Color.accent,
   },
   repoDropdownList: {
     backgroundColor: "#0C1A28",
@@ -559,14 +562,14 @@ const styles = StyleSheet.create({
   },
   repoDropdownItemName: {
     flex: 1,
-    fontSize: 11,
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   repoBadge: {
-    fontSize: 8,
+    fontSize: font.xs,
     fontWeight: "600",
-    color: "#FFD709",
+    color: Color.warning,
     paddingHorizontal: 5,
     paddingVertical: 2,
     borderRadius: 3,
@@ -574,7 +577,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 215, 9, 0.3)",
   },
   cloneBtn: {
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     borderRadius: 6,
     paddingVertical: 12,
     alignItems: "center",
@@ -584,14 +587,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cloneBtnText: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#080F18",
+    color: Color.bg,
   },
   listTitle: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: Color.accent,
     textTransform: "uppercase",
     letterSpacing: 0.08,
     marginBottom: 12,
@@ -614,10 +617,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   projectName: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     flex: 1,
   },
   branchBadge: {
@@ -629,9 +632,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129, 236, 255, 0.2)",
   },
   branchText: {
-    fontSize: 10,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     fontWeight: "500",
   },
   cardMeta: {
@@ -640,20 +643,20 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   metaIcon: {
-    fontSize: 10,
+    fontSize: font.xs,
     width: 16,
     textAlign: "center",
   },
   repoUrl: {
-    fontSize: 10,
+    fontSize: font.xs,
     color: "rgba(232, 238, 252, 0.6)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     flex: 1,
   },
   pathText: {
-    fontSize: 10,
+    fontSize: font.xs,
     color: "rgba(232, 238, 252, 0.5)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     flex: 1,
   },
   cardActions: {
@@ -672,25 +675,25 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129, 236, 255, 0.25)",
   },
   syncBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "600",
-    color: "#81ECFF",
+    color: Color.accent,
   },
   deleteBtn: {
     borderColor: "rgba(255, 107, 107, 0.25)",
   },
   deleteBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "600",
-    color: "#FF716C",
+    color: Color.error,
   },
   empty: {
     alignItems: "center",
     paddingVertical: 24,
   },
   emptyText: {
-    fontSize: 11,
-    color: "#6F7682",
+    fontSize: font.mini,
+    color: Color.textMuted,
     textAlign: "center",
   },
   mobileDivider: {
@@ -711,23 +714,23 @@ const styles = StyleSheet.create({
     backgroundColor: "#0a1622",
   },
   browseBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   statusMessage: {
-    color: "#10B981",
-    fontSize: 11,
+    color: Color.success,
+    fontSize: font.mini,
     textAlign: "center",
     marginTop: 10,
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   errorText: {
-    color: "#FF716C",
-    fontSize: 11,
+    color: Color.error,
+    fontSize: font.mini,
     textAlign: "center",
     marginTop: 10,
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
 });

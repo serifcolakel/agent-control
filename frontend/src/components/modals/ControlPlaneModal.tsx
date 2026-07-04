@@ -40,7 +40,10 @@ import {
   GlobeIcon,
 } from "@/components/icons/Icons";
 import type { Skill, ToolStatus } from "@/types";
+import { ModalType } from "@/types";
 import { t } from "@/i18n";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface ControlPlaneModalProps {
   data: Record<string, unknown>;
@@ -184,7 +187,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
   }, [availableModels, model]);
 
   const openDirBrowser = useCallback((target: "workingDir" | "taskPath", initialVal: string, currentGitRepo: string) => {
-    openModal("dir-browser", {
+    openModal(ModalType.DirBrowser, {
       target,
       initialPath: initialVal || ".",
       onSelect: (path: string) => {
@@ -452,14 +455,14 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
   const cliBadge = cliStatus.find((c) => c.name === cliTool);
 
   const getProviderIcon = (p: string, active: boolean) => {
-    const color = active ? "#81ECFF" : "#8899AA";
+    const color = active ? Color.accent : Color.textSecondary;
     if (p === "cli") return <TerminalIcon size={11} color={color} />;
     if (p === "claude") return <AnthropicIcon size={11} color={color} />;
     return <BanIcon size={11} color={color} />;
   };
 
   const getCliToolIcon = (tool: string, active: boolean) => {
-    const color = active ? "#81ECFF" : "#8899AA";
+    const color = active ? Color.accent : Color.textSecondary;
     if (tool === "codex") return <CodeBracketsIcon size={11} color={color} />;
     if (tool === "claude") return <AnthropicIcon size={11} color={color} />;
     if (tool === "gemini") return <LightningIcon size={11} color={color} />;
@@ -557,7 +560,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
           </ScrollView>
           {cliBadge && (
             <View style={[styles.cliBadge, { backgroundColor: cliBadge.installed ? "rgba(16,185,129,0.12)" : "rgba(255,113,108,0.1)" }]}>
-              <Text style={[styles.cliBadgeText, { color: cliBadge.installed ? "#10B981" : "#FF716C" }]}>
+              <Text style={[styles.cliBadgeText, { color: cliBadge.installed ? Color.success : Color.error }]}>
                 {cliBadge.installed ? "✓ FOUND" : "✗ MISSING"}
               </Text>
             </View>
@@ -722,7 +725,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
             autoCapitalize="none"
           />
           {cronHint ? (
-            <Text style={[styles.mini, { color: cronHint.includes("✓") ? "#22c55e" : "#ef4444", marginTop: 2 }]}>
+            <Text style={[styles.mini, { color: cronHint.includes("✓") ? Color.success : Color.error, marginTop: 2 }]}>
               {cronHint}
             </Text>
           ) : null}
@@ -930,7 +933,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
           value={runWithoutTasks}
           onValueChange={setRunWithoutTasks}
           trackColor={{ false: "rgba(255,255,255,0.1)", true: "rgba(129,236,255,0.3)" }}
-          thumbColor={runWithoutTasks ? "#81ECFF" : "#8899AA"}
+          thumbColor={runWithoutTasks ? Color.accent : Color.textSecondary}
         />
       </View>
 
@@ -955,7 +958,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
           <Pressable
             style={styles.editorBtn}
             onPress={() =>
-              openModal("prompt-editor", {
+              openModal(ModalType.PromptEditor, {
                 text: agentDocs,
                 path: "AGENTS.md",
                 onSave: (val: string) => setAgentDocs_(val),
@@ -985,7 +988,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
           <Pressable
             style={styles.editorBtn}
             onPress={() =>
-              openModal("prompt-editor", {
+              openModal(ModalType.PromptEditor, {
                 text: promptInstruction,
                 path: "Prompt Instruction",
                 onSave: (val: string) => setPromptInstruction(val),
@@ -1041,7 +1044,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
       {/* Status Message */}
       {statusMsg && (
         <View style={[styles.statusBox, { borderColor: statusMsg.ok ? "rgba(16,185,129,0.3)" : "rgba(255,113,108,0.3)" }]}>
-          <Text style={[styles.statusText, { color: statusMsg.ok ? "#10B981" : "#FF716C" }]}>
+          <Text style={[styles.statusText, { color: statusMsg.ok ? Color.success : Color.error }]}>
             {statusMsg.text}
           </Text>
         </View>
@@ -1051,10 +1054,10 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
       <View style={styles.formActions}>
         <Pressable style={styles.saveBtn} onPress={handleSave} disabled={saving}>
           {saving ? (
-            <ActivityIndicator size="small" color="#080F18" />
+            <ActivityIndicator size="small" color={Color.bg} />
           ) : (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <SaveIcon size={12} color="#080F18" />
+              <SaveIcon size={12} color={Color.bg} />
               <Text style={styles.saveBtnText}>SAVE</Text>
             </View>
           )}
@@ -1063,13 +1066,13 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
           <>
             <Pressable style={styles.dupBtn} onPress={handleDuplicate}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <DuplicateIcon size={11} color="#A5ABB8" />
+                <DuplicateIcon size={11} color={Color.textTertiary} />
                 <Text style={styles.dupBtnText}>DUPLICATE</Text>
               </View>
             </Pressable>
             <Pressable style={styles.delBtn} onPress={handleDelete} disabled={saving}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <TrashIcon size={12} color="#FF716C" />
+                <TrashIcon size={12} color={Color.error} />
                 <Text style={styles.delBtnText}>DELETE</Text>
               </View>
             </Pressable>
@@ -1113,7 +1116,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
                       <Text style={styles.agentName} numberOfLines={1}>{a.id}</Text>
                       <Text style={styles.agentSub} numberOfLines={1}>{a.role || "Agent"}</Text>
                     </View>
-                    <View style={[styles.dot, { backgroundColor: active ? "#10B981" : "#8899AA" }]} />
+                    <View style={[styles.dot, { backgroundColor: active ? Color.success : Color.textSecondary }]} />
                   </Pressable>
                 );
               })}
@@ -1174,7 +1177,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
                   <Text style={styles.agentName} numberOfLines={1}>{a.id}</Text>
                   <Text style={styles.agentSub} numberOfLines={1}>{a.role || "Agent"}</Text>
                 </View>
-                <View style={[styles.dot, { backgroundColor: active ? "#10B981" : "#8899AA" }]} />
+                <View style={[styles.dot, { backgroundColor: active ? Color.success : Color.textSecondary }]} />
               </Pressable>
             );
           })}
@@ -1239,17 +1242,17 @@ const styles = StyleSheet.create({
   },
   btnPrimary: {
     flex: 1,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     paddingVertical: 8,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
   },
   btnPrimaryText: {
-    color: "#080F18",
-    fontSize: 10,
+    color: Color.bg,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   btnSecondary: {
     flex: 1.3,
@@ -1260,17 +1263,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   btnSecondaryText: {
-    color: "#A5ABB8",
-    fontSize: 10,
+    color: Color.textTertiary,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   emptyHint: {
-    fontSize: 10,
-    color: "#8899AA",
+    fontSize: font.xs,
+    color: Color.textSecondary,
     textAlign: "center",
     marginTop: 16,
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   agentRow: {
     flexDirection: "row",
@@ -1279,20 +1282,20 @@ const styles = StyleSheet.create({
     padding: 10,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.04)",
-    backgroundColor: "#0A1622",
+    backgroundColor: Color.cardAlt,
     marginBottom: 5,
   },
   agentRowActive: {
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
     backgroundColor: "rgba(129,236,255,0.06)",
   },
   agentName: {
-    fontSize: 11,
+    fontSize: font.mini,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
-  agentSub: { fontSize: 9, color: "#8899AA" },
+  agentSub: { fontSize: font.xs, color: Color.textSecondary },
   dot: { width: 6, height: 6, borderRadius: 3 },
 
   // Fields
@@ -1304,55 +1307,55 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   label: {
-    fontSize: 10,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
     textTransform: "uppercase",
     letterSpacing: 1.2,
     marginBottom: 2,
   },
   input: {
-    backgroundColor: "#0A1622",
+    backgroundColor: Color.cardAlt,
     borderWidth: 1,
     borderColor: "rgba(129,236,255,0.2)",
-    color: "#E8EEFC",
+    color: Color.text,
     paddingHorizontal: 10,
     paddingVertical: 7,
-    fontSize: 12,
+    fontSize: font.sm,
   },
   inputDisabled: {
     opacity: 0.6,
   },
   inputError: {
-    borderColor: "#ef4444",
+    borderColor: Color.error,
   },
   mono: {
-    fontFamily: "JetBrains Mono",
-    fontSize: 11,
+    fontFamily: FontFamily.mono,
+    fontSize: font.mini,
   },
   textarea: {
-    backgroundColor: "#0A1622",
+    backgroundColor: Color.cardAlt,
     borderWidth: 1,
     borderColor: "rgba(129,236,255,0.2)",
-    color: "#E8EEFC",
+    color: Color.text,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    fontSize: 11,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    fontFamily: FontFamily.mono,
     minHeight: 70,
     textAlignVertical: "top",
   },
   mini: {
-    fontSize: 9,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     marginTop: 4,
     lineHeight: 13,
   },
   fieldError: {
-    fontSize: 9,
-    color: "#ef4444",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.error,
+    fontFamily: FontFamily.mono,
     marginTop: 2,
   },
   rowHead: {
@@ -1362,9 +1365,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   docsLink: {
-    fontSize: 9,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   editorBtn: {
     paddingHorizontal: 8,
@@ -1373,14 +1376,14 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129,236,255,0.15)",
   },
   editorBtnText: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   promptPath: {
-    fontSize: 10,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     marginBottom: 4,
   },
 
@@ -1395,19 +1398,19 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderWidth: 1,
     borderColor: "rgba(129,236,255,0.2)",
-    backgroundColor: "#0A1622",
+    backgroundColor: Color.cardAlt,
   },
   pillActive: {
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
     backgroundColor: "rgba(129,236,255,0.14)",
   },
   pillText: {
-    fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   pillTextActive: {
-    color: "#81ECFF",
+    color: Color.accent,
     fontWeight: "700",
   },
   rowWithBadge: {
@@ -1421,8 +1424,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   cliBadgeText: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
   },
   twoCol: {
     flexDirection: "row",
@@ -1447,12 +1450,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   gitHeaderText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: Color.accent,
     letterSpacing: 0.8,
     textTransform: "uppercase",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   gitActions: {
     flexDirection: "row",
@@ -1467,24 +1470,24 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129,236,255,0.4)",
   },
   btnGitSyncText: {
-    fontSize: 10,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   gitSyncStatus: {
-    fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   gitToggleBtn: {
     marginBottom: 6,
     paddingVertical: 4,
   },
   gitToggleBtnText: {
-    fontSize: 9,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.8,
   },
 
@@ -1500,7 +1503,7 @@ const styles = StyleSheet.create({
   // Skills
   skillsList: {
     maxHeight: 260,
-    backgroundColor: "#08121D",
+    backgroundColor: Color.input,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.06)",
     paddingHorizontal: 8,
@@ -1510,9 +1513,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   skillsEmpty: {
-    fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     textAlign: "center",
     paddingVertical: 8,
   },
@@ -1531,7 +1534,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   skillChevron: {
-    fontSize: 8,
+    fontSize: font.xs,
     color: "#4A5568",
     marginLeft: 4,
   },
@@ -1544,9 +1547,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129,236,255,0.08)",
   },
   skillContentText: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     lineHeight: 14,
   },
   skillCheck: {
@@ -1559,26 +1562,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   skillCheckActive: {
-    backgroundColor: "#81ECFF",
-    borderColor: "#81ECFF",
+    backgroundColor: Color.accent,
+    borderColor: Color.accent,
   },
   skillCheckMark: {
-    fontSize: 9,
-    color: "#080F18",
+    fontSize: font.xs,
+    color: Color.bg,
     fontWeight: "700",
   },
   skillName: {
-    fontSize: 10,
-    color: "#C8D0DC",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.text,
+    fontFamily: FontFamily.mono,
     fontWeight: "600",
   },
   skillNameActive: {
-    color: "#81ECFF",
+    color: Color.accent,
   },
   skillHint: {
-    fontSize: 9,
-    color: "#8899AA",
+    fontSize: font.xs,
+    color: Color.textSecondary,
     marginTop: 1,
   },
 
@@ -1590,8 +1593,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.2)",
   },
   statusText: {
-    fontSize: 10,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
   },
 
   // Actions
@@ -1602,18 +1605,18 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     flex: 1.5,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     paddingVertical: 10,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
   },
   saveBtnText: {
-    color: "#080F18",
-    fontSize: 11,
+    color: Color.bg,
+    fontSize: font.mini,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   dupBtn: {
     flex: 1.2,
@@ -1625,10 +1628,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dupBtnText: {
-    color: "#A5ABB8",
-    fontSize: 10,
+    color: Color.textTertiary,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   delBtn: {
     flex: 1,
@@ -1640,10 +1643,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   delBtnText: {
-    color: "#FF716C",
-    fontSize: 10,
+    color: Color.error,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   inputRow: {
     flexDirection: "row",
@@ -1659,14 +1662,14 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129,236,255,0.2)",
   },
   browseBtnText: {
-    fontSize: 9,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     fontWeight: "600",
   },
   suggestionsBox: {
     maxHeight: 185,
-    backgroundColor: "#08121D",
+    backgroundColor: Color.input,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.2)",
     marginTop: 4,
@@ -1679,15 +1682,15 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255, 255, 255, 0.05)",
   },
   suggestionText: {
-    color: "#C8D0DC",
-    fontSize: 10,
-    fontFamily: "Inter",
+    color: Color.text,
+    fontSize: font.xs,
+    fontFamily: FontFamily.sans,
     fontWeight: "600",
   },
   suggestionValue: {
-    color: "#8899AA",
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
+    color: Color.textSecondary,
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
   },
   dirModalOverlay: {
     position: "absolute",
@@ -1704,23 +1707,23 @@ const styles = StyleSheet.create({
   dirModalCard: {
     width: "100%",
     maxWidth: 500,
-    backgroundColor: "#0A1622",
+    backgroundColor: Color.cardAlt,
     borderWidth: 1,
     borderColor: "rgba(129,236,255,0.3)",
     padding: 16,
     borderRadius: 4,
   },
   dirModalTitle: {
-    fontSize: 11,
+    fontSize: font.mini,
     fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     marginBottom: 8,
   },
   dirModalPath: {
-    fontSize: 10,
-    color: "#A5ABB8",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textTertiary,
+    fontFamily: FontFamily.mono,
     backgroundColor: "#050C14",
     padding: 6,
     marginBottom: 12,
@@ -1729,7 +1732,7 @@ const styles = StyleSheet.create({
     maxHeight: 220,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.06)",
-    backgroundColor: "#08121D",
+    backgroundColor: Color.input,
     marginBottom: 14,
   },
   dirModalRow: {
@@ -1739,19 +1742,19 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255,255,255,0.05)",
   },
   dirModalText: {
-    fontSize: 11,
-    color: "#E8EEFC",
-    fontFamily: "Inter",
+    fontSize: font.mini,
+    color: Color.text,
+    fontFamily: FontFamily.sans,
   },
   dirModalParentText: {
-    fontSize: 11,
-    color: "#81ECFF",
-    fontFamily: "Inter",
+    fontSize: font.mini,
+    color: Color.accent,
+    fontFamily: FontFamily.sans,
   },
   dirModalEmpty: {
-    fontSize: 10,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     textAlign: "center",
     paddingVertical: 12,
   },
@@ -1761,16 +1764,16 @@ const styles = StyleSheet.create({
   },
   dirModalSelectBtn: {
     flex: 1,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     paddingVertical: 8,
     alignItems: "center",
     justifyContent: "center",
   },
   dirModalSelectBtnText: {
-    color: "#080F18",
-    fontSize: 10,
+    color: Color.bg,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   dirModalCancelBtn: {
     flex: 1,
@@ -1782,9 +1785,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dirModalCancelBtnText: {
-    color: "#A5ABB8",
-    fontSize: 10,
+    color: Color.textTertiary,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
 });

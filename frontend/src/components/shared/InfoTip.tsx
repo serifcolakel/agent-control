@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import { InfoBadge } from "@/components/icons/Icons";
 
 interface InfoTipProps {
@@ -37,21 +39,21 @@ const styles = StyleSheet.create({
   },
   badge: {
     marginLeft: 6,
-    paddingHorizontal: 4,
-    paddingVertical: 2,
+    paddingHorizontal: Spacing.one,
+    paddingVertical: Spacing.half,
   },
   badgeText: {
-    fontSize: 12,
-    color: "#81ECFF",
+    fontSize: font.sm,
+    color: Color.accent,
     opacity: 0.8,
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   tipBox: {
     position: "absolute",
     top: 20,
     left: 0,
     width: 250,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.4)",
     borderRadius: 6,
@@ -62,9 +64,9 @@ const styles = StyleSheet.create({
     } as any),
   },
   tipText: {
-    fontSize: 10,
-    color: "#A5ABB8",
-    fontFamily: "Inter",
-    lineHeight: 14,
+    fontSize: font.xs,
+    color: Color.textTertiary,
+    fontFamily: FontFamily.sans,
+    lineHeight: font.xs * 1.4,
   },
 });

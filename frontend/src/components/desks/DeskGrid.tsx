@@ -2,6 +2,9 @@ import { View, Text, StyleSheet, Pressable, Image, Platform } from "react-native
 import { useState, useCallback } from "react";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
+import { ModalType } from "@/types";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 export default function DeskGrid() {
   const agents = useAgentStore((s) => s.agents);
@@ -25,7 +28,7 @@ export default function DeskGrid() {
       {agents.map((agent, idx) => {
         const state = agentStates.get(agent.id);
         const isActive = state?.active || false;
-        const color = agent.color || "#81ECFF";
+        const color = agent.color || Color.accent;
         const rgb = hexToRgb(color);
         const status = (state?.status || "Offline").toUpperCase();
         const showTooltip = hoveredId === agent.id;
@@ -48,7 +51,7 @@ export default function DeskGrid() {
               styles.deskCard,
               { animationDelay } as any,
             ]}
-            onPress={() => openModal("agent-dossier", { id: agent.id })}
+            onPress={() => openModal(ModalType.AgentDossier, { id: agent.id })}
             onPointerEnter={Platform.OS === "web" ? () => handlePointerEnter(agent.id) : undefined}
             onPointerLeave={Platform.OS === "web" ? handlePointerLeave : undefined}
             onPressIn={Platform.OS !== "web" ? () => handlePointerEnter(agent.id) : undefined}
@@ -78,7 +81,7 @@ export default function DeskGrid() {
                       },
                     ]}
                   />
-                  <Text style={[styles.tooltipStatusText, { color: isActive ? color : "#8899AA" }]}>
+                  <Text style={[styles.tooltipStatusText, { color: isActive ? color : Color.textSecondary }]}>
                     {status}
                   </Text>
                   <Text style={styles.tooltipDone}>
@@ -101,7 +104,7 @@ export default function DeskGrid() {
               ]}
             >
               <Image source={{ uri: avatarUrl }} style={styles.avatarImg} resizeMode="contain" />
-              <Text style={[styles.agentIdText, { color: isActive ? color : "#8899AA" }]} numberOfLines={1}>
+              <Text style={[styles.agentIdText, { color: isActive ? color : Color.textSecondary }]} numberOfLines={1}>
                 {agent.id}
               </Text>
             </View>
@@ -160,7 +163,7 @@ export default function DeskGrid() {
 
             {/* Stats row */}
             <View style={styles.statusRow}>
-              <Text style={[styles.statusText, { color: isActive ? color : "#8899AA" }]}>{status}</Text>
+              <Text style={[styles.statusText, { color: isActive ? color : Color.textSecondary }]}>{status}</Text>
               <Text style={styles.tasksCount}>
                 {(state?.history || []).length} done
               </Text>
@@ -203,22 +206,22 @@ const styles = StyleSheet.create({
     zIndex: 999,
   },
   tooltipTag: {
-    fontSize: 8,
-    color: "#81ECFF",
+    fontSize: font.xs,
+    color: Color.accent,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     marginBottom: 4,
   },
   tooltipTask: {
-    fontSize: 10,
-    color: "#E8EEFC",
+    fontSize: font.xs,
+    color: Color.text,
     lineHeight: 14,
     marginBottom: 4,
   },
   tooltipId: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
-    color: "#81ECFF",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
+    color: Color.accent,
     marginBottom: 4,
   },
   tooltipStatusRow: {
@@ -233,12 +236,12 @@ const styles = StyleSheet.create({
     borderRadius: 2.5,
   },
   tooltipStatusText: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
   },
   tooltipDone: {
-    fontSize: 8,
-    color: "#8899AA",
+    fontSize: font.xs,
+    color: Color.textSecondary,
     marginLeft: "auto",
   },
   avatarContainer: {
@@ -255,9 +258,9 @@ const styles = StyleSheet.create({
     height: 48,
   },
   agentIdText: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     marginTop: 4,
   },
   workstation: {
@@ -278,8 +281,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   screenText: {
-    fontSize: 8,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
     textAlign: "center",
     lineHeight: 11,
   },
@@ -344,13 +347,13 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   statusText: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
   },
   tasksCount: {
-    fontSize: 9,
+    fontSize: font.xs,
     color: "rgba(136, 153, 170, 0.6)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
 });

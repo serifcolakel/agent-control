@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { getPrompts } from "@/services/api";
 import type { PromptData } from "@/types";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface Props {
   data: Record<string, unknown>;
@@ -46,7 +48,7 @@ export default function PromptsModal({ onClose }: Props) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#81ECFF" />
+        <ActivityIndicator size="large" color={Color.accent} />
       </View>
     );
   }
@@ -58,7 +60,7 @@ export default function PromptsModal({ onClose }: Props) {
         value={search}
         onChangeText={setSearch}
         placeholder="Search prompts..."
-        placeholderTextColor="#8899AA"
+        placeholderTextColor={Color.textSecondary}
         autoCapitalize="none"
         autoCorrect={false}
       />
@@ -124,12 +126,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   searchInput: {
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
-    color: "#E8EEFC",
+    fontSize: font.md,
+    color: Color.text,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.15)",
     marginBottom: 12,
@@ -138,7 +140,7 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   row: {
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,
@@ -155,26 +157,26 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   filename: {
-    fontSize: 14,
+    fontSize: font.md,
     fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   pathLabel: {
-    fontSize: 10,
+    fontSize: font.xs,
     color: "rgba(136, 153, 170, 0.6)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     marginBottom: 6,
   },
   chevron: {
-    fontSize: 10,
-    color: "#8899AA",
+    fontSize: font.xs,
+    color: Color.textSecondary,
   },
   preview: {
-    fontSize: 12,
-    color: "#8899AA",
+    fontSize: font.sm,
+    color: Color.textSecondary,
     lineHeight: 18,
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   pressed: {
     opacity: 0.8,
@@ -184,12 +186,12 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
   },
   emptyText: {
-    fontSize: 14,
-    color: "#8899AA",
+    fontSize: font.md,
+    color: Color.textSecondary,
   },
   errorText: {
-    color: "#FF716C",
-    fontSize: 13,
+    color: Color.error,
+    fontSize: font.base,
     textAlign: "center",
     marginVertical: 10,
   },

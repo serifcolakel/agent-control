@@ -9,6 +9,8 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { getSecrets, updateSecrets } from "@/services/api";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface Props {
   data: Record<string, unknown>;
@@ -103,7 +105,7 @@ export default function SecretsModal({ onClose }: Props) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#81ECFF" />
+        <ActivityIndicator size="large" color={Color.accent} />
       </View>
     );
   }
@@ -177,7 +179,7 @@ export default function SecretsModal({ onClose }: Props) {
             <TextInput
               style={styles.formInput}
               placeholder="SECRET_KEY"
-              placeholderTextColor="#8899AA"
+              placeholderTextColor={Color.textSecondary}
               value={newKey}
               onChangeText={setNewKey}
               autoCapitalize="characters"
@@ -186,7 +188,7 @@ export default function SecretsModal({ onClose }: Props) {
             <TextInput
               style={styles.formInput}
               placeholder="Value"
-              placeholderTextColor="#8899AA"
+              placeholderTextColor={Color.textSecondary}
               value={newValue}
               onChangeText={setNewValue}
               secureTextEntry
@@ -225,7 +227,7 @@ export default function SecretsModal({ onClose }: Props) {
         disabled={saving}
       >
         {saving ? (
-          <ActivityIndicator color="#080F18" />
+          <ActivityIndicator color={Color.bg} />
         ) : (
           <Text style={styles.saveBtnText}>
             {saved ? "Saved" : "Save Secrets"}
@@ -253,7 +255,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,
@@ -265,21 +267,21 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   keyText: {
-    fontSize: 13,
+    fontSize: font.base,
     fontWeight: "700",
-    color: "#E8EEFC",
+    color: Color.text,
     marginBottom: 4,
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   newBadge: {
-    fontSize: 10,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   valueText: {
-    fontSize: 12,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     paddingVertical: 4,
   },
   valueInput: {
@@ -287,11 +289,11 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    fontSize: 12,
-    color: "#81ECFF",
+    fontSize: font.sm,
+    color: Color.accent,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.15)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   rowActions: {
     flexDirection: "row",
@@ -307,9 +309,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 80, 80, 0.12)",
   },
   iconText: {
-    fontSize: 11,
+    fontSize: font.mini,
     fontWeight: "600",
-    color: "#81ECFF",
+    color: Color.accent,
   },
   deleteText: {
     color: "#FF5050",
@@ -322,8 +324,8 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
   },
   emptyText: {
-    fontSize: 14,
-    color: "#8899AA",
+    fontSize: font.md,
+    color: Color.textSecondary,
   },
   addBtn: {
     flexDirection: "row",
@@ -339,14 +341,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   addBtnIcon: {
-    fontSize: 18,
+    fontSize: font.xl,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: Color.accent,
   },
   addBtnText: {
-    fontSize: 14,
+    fontSize: font.md,
     fontWeight: "600",
-    color: "#81ECFF",
+    color: Color.accent,
   },
   addForm: {
     backgroundColor: "#0F1A2E",
@@ -358,22 +360,22 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   formTitle: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: Color.accent,
     textTransform: "uppercase",
     marginBottom: 4,
   },
   formInput: {
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    fontSize: 13,
-    color: "#E8EEFC",
+    fontSize: font.base,
+    color: Color.text,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.06)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   formButtons: {
     flexDirection: "row",
@@ -382,15 +384,15 @@ const styles = StyleSheet.create({
   },
   formAddBtn: {
     flex: 1,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     borderRadius: 6,
     paddingVertical: 8,
     alignItems: "center",
   },
   formAddText: {
-    fontSize: 13,
+    fontSize: font.base,
     fontWeight: "700",
-    color: "#080F18",
+    color: Color.bg,
   },
   formCancelBtn: {
     flex: 1,
@@ -400,25 +402,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   formCancelText: {
-    fontSize: 13,
+    fontSize: font.base,
     fontWeight: "600",
-    color: "#8899AA",
+    color: Color.textSecondary,
   },
   saveBtn: {
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: "center",
     marginTop: 16,
   },
   saveBtnText: {
-    color: "#080F18",
-    fontSize: 14,
+    color: Color.bg,
+    fontSize: font.md,
     fontWeight: "700",
   },
   errorText: {
-    color: "#FF716C",
-    fontSize: 13,
+    color: Color.error,
+    fontSize: font.base,
     marginTop: 12,
     textAlign: "center",
   },

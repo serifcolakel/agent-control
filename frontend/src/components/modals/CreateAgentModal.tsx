@@ -2,6 +2,8 @@ import { useState } from "react";
 import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, ActivityIndicator } from "react-native";
 import { createAgent, getAgents } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface CreateAgentModalProps {
   data: Record<string, unknown>;
@@ -17,7 +19,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
   const [agentId, setAgentId] = useState("");
   const [role, setRole] = useState("");
   const [emoji, setEmoji] = useState("🤖");
-  const [color, setColor] = useState("#81ECFF");
+  const [color, setColor] = useState<string>(Color.accent);
   const [provider, setProvider] = useState<string>("cli");
   const [model, setModel] = useState("gemini-2.5-flash");
   const [workingDir, setWorkingDir] = useState(".");
@@ -142,7 +144,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
               style={styles.input}
               value={color}
               onChangeText={setColor}
-              placeholder="#81ECFF"
+              placeholder={Color.accent}
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
             />
@@ -395,7 +397,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
           disabled={saving}
         >
           {saving ? (
-            <ActivityIndicator color="#080F18" />
+            <ActivityIndicator color={Color.bg} />
           ) : (
             <Text style={styles.submitText}>Create Agent</Text>
           )}
@@ -414,25 +416,25 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   label: {
-    fontSize: 11,
-    color: "#8899AA",
+    fontSize: font.mini,
+    color: Color.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.8,
     fontWeight: "600",
   },
   input: {
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.1)",
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 14,
-    color: "#E8EEFC",
+    fontSize: font.md,
+    color: Color.text,
   },
   monoInput: {
-    fontFamily: "JetBrains Mono",
-    fontSize: 13,
+    fontFamily: FontFamily.mono,
+    fontSize: font.base,
   },
   pickerRow: {
     flexDirection: "row",
@@ -444,20 +446,20 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.1)",
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     alignItems: "center",
   },
   pickerOptionActive: {
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
     backgroundColor: "rgba(129, 236, 255, 0.08)",
   },
   pickerText: {
-    fontSize: 12,
-    color: "#8899AA",
+    fontSize: font.sm,
+    color: Color.textSecondary,
     fontWeight: "500",
   },
   pickerTextActive: {
-    color: "#81ECFF",
+    color: Color.accent,
     fontWeight: "600",
   },
   advancedToggle: {
@@ -470,10 +472,10 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   advancedToggleText: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "600",
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   advancedBlock: {
     gap: 14,
@@ -485,15 +487,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     padding: 12,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.04)",
   },
   hint: {
-    fontSize: 10,
-    color: "#8899AA",
+    fontSize: font.xs,
+    color: Color.textSecondary,
     marginTop: 2,
   },
   toggle: {
@@ -511,27 +513,27 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "#8899AA",
+    backgroundColor: Color.textSecondary,
   },
   toggleKnobOn: {
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     alignSelf: "flex-end",
   },
   submitBtn: {
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: "center",
     marginTop: 8,
   },
   submitText: {
-    fontSize: 15,
+    fontSize: font.md,
     fontWeight: "700",
-    color: "#080F18",
+    color: Color.bg,
   },
   errorText: {
-    color: "#FF716C",
-    fontSize: 13,
+    color: Color.error,
+    fontSize: font.base,
     textAlign: "center",
   },
 });

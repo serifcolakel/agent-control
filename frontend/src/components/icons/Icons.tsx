@@ -1,6 +1,8 @@
 import Svg, { Circle, Path, Rect, Line, Polyline } from "react-native-svg";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
-export function GlobeIcon({ size = 10, color = "#A5ABB8" }) {
+export function GlobeIcon({ size = 10, color = Color.textTertiary as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Circle cx="12" cy="12" r="10" />
@@ -10,7 +12,7 @@ export function GlobeIcon({ size = 10, color = "#A5ABB8" }) {
   );
 }
 
-export function HamburgerIcon({ size = 10, color = "#81ECFF" }) {
+export function HamburgerIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M4 6h16M4 12h16M4 18h16" />
@@ -18,7 +20,7 @@ export function HamburgerIcon({ size = 10, color = "#81ECFF" }) {
   );
 }
 
-export function PlusIcon({ size = 10, color = "#81ECFF" }) {
+export function PlusIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M12 5v14M5 12h14" />
@@ -26,7 +28,7 @@ export function PlusIcon({ size = 10, color = "#81ECFF" }) {
   );
 }
 
-export function CrossIcon({ size = 10, color = "#81ECFF" }) {
+export function CrossIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M6 6l12 12M18 6L6 18" />
@@ -34,7 +36,7 @@ export function CrossIcon({ size = 10, color = "#81ECFF" }) {
   );
 }
 
-export function GearIcon({ size = 10, color = "#81ECFF" }) {
+export function GearIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M12 15.5A3.5 3.5 0 1012 8.5a3.5 3.5 0 000 7z" />
@@ -43,7 +45,7 @@ export function GearIcon({ size = 10, color = "#81ECFF" }) {
   );
 }
 
-export function EditIcon({ size = 10, color = "#81ECFF" }) {
+export function EditIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M12 20h9" />
@@ -52,7 +54,7 @@ export function EditIcon({ size = 10, color = "#81ECFF" }) {
   );
 }
 
-export function GitProjectsIcon({ size = 10, color = "#81ECFF" }) {
+export function GitProjectsIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path strokeLinecap="round" strokeLinejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M8 7H5a2 2 0 00-2 2v6a2 2 0 002 2h3m0-10h8a2 2 0 012 2v6a2 2 0 01-2 2h-3m3-10V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2" />
@@ -60,7 +62,7 @@ export function GitProjectsIcon({ size = 10, color = "#81ECFF" }) {
   );
 }
 
-export function LightningIcon({ size = 10, color = "#81ECFF" }) {
+export function LightningIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M13 10V3L4 14h7v7l9-11h-7z" strokeLinecap="round" strokeLinejoin="round" />
@@ -68,7 +70,7 @@ export function LightningIcon({ size = 10, color = "#81ECFF" }) {
   );
 }
 
-export function ResetIcon({ size = 10, color = "#81ECFF" }) {
+export function ResetIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5">
       <Path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" strokeLinecap="round" />
@@ -76,7 +78,7 @@ export function ResetIcon({ size = 10, color = "#81ECFF" }) {
   );
 }
 
-export function ChevronLeftIcon({ size = 10, color = "#81ECFF" }) {
+export function ChevronLeftIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M15 6l-6 6 6 6" />
@@ -84,7 +86,7 @@ export function ChevronLeftIcon({ size = 10, color = "#81ECFF" }) {
   );
 }
 
-export function ChevronRightIcon({ size = 10, color = "#81ECFF" }) {
+export function ChevronRightIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M9 6l6 6-6 6" />
@@ -92,7 +94,7 @@ export function ChevronRightIcon({ size = 10, color = "#81ECFF" }) {
   );
 }
 
-export function ChartBarsIcon({ size = 12, color = "#81ECFF" }) {
+export function ChartBarsIcon({ size = 12, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" strokeLinecap="round" strokeLinejoin="round" />
@@ -100,7 +102,7 @@ export function ChartBarsIcon({ size = 12, color = "#81ECFF" }) {
   );
 }
 
-export function CodeBracketsIcon({ size = 12, color = "#81ECFF" }) {
+export function CodeBracketsIcon({ size = 12, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" strokeLinecap="round" />
@@ -108,7 +110,7 @@ export function CodeBracketsIcon({ size = 12, color = "#81ECFF" }) {
   );
 }
 
-export function DocumentIcon({ size = 12, color = "#81ECFF" }) {
+export function DocumentIcon({ size = 12, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" strokeLinecap="round" strokeLinejoin="round" />
@@ -117,7 +119,7 @@ export function DocumentIcon({ size = 12, color = "#81ECFF" }) {
   );
 }
 
-export function ClockIcon({ size = 12, color = "#81ECFF" }) {
+export function ClockIcon({ size = 12, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" />
@@ -125,7 +127,7 @@ export function ClockIcon({ size = 12, color = "#81ECFF" }) {
   );
 }
 
-export function GitBranchIcon({ size = 12, color = "#81ECFF" }) {
+export function GitBranchIcon({ size = 12, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" strokeLinecap="round" />
@@ -133,7 +135,7 @@ export function GitBranchIcon({ size = 12, color = "#81ECFF" }) {
   );
 }
 
-export function RefreshIcon({ size = 10, color = "#81ECFF" }) {
+export function RefreshIcon({ size = 10, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5">
       <Path d="M1 4v6h6M23 20v-6h-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -152,13 +154,13 @@ export function ConfirmIcon({ size = 10 }) {
 
 export function InfoBadge({ size = 12 }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="#81ECFF">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={Color.accent}>
       <Path d="M13.435 2.075a3.33 3.33 0 0 0-2.87 0c-.394.189-.755.497-1.26.928l-.079.066a2.56 2.56 0 0 1-1.58.655l-.102.008c-.662.053-1.135.09-1.547.236a3.33 3.33 0 0 0-2.03 2.029c-.145.412-.182.885-.235 1.547l-.008.102a2.56 2.56 0 0 1-.655 1.58l-.066.078c-.431.506-.74.867-.928 1.261a3.33 3.33 0 0 0 0 2.87c.189.394.497.755.928 1.26l.066.079c.41.48.604.939.655 1.58l.008.102c.053.662.09 1.135.236 1.547a3.33 3.33 0 0 0 2.029 2.03c.412.145.885.182 1.547.235l.102.008c.629.05 1.09.238 1.58.655l.078.066c.506.431.867.74 1.261.928a3.33 3.33 0 0 0 2.87 0c.394-.189.755-.497 1.26-.928l.079-.066c.48-.41.939-.604 1.58-.655l.102-.008c.662-.053 1.135-.09 1.547-.236a3.33 3.33 0 0 0 2.03-2.029c.145-.412.182-.885.235-1.547l.008-.102c.05-.629.238-1.09.655-1.58l.066-.079c.431-.505.74-.866.928-1.26a3.33 3.33 0 0 0 0-2.87c-.189-.394-.497-.755-.928-1.26l-.066-.079a2.56 2.56 0 0 1-.655-1.58l-.008-.102c-.053-.662-.09-1.135-.236-1.547a3.33 3.33 0 0 0-2.029-2.03c-.412-.145-.885-.182-1.547-.235l-.102-.008a2.56 2.56 0 0 1-1.58-.655l-.079-.066c-.505-.431-.866-.74-1.26-.928M12 7.25a.75.75 0 0 1 .75.75v.5a.75.75 0 0 1-1.5 0V8a.75.75 0 0 1 .75-.75M10.75 16a.75.75 0 0 1 .5-.707v-3.586a.75.75 0 0 1 .25-1.457h.5a.75.75 0 0 1 .75.75v4.293a.75.75 0 0 1-.25 1.457h-1a.75.75 0 0 1-.75-.75" />
     </Svg>
   );
 }
 
-export function LockIcon({ size = 10, color = "#6F7682" }) {
+export function LockIcon({ size = 10, color = Color.textMuted as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
@@ -167,7 +169,7 @@ export function LockIcon({ size = 10, color = "#6F7682" }) {
   );
 }
 
-export function ChevronDownIcon({ size = 10, color = "#6F7682" }) {
+export function ChevronDownIcon({ size = 10, color = Color.textMuted as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -175,7 +177,7 @@ export function ChevronDownIcon({ size = 10, color = "#6F7682" }) {
   );
 }
 
-export function SaveIcon({ size = 11, color = "#10B981" }) {
+export function SaveIcon({ size = 11, color = Color.success as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5">
       <Path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
@@ -183,7 +185,7 @@ export function SaveIcon({ size = 11, color = "#10B981" }) {
   );
 }
 
-export function DuplicateIcon({ size = 10, color = "#A5ABB8" }) {
+export function DuplicateIcon({ size = 10, color = Color.textTertiary as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
@@ -192,7 +194,7 @@ export function DuplicateIcon({ size = 10, color = "#A5ABB8" }) {
   );
 }
 
-export function TrashIcon({ size = 11, color = "#FF716C" }) {
+export function TrashIcon({ size = 11, color = Color.error as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6" strokeLinecap="round" strokeLinejoin="round" />
@@ -200,7 +202,7 @@ export function TrashIcon({ size = 11, color = "#FF716C" }) {
   );
 }
 
-export function TerminalIcon({ size = 11, color = "#A5ABB8" }) {
+export function TerminalIcon({ size = 11, color = Color.textTertiary as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Polyline points="4 17 10 11 4 5" strokeLinecap="round" strokeLinejoin="round" />
@@ -209,7 +211,7 @@ export function TerminalIcon({ size = 11, color = "#A5ABB8" }) {
   );
 }
 
-export function AnthropicIcon({ size = 11, color = "#A5ABB8" }) {
+export function AnthropicIcon({ size = 11, color = Color.textTertiary as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" strokeLinecap="round" strokeLinejoin="round" />
@@ -217,7 +219,7 @@ export function AnthropicIcon({ size = 11, color = "#A5ABB8" }) {
   );
 }
 
-export function BanIcon({ size = 11, color = "#A5ABB8" }) {
+export function BanIcon({ size = 11, color = Color.textTertiary as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Circle cx="12" cy="12" r="10" />
@@ -227,7 +229,7 @@ export function BanIcon({ size = 11, color = "#A5ABB8" }) {
 }
 
 // Classic closed folder
-export function FolderIcon({ size = 12, color = "#4A6480" }) {
+export function FolderIcon({ size = 12, color = "#4A6480" as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path
@@ -240,7 +242,7 @@ export function FolderIcon({ size = 12, color = "#4A6480" }) {
 }
 
 // Open folder (for parent / active navigation)
-export function FolderOpenIcon({ size = 12, color = "#81ECFF" }) {
+export function FolderOpenIcon({ size = 12, color = Color.accent as string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
       <Path

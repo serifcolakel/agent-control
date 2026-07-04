@@ -4,6 +4,9 @@ import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import { getItem, saveItem } from "@/utils/storage";
 import { t, setLocale as setI18nLocale } from "@/i18n";
+import { ModalType } from "@/types";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import {
   GlobeIcon,
   HamburgerIcon,
@@ -63,7 +66,7 @@ export default function Header() {
         onPress={onPress}
       >
         <View style={styles.inlineBtnIcon}>{icon}</View>
-        <Text style={[styles.inlineBtnText, { color: isGhost ? "#81ECFF" : "#A5ABB8" }]}>
+        <Text style={[styles.inlineBtnText, { color: isGhost ? Color.accent : Color.textTertiary }]}>
           {label}
         </Text>
         {tip && (
@@ -75,9 +78,9 @@ export default function Header() {
     );
   };
 
-  const handleMenuSelect = (modalType: string) => {
+  const handleMenuSelect = (modalType: ModalType) => {
     setDropdownOpen(false);
-    openModal(modalType as any);
+    openModal(modalType);
   };
 
   const handleResetDashboard = () => {
@@ -116,21 +119,21 @@ export default function Header() {
         <View style={styles.actionsRow}>
           {/* Language toggle */}
           <Pressable style={styles.langBtn} onPress={toggleLanguage}>
-            <GlobeIcon size={10} color="#A5ABB8" />
+            <GlobeIcon size={10} color={Color.textTertiary} />
             <Text style={styles.langText}>{lang.toUpperCase()}</Text>
           </Pressable>
 
           {/* Desktop: inline action buttons (matching reference .actions-dropdown .dropdown-content on wide screens) */}
           {isDesktop && (
             <View style={styles.inlineActions}>
-              {inlineButton(<PlusIcon size={10} color="#81ECFF" />, t("header.controlPlane"), () => handleMenuSelect("control-plane"), "ghost", true)}
-              {inlineButton(<GearIcon size={10} color="#81ECFF" />, t("header.configure"), () => handleMenuSelect("settings"), "ghost", true)}
-              {inlineButton(<EditIcon size={10} color="#81ECFF" />, t("header.promptEditor"), () => handleMenuSelect("prompt-editor"), "ghost", true)}
-              {inlineButton(<GitProjectsIcon size={10} color="#81ECFF" />, t("header.gitProjects"), () => handleMenuSelect("git-projects"), "ghost", true)}
-              {inlineButton(<LightningIcon size={10} color="#A5ABB8" />, "Hooks", () => handleMenuSelect("hooks"), "secondary")}
-              {inlineButton(<ResetIcon size={10} color="#A5ABB8" />, t("header.reset"), handleResetDashboard, "secondary")}
-              {inlineButton(<ChevronLeftIcon size={10} color="#A5ABB8" />, t("header.leftPanel"), () => { toggleSidebar(); }, "secondary", false)}
-              {inlineButton(<ChevronRightIcon size={10} color="#A5ABB8" />, t("header.rightPanel"), () => { toggleRightSidebar(); }, "secondary", false)}
+              {inlineButton(<PlusIcon size={10} color={Color.accent} />, t("header.controlPlane"), () => handleMenuSelect(ModalType.ControlPlane), "ghost", true)}
+              {inlineButton(<GearIcon size={10} color={Color.accent} />, t("header.configure"), () => handleMenuSelect(ModalType.Settings), "ghost", true)}
+              {inlineButton(<EditIcon size={10} color={Color.accent} />, t("header.promptEditor"), () => handleMenuSelect(ModalType.PromptEditor), "ghost", true)}
+              {inlineButton(<GitProjectsIcon size={10} color={Color.accent} />, t("header.gitProjects"), () => handleMenuSelect(ModalType.GitProjects), "ghost", true)}
+              {inlineButton(<LightningIcon size={10} color={Color.textTertiary} />, "Hooks", () => handleMenuSelect(ModalType.Hooks), "secondary")}
+              {inlineButton(<ResetIcon size={10} color={Color.textTertiary} />, t("header.reset"), handleResetDashboard, "secondary")}
+              {inlineButton(<ChevronLeftIcon size={10} color={Color.textTertiary} />, t("header.leftPanel"), () => { toggleSidebar(); }, "secondary", false)}
+              {inlineButton(<ChevronRightIcon size={10} color={Color.textTertiary} />, t("header.rightPanel"), () => { toggleRightSidebar(); }, "secondary", false)}
             </View>
           )}
 
@@ -141,23 +144,23 @@ export default function Header() {
                 style={[styles.menuBtn, dropdownOpen && styles.menuBtnActive]}
                 onPress={() => setDropdownOpen((v) => !v)}
               >
-                <HamburgerIcon size={10} color="#A5ABB8" />
+                <HamburgerIcon size={10} color={Color.textTertiary} />
                 <Text style={styles.menuBtnText}>{t("header.consoleMenu")} ▾</Text>
               </Pressable>
               {dropdownOpen && (
                 <>
                   <Pressable style={styles.dropdownBackdrop} onPress={() => setDropdownOpen(false)} />
                   <View style={styles.dropdown}>
-                    <DropdownItem icon={<PlusIcon size={10} />} label={t("header.controlPlane")} onPress={() => handleMenuSelect("control-plane")} tip />
-                    <DropdownItem icon={<GearIcon size={10} />} label={t("header.configure")} onPress={() => handleMenuSelect("settings")} tip />
-                    <DropdownItem icon={<EditIcon size={10} />} label={t("header.promptEditor")} onPress={() => handleMenuSelect("prompt-editor")} tip />
-                    <DropdownItem icon={<GitProjectsIcon size={10} />} label={t("header.gitProjects")} onPress={() => handleMenuSelect("git-projects")} tip />
-                    <DropdownItem icon={<LightningIcon size={10} />} label="⚡ Hooks" onPress={() => handleMenuSelect("hooks")} />
+                    <DropdownItem icon={<PlusIcon size={10} />} label={t("header.controlPlane")} onPress={() => handleMenuSelect(ModalType.ControlPlane)} tip />
+                    <DropdownItem icon={<GearIcon size={10} />} label={t("header.configure")} onPress={() => handleMenuSelect(ModalType.Settings)} tip />
+                    <DropdownItem icon={<EditIcon size={10} />} label={t("header.promptEditor")} onPress={() => handleMenuSelect(ModalType.PromptEditor)} tip />
+                    <DropdownItem icon={<GitProjectsIcon size={10} />} label={t("header.gitProjects")} onPress={() => handleMenuSelect(ModalType.GitProjects)} tip />
+                    <DropdownItem icon={<LightningIcon size={10} />} label="⚡ Hooks" onPress={() => handleMenuSelect(ModalType.Hooks)} />
                     <View style={styles.dropdownDivider} />
                     <DropdownItem icon={<ResetIcon size={10} />} label={t("header.reset")} onPress={handleResetDashboard} />
                     <View style={styles.dropdownDivider} />
-                    <DropdownItem icon={<ChevronLeftIcon size={10} />} label={t("header.leftPanel")} onPress={() => { setDropdownOpen(false); openModal("left-panel"); }} />
-                    <DropdownItem icon={<ChevronRightIcon size={10} />} label={t("header.rightPanel")} onPress={() => { setDropdownOpen(false); openModal("right-panel"); }} />
+                    <DropdownItem icon={<ChevronLeftIcon size={10} />} label={t("header.leftPanel")} onPress={() => { setDropdownOpen(false); openModal(ModalType.LeftPanel); }} />
+                    <DropdownItem icon={<ChevronRightIcon size={10} />} label={t("header.rightPanel")} onPress={() => { setDropdownOpen(false); openModal(ModalType.RightPanel); }} />
                   </View>
                 </>
               )}
@@ -258,25 +261,25 @@ const styles = StyleSheet.create({
     height: 32,
   },
   brandName: {
-    fontSize: 17,
+    fontSize: font.xl,
     fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "Space Grotesk",
+    color: Color.accent,
+    fontFamily: FontFamily.display,
     letterSpacing: -0.34,
   },
   brandSep: {
     width: 1,
     height: 16,
-    backgroundColor: "#1D2634",
+    backgroundColor: Color.elevated,
     marginHorizontal: 10,
   },
   brandSub: {
-    fontSize: 10,
-    color: "#6F7682",
+    fontSize: font.xs,
+    color: Color.textMuted,
     fontWeight: "600",
     letterSpacing: 1.5,
     textTransform: "uppercase",
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
   },
   actions: {
     position: "relative",
@@ -299,10 +302,10 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   langText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#A5ABB8",
-    fontFamily: "Space Grotesk",
+    color: Color.textTertiary,
+    fontFamily: FontFamily.display,
     letterSpacing: 0.8,
   },
   inlineActions: {
@@ -326,9 +329,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   inlineBtnText: {
-    fontSize: 9.5,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
@@ -364,10 +367,10 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129, 236, 255, 0.4)",
   },
   menuBtnText: {
-    color: "#A5ABB8",
-    fontSize: 10,
+    color: Color.textTertiary,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
     letterSpacing: 0.8,
   },
   dropdownBackdrop: {
@@ -383,7 +386,7 @@ const styles = StyleSheet.create({
     top: 40,
     right: 0,
     minWidth: 200,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 4,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.18)",
@@ -414,17 +417,17 @@ const styles = StyleSheet.create({
   },
 
   dropdownText: {
-    fontSize: 10,
-    color: "#81ECFF",
-    fontFamily: "Space Grotesk",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.display,
     fontWeight: "700",
     letterSpacing: 0.8,
   },
   dropdownTextDanger: {
-    color: "#FF716C",
+    color: Color.error,
   },
   dropdownTextActive: {
-    color: "#81ECFF",
+    color: Color.accent,
   },
   infoTipWrap: {
     marginLeft: "auto" as any,
@@ -439,7 +442,7 @@ const styles = StyleSheet.create({
   verticalSep: {
     width: 1,
     height: 16,
-    backgroundColor: "#1D2634",
+    backgroundColor: Color.elevated,
   },
   connStatus: {
     flexDirection: "row",
@@ -450,23 +453,23 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#10B981",
+    backgroundColor: Color.success,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#10B981",
-    fontFamily: "JetBrains Mono",
+    color: Color.success,
+    fontFamily: FontFamily.mono,
   },
   aiLabel: {
-    fontSize: 10,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     marginLeft: 4,
   },
   aiOn: {
-    color: "#81ECFF",
+    color: Color.accent,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
 });

@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { getDirectories } from "@/services/api";
 import { FolderIcon, FolderOpenIcon } from "@/components/icons/Icons";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface DirEntry {
   name: string;
@@ -96,7 +98,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
           <View style={styles.header}>
             <View style={styles.headerLeft}>
               <View style={styles.headerIcon}>
-                <FolderOpenIcon size={16} color="#81ECFF" />
+                <FolderOpenIcon size={16} color={Color.accent} />
               </View>
               <View>
                 <Text style={styles.headerMeta}>BROWSE SERVER — {labelText}</Text>
@@ -127,7 +129,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
           <View style={styles.listWrapper}>
             {loading ? (
               <View style={styles.loadingBox}>
-                <ActivityIndicator size="small" color="#81ECFF" />
+                <ActivityIndicator size="small" color={Color.accent} />
                 <Text style={styles.loadingText}>Reading server filesystem…</Text>
               </View>
             ) : error ? (
@@ -152,7 +154,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
                     onPress={() => handleNavigate(dirData.parent!)}
                   >
                     <View style={styles.rowIconWrap}>
-                      <FolderOpenIcon size={13} color="#81ECFF" />
+                      <FolderOpenIcon size={13} color={Color.accent} />
                     </View>
                     <View style={styles.rowText}>
                       <Text style={styles.rowNameParent}>..</Text>
@@ -227,7 +229,7 @@ const styles = StyleSheet.create({
   sheet: {
     width: "100%",
     maxWidth: 620,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.22)",
@@ -241,7 +243,7 @@ const styles = StyleSheet.create({
   },
   neonTop: {
     height: 2,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     opacity: 0.8,
   },
   header: {
@@ -252,7 +254,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255, 255, 255, 0.05)",
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
   },
   headerLeft: {
     flexDirection: "row",
@@ -270,17 +272,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerMeta: {
-    fontSize: 8,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     letterSpacing: 1.5,
     textTransform: "uppercase",
   },
   headerTitle: {
-    fontSize: 13,
+    fontSize: font.base,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "Space Grotesk",
+    color: Color.text,
+    fontFamily: FontFamily.display,
     textTransform: "uppercase",
     letterSpacing: 1.2,
   },
@@ -293,8 +295,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   closeIcon: {
-    fontSize: 11,
-    color: "#8899AA",
+    fontSize: font.mini,
+    color: Color.textSecondary,
   },
   pathBar: {
     flexDirection: "row",
@@ -311,16 +313,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   pathBarLabel: {
-    fontSize: 8,
+    fontSize: font.xs,
     color: "#4A5568",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     letterSpacing: 1.5,
     textTransform: "uppercase",
   },
   pathBarValue: {
-    fontSize: 11,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   backBtn: {
     paddingHorizontal: 10,
@@ -330,9 +332,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(129,236,255,0.05)",
   },
   backBtnText: {
-    fontSize: 9,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
     letterSpacing: 0.8,
   },
@@ -341,29 +343,29 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#08121D",
+    backgroundColor: Color.input,
   },
   loadingText: {
-    fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   errorBox: {
     height: 220,
     justifyContent: "center",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#08121D",
+    backgroundColor: Color.input,
     padding: 24,
   },
   errorIcon: {
-    fontSize: 22,
-    color: "#FF716C",
+    fontSize: font.xxl,
+    color: Color.error,
   },
   errorText: {
-    fontSize: 10,
-    color: "#FF716C",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.error,
+    fontFamily: FontFamily.mono,
     textAlign: "center",
   },
   retryBtn: {
@@ -374,9 +376,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,113,108,0.3)",
   },
   retryBtnText: {
-    fontSize: 9,
-    color: "#FF716C",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.error,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
   },
   emptyBox: {
@@ -385,24 +387,24 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   emptyIcon: {
-    fontSize: 20,
+    fontSize: font.xl,
     color: "#2A3549",
   },
   emptyText: {
-    fontSize: 11,
+    fontSize: font.mini,
     color: "#4A5568",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     fontWeight: "600",
   },
   emptyHint: {
-    fontSize: 9,
+    fontSize: font.xs,
     color: "#2A3549",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   listWrapper: {
     minHeight: 180,
     maxHeight: 320,
-    backgroundColor: "#08121D",
+    backgroundColor: Color.input,
   },
   list: {
     flex: 1,
@@ -436,29 +438,29 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   rowName: {
-    fontSize: 11,
+    fontSize: font.mini,
     fontWeight: "600",
-    color: "#C8D0DC",
-    fontFamily: "JetBrains Mono",
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   rowNameParent: {
-    fontSize: 11,
+    fontSize: font.mini,
     fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   rowHint: {
-    fontSize: 9,
+    fontSize: font.xs,
     color: "#4A5568",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   rowChevron: {
-    fontSize: 16,
+    fontSize: font.lg,
     color: "#2A3549",
     fontWeight: "300",
   },
   footer: {
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,0.05)",
     padding: 14,
@@ -468,16 +470,16 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   footerLabel: {
-    fontSize: 8,
+    fontSize: font.xs,
     color: "#4A5568",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     letterSpacing: 1.5,
     textTransform: "uppercase",
   },
   footerPath: {
-    fontSize: 11,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   footerBtns: {
     flexDirection: "row",
@@ -492,10 +494,10 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.1)",
   },
   cancelBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.8,
   },
   selectBtn: {
@@ -503,15 +505,15 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     borderWidth: 1,
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
   },
   selectBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#080F18",
-    fontFamily: "JetBrains Mono",
+    color: Color.bg,
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.8,
   },
 });

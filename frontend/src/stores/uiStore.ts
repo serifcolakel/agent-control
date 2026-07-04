@@ -1,25 +1,5 @@
 import { create } from "zustand";
-
-type ModalType =
-  | "create-agent"
-  | "edit-agent"
-  | "settings"
-  | "secrets"
-  | "prompts"
-  | "control-plane"
-  | "runtime-inspector"
-  | "hooks"
-  | "git-projects"
-  | "cli-tools"
-  | "logs"
-  | "prompt-editor"
-  | "agent-dossier"
-  | "provider-test"
-  | "task-preview"
-  | "task-detail"
-  | "left-panel"
-  | "right-panel"
-  | "dir-browser";
+import { ModalType } from "@/types";
 
 interface ModalEntry {
   modal: ModalType;
@@ -52,11 +32,9 @@ export const useUiStore = create<UiStore>((set) => ({
 
   openModal: (modal, data = {}) =>
     set((s) => {
-      // dir-browser stacks on top (overlay), everything else replaces
-      if (modal === "dir-browser") {
+      if (modal === ModalType.DirBrowser) {
         return { modalStack: [...s.modalStack, { modal, data }] };
       }
-      // Replace the top modal, or add if stack is empty
       if (s.modalStack.length > 0) {
         const newStack = [...s.modalStack];
         newStack[newStack.length - 1] = { modal, data };
@@ -71,13 +49,10 @@ export const useUiStore = create<UiStore>((set) => ({
     })),
 
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
-
   toggleRightSidebar: () => set((s) => ({ rightSidebarOpen: !s.rightSidebarOpen })),
-
   setLogPanelHeight: (height) => set({ logPanelHeight: height }),
 }));
 
-// Selectors for backward compatibility
 export const activeModalSelector = (s: UiStore) =>
   s.modalStack.length > 0 ? s.modalStack[s.modalStack.length - 1].modal : null;
 

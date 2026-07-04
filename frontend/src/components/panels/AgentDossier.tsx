@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
+import { ModalType } from "@/types";
 import {
   getAgentRuns,
   postAgentAction,
@@ -18,58 +19,60 @@ import {
 } from "@/services/api";
 import type { RunRecord } from "@/types";
 import Svg, { Path, Rect } from "react-native-svg";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 /* ─── tiny SVG icons ─── */
-function EditIcon({ color = "#080F18" }: { color?: string } = {}) {
+function EditIcon({ color = Color.bg }: { color?: string } = {}) {
   return (
     <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
       <Path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
     </Svg>
   );
 }
-function RebootIcon({ color = "#A5ABB8" }: { color?: string } = {}) {
+function RebootIcon({ color = Color.textTertiary }: { color?: string } = {}) {
   return (
     <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
       <Path d="M4 4v5h5M20 20v-5h-5M20 9A9 9 0 004.93 4.93M4 15a9 9 0 0015.07 4.07" strokeLinecap="round" />
     </Svg>
   );
 }
-function InstallIcon({ color = "#A5ABB8" }: { color?: string } = {}) {
+function InstallIcon({ color = Color.textTertiary }: { color?: string } = {}) {
   return (
     <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
       <Path d="M12 3v12m0 0l4-4m-4 4l-4-4M4 21h16" strokeLinecap="round" />
     </Svg>
   );
 }
-function PlayIcon({ color = "#8899AA" }: { color?: string } = {}) {
+function PlayIcon({ color = Color.textSecondary }: { color?: string } = {}) {
   return (
     <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
       <Path d="M5 3l14 9-14 9V3z" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
-function StopIcon({ color = "#8899AA" }: { color?: string } = {}) {
+function StopIcon({ color = Color.textSecondary }: { color?: string } = {}) {
   return (
     <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
       <Rect x={6} y={6} width={12} height={12} />
     </Svg>
   );
 }
-function TrashIcon({ color = "#FF716C" }: { color?: string } = {}) {
+function TrashIcon({ color = Color.error }: { color?: string } = {}) {
   return (
     <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
       <Path d="M3 6h18M8 6V4h8v2m-1 0v14H9V6" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
-function CheckIcon({ color = "#FFD709" }: { color?: string } = {}) {
+function CheckIcon({ color = Color.warning }: { color?: string } = {}) {
   return (
     <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
       <Path d="M5 12l5 5L20 7" strokeLinecap="round" />
     </Svg>
   );
 }
-function EyeIcon({ color = "#8899AA" }: { color?: string } = {}) {
+function EyeIcon({ color = Color.textSecondary }: { color?: string } = {}) {
   return (
     <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}>
       <Path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -161,19 +164,19 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
   const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(agent.id)}&backgroundColor=0a1520&radius=4&size=80`;
 
   let statusLabel = "STANDBY";
-  let badgeColor = "#FFD709";
+  let badgeColor: string = Color.warning;
   if (!isActive) {
     statusLabel = "OFFLINE";
-    badgeColor = "#8899AA";
+    badgeColor = Color.textSecondary;
   } else if (status === "working" || status === "executing") {
     statusLabel = "WORKING";
-    badgeColor = "#10B981";
+    badgeColor = Color.success;
   } else if (status === "blocked") {
     statusLabel = "BLOCKED";
-    badgeColor = "#FF716C";
+    badgeColor = Color.error;
   } else if (isActive) {
     statusLabel = "ACTIVE";
-    badgeColor = "#81ECFF";
+    badgeColor = Color.accent;
   }
 
   const isBlocked = status === "blocked";
@@ -223,7 +226,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
           <View style={styles.statBox}>
             <Text style={styles.statBg}>⚡</Text>
             <Text style={styles.statLabel}>Node State</Text>
-            <Text style={[styles.statVal, { color: isActive ? "#81ECFF" : "#FFD709" }]}>
+            <Text style={[styles.statVal, { color: isActive ? Color.accent : Color.warning }]}>
               {isActive ? "ACTIVE" : "HALTED"}
             </Text>
           </View>
@@ -258,12 +261,12 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                     return (
                       <View key={idx} style={styles.tlItem}>
                         <View style={[styles.tlDot, {
-                          backgroundColor: isInProgress ? "#FFD709" : isErr ? "#FF716C" : "#81ECFF"
+                          backgroundColor: isInProgress ? Color.warning : isErr ? Color.error : Color.accent
                         }]} />
                         <View style={styles.tlCard}>
                           <Text style={styles.tlId} numberOfLines={1}>{entry as string}</Text>
                           <Text style={styles.tlStatus}>
-                            <View style={[styles.tlDotInline, { backgroundColor: isInProgress ? "#FFD709" : "#81ECFF" }]} />
+                            <View style={[styles.tlDotInline, { backgroundColor: isInProgress ? Color.warning : Color.accent }]} />
                             {" "}{isInProgress ? "IN PROGRESS" : isErr ? "ERROR" : "COMPLETED"}
                           </Text>
                         </View>
@@ -292,14 +295,14 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               ) : (
                 logs.slice(-20).map((line, idx) => {
                   const msg = String(line);
-                  let col = "#A5ABB8";
+                  let col: string = Color.textTertiary;
                   let label = "LOG";
                   if (msg.toLowerCase().includes("error") || msg.toLowerCase().includes("fail")) {
-                    col = "#FF716C"; label = "WARN";
+                    col = Color.error; label = "WARN";
                   } else if (msg.toLowerCase().includes("processing") || msg.toLowerCase().includes("task")) {
-                    col = "#81ECFF"; label = "TASK";
+                    col = Color.accent; label = "TASK";
                   } else if (msg.toLowerCase().includes("complet") || msg.toLowerCase().includes("success")) {
-                    col = "#10B981"; label = "OK";
+                    col = Color.success; label = "OK";
                   }
                   return (
                     <View key={idx} style={styles.termLine}>
@@ -311,7 +314,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                 })
               )}
               <View style={{ paddingTop: 6 }}>
-                <Text style={{ color: "#81ECFF", fontSize: 10, fontFamily: "JetBrains Mono" }}>_</Text>
+                <Text style={{ color: Color.accent, fontSize: font.xs, fontFamily: FontFamily.mono }}>_</Text>
               </View>
             </ScrollView>
 
@@ -327,14 +330,14 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
             </View>
             <ScrollView style={styles.runHistList} showsVerticalScrollIndicator={false}>
               {loading ? (
-                <ActivityIndicator size="small" color="#81ECFF" style={{ marginVertical: 10 }} />
+                <ActivityIndicator size="small" color={Color.accent} style={{ marginVertical: 10 }} />
               ) : runs.length === 0 ? (
                 <Text style={styles.emptyText}>No run history available.</Text>
               ) : (
                 runs.slice(0, 10).map((r, idx) => {
                   const isOk = ["success", "completed"].includes((r.status || "").toLowerCase());
                   const isBad = ["failed", "error"].includes((r.status || "").toLowerCase());
-                  const rCol = isOk ? "#10B981" : isBad ? "#FF716C" : "#FFD709";
+                  const rCol = isOk ? Color.success : isBad ? Color.error : Color.warning;
                   const dur = r.duration_s != null ? `${r.duration_s}s` : "—";
                   const ts = r.started_at?.replace("T", " ").slice(0, 19) || "";
                   return (
@@ -362,9 +365,9 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
           <View style={styles.footerPrimary}>
             <Pressable
               style={({ pressed }) => [styles.btnPrimary, pressed && styles.btnPrimaryPressed]}
-              onPress={() => { openModal("edit-agent", { id: resolvedAgentId }); }}
+              onPress={() => { openModal(ModalType.EditAgent, { id: resolvedAgentId }); }}
             >
-              <EditIcon color="#080F18" />
+              <EditIcon color={Color.bg} />
               <Text style={styles.btnPrimaryText}>EDIT</Text>
             </Pressable>
             <Pressable
@@ -372,7 +375,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               disabled={actionStates.restart === "loading"}
               onPress={() => doAction("restart")}
             >
-              <RebootIcon color="#A5ABB8" />
+              <RebootIcon color={Color.textTertiary} />
               <Text style={styles.btnDefaultText}>{btnLabel("restart", "REBOOT")}</Text>
             </Pressable>
             <Pressable
@@ -380,7 +383,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               disabled={actionStates.install === "loading"}
               onPress={() => doAction("install")}
             >
-              <InstallIcon color="#A5ABB8" />
+              <InstallIcon color={Color.textTertiary} />
               <Text style={styles.btnDefaultText}>{btnLabel("install", "INSTALL")}</Text>
             </Pressable>
             <Pressable
@@ -388,7 +391,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               disabled={actionStates.clear_agent_runtime === "loading"}
               onPress={() => doAction("clear_agent_runtime")}
             >
-              <TrashIcon color="#A5ABB8" />
+              <TrashIcon color={Color.textTertiary} />
               <Text style={styles.btnDefaultText}>{btnLabel("clear_agent_runtime", "CLR RUNTIME")}</Text>
             </Pressable>
           </View>
@@ -399,10 +402,10 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               style={({ pressed }) => [styles.btnDefault, pressed && styles.btnDefaultPressed]}
               onPress={() => setShowMoreActions((v) => !v)}
             >
-              <Text style={[styles.btnDefaultText, { color: showMoreActions ? "#81ECFF" : "#A5ABB8" }]}>
+              <Text style={[styles.btnDefaultText, { color: showMoreActions ? Color.accent : Color.textTertiary }]}>
                 {showMoreActions ? "LESS" : "MORE"}
               </Text>
-              <Text style={[styles.btnDefaultText, { color: "#6F7682", marginLeft: 4 }]}>▸</Text>
+              <Text style={[styles.btnDefaultText, { color: Color.textMuted, marginLeft: 4 }]}>▸</Text>
             </Pressable>
             <Pressable
               style={({ pressed }) => [styles.btnPrimary, pressed && styles.btnPrimaryPressed]}
@@ -420,19 +423,19 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               <Text style={styles.morePanelSectionLabel}>CONTROL</Text>
               <View style={styles.morePanelRow}>
                 <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} disabled={actionStates.run_once === "loading"} onPress={() => doAction("run_once")}>
-                  <PlayIcon color="#81ECFF" />
+                  <PlayIcon color={Color.accent} />
                   <Text style={styles.btnActionText}>{btnLabel("run_once", "RUN ONCE")}</Text>
                 </Pressable>
                 <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} disabled={actionStates.clear_cooldown === "loading"} onPress={() => doAction("clear_cooldown", state?.task_id || "")}>
-                  <RebootIcon color="#81ECFF" />
+                  <RebootIcon color={Color.accent} />
                   <Text style={styles.btnActionText}>{btnLabel("clear_cooldown", "CLR COOLDOWN")}</Text>
                 </Pressable>
                 <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} disabled={actionStates.stop === "loading"} onPress={() => doAction("stop")}>
-                  <StopIcon color="#FFD709" />
+                  <StopIcon color={Color.warning} />
                   <Text style={styles.btnActionText}>{btnLabel("stop", "HALT NODE")}</Text>
                 </Pressable>
                 <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} disabled={actionStates.uninstall === "loading"} onPress={() => doAction("uninstall")}>
-                  <TrashIcon color="#FF716C" />
+                  <TrashIcon color={Color.error} />
                   <Text style={styles.btnActionText}>{btnLabel("uninstall", "UNINSTALL")}</Text>
                 </Pressable>
               </View>
@@ -440,21 +443,21 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
             <View style={styles.morePanelSection}>
               <Text style={styles.morePanelSectionLabel}>DIAGNOSTICS</Text>
               <View style={styles.morePanelRow}>
-                <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} onPress={() => openModal("provider-test", { id: resolvedAgentId, role: agent.role || agent.id })}>
-                  <CheckIcon color="#FFD709" />
+                <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} onPress={() => openModal(ModalType.ProviderTest, { id: resolvedAgentId, role: agent.role || agent.id })}>
+                  <CheckIcon color={Color.warning} />
                   <Text style={styles.btnActionText}>TEST PROVIDER</Text>
                 </Pressable>
-                <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} onPress={() => openModal("task-preview", { id: resolvedAgentId })}>
-                  <EyeIcon color="#81ECFF" />
+                <Pressable style={({ pressed }) => [styles.btnAction, pressed && styles.btnActionPressed]} onPress={() => openModal(ModalType.TaskPreview, { id: resolvedAgentId })}>
+                  <EyeIcon color={Color.accent} />
                   <Text style={styles.btnActionText}>PREVIEW TASKS</Text>
                 </Pressable>
               </View>
             </View>
             <View style={styles.morePanelSection}>
-              <Text style={[styles.morePanelSectionLabel, { color: "#FF716C" }]}>DANGER ZONE</Text>
+              <Text style={[styles.morePanelSectionLabel, { color: Color.error }]}>DANGER ZONE</Text>
               <View style={styles.morePanelRow}>
                 <Pressable style={({ pressed }) => [styles.btnDanger, pressed && styles.btnDangerPressed]} disabled={actionStates.delete === "loading"} onPress={doDelete}>
-                  <TrashIcon color="#FF716C" />
+                  <TrashIcon color={Color.error} />
                   <Text style={styles.btnDangerText}>{btnLabel("delete", "DELETE AGENT")}</Text>
                 </Pressable>
               </View>
@@ -469,11 +472,11 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
   },
   neonTop: {
     height: 2,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     opacity: 0.8,
     // @ts-ignore
     boxShadow: "0px 0px 10px rgba(129, 236, 255, 0.5)",
@@ -487,7 +490,7 @@ const styles = StyleSheet.create({
     padding: 20,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(129, 236, 255, 0.07)",
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
   },
   headerLeft: {
     flexDirection: "row",
@@ -509,17 +512,17 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   agentName: {
-    fontSize: 20,
+    fontSize: font.xl,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "Space Grotesk",
+    color: Color.text,
+    fontFamily: FontFamily.display,
     textTransform: "uppercase",
     letterSpacing: -0.2,
   },
   agentUid: {
-    fontSize: 9,
+    fontSize: font.xs,
     color: "rgba(129, 236, 255, 0.4)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     letterSpacing: 1.2,
     textTransform: "uppercase",
   },
@@ -538,9 +541,9 @@ const styles = StyleSheet.create({
     borderRadius: 2.5,
   },
   statusBadgeText: {
-    fontSize: 9,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.8,
   },
   closeBtn: {
@@ -553,8 +556,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   closeBtnText: {
-    color: "#8899AA",
-    fontSize: 11,
+    color: Color.textSecondary,
+    fontSize: font.mini,
   },
 
   // ── body ──────────────────────────────────
@@ -573,7 +576,7 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.04)",
     padding: 14,
@@ -584,23 +587,23 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 10,
     top: 8,
-    fontSize: 28,
+    fontSize: font.xxl,
     color: "rgba(255,255,255,0.03)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   statLabel: {
-    fontSize: 9,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     textTransform: "uppercase",
     letterSpacing: 1,
     marginBottom: 6,
   },
   statVal: {
-    fontSize: 22,
+    fontSize: font.xxl,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
 
   // ── warning ──────────────────────────────────
@@ -613,9 +616,9 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   warningText: {
-    fontSize: 10,
+    fontSize: font.xs,
     color: "#F4A261",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     lineHeight: 15,
   },
 
@@ -655,10 +658,10 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(129, 236, 255, 0.25)",
   },
   sectionHeadingText: {
-    fontSize: 9,
+    fontSize: font.xs,
     fontWeight: "700",
     color: "rgba(129, 236, 255, 0.35)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     letterSpacing: 1.8,
     textTransform: "uppercase",
   },
@@ -690,7 +693,7 @@ const styles = StyleSheet.create({
     marginTop: 3,
     flexShrink: 0,
     borderWidth: 2,
-    borderColor: "#080F18",
+    borderColor: Color.bg,
   },
   tlCard: {
     flex: 1,
@@ -700,16 +703,16 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.04)",
   },
   tlId: {
-    fontSize: 10,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     fontWeight: "600",
     marginBottom: 2,
   },
   tlStatus: {
-    fontSize: 8,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     flexDirection: "row",
     alignItems: "center",
   },
@@ -736,22 +739,22 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   termTs: {
-    fontSize: 9,
+    fontSize: font.xs,
     color: "rgba(129,236,255,0.2)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     flexShrink: 0,
   },
   termLabel: {
-    fontSize: 9,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     minWidth: 35,
     flexShrink: 0,
   },
   termMsg: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     flex: 1,
     lineHeight: 13,
   },
@@ -770,9 +773,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129,236,255,0.15)",
   },
   refreshBtnText: {
-    fontSize: 8,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
   },
   runHistList: {
@@ -792,35 +795,35 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   runStatus: {
-    fontSize: 8,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     width: 60,
     flexShrink: 0,
   },
   runTaskId: {
     flex: 1,
-    fontSize: 9,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     fontWeight: "600",
   },
   runDur: {
-    fontSize: 8,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     flexShrink: 0,
   },
   runSummary: {
-    fontSize: 8,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     marginTop: 2,
   },
   runMeta: {
-    fontSize: 7,
+    fontSize: font.xs,
     color: "rgba(136, 153, 170, 0.35)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     marginTop: 1,
   },
 
@@ -828,7 +831,7 @@ const styles = StyleSheet.create({
   footer: {
     borderTopWidth: 1,
     borderTopColor: "rgba(255, 255, 255, 0.05)",
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     padding: 0,
   },
   footerInner: {
@@ -855,7 +858,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     cursor: "pointer" as any,
   },
   btnPrimaryPressed: {
@@ -863,10 +866,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#6BD8E8",
   },
   btnPrimaryText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#080F18",
-    fontFamily: "JetBrains Mono",
+    color: Color.bg,
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.8,
   },
   btnDefault: {
@@ -885,10 +888,10 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.2)",
   },
   btnDefaultText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#A5ABB8",
-    fontFamily: "JetBrains Mono",
+    color: Color.textTertiary,
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.6,
   },
 
@@ -904,10 +907,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   morePanelSectionLabel: {
-    fontSize: 8,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#6F7682",
-    fontFamily: "Space Grotesk",
+    color: Color.textMuted,
+    fontFamily: FontFamily.display,
     letterSpacing: 1.5,
     textTransform: "uppercase",
     marginBottom: 2,
@@ -934,10 +937,10 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.18)",
   },
   btnActionText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#A5ABB8",
-    fontFamily: "JetBrains Mono",
+    color: Color.textTertiary,
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.6,
   },
   btnDanger: {
@@ -953,21 +956,21 @@ const styles = StyleSheet.create({
   },
   btnDangerPressed: {
     backgroundColor: "rgba(255,113,108,0.2)",
-    borderColor: "#FF716C",
+    borderColor: Color.error,
   },
   btnDangerText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#FF716C",
-    fontFamily: "JetBrains Mono",
+    color: Color.error,
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.8,
   },
 
   // ── misc ──────────────────────────────────
   emptyText: {
-    fontSize: 9,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     paddingVertical: 8,
     textAlign: "center",
   },

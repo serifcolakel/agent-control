@@ -1,4 +1,6 @@
 import { View, Text, StyleSheet, Pressable } from "react-native";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface TaskDetailModalProps {
   data: Record<string, unknown>;
@@ -48,9 +50,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   tagText: {
-    fontSize: 10,
-    color: "#FF716C",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.error,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
   },
   body: {
@@ -61,22 +63,22 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   bodyIcon: {
-    fontSize: 12,
-    color: "#FF716C",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.error,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
   },
   bodyText: {
-    fontSize: 11,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     textAlign: "center",
     lineHeight: 16,
   },
   cursor: {
-    fontSize: 14,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.md,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     opacity: 0.7,
   },
   footer: {
@@ -95,9 +97,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#17202C",
   },
   closeBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#A5ABB8",
-    fontFamily: "JetBrains Mono",
+    color: Color.textTertiary,
+    fontFamily: FontFamily.mono,
   },
 });

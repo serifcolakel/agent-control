@@ -43,6 +43,9 @@ import {
   GlobeIcon,
   LockIcon,
 } from "@/components/icons/Icons";
+import { Color, Spacing, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
+import { ModalType } from "@/types";
 import type { Agent, AgentState, SysInfo, ToolStatus, GitProject } from "@/types";
 
 type ConnStatus = "connected" | "disconnected" | "reconnecting";
@@ -302,7 +305,7 @@ export default function Dashboard() {
         rows.push({
           m: m.slice(0, 160),
           id: a.id,
-          color: a.color || "#81ECFF",
+          color: a.color || Color.accent,
           tagClass: cls.tagClass,
           tagText: cls.tagText,
           ts,
@@ -337,10 +340,10 @@ export default function Dashboard() {
 
   const connColor =
     connStatus === "connected"
-      ? "#10B981"
+      ? Color.success
       : connStatus === "reconnecting"
-        ? "#FFD709"
-        : "#FF716C";
+        ? Color.warning
+        : Color.error;
 
   const connLabel =
     connStatus === "connected"
@@ -356,7 +359,7 @@ export default function Dashboard() {
       <View style={styles.workspace}>
         {loading && agents.length === 0 ? (
           <View style={styles.center}>
-            <ActivityIndicator size="large" color="#81ECFF" />
+            <ActivityIndicator size="large" color={Color.accent} />
             <Text style={styles.loadingText}>Connecting to system plane...</Text>
           </View>
         ) : error && agents.length === 0 ? (
@@ -365,7 +368,7 @@ export default function Dashboard() {
             <Text style={styles.errorText}>{error}</Text>
             <Pressable
               style={styles.configureBtn}
-              onPress={() => openModal("settings")}
+              onPress={() => openModal(ModalType.Settings)}
             >
               <Text style={styles.configureBtnText}>⚙ Configure Target Server Link</Text>
             </Pressable>
@@ -404,7 +407,7 @@ export default function Dashboard() {
                         </View>
                       ) : (
                         <Pressable style={styles.githubLoginBtn} onPress={handleGithubLogin}>
-                          <GlobeIcon size={10} color="#A5ABB8" />
+                          <GlobeIcon size={10} color={Color.textTertiary} />
                           <Text style={styles.githubLoginText}>Login with GitHub</Text>
                         </Pressable>
                       )}
@@ -427,10 +430,10 @@ export default function Dashboard() {
 
                       <View style={[styles.monitorRow, { marginTop: 8 }]}>
                         <Text style={styles.monitorKey}>CPU</Text>
-                        <Text style={[styles.monitorValue, { color: "#10B981" }]}>{(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%</Text>
+                        <Text style={[styles.monitorValue, { color: Color.success }]}>{(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%</Text>
                       </View>
                       <View style={styles.barTrack}>
-                        <View style={[styles.barFill, { width: (Number(sysInfo?.cpu_pct) || 0).toFixed(1) + "%" as any, backgroundColor: "#10B981" }]} />
+                        <View style={[styles.barFill, { width: (Number(sysInfo?.cpu_pct) || 0).toFixed(1) + "%" as any, backgroundColor: Color.success }]} />
                       </View>
                     </View>
                   </View>
@@ -440,7 +443,7 @@ export default function Dashboard() {
                       <CodeBracketsIcon size={12} />
                       <Text style={styles.sectionLabelTitle}>Agent Processes</Text>
                       <View style={[styles.ocIndicator, {
-                        backgroundColor: sysInfo?.opencode_active ? "#10B981" : "#6F7682",
+                        backgroundColor: sysInfo?.opencode_active ? Color.success : Color.textMuted,
                       }]} />
                     </View>
                     <View className="proc-list" style={{ marginTop: 8 }}>
@@ -525,7 +528,7 @@ export default function Dashboard() {
                                 disabled={isInstalling}
                               >
                                 {isInstalling ? (
-                                  <ActivityIndicator size="small" color="#81ECFF" />
+                                  <ActivityIndicator size="small" color={Color.accent} />
                                 ) : (
                                   <Text style={styles.cliInstallBtnText}>INSTALL</Text>
                                 )}
@@ -551,13 +554,13 @@ export default function Dashboard() {
                           <Pressable
                             key={a.id}
                             style={[styles.sessionItem, isActive && styles.sessionItemActive]}
-                            onPress={() => openModal("agent-dossier", { id: a.id })}
+                            onPress={() => openModal(ModalType.AgentDossier, { id: a.id })}
                           >
                             <Text style={styles.sessionName} numberOfLines={1}>{a.id}</Text>
                             <Text style={styles.sessionId} numberOfLines={1}>{state?.task_id || a.id.slice(0, 12) + "..."}</Text>
                             <View style={styles.sessionMeta}>
                               <Text style={styles.sessionMetaText}>{(state?.history || []).length} events</Text>
-                              <Text style={[styles.sessionMetaText, { color: isActive ? "#10B981" : "#8899AA" }]}>
+                              <Text style={[styles.sessionMetaText, { color: isActive ? Color.success : Color.textSecondary }]}>
                                 {isActive ? "active" : "idle"}
                               </Text>
                             </View>
@@ -582,7 +585,7 @@ export default function Dashboard() {
                           <Text style={styles.gitName} numberOfLines={1}>{proj.name}</Text>
                           <View style={styles.gitStatRow}>
                             <Text style={styles.gitStat}>CHANGED</Text>
-                            <Text style={[styles.gitStat, { color: "#10B981" }]}>synced</Text>
+                            <Text style={[styles.gitStat, { color: Color.success }]}>synced</Text>
                           </View>
                           <Text style={styles.gitPath} numberOfLines={1}>{proj.repo}</Text>
                         </View>
@@ -633,7 +636,7 @@ export default function Dashboard() {
 
                 <View className="clock-widget" style={styles.clockWidget}>
                   <Text style={styles.clockLabel}>UTC TIME</Text>
-                  <Text style={[styles.clockTime, isMobile && { fontSize: 20 }]}>{utcTime || "00:00:00"}</Text>
+                  <Text style={[styles.clockTime, isMobile && { fontSize: font.xl }]}>{utcTime || "00:00:00"}</Text>
                   <Text style={styles.clockDate}>{utcDate || "---"}</Text>
                 </View>
 
@@ -655,7 +658,7 @@ export default function Dashboard() {
               <View className="event-log" style={[styles.eventLog, isMobile && styles.eventLogMobile]}>
                   <View className="log-header" style={styles.logHeader}>
                     <View className="log-title" style={styles.logTitle}>
-                      <Text style={{ color: "#81ECFF", marginRight: 6 }}>⚡</Text>
+                      <Text style={{ color: Color.accent, marginRight: 6 }}>⚡</Text>
                       <Text style={styles.logTitleText}>Event Log</Text>
                       <Text style={styles.logCountText}>{filteredLogs.length} events</Text>
                     </View>
@@ -665,21 +668,21 @@ export default function Dashboard() {
                         style={[styles.filterPill, activeLogFilter === "all" && styles.filterPillActive]}
                         onPress={() => setActiveLogFilter("all")}
                       >
-                        <Text style={[styles.filterPillText, activeLogFilter === "all" && { color: "#81ECFF" }]}>ALL</Text>
+                        <Text style={[styles.filterPillText, activeLogFilter === "all" && { color: Color.accent }]}>ALL</Text>
                       </Pressable>
                       <Pressable
                         className={`filter-pill yellow ${activeLogFilter === "pre" ? "active" : ""}`}
                         style={[styles.filterPill, activeLogFilter === "pre" && styles.filterPillActivePre]}
                         onPress={() => setActiveLogFilter("pre")}
                       >
-                        <Text style={[styles.filterPillText, activeLogFilter === "pre" && { color: "#ECC94B" }]}>PRE</Text>
+                        <Text style={[styles.filterPillText, activeLogFilter === "pre" && { color: Color.warningAlt }]}>PRE</Text>
                       </Pressable>
                       <Pressable
                         className={`filter-pill green ${activeLogFilter === "post" ? "active" : ""}`}
                         style={[styles.filterPill, activeLogFilter === "post" && styles.filterPillActivePost]}
                         onPress={() => setActiveLogFilter("post")}
                       >
-                        <Text style={[styles.filterPillText, activeLogFilter === "post" && { color: "#10B981" }]}>POST</Text>
+                        <Text style={[styles.filterPillText, activeLogFilter === "post" && { color: Color.success }]}>POST</Text>
                       </Pressable>
                       <Pressable
                         className={`filter-pill blue ${activeLogFilter === "sub" ? "active" : ""}`}
@@ -710,9 +713,9 @@ export default function Dashboard() {
                     onContentSizeChange={() => eventLogEndRef.current?.scrollToEnd({ animated: true })}
                   >
                     {filteredLogs.map((log, index) => {
-                      let tagColor = "#A5ABB8";
-                      if (log.tagClass === "pre") tagColor = "#ECC94B";
-                      else if (log.tagClass === "post") tagColor = "#10B981";
+                      let tagColor: string = Color.textTertiary;
+                      if (log.tagClass === "pre") tagColor = Color.warningAlt;
+                      else if (log.tagClass === "post") tagColor = Color.success;
                       else if (log.tagClass === "sub") tagColor = "#63B3ED";
 
                       return (
@@ -752,7 +755,7 @@ export default function Dashboard() {
                     <Text style={styles.rightSidebarTitle}>Agent State</Text>
                   </View>
                   <Text style={styles.rightSidebarActiveCount}>
-                    <Text style={{ color: "#81ECFF" }}>{activeCount}</Text> active
+                    <Text style={{ color: Color.accent }}>{activeCount}</Text> active
                   </Text>
                 </View>
                 <ScrollView className="agents-list" style={styles.rightSidebarList} showsVerticalScrollIndicator={false}>
@@ -760,19 +763,19 @@ export default function Dashboard() {
                     const state = agentStates.get(a.id);
                     const isActive = state?.active || false;
                     const status = (state?.status || "Offline").toLowerCase();
-                    const color = a.color || "#81ECFF";
+                    const color = a.color || Color.accent;
 
                     let statusLabel = "STANDBY";
-                    let badgeColor = "#FFD709";
+                    let badgeColor: string = Color.warning;
                     if (!isActive) {
                       statusLabel = "OFFLINE";
-                      badgeColor = "#FF716C";
+                      badgeColor = Color.error;
                     } else if (status === "working") {
                       statusLabel = "WORKING";
-                      badgeColor = "#10B981";
+                      badgeColor = Color.success;
                     } else if (status === "blocked") {
                       statusLabel = "BLOCKED";
-                      badgeColor = "#FF716C";
+                      badgeColor = Color.error;
                     }
 
                     const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(
@@ -784,7 +787,7 @@ export default function Dashboard() {
                         key={a.id}
                         className={`agent-card ${status === "blocked" ? "blocked" : ""}`}
                         style={styles.agentCard}
-                        onPress={() => openModal("agent-dossier", { id: a.id })}
+                        onPress={() => openModal(ModalType.AgentDossier, { id: a.id })}
                       >
                         <View className="desk-badge" style={styles.deskBadge}>
                           <Text style={styles.deskBadgeText}>D{idx + 1}</Text>
@@ -813,20 +816,20 @@ export default function Dashboard() {
                           ) : null}
                           <View style={styles.cardIconRow}>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                              <GlobeIcon size={8} color={isActive ? "#10B981" : "#6F7682"} />
-                              <Text style={[styles.iconStat, isActive && { color: "#10B981" }]}>
+                              <GlobeIcon size={8} color={isActive ? Color.success : Color.textMuted} />
+                              <Text style={[styles.iconStat, isActive && { color: Color.success }]}>
                                 {isActive ? "ACTIVE" : "OFFLINE"}
                               </Text>
                             </View>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                              <DocumentIcon size={8} color={(state?.history || []).length > 0 ? "#10B981" : "#6F7682"} />
-                              <Text style={[styles.iconStat, (state?.history || []).length > 0 && { color: "#10B981" }]}>
+                              <DocumentIcon size={8} color={(state?.history || []).length > 0 ? Color.success : Color.textMuted} />
+                              <Text style={[styles.iconStat, (state?.history || []).length > 0 && { color: Color.success }]}>
                                 {(state?.history || []).length} done
                               </Text>
                             </View>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                              <LockIcon size={8} color={isActive ? "#ECC94B" : "#6F7682"} />
-                              <Text style={[styles.iconStat, isActive && { color: "#ECC94B" }]}>
+                              <LockIcon size={8} color={isActive ? Color.warningAlt : Color.textMuted} />
+                              <Text style={[styles.iconStat, isActive && { color: Color.warningAlt }]}>
                                 {isActive ? "LOCK_OK" : "UNSECURED"}
                               </Text>
                             </View>
@@ -876,8 +879,8 @@ export default function Dashboard() {
             <View style={styles.footerStat}>
               <Text style={styles.footerLabel}>THREAT:</Text>
               <View style={styles.threatBars}>
-                <View style={[styles.threatBar, styles.threatBarOn, threatLevel === "CRITICAL" && { backgroundColor: "#FF716C" }]} />
-                <View style={[styles.threatBar, threatLevel === "CRITICAL" ? [styles.threatBarOn, { backgroundColor: "#FF716C" }] : styles.threatBarOff]} />
+                <View style={[styles.threatBar, styles.threatBarOn, threatLevel === "CRITICAL" && { backgroundColor: Color.error }]} />
+                <View style={[styles.threatBar, threatLevel === "CRITICAL" ? [styles.threatBarOn, { backgroundColor: Color.error }] : styles.threatBarOff]} />
                 <View style={[styles.threatBar, styles.threatBarOff]} />
               </View>
               <Text style={[styles.footerVal, threatLevel === "CRITICAL" ? styles.footerValRed : styles.footerValGreen]}>
@@ -906,7 +909,7 @@ export default function Dashboard() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
   },
   statusBar: {
     flexDirection: "row",
@@ -914,7 +917,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 20,
     paddingVertical: 8,
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255, 255, 255, 0.05)",
   },
@@ -929,13 +932,13 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   connText: {
-    fontSize: 12,
-    color: "#8899AA",
+    fontSize: font.sm,
+    color: Color.textSecondary,
   },
   statusRight: {
-    fontSize: 12,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   workspace: {
     flex: 1,
@@ -950,24 +953,24 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   leftSidebar: {
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     borderRightWidth: 1,
     borderRightColor: "rgba(255, 255, 255, 0.05)",
   },
   leftSidebarMobile: {
     height: 180,
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255, 255, 255, 0.05)",
   },
   sidebarTitle: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: Color.accent,
     textTransform: "uppercase",
     letterSpacing: 1.8,
     marginBottom: 14,
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
   },
   sidebarSection: {
     paddingHorizontal: 16,
@@ -976,7 +979,7 @@ const styles = StyleSheet.create({
   sidebarSectionAlt: {
     paddingHorizontal: 16,
     paddingVertical: 18,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
   },
   githubProfile: {
     flexDirection: "row",
@@ -987,18 +990,18 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
   },
   githubName: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "Inter",
+    color: Color.text,
+    fontFamily: FontFamily.sans,
   },
   githubLogin: {
-    fontSize: 12,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
   },
   githubLogoutBtn: {
     paddingHorizontal: 8,
@@ -1009,10 +1012,10 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 113, 108, 0.2)",
   },
   githubLogoutText: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#FF716C",
-    fontFamily: "JetBrains Mono",
+    color: Color.error,
+    fontFamily: FontFamily.mono,
   },
   githubLoginBtn: {
     backgroundColor: "#24292e",
@@ -1024,15 +1027,15 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.1)",
   },
   githubLoginText: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   sidebarCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     padding: 8,
     borderRadius: 6,
     borderWidth: 1,
@@ -1040,21 +1043,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sidebarCardActive: {
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
     backgroundColor: "rgba(129, 236, 255, 0.05)",
   },
   sidebarEmoji: {
-    fontSize: 16,
+    fontSize: font.lg,
   },
   sidebarName: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "600",
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   sidebarSub: {
-    fontSize: 12,
-    color: "#8899AA",
+    fontSize: font.sm,
+    color: Color.textSecondary,
   },
   monitorRow: {
     flexDirection: "row",
@@ -1063,21 +1066,21 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   monitorKey: {
-    fontSize: 12,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     letterSpacing: 1,
     textTransform: "uppercase",
   },
   monitorValue: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   barTrack: {
     height: 5,
-    backgroundColor: "#1D2634",
+    backgroundColor: Color.elevated,
     overflow: "hidden",
   },
   barFill: {
@@ -1088,11 +1091,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 8,
     paddingHorizontal: 10,
-    backgroundColor: "#1D2634",
+    backgroundColor: Color.elevated,
     gap: 10,
   },
   procIcon: {
-    fontSize: 14,
+    fontSize: font.md,
     flexShrink: 0,
   },
   procInfo: {
@@ -1100,19 +1103,19 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   procName: {
-    fontSize: 12,
-    fontFamily: "JetBrains Mono",
-    color: "#A5ABB8",
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
+    color: Color.textTertiary,
   },
   procCpu: {
-    fontSize: 12,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
     marginTop: 2,
   },
   procBadge: {
-    fontSize: 12,
-    fontFamily: "Space Grotesk",
+    fontSize: font.sm,
+    fontFamily: FontFamily.display,
     fontWeight: "700",
     letterSpacing: 0.5,
     textTransform: "uppercase",
@@ -1122,13 +1125,13 @@ const styles = StyleSheet.create({
   },
   procBadgeActive: {
     backgroundColor: "rgba(129, 236, 255, 0.12)",
-    color: "#81ECFF",
+    color: Color.accent,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.2)",
   },
   procBadgeIdle: {
     backgroundColor: "#222D3B",
-    color: "#6F7682",
+    color: Color.textMuted,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.06)",
   },
@@ -1137,40 +1140,40 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 4,
-    fontSize: 12,
+    fontSize: font.sm,
   },
   cliName: {
     fontWeight: "500",
-    color: "#E8EEFC",
-    fontSize: 12,
-    fontFamily: "Inter",
+    color: Color.text,
+    fontSize: font.sm,
+    fontFamily: FontFamily.sans,
   },
   cliBadgeInstalled: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "#10B981",
+    backgroundColor: Color.success,
     color: "#FFFFFF",
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
     textAlign: "center",
     lineHeight: 20,
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
     overflow: "hidden",
   },
   cliInstallBtn: {
-    fontSize: 12,
+    fontSize: font.sm,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
     backgroundColor: "transparent",
   },
   cliInstallBtnText: {
-    fontSize: 12,
-    fontFamily: "Space Grotesk",
-    color: "#81ECFF",
+    fontSize: font.sm,
+    fontFamily: FontFamily.display,
+    color: Color.accent,
     fontWeight: "700",
   },
   gitBox: {
@@ -1178,23 +1181,23 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   gitBranch: {
-    color: "#10B981",
+    color: Color.success,
     marginBottom: 6,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
-    fontSize: 12,
+    fontFamily: FontFamily.mono,
+    fontSize: font.sm,
   },
   gitName: {
-    fontSize: 12,
-    color: "#A5ABB8",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textTertiary,
+    fontFamily: FontFamily.mono,
     fontWeight: "600",
     marginVertical: 2,
   },
   gitPath: {
-    fontSize: 12,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
   },
   gitStatRow: {
     flexDirection: "row",
@@ -1202,40 +1205,40 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   gitStat: {
-    fontSize: 12,
-    fontFamily: "JetBrains Mono",
-    color: "#A5ABB8",
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
+    color: Color.textTertiary,
   },
   sectionLabel: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
     letterSpacing: 1.8,
     textTransform: "uppercase",
-    color: "#6F7682",
+    color: Color.textMuted,
     marginBottom: 14,
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
   },
   sectionLabelIcon: {
-    color: "#81ECFF",
+    color: Color.accent,
     flexShrink: 0,
-    fontSize: 12,
+    fontSize: font.sm,
   },
   sectionLabelTitle: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#6F7682",
+    color: Color.textMuted,
     textTransform: "uppercase",
     letterSpacing: 1.8,
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
   },
   sectionLabelBadge: {
     marginLeft: "auto" as any,
-    fontSize: 12,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     backgroundColor: "rgba(129, 236, 255, 0.1)",
     paddingHorizontal: 5,
     paddingVertical: 1,
@@ -1246,8 +1249,8 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   sectionReloadText: {
-    fontSize: 12,
-    color: "#81ECFF",
+    fontSize: font.sm,
+    color: Color.accent,
     opacity: 0.7,
   },
   ocIndicator: {
@@ -1255,7 +1258,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#6F7682",
+    backgroundColor: Color.textMuted,
   },
   sessionItem: {
     paddingVertical: 10,
@@ -1266,19 +1269,19 @@ const styles = StyleSheet.create({
   sessionItemActive: {
     backgroundColor: "rgba(129, 236, 255, 0.06)",
     borderLeftWidth: 2,
-    borderLeftColor: "#81ECFF",
+    borderLeftColor: Color.accent,
     paddingLeft: 10,
   },
   sessionName: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "600",
-    color: "#E8EEFC",
-    fontFamily: "Inter",
+    color: Color.text,
+    fontFamily: FontFamily.sans,
   },
   sessionId: {
-    fontSize: 12,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     marginTop: 2,
   },
   sessionMeta: {
@@ -1287,9 +1290,9 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   sessionMetaText: {
-    fontSize: 12,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
   },
   clockWidget: {
     position: "absolute",
@@ -1305,25 +1308,25 @@ const styles = StyleSheet.create({
     boxShadow: "0px 0px 30px rgba(129, 236, 255, 0.1)" as any,
   },
   clockLabel: {
-    fontSize: 12,
-    fontFamily: "Space Grotesk",
+    fontSize: font.sm,
+    fontFamily: FontFamily.display,
     color: "rgba(129, 236, 255, 0.4)",
     letterSpacing: 2,
     textTransform: "uppercase",
     marginBottom: 4,
   },
   clockTime: {
-    fontSize: 28,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xxl,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: Color.accent,
     letterSpacing: 2,
     lineHeight: 32,
     ...({ textShadow: "0px 0px 12px rgba(129, 236, 255, 0.5)" } as any),
   },
   clockDate: {
-    fontSize: 12,
-    fontFamily: "Space Grotesk",
+    fontSize: font.sm,
+    fontFamily: FontFamily.display,
     color: "rgba(129, 236, 255, 0.4)",
     letterSpacing: 1.5,
     marginTop: 4,
@@ -1357,18 +1360,18 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
   },
   sysActiveLabel: {
-    fontSize: 12,
-    color: "#81ECFF",
+    fontSize: font.sm,
+    color: Color.accent,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   sysActiveValue: {
-    fontSize: 12,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   restArea: {
     position: "absolute",
@@ -1381,7 +1384,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: -40,
     right: 0,
-    fontSize: 24,
+    fontSize: font.xxl,
     ...({ textShadow: "0px 0px 8px rgba(16, 185, 129, 0.4)" } as any),
   },
   couch: {
@@ -1394,8 +1397,8 @@ const styles = StyleSheet.create({
     boxShadow: "0px 0px 15px rgba(100, 80, 160, 0.15)" as any,
   },
   breakZoneText: {
-    fontSize: 12,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
     color: "rgba(100, 80, 160, 0.5)",
     marginTop: 4,
     textAlign: "center",
@@ -1403,14 +1406,14 @@ const styles = StyleSheet.create({
   eventLog: {
     height: 220,
     flexShrink: 0,
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     borderTopWidth: 1,
     borderTopColor: "rgba(129, 236, 255, 0.06)",
   },
   eventLogMobile: {
     height: 160,
     flexShrink: 0,
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     borderTopWidth: 1,
     borderTopColor: "rgba(129, 236, 255, 0.06)",
   },
@@ -1429,16 +1432,16 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   logTitleText: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
     letterSpacing: 1.5,
-    color: "#6F7682",
-    fontFamily: "Space Grotesk",
+    color: Color.textMuted,
+    fontFamily: FontFamily.display,
   },
   logCountText: {
-    fontSize: 12,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     fontWeight: "400",
     marginLeft: 4,
   },
@@ -1450,25 +1453,25 @@ const styles = StyleSheet.create({
   filterPill: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    backgroundColor: "#1D2634",
+    backgroundColor: Color.elevated,
     cursor: "pointer" as any,
   },
   filterPillActive: {
     backgroundColor: "rgba(129, 236, 255, 0.12)",
     borderWidth: 0.5,
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
     boxShadow: "0px 0px 8px rgba(129, 236, 255, 0.15)" as any,
   },
   filterPillActivePre: {
     backgroundColor: "rgba(236, 201, 75, 0.12)",
     borderWidth: 0.5,
-    borderColor: "#ECC94B",
+    borderColor: Color.warningAlt,
     boxShadow: "0px 0px 8px rgba(236, 201, 75, 0.15)" as any,
   },
   filterPillActivePost: {
     backgroundColor: "rgba(16, 185, 129, 0.12)",
     borderWidth: 0.5,
-    borderColor: "#10B981",
+    borderColor: Color.success,
     boxShadow: "0px 0px 8px rgba(16, 185, 129, 0.15)" as any,
   },
   filterPillActiveSub: {
@@ -1478,27 +1481,27 @@ const styles = StyleSheet.create({
     boxShadow: "0px 0px 8px rgba(99, 179, 237, 0.15)" as any,
   },
   filterPillText: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.8,
   },
   logSearchInput: {
-    backgroundColor: "#1D2634",
+    backgroundColor: Color.elevated,
     paddingHorizontal: 10,
     paddingVertical: 3,
-    fontSize: 12,
-    color: "#A5ABB8",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textTertiary,
+    fontFamily: FontFamily.mono,
     width: 140,
   },
   logBody: {
     flex: 1,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    fontFamily: "JetBrains Mono",
-    fontSize: 12,
+    fontFamily: FontFamily.mono,
+    fontSize: font.sm,
   },
   logRow: {
     flexDirection: "row",
@@ -1507,35 +1510,35 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
   },
   logTs: {
-    fontSize: 12,
-    color: "#6F7682",
+    fontSize: font.sm,
+    color: Color.textMuted,
     opacity: 0.5,
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     flexShrink: 0,
   },
   logTag: {
-    fontSize: 12,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
     flexShrink: 0,
     width: 100,
   },
   logAgentName: {
-    fontSize: 12,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
     fontWeight: "600",
     width: 70,
     flexShrink: 0,
     opacity: 0.7,
   },
   logMsg: {
-    fontSize: 12,
-    color: "#A5ABB8",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textTertiary,
+    fontFamily: FontFamily.mono,
     flex: 1,
   },
   rightSidebar: {
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     borderLeftWidth: 1,
     borderLeftColor: "rgba(255, 255, 255, 0.05)",
     alignSelf: "stretch",
@@ -1550,17 +1553,17 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   rightSidebarTitle: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
     letterSpacing: 1.5,
     textTransform: "uppercase",
-    color: "#6F7682",
-    fontFamily: "Space Grotesk",
+    color: Color.textMuted,
+    fontFamily: FontFamily.display,
   },
   rightSidebarActiveCount: {
-    fontSize: 12,
-    color: "#A5ABB8",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textTertiary,
+    fontFamily: FontFamily.mono,
   },
   rightSidebarList: {
     flex: 1,
@@ -1579,17 +1582,17 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     right: 0,
-    backgroundColor: "#1D2634",
+    backgroundColor: Color.elevated,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    fontFamily: "JetBrains Mono",
-    fontSize: 12,
-    color: "#6F7682",
+    fontFamily: FontFamily.mono,
+    fontSize: font.sm,
+    color: Color.textMuted,
   },
   deskBadgeText: {
-    fontSize: 12,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
   },
   cardInner: {
@@ -1611,15 +1614,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   cardName: {
-    fontSize: 13,
+    fontSize: font.base,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "Space Grotesk",
+    color: Color.text,
+    fontFamily: FontFamily.display,
   },
   cardRole: {
-    fontSize: 12,
-    color: "#6F7682",
-    fontFamily: "Inter",
+    fontSize: font.sm,
+    color: Color.textMuted,
+    fontFamily: FontFamily.sans,
     marginTop: 1,
   },
   cardBadges: {
@@ -1630,24 +1633,24 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   cardBadgeText: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
     letterSpacing: 0.6,
     textTransform: "uppercase",
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
   },
   cardTask: {
     marginTop: 0,
     marginBottom: 10,
   },
   cardTaskText: {
-    fontSize: 12,
-    color: "#A5ABB8",
+    fontSize: font.sm,
+    color: Color.textTertiary,
     lineHeight: 15,
-    fontFamily: "Inter",
+    fontFamily: FontFamily.sans,
   },
   cardArrow: {
-    color: "#81ECFF",
+    color: Color.accent,
     marginRight: 4,
     fontWeight: "700",
   },
@@ -1661,8 +1664,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardFileText: {
-    fontSize: 12,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
     color: "rgba(129, 236, 255, 0.6)",
   },
   cardIconRow: {
@@ -1675,9 +1678,9 @@ const styles = StyleSheet.create({
     borderTopColor: "rgba(255, 255, 255, 0.04)",
   },
   iconStat: {
-    fontSize: 12,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
     letterSpacing: 0.6,
     textTransform: "uppercase",
   },
@@ -1688,9 +1691,9 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   cardMetaText: {
-    fontSize: 12,
-    fontFamily: "JetBrains Mono",
-    color: "#6F7682",
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
   },
   resizer: {
     width: 6,
@@ -1707,8 +1710,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
-    fontFamily: "JetBrains Mono",
-    fontSize: 12,
+    fontFamily: FontFamily.mono,
+    fontSize: font.sm,
     minHeight: 32,
   },
   footerMobile: {
@@ -1729,39 +1732,39 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    color: "#6F7682",
+    color: Color.textMuted,
   },
   footerLabel: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
   },
   footerVal: {
-    fontSize: 12,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
     marginLeft: 6,
     fontWeight: "700",
   },
   footerValGreen: {
-    color: "#10B981",
+    color: Color.success,
   },
   footerValYellow: {
-    color: "#ECC94B",
+    color: Color.warningAlt,
   },
   footerValRed: {
-    color: "#FF716C",
+    color: Color.error,
   },
   footerValCyan: {
-    color: "#81ECFF",
+    color: Color.accent,
   },
   footerValWhite: {
-    color: "#E8EEFC",
+    color: Color.text,
   },
   footerSep: {
     width: 1,
     height: 12,
-    backgroundColor: "#1D2634",
+    backgroundColor: Color.elevated,
   },
   threatBars: {
     flexDirection: "row",
@@ -1774,10 +1777,10 @@ const styles = StyleSheet.create({
     height: 5,
   },
   threatBarOn: {
-    backgroundColor: "#10B981",
+    backgroundColor: Color.success,
   },
   threatBarOff: {
-    backgroundColor: "#1D2634",
+    backgroundColor: Color.elevated,
   },
   center: {
     flex: 1,
@@ -1787,12 +1790,12 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   loadingText: {
-    fontSize: 13,
-    color: "#8899AA",
+    fontSize: font.base,
+    color: Color.textSecondary,
   },
   errorIcon: {
-    fontSize: 32,
-    color: "#FF716C",
+    fontSize: font.h1,
+    color: Color.error,
     fontWeight: "700",
     width: 48,
     height: 48,
@@ -1803,18 +1806,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   errorText: {
-    fontSize: 14,
-    color: "#FF716C",
+    fontSize: font.md,
+    color: Color.error,
     textAlign: "center",
   },
   retryText: {
-    fontSize: 13,
-    color: "#81ECFF",
+    fontSize: font.base,
+    color: Color.accent,
     marginTop: 8,
   },
   configureBtn: {
     backgroundColor: "rgba(129, 236, 255, 0.08)",
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 16,
@@ -1822,15 +1825,15 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   configureBtnText: {
-    color: "#81ECFF",
-    fontSize: 13,
+    color: Color.accent,
+    fontSize: font.base,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   emptyText: {
-    fontSize: 12,
+    fontSize: font.sm,
     color: "rgba(136, 153, 170, 0.5)",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     textAlign: "center",
     paddingVertical: 4,
   },

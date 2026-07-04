@@ -1,53 +1,69 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
-
-import '@/global.css';
-
 import { Platform } from 'react-native';
+
+export const Color = {
+  bg: "#080F18",
+  card: "#0C141E",
+  cardAlt: "#0A1622",
+  elevated: "#1D2634",
+  input: "#08121D",
+  accent: "#81ECFF",
+  accentDim: "rgba(129,236,255,0.15)",
+  accentDimLight: "rgba(129,236,255,0.08)",
+  text: "#E8EEFC",
+  textSecondary: "#8899AA",
+  textMuted: "#6F7682",
+  textTertiary: "#A5ABB8",
+  success: "#10B981",
+  warning: "#FFD709",
+  warningAlt: "#ECC94B",
+  error: "#FF716C",
+  border: "rgba(129,236,255,0.12)",
+  borderLight: "rgba(255,255,255,0.06)",
+} as const;
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: Color.text,
+    background: Color.bg,
+    backgroundElement: Color.card,
+    backgroundSelected: Color.cardAlt,
+    textSecondary: Color.textSecondary,
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: Color.text,
+    background: Color.bg,
+    backgroundElement: Color.card,
+    backgroundSelected: Color.cardAlt,
+    textSecondary: Color.textSecondary,
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
+export const FontFamily = {
+  sans: "Inter",
+  mono: "JetBrains Mono",
+  display: "Space Grotesk",
+} as const;
+
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
+    sans: FontFamily.sans,
+    serif: "ui-serif",
+    rounded: "ui-rounded",
+    mono: FontFamily.mono,
   },
   default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
+    sans: FontFamily.sans,
+    serif: "serif",
+    rounded: "normal",
+    mono: FontFamily.mono,
   },
   web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
+    sans: FontFamily.sans,
+    serif: "serif",
+    rounded: "normal",
+    mono: FontFamily.mono,
   },
 });
 

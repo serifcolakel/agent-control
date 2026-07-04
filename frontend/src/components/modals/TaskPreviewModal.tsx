@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { getAgentTaskPreview } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface TaskPreviewModalProps {
   data: Record<string, unknown>;
@@ -42,10 +44,10 @@ interface PreviewData {
 }
 
 const BUCKET_COLORS: Record<string, string> = {
-  todo: "#81ECFF",
+  todo: Color.accent,
   "in-progress": "#F4A261",
-  done: "#10B981",
-  blocked: "#FF716C",
+  done: Color.success,
+  blocked: Color.error,
 };
 
 function truncate(str: string, len: number): string {
@@ -104,10 +106,10 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
       <Text style={styles.agentLabel}>AGENT — {agent?.role || agentId || "— —"}</Text>
 
       <View style={styles.statusRow}>
-        <Text style={[styles.statusIcon, { color: loading ? "#81ECFF" : error ? "#FF716C" : "#10B981" }]}>
+        <Text style={[styles.statusIcon, { color: loading ? Color.accent : error ? Color.error : Color.success }]}>
           {loading ? "▶" : error ? "✖" : "●"}
         </Text>
-        <Text style={[styles.statusText, { color: loading ? "#81ECFF" : error ? "#FF716C" : "#10B981" }]}>
+        <Text style={[styles.statusText, { color: loading ? Color.accent : error ? Color.error : Color.success }]}>
           {loading ? "Fetching active task queue..." : error ? `Error: ${error}` : "Active tasks retrieved successfully."}
         </Text>
       </View>
@@ -129,7 +131,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
       <ScrollView style={styles.taskList} contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
         {loading && (
           <View style={styles.center}>
-            <ActivityIndicator size="small" color="#81ECFF" />
+            <ActivityIndicator size="small" color={Color.accent} />
             <Text style={styles.loadingText}>Querying task tracker adapter...</Text>
           </View>
         )}
@@ -145,7 +147,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
         )}
 
         {!loading && !error && preview?.source === "local" && allLocalTasks.map((t, i) => {
-          const color = BUCKET_COLORS[t.bucket] || "#8899AA";
+          const color = BUCKET_COLORS[t.bucket] || Color.textSecondary;
           const sizeKB = (t.size_bytes / 1024).toFixed(1);
           return (
             <View key={i} style={styles.taskCard}>
@@ -165,7 +167,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
         )}
 
         {!loading && !error && preview?.source === "github" && (preview.items || []).map((t, i) => {
-          const stateColor = t.state === "open" ? "#10B981" : "#8899AA";
+          const stateColor = t.state === "open" ? Color.success : Color.textSecondary;
           return (
             <Pressable key={i} style={styles.issueCard} onPress={() => {
               if (t.url && typeof window !== "undefined") window.open(t.url, "_blank");
@@ -204,7 +206,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator size="small" color="#080F18" />
+              <ActivityIndicator size="small" color={Color.bg} />
             ) : (
               <Text style={styles.refreshBtnText}>↻ REFRESH</Text>
             )}
@@ -223,9 +225,9 @@ const styles = StyleSheet.create({
     minHeight: 400,
   },
   agentLabel: {
-    fontSize: 11,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   statusRow: {
     flexDirection: "row",
@@ -233,11 +235,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statusIcon: {
-    fontSize: 14,
+    fontSize: font.md,
   },
   statusText: {
-    fontSize: 11,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    fontFamily: FontFamily.mono,
     flex: 1,
   },
   detailsBox: {
@@ -248,12 +250,12 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   detailsText: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   detailsLabel: {
-    color: "#81ECFF",
+    color: Color.accent,
     fontWeight: "700",
   },
   taskList: {
@@ -266,14 +268,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   loadingText: {
-    fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   emptyText: {
-    fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     textAlign: "center",
     paddingVertical: 20,
   },
@@ -285,9 +287,9 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   errorText: {
-    fontSize: 10,
-    color: "#FF716C",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.error,
+    fontFamily: FontFamily.mono,
   },
   taskCard: {
     flexDirection: "row",
@@ -304,15 +306,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   taskTitle: {
-    fontSize: 10,
-    color: "#C8D0DC",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.text,
+    fontFamily: FontFamily.mono,
     fontWeight: "600",
   },
   taskMeta: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     marginTop: 2,
   },
   bucketBadge: {
@@ -322,8 +324,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   bucketText: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
     textTransform: "uppercase",
   },
@@ -341,26 +343,26 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   issueIdentifier: {
-    fontSize: 10,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
     flex: 1,
   },
   issueState: {
-    fontSize: 9,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
     fontWeight: "700",
   },
   issueTitle: {
-    fontSize: 11,
-    color: "#E8EEFC",
+    fontSize: font.mini,
+    color: Color.text,
     fontWeight: "600",
   },
   issueDesc: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     lineHeight: 13,
     backgroundColor: "rgba(0,0,0,0.15)",
     padding: 6,
@@ -382,9 +384,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.1)",
   },
   labelText: {
-    fontSize: 8,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   footer: {
     flexDirection: "row",
@@ -395,9 +397,9 @@ const styles = StyleSheet.create({
     borderTopColor: "rgba(255,255,255,0.04)",
   },
   countText: {
-    fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   footerActions: {
     flexDirection: "row",
@@ -412,16 +414,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#17202C",
   },
   closeBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#A5ABB8",
-    fontFamily: "JetBrains Mono",
+    color: Color.textTertiary,
+    fontFamily: FontFamily.mono,
   },
   refreshBtn: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 4,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     alignItems: "center",
     minWidth: 90,
   },
@@ -429,9 +431,9 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   refreshBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#080F18",
-    fontFamily: "JetBrains Mono",
+    color: Color.bg,
+    fontFamily: FontFamily.mono,
   },
 });

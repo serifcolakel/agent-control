@@ -1,6 +1,8 @@
 import { View, Text, StyleSheet, Pressable, Modal as RNModal, useWindowDimensions, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import InfoTip from "./InfoTip";
 
 interface ModalProps {
@@ -20,13 +22,13 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
   const isDesktop = width >= 992;
 
   const sheetWidth =
-    size === "xlarge" ? Math.min(width * 0.92, 1300) :
-    size === "large" ? Math.min(width * 0.85, 1000) :
-    600;
+    size === "xlarge" ? Math.min(width - 32, 1240) :
+    size === "large" ? Math.min(width - 32, 1100) :
+    Math.min(width - 32, 900);
   const sheetMaxHeight =
-    size === "xlarge" ? height * 0.90 :
-    size === "large" ? height * 0.85 :
-    height * 0.80;
+    size === "xlarge" ? Math.min(height - 64, 1200) :
+    size === "large" ? Math.min(height - 64, 1000) :
+    Math.min(height - 64, 800);
 
   return (
     <RNModal
@@ -43,7 +45,6 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
           { maxHeight: sheetMaxHeight },
           !isDesktop && { paddingBottom: Math.max(insets.bottom, 16) },
         ]}>
-          {/* Top Neon Edge Indicator */}
           {showHeader && <View style={styles.neonTop} />}
 
           {showHeader && (
@@ -66,7 +67,7 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
               style={styles.bodyScroll}
               contentContainerStyle={[
                 styles.bodyContent,
-                !isDesktop && { paddingBottom: Math.max(insets.bottom, 20) },
+                !isDesktop && { paddingBottom: Math.max(insets.bottom, Spacing.five) },
               ]}
               showsVerticalScrollIndicator={true}
               keyboardShouldPersistTaps="handled"
@@ -94,29 +95,26 @@ const styles = StyleSheet.create({
   overlayDesktop: {
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
-    // @ts-ignore - web-only backdrop-filter
+    padding: Spacing.five,
     backdropFilter: "blur(12px)",
   },
   sheet: {
     width: "100%",
-    backgroundColor: "#080F18",
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    backgroundColor: Color.bg,
+    borderTopLeftRadius: Spacing.three,
+    borderTopRightRadius: Spacing.three,
     maxHeight: "85%",
     overflow: "hidden",
   },
   sheetDesktop: {
-    maxWidth: "95%",
-    borderRadius: 12,
+    borderRadius: Spacing.two + 4,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.22)",
-    maxHeight: "90%",
     boxShadow: "0px 0px 20px rgba(129, 236, 255, 0.1)",
   },
   neonTop: {
     height: 2,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     opacity: 0.8,
     boxShadow: "0px 0px 10px rgba(129, 236, 255, 0.5)",
   },
@@ -124,37 +122,37 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingHorizontal: Spacing.five,
+    paddingVertical: Spacing.three,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(255, 255, 255, 0.05)",
-    backgroundColor: "#0C141E",
+    borderBottomColor: Color.borderLight,
+    backgroundColor: Color.card,
   },
   title: {
-    fontSize: 14,
+    fontSize: font.md,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "Space Grotesk",
+    color: Color.text,
+    fontFamily: FontFamily.display,
     textTransform: "uppercase",
     letterSpacing: 1.5,
   },
   closeBtn: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.04)",
+    width: Spacing.six,
+    height: Spacing.six,
+    borderRadius: Spacing.two + 4,
+    backgroundColor: Color.borderLight,
     justifyContent: "center",
     alignItems: "center",
   },
   closeIcon: {
-    fontSize: 11,
-    color: "#8899AA",
+    fontSize: font.mini,
+    color: Color.textSecondary,
   },
   bodyScroll: {
     flex: 1,
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
   },
   bodyContent: {
-    padding: 16,
+    padding: Spacing.three,
   },
 });

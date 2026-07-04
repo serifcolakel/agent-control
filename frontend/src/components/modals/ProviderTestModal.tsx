@@ -9,6 +9,8 @@ import {
 } from "react-native";
 import { testProvider } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface ProviderTestModalProps {
   data: Record<string, unknown>;
@@ -95,14 +97,14 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
           : "▶";
 
   const statusColor = running
-    ? "#81ECFF"
+    ? Color.accent
     : error
-      ? "#FF716C"
+      ? Color.error
       : result?.ok
-        ? "#10B981"
+        ? Color.success
         : result
-          ? "#FF716C"
-          : "#8899AA";
+          ? Color.error
+          : Color.textSecondary;
 
   const statusText = running
     ? "Running provider test..."
@@ -116,17 +118,17 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
 
   const exitCodeColor =
     result?.exit_code === 0
-      ? "#10B981"
+      ? Color.success
       : result?.exit_code != null
-        ? "#FF716C"
-        : "#8899AA";
+        ? Color.error
+        : Color.textSecondary;
 
   const resultColor =
     result?.ok
-      ? "#10B981"
+      ? Color.success
       : result
-        ? "#FF716C"
-        : "#8899AA";
+        ? Color.error
+        : Color.textSecondary;
 
   return (
     <View style={styles.container}>
@@ -146,7 +148,7 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
         </View>
         <View style={styles.statBox}>
           <Text style={styles.statLabel}>ELAPSED</Text>
-          <Text style={[styles.statVal, { color: "#8899AA" }]}>
+          <Text style={[styles.statVal, { color: Color.textSecondary }]}>
             {running ? "…" : elapsed != null ? `${elapsed}s` : "—"}
           </Text>
         </View>
@@ -192,7 +194,7 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
           disabled={running}
         >
           {running ? (
-            <ActivityIndicator size="small" color="#080F18" />
+            <ActivityIndicator size="small" color={Color.bg} />
           ) : (
             <Text style={styles.runBtnText}>RUN AGAIN</Text>
           )}
@@ -209,9 +211,9 @@ const styles = StyleSheet.create({
     minHeight: 400,
   },
   agentLabel: {
-    fontSize: 11,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   statusRow: {
     flexDirection: "row",
@@ -219,11 +221,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statusIcon: {
-    fontSize: 14,
+    fontSize: font.md,
   },
   statusText: {
-    fontSize: 11,
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    fontFamily: FontFamily.mono,
     flex: 1,
   },
   statsGrid: {
@@ -232,7 +234,7 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.04)",
@@ -241,24 +243,24 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   statLabel: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   statVal: {
-    fontSize: 16,
+    fontSize: font.lg,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
   },
   section: {
     gap: 4,
   },
   sectionLabel: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginBottom: 4,
@@ -272,9 +274,9 @@ const styles = StyleSheet.create({
     minHeight: 28,
   },
   commandText: {
-    fontSize: 9,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   outputGrid: {
     flexDirection: "row",
@@ -295,15 +297,15 @@ const styles = StyleSheet.create({
     maxHeight: 180,
   },
   stdoutText: {
-    fontSize: 9,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     lineHeight: 14,
   },
   stderrText: {
-    fontSize: 9,
+    fontSize: font.xs,
     color: "#F4A261",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     lineHeight: 14,
   },
   footer: {
@@ -321,16 +323,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#17202C",
   },
   closeBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#A5ABB8",
-    fontFamily: "JetBrains Mono",
+    color: Color.textTertiary,
+    fontFamily: FontFamily.mono,
   },
   runBtn: {
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 4,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     alignItems: "center",
     minWidth: 100,
   },
@@ -338,9 +340,9 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   runBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#080F18",
-    fontFamily: "JetBrains Mono",
+    color: Color.bg,
+    fontFamily: FontFamily.mono,
   },
 });

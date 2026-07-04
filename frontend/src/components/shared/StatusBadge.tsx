@@ -1,15 +1,17 @@
 import { View, Text, StyleSheet } from "react-native";
+import { Color, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import type { AgentStatus } from "@/types";
 
 const STATUS_COLORS: Record<AgentStatus, string> = {
-  Standby: "#8899AA",
-  Working: "#81ECFF",
-  Idle: "#FFD709",
-  Blocked: "#FF716C",
-  Error: "#ef4444",
-  Ready: "#10B981",
-  Offline: "#4a5568",
-  Executing: "#81ECFF",
+  Standby: Color.textSecondary,
+  Working: Color.accent,
+  Idle: Color.warning,
+  Blocked: Color.error,
+  Error: Color.error,
+  Ready: Color.success,
+  Offline: Color.textMuted,
+  Executing: Color.accent,
 };
 
 interface StatusBadgeProps {
@@ -18,14 +20,14 @@ interface StatusBadgeProps {
 }
 
 export default function StatusBadge({ status, size = "sm" }: StatusBadgeProps) {
-  const color = STATUS_COLORS[status] || "#8899AA";
+  const color = STATUS_COLORS[status] || Color.textSecondary;
   const dotSize = size === "md" ? 10 : 7;
-  const fontSize = size === "md" ? 12 : 10;
+  const textSize = size === "md" ? font.sm : font.xs;
 
   return (
     <View style={[styles.badge, { backgroundColor: `${color}18` }]}>
       <View style={[styles.dot, { width: dotSize, height: dotSize, backgroundColor: color }]} />
-      <Text style={[styles.text, { color, fontSize }]}>{status}</Text>
+      <Text style={[styles.text, { color, fontSize: textSize }]}>{status}</Text>
     </View>
   );
 }
@@ -34,9 +36,9 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    gap: Spacing.one + 1,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.half + 1,
     borderRadius: 10,
   },
   dot: {

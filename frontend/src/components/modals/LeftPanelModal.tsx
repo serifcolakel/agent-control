@@ -15,9 +15,11 @@ import {
 } from "@/hooks/useQueries";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
+import { ModalType } from "@/types";
 import { installCliTool } from "@/services/api";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import {
-  GlobeIcon,
   ChartBarsIcon,
   CodeBracketsIcon,
   LightningIcon,
@@ -81,7 +83,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
 
           <View style={[styles.monitorRow, { marginTop: 8 }]}>
             <Text style={styles.monitorKey}>CPU</Text>
-            <Text style={[styles.monitorValue, { color: "#10B981" }]}>
+            <Text style={[styles.monitorValue, { color: Color.success }]}>
               {(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%
             </Text>
           </View>
@@ -91,7 +93,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                 styles.barFill,
                 {
                   width: ((Number(sysInfo?.cpu_pct) || 0).toFixed(1) + "%") as any,
-                  backgroundColor: "#10B981",
+                  backgroundColor: Color.success,
                 },
               ]}
             />
@@ -108,7 +110,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
             style={[
               styles.ocIndicator,
               {
-                backgroundColor: sysInfo?.opencode_active ? "#10B981" : "#6F7682",
+                backgroundColor: sysInfo?.opencode_active ? Color.success : Color.textMuted,
               },
             ]}
           />
@@ -214,7 +216,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                     disabled={isInstalling}
                   >
                     {isInstalling ? (
-                      <ActivityIndicator size="small" color="#81ECFF" />
+                      <ActivityIndicator size="small" color={Color.accent} />
                     ) : (
                       <Text style={styles.cliInstallBtnText}>INSTALL</Text>
                     )}
@@ -243,7 +245,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                 style={[styles.sessionItem, isActive && styles.sessionItemActive]}
                 onPress={() => {
                   onClose();
-                  openModal("agent-dossier", { id: a.id });
+                  openModal(ModalType.AgentDossier, { id: a.id });
                 }}
               >
                 <Text style={styles.sessionName} numberOfLines={1}>
@@ -259,7 +261,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                   <Text
                     style={[
                       styles.sessionMetaText,
-                      { color: isActive ? "#10B981" : "#8899AA" },
+                      { color: isActive ? Color.success : Color.textSecondary },
                     ]}
                   >
                     {isActive ? "active" : "idle"}
@@ -289,7 +291,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
               </Text>
               <View style={styles.gitStatRow}>
                 <Text style={styles.gitStat}>CHANGED</Text>
-                <Text style={[styles.gitStat, { color: "#10B981" }]}>synced</Text>
+                <Text style={[styles.gitStat, { color: Color.success }]}>synced</Text>
               </View>
               <Text style={styles.gitPath} numberOfLines={1}>
                 {proj.repo}
@@ -308,7 +310,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
   },
   sidebarSection: {
     paddingHorizontal: 16,
@@ -317,7 +319,7 @@ const styles = StyleSheet.create({
   sidebarSectionAlt: {
     paddingHorizontal: 16,
     paddingVertical: 18,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
   },
   sectionLabel: {
     flexDirection: "row",
@@ -325,18 +327,18 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionLabelTitle: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#81ECFF",
+    color: Color.accent,
     textTransform: "uppercase",
     letterSpacing: 1.8,
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
   },
   sectionLabelBadge: {
     marginLeft: "auto",
-    fontSize: 9,
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
     backgroundColor: "rgba(129, 236, 255, 0.1)",
     paddingHorizontal: 5,
     paddingVertical: 1,
@@ -358,15 +360,15 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   monitorKey: {
-    fontSize: 10,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   monitorValue: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   barTrack: {
     height: 3,
@@ -386,37 +388,37 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255, 255, 255, 0.03)",
   },
   procIcon: {
-    fontSize: 12,
+    fontSize: font.sm,
   },
   procInfo: {
     flex: 1,
     minWidth: 0,
   },
   procName: {
-    fontSize: 10,
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   procCpu: {
-    fontSize: 8,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     marginTop: 2,
   },
   procBadge: {
-    fontSize: 8,
+    fontSize: font.xs,
     fontWeight: "700",
     paddingHorizontal: 4,
     paddingVertical: 1,
     borderRadius: 2,
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
   },
   procBadgeActive: {
-    color: "#10B981",
+    color: Color.success,
     backgroundColor: "rgba(16, 185, 129, 0.1)",
   },
   procBadgeIdle: {
-    color: "#8899AA",
+    color: Color.textSecondary,
     backgroundColor: "rgba(255, 255, 255, 0.05)",
   },
   cliStatusRow: {
@@ -428,13 +430,13 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255, 255, 255, 0.03)",
   },
   cliName: {
-    fontSize: 10,
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   cliBadgeInstalled: {
-    fontSize: 10,
-    color: "#10B981",
+    fontSize: font.xs,
+    color: Color.success,
     fontWeight: "700",
   },
   cliInstallBtn: {
@@ -446,10 +448,10 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   cliInstallBtnText: {
-    fontSize: 8,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "Space Grotesk",
+    color: Color.accent,
+    fontFamily: FontFamily.display,
   },
   sessionItem: {
     paddingVertical: 10,
@@ -459,19 +461,19 @@ const styles = StyleSheet.create({
   sessionItemActive: {
     backgroundColor: "rgba(129, 236, 255, 0.06)",
     borderLeftWidth: 2,
-    borderLeftColor: "#81ECFF",
+    borderLeftColor: Color.accent,
     paddingLeft: 10,
   },
   sessionName: {
-    fontSize: 11,
+    fontSize: font.mini,
     fontWeight: "600",
-    color: "#E8EEFC",
-    fontFamily: "Inter",
+    color: Color.text,
+    fontFamily: FontFamily.sans,
   },
   sessionId: {
-    fontSize: 9,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     marginTop: 2,
   },
   sessionMeta: {
@@ -480,9 +482,9 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   sessionMetaText: {
-    fontSize: 8,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
   },
   gitBox: {
     backgroundColor: "rgba(0, 0, 0, 0.15)",
@@ -493,15 +495,15 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   gitBranch: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   gitName: {
-    fontSize: 9,
-    color: "#E8EEFC",
-    fontFamily: "Inter",
+    fontSize: font.xs,
+    color: Color.text,
+    fontFamily: FontFamily.sans,
     marginTop: 2,
   },
   gitStatRow: {
@@ -510,21 +512,21 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   gitStat: {
-    fontSize: 8,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#ECC94B",
-    fontFamily: "Space Grotesk",
+    color: Color.warningAlt,
+    fontFamily: FontFamily.display,
   },
   gitPath: {
-    fontSize: 8,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     marginTop: 4,
   },
   emptyText: {
-    fontSize: 10,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     textAlign: "center",
     paddingVertical: 12,
   },

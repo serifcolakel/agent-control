@@ -1,5 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet, ActivityIndicator, Pressable } from "react-native";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface QueryStateProps {
   isLoading?: boolean;
@@ -21,7 +23,7 @@ export default function QueryState({
   if (isLoading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#81ECFF" />
+        <ActivityIndicator size="large" color={Color.accent} />
         <Text style={styles.loadingText}>Loading data...</Text>
       </View>
     );
@@ -57,79 +59,79 @@ export default function QueryState({
 
 const styles = StyleSheet.create({
   center: {
-    padding: 32,
+    padding: Spacing.five,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: Spacing.two,
   },
   loadingText: {
-    fontSize: 11,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.5,
   },
   errorContainer: {
-    padding: 24,
+    padding: Spacing.six,
     borderWidth: 1,
     borderColor: "rgba(255, 113, 108, 0.15)",
     backgroundColor: "rgba(255, 113, 108, 0.02)",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: Spacing.two,
   },
   errorIcon: {
-    fontSize: 20,
-    marginBottom: 4,
+    fontSize: font.xl,
+    marginBottom: Spacing.one,
   },
   errorTitle: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "700",
-    color: "#FF716C",
+    color: Color.error,
     textTransform: "uppercase",
     letterSpacing: 1,
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
   },
   errorText: {
-    fontSize: 11,
-    color: "#8899AA",
+    fontSize: font.mini,
+    color: Color.textSecondary,
     textAlign: "center",
-    fontFamily: "JetBrains Mono",
-    lineHeight: 15,
+    fontFamily: FontFamily.mono,
+    lineHeight: font.mini * 1.4,
   },
   retryBtn: {
-    marginTop: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    marginTop: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
     borderWidth: 1,
     borderColor: "rgba(255, 113, 108, 0.3)",
     backgroundColor: "transparent",
   },
   retryBtnText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "700",
-    color: "#FF716C",
+    color: Color.error,
     textTransform: "uppercase",
     letterSpacing: 1,
-    fontFamily: "Space Grotesk",
+    fontFamily: FontFamily.display,
   },
   emptyContainer: {
-    padding: 32,
+    padding: Spacing.five,
     borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.1)",
+    borderColor: Color.accentDimLight,
     borderStyle: "dashed",
     backgroundColor: "rgba(255, 255, 255, 0.01)",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: Spacing.two,
   },
   emptyIcon: {
-    fontSize: 22,
+    fontSize: font.xxl,
     opacity: 0.7,
   },
   emptyText: {
-    fontSize: 11,
-    color: "#6F7682",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
     textAlign: "center",
   },
 });

@@ -4,6 +4,7 @@ import { View, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import ModalRenderer from "@/components/modals/ModalRenderer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Color } from "@/constants/theme";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,7 +25,7 @@ export default function RootLayout() {
             screenOptions={{
               headerShown: false,
               animation: "fade",
-              contentStyle: { backgroundColor: "#080F18" },
+              contentStyle: { backgroundColor: Color.bg },
             }}
           />
           <View style={[styles.neonEdge, { pointerEvents: "none" as any }]} />
@@ -38,7 +39,7 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
   },
   neonEdge: {
     position: "absolute",
@@ -46,7 +47,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 2,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     opacity: 0.4,
   },
 });

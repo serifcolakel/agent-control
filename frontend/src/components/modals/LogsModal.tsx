@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
 import { useAgentStore } from "@/stores/agentStore";
 import { t } from "@/i18n";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface LogsModalProps {
   data: Record<string, unknown>;
@@ -17,9 +19,9 @@ interface LogEntry {
 }
 
 const LEVEL_COLORS: Record<LogLevel, string> = {
-  INFO: "#81ECFF",
-  WARN: "#FFD709",
-  ERROR: "#FF716C",
+  INFO: Color.accent,
+  WARN: Color.warning,
+  ERROR: Color.error,
 };
 
 const FILTERS = ["All", "Info", "Warn", "Error"] as const;
@@ -155,10 +157,10 @@ const styles = StyleSheet.create({
     maxHeight: 500,
   },
   agentTitle: {
-    fontSize: 14,
+    fontSize: font.md,
     fontWeight: "700",
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   filterRow: {
     flexDirection: "row",
@@ -168,21 +170,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.1)",
   },
   chipActive: {
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
     backgroundColor: "rgba(129, 236, 255, 0.08)",
   },
   chipText: {
-    fontSize: 12,
-    color: "#8899AA",
+    fontSize: font.sm,
+    color: Color.textSecondary,
     fontWeight: "500",
   },
   chipTextActive: {
-    color: "#81ECFF",
+    color: Color.accent,
     fontWeight: "600",
   },
   logScroll: {
@@ -192,7 +194,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   logEntry: {
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 10,
     padding: 12,
     gap: 6,
@@ -205,9 +207,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   timestamp: {
-    fontSize: 11,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
   },
   levelBadge: {
     paddingHorizontal: 6,
@@ -215,20 +217,20 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   levelText: {
-    fontSize: 9,
+    fontSize: font.xs,
     fontWeight: "700",
-    fontFamily: "JetBrains Mono",
+    fontFamily: FontFamily.mono,
     letterSpacing: 0.5,
   },
   message: {
-    fontSize: 12,
-    color: "#C8D0DC",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.sm,
+    color: Color.text,
+    fontFamily: FontFamily.mono,
     lineHeight: 18,
   },
   empty: {
-    fontSize: 13,
-    color: "#8899AA",
+    fontSize: font.base,
+    color: Color.textSecondary,
     textAlign: "center",
     paddingVertical: 24,
   },

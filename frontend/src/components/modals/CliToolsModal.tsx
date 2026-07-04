@@ -9,6 +9,8 @@ import {
 } from "react-native";
 import { getCliInstallStatus, installCliTool } from "@/services/api";
 import type { ToolStatus } from "@/types";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface CliToolsModalProps {
   data: Record<string, unknown>;
@@ -60,7 +62,7 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#81ECFF" />
+        <ActivityIndicator size="large" color={Color.accent} />
       </View>
     );
   }
@@ -84,7 +86,7 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
                     <Text
                       style={[
                         styles.badgeText,
-                        { color: tool.installed ? "#10B981" : "#FF716C" },
+                        { color: tool.installed ? Color.success : Color.error },
                       ]}
                     >
                       {tool.installed ? "Installed" : "Not Installed"}
@@ -92,7 +94,7 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
                   </View>
                 </View>
                 {isInstalling ? (
-                  <ActivityIndicator size="small" color="#81ECFF" />
+                  <ActivityIndicator size="small" color={Color.accent} />
                 ) : !tool.installed ? (
                   <Pressable
                     style={({ pressed }) => [
@@ -137,7 +139,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   card: {
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.08)",
@@ -156,10 +158,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   toolName: {
-    fontSize: 14,
+    fontSize: font.md,
     fontWeight: "600",
-    color: "#E8EEFC",
-    fontFamily: "JetBrains Mono",
+    color: Color.text,
+    fontFamily: FontFamily.mono,
   },
   badge: {
     paddingHorizontal: 8,
@@ -173,7 +175,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 113, 108, 0.1)",
   },
   badgeText: {
-    fontSize: 10,
+    fontSize: font.xs,
     fontWeight: "600",
   },
   installBtn: {
@@ -185,9 +187,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129, 236, 255, 0.2)",
   },
   installBtnText: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "600",
-    color: "#81ECFF",
+    color: Color.accent,
   },
   checkmark: {
     width: 28,
@@ -198,25 +200,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   checkmarkText: {
-    fontSize: 14,
-    color: "#10B981",
+    fontSize: font.md,
+    color: Color.success,
     fontWeight: "700",
   },
   pathText: {
-    fontSize: 11,
-    color: "#8899AA",
-    fontFamily: "JetBrains Mono",
+    fontSize: font.mini,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
     marginTop: 4,
   },
   statusText: {
-    color: "#81ECFF",
-    fontSize: 13,
+    color: Color.accent,
+    fontSize: font.base,
     textAlign: "center",
     marginTop: 10,
   },
   errorText: {
-    color: "#FF716C",
-    fontSize: 13,
+    color: Color.error,
+    fontSize: font.base,
     textAlign: "center",
     marginTop: 10,
   },

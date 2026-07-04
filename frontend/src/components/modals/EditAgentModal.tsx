@@ -3,6 +3,8 @@ import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, ActivityIndic
 import { updateAgent, deleteAgent, getAgents } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 interface EditAgentModalProps {
   data: Record<string, unknown>;
@@ -30,7 +32,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
 
   const [role, setRole] = useState(agent.role || "");
   const [emoji, setEmoji] = useState(agent.emoji || "🤖");
-  const [color, setColor] = useState(agent.color || "#81ECFF");
+  const [color, setColor] = useState(agent.color || Color.accent);
   const [provider, setProvider] = useState<string>(agent.provider || "cli");
   const [model, setModel] = useState(agent.model || "");
   const [workingDir, setWorkingDir] = useState(agent.runtime?.working_dir || ".");
@@ -186,7 +188,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
               style={styles.input}
               value={color}
               onChangeText={setColor}
-              placeholder="#81ECFF"
+              placeholder={Color.accent}
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
             />
@@ -439,7 +441,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             onPress={handleSave}
             disabled={saving}
           >
-            {saving ? <ActivityIndicator color="#080F18" /> : <Text style={styles.saveText}>Save Details</Text>}
+            {saving ? <ActivityIndicator color={Color.bg} /> : <Text style={styles.saveText}>Save Details</Text>}
           </Pressable>
           <Pressable
             style={({ pressed }) => [
@@ -472,30 +474,30 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   label: {
-    fontSize: 11,
-    color: "#8899AA",
+    fontSize: font.mini,
+    color: Color.textSecondary,
     textTransform: "uppercase",
     letterSpacing: 0.8,
     fontWeight: "600",
   },
   input: {
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.1)",
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 14,
-    color: "#E8EEFC",
+    fontSize: font.md,
+    color: Color.text,
   },
   inputDisabled: {
-    backgroundColor: "#0C141E",
+    backgroundColor: Color.card,
     borderColor: "rgba(255, 255, 255, 0.05)",
-    color: "#8899AA",
+    color: Color.textSecondary,
   },
   monoInput: {
-    fontFamily: "JetBrains Mono",
-    fontSize: 13,
+    fontFamily: FontFamily.mono,
+    fontSize: font.base,
   },
   pickerRow: {
     flexDirection: "row",
@@ -507,20 +509,20 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.1)",
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     alignItems: "center",
   },
   pickerOptionActive: {
-    borderColor: "#81ECFF",
+    borderColor: Color.accent,
     backgroundColor: "rgba(129, 236, 255, 0.08)",
   },
   pickerText: {
-    fontSize: 12,
-    color: "#8899AA",
+    fontSize: font.sm,
+    color: Color.textSecondary,
     fontWeight: "500",
   },
   pickerTextActive: {
-    color: "#81ECFF",
+    color: Color.accent,
     fontWeight: "600",
   },
   advancedToggle: {
@@ -533,10 +535,10 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   advancedToggleText: {
-    fontSize: 12,
+    fontSize: font.sm,
     fontWeight: "600",
-    color: "#81ECFF",
-    fontFamily: "JetBrains Mono",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
   },
   advancedBlock: {
     gap: 14,
@@ -548,15 +550,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#080F18",
+    backgroundColor: Color.bg,
     padding: 12,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.04)",
   },
   hint: {
-    fontSize: 10,
-    color: "#8899AA",
+    fontSize: font.xs,
+    color: Color.textSecondary,
     marginTop: 2,
   },
   toggle: {
@@ -574,10 +576,10 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "#8899AA",
+    backgroundColor: Color.textSecondary,
   },
   toggleKnobOn: {
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     alignSelf: "flex-end",
   },
   buttonRow: {
@@ -587,15 +589,15 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     flex: 2,
-    backgroundColor: "#81ECFF",
+    backgroundColor: Color.accent,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: "center",
   },
   saveText: {
-    fontSize: 14,
+    fontSize: font.md,
     fontWeight: "700",
-    color: "#080F18",
+    color: Color.bg,
   },
   deleteBtn: {
     flex: 1,
@@ -607,13 +609,13 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 113, 108, 0.2)",
   },
   deleteText: {
-    fontSize: 14,
+    fontSize: font.md,
     fontWeight: "700",
-    color: "#FF716C",
+    color: Color.error,
   },
   errorText: {
-    color: "#FF716C",
-    fontSize: 13,
+    color: Color.error,
+    fontSize: font.base,
     textAlign: "center",
   },
 });

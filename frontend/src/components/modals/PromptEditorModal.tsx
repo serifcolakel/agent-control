@@ -17,6 +17,8 @@ import {
   getPrompts,
 } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
+import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 const DEFAULT_IMPROVE_INSTRUCTION =
   "Improve the following system/developer prompt for autonomous coding agents. " +
@@ -349,7 +351,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
           disabled={saving || (!selectedAgent && !data.onSave)}
         >
           {saving ? (
-            <ActivityIndicator size="small" color="#080F18" />
+            <ActivityIndicator size="small" color={Color.bg} />
           ) : (
             <Text style={styles.applyBtnText}>{saved ? "APPLIED" : "APPLY"}</Text>
           )}
@@ -374,7 +376,7 @@ function AgentLibraryList({ agents, selectedAgent, selectedLibIdx, promptLibrary
             onPress={() => onSelectAgent(agent.id)}
           >
             <View style={styles.listItemRow}>
-              <LightningIcon size={10} color={isSel ? "#81ECFF" : "#8899AA"} />
+              <LightningIcon size={10} color={isSel ? Color.accent : Color.textSecondary} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.listItemName, isSel && styles.textActive]}>{agent.id}</Text>
                 <Text style={[styles.listItemSub, isSel && styles.textActive]}>{agent.role || "No Role"}</Text>
@@ -395,7 +397,7 @@ function AgentLibraryList({ agents, selectedAgent, selectedLibIdx, promptLibrary
                 onPress={() => onSelectLibrary(idx)}
               >
                 <View style={styles.listItemRow}>
-                  <DocumentIcon size={10} color={isSel ? "#81ECFF" : "#6F7682"} />
+                  <DocumentIcon size={10} color={isSel ? Color.accent : Color.textMuted} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.listItemName, isSel && styles.textActive]}>{item.name || "?"}</Text>
                     <Text style={[styles.listItemSub, isSel && styles.textActive]}>{item.path || ""}</Text>
@@ -426,7 +428,7 @@ function EditorColumn({ loading, promptPath, promptText, setPromptText, showPrev
       </View>
       {loading ? (
         <View style={styles.loadingBox}>
-          <ActivityIndicator size="small" color="#81ECFF" />
+          <ActivityIndicator size="small" color={Color.accent} />
           <Text style={styles.loadingText}>Loading prompt...</Text>
         </View>
       ) : (
@@ -449,7 +451,7 @@ function EditorColumn({ loading, promptPath, promptText, setPromptText, showPrev
               </View>
               {previewLoading ? (
                 <View style={styles.previewLoadingBox}>
-                  <ActivityIndicator size="small" color="#81ECFF" />
+                  <ActivityIndicator size="small" color={Color.accent} />
                 </View>
               ) : (
                 <View style={styles.varTable}>
@@ -506,7 +508,7 @@ function SuggestionsColumn({
           <View style={styles.suggActions}>
             <Pressable style={styles.suggBtn}><Text style={styles.suggBtnLabel}>+ NEW</Text></Pressable>
             <Pressable style={styles.suggBtn} onPress={onSaveItem}><Text style={styles.suggBtnLabel}>✓ SAVE ITEM</Text></Pressable>
-            <Pressable style={styles.suggBtn} onPress={onDeleteItem}><Text style={[styles.suggBtnLabel, { color: "#FF716C" }]}>🗑 DELETE</Text></Pressable>
+            <Pressable style={styles.suggBtn} onPress={onDeleteItem}><Text style={[styles.suggBtnLabel, { color: Color.error }]}>🗑 DELETE</Text></Pressable>
           </View>
           <Text style={styles.fieldLabel}>SUGGESTION NAME</Text>
           <TextInput style={styles.fieldInput} value={suggName} onChangeText={setSuggName} placeholder="Suggestion name" placeholderTextColor="#3A4A5A" />
@@ -519,7 +521,7 @@ function SuggestionsColumn({
           </View>
           <Text style={styles.fieldLabel}>SUGGESTION PREVIEW</Text>
           <Text style={styles.fieldHint}>Edit the suggestion text directly above.</Text>
-          <TextInput style={[styles.fieldInput, { minHeight: 100, textAlignVertical: "top", fontSize: 11, lineHeight: 16 }]} value={suggPreview} onChangeText={setSuggPreview} multiline placeholder="Suggestion preview..." placeholderTextColor="#3A4A5A" textAlignVertical="top" />
+          <TextInput style={[styles.fieldInput, { minHeight: 100, textAlignVertical: "top", fontSize: font.mini, lineHeight: 16 }]} value={suggPreview} onChangeText={setSuggPreview} multiline placeholder="Suggestion preview..." placeholderTextColor="#3A4A5A" textAlignVertical="top" />
           <Text style={styles.fieldLabel}>IMPROVE INSTRUCTION</Text>
           <TextInput style={[styles.fieldInput, { minHeight: 50, textAlignVertical: "top" }]} value={improveInstruction} onChangeText={setImproveInstruction} multiline placeholder="AI improvement instruction..." placeholderTextColor="#3A4A5A" textAlignVertical="top" />
           <Text style={styles.fieldHelp}>Sent as system instruction to AI improvement call.</Text>
@@ -556,7 +558,7 @@ function SuggestionsColumn({
         <View style={styles.suggActions}>
           <Pressable style={styles.suggBtn}><Text style={styles.suggBtnLabel}>+ NEW</Text></Pressable>
           <Pressable style={styles.suggBtn} onPress={onSaveItem}><Text style={styles.suggBtnLabel}>✓ SAVE ITEM</Text></Pressable>
-          <Pressable style={styles.suggBtn} onPress={onDeleteItem}><Text style={[styles.suggBtnLabel, { color: "#FF716C" }]}>🗑 DELETE</Text></Pressable>
+          <Pressable style={styles.suggBtn} onPress={onDeleteItem}><Text style={[styles.suggBtnLabel, { color: Color.error }]}>🗑 DELETE</Text></Pressable>
         </View>
 
         <Text style={styles.fieldLabel}>SUGGESTION NAME</Text>
@@ -572,7 +574,7 @@ function SuggestionsColumn({
 
         <Text style={styles.fieldLabel}>SUGGESTION PREVIEW</Text>
         <Text style={styles.fieldHint}>Edit the suggestion text directly above.</Text>
-        <TextInput style={[styles.fieldInput, { minHeight: 120, textAlignVertical: "top", fontSize: 11, lineHeight: 16 }]} value={suggPreview} onChangeText={setSuggPreview} multiline placeholder="Suggestion preview..." placeholderTextColor="#3A4A5A" textAlignVertical="top" />
+        <TextInput style={[styles.fieldInput, { minHeight: 120, textAlignVertical: "top", fontSize: font.mini, lineHeight: 16 }]} value={suggPreview} onChangeText={setSuggPreview} multiline placeholder="Suggestion preview..." placeholderTextColor="#3A4A5A" textAlignVertical="top" />
 
         <Text style={styles.fieldLabel}>IMPROVE INSTRUCTION</Text>
         <TextInput style={[styles.fieldInput, { minHeight: 50, textAlignVertical: "top" }]} value={improveInstruction} onChangeText={setImproveInstruction} multiline placeholder="AI improvement instruction..." placeholderTextColor="#3A4A5A" textAlignVertical="top" />
@@ -593,63 +595,63 @@ const styles = StyleSheet.create({
   colMidMobile: { padding: 10, paddingBottom: 0 },
   colRight: { width: "100%", maxWidth: 300, padding: 10, borderLeftWidth: 1, borderLeftColor: "rgba(255,255,255,0.06)" },
   colRightMobile: { width: "100%", padding: 10 },
-  ctrlLabel: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", textTransform: "uppercase", letterSpacing: 0.12, marginBottom: 4 },
-  ctrlMini: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", marginBottom: 6, lineHeight: 16 },
+  ctrlLabel: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, textTransform: "uppercase", letterSpacing: 0.12, marginBottom: 4 },
+  ctrlMini: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, marginBottom: 6, lineHeight: 16 },
   list: { flex: 1 },
   listItem: { padding: 10, borderWidth: 1, borderColor: "rgba(129,236,255,0.14)", marginBottom: 5 },
   listItemAgent: { borderColor: "rgba(129,236,255,0.10)" },
   listItemFile: { borderColor: "rgba(129,236,255,0.06)" },
   listItemActive: { backgroundColor: "rgba(129,236,255,0.14)", borderColor: "rgba(129,236,255,0.45)" },
   listItemRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  listItemName: { fontSize: 13, fontWeight: "700", fontFamily: "JetBrains Mono", color: "#E8EEFC" },
-  listItemSub: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", marginTop: 2 },
-  textActive: { color: "#81ECFF" },
+  listItemName: { fontSize: font.base, fontWeight: "700", fontFamily: FontFamily.mono, color: Color.text },
+  listItemSub: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, marginTop: 2 },
+  textActive: { color: Color.accent },
   editorHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
   editorLabelRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   infoTipWrap: { width: 16, height: 16, borderRadius: 8, backgroundColor: "rgba(129,236,255,0.15)", alignItems: "center", justifyContent: "center" },
-  infoTipIcon: { fontSize: 10, fontWeight: "700", color: "#81ECFF" },
+  infoTipIcon: { fontSize: font.xs, fontWeight: "700", color: Color.accent },
   ghostBtn: { paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: "rgba(129,236,255,0.15)" },
-  ghostBtnText: { fontSize: 10, fontWeight: "700", color: "#81ECFF", letterSpacing: 0.8 },
+  ghostBtnText: { fontSize: font.xs, fontWeight: "700", color: Color.accent, letterSpacing: 0.8 },
   loadingBox: { flex: 1, alignItems: "center", justifyContent: "center" },
-  loadingText: { marginTop: 6, fontSize: 13, color: "#6F7682", fontFamily: "JetBrains Mono" },
-  editor: { flex: 1, minHeight: 280, backgroundColor: "#07131F", borderWidth: 1, borderColor: "rgba(129,236,255,0.22)", color: "#E8EEFC", padding: 12, fontSize: 13, fontFamily: "JetBrains Mono", lineHeight: 20, textAlignVertical: "top" },
+  loadingText: { marginTop: 6, fontSize: font.base, color: Color.textMuted, fontFamily: FontFamily.mono },
+  editor: { flex: 1, minHeight: 280, backgroundColor: "#07131F", borderWidth: 1, borderColor: "rgba(129,236,255,0.22)", color: Color.text, padding: 12, fontSize: font.base, fontFamily: FontFamily.mono, lineHeight: 20, textAlignVertical: "top" },
   previewPanel: { marginTop: 8 },
   previewHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
-  sectionHeading: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#81ECFF", fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.08, margin: 0 },
+  sectionHeading: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.accent, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.08, margin: 0 },
   previewLoadingBox: { padding: 16, alignItems: "center" },
   varTable: { borderWidth: 1, borderColor: "rgba(255,255,255,0.06)", borderRadius: 4, padding: 8, backgroundColor: "rgba(0,0,0,0.2)", maxHeight: 120, overflow: "hidden" },
-  varLine: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", lineHeight: 16 },
-  noVarText: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682" },
+  varLine: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, lineHeight: 16 },
+  noVarText: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted },
   renderedPreview: { borderWidth: 1, borderColor: "rgba(255,255,255,0.04)", borderRadius: 4, padding: 10, backgroundColor: "rgba(0,0,0,0.3)", maxHeight: 140, overflow: "hidden" },
-  errorText: { color: "#FF716C", fontSize: 12, textAlign: "center", marginTop: 8, fontFamily: "JetBrains Mono" },
+  errorText: { color: Color.error, fontSize: font.sm, textAlign: "center", marginTop: 8, fontFamily: FontFamily.mono },
   // Right column: suggestions
   selectWrap: { marginBottom: 6 },
   selectBox: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#07131F", borderWidth: 1, borderColor: "rgba(129,236,255,0.22)", paddingHorizontal: 8, paddingVertical: 6 },
-  selectText: { fontSize: 12, fontFamily: "JetBrains Mono", color: "#6F7682", flex: 1 },
-  selectArrow: { fontSize: 11, color: "#6F7682" },
+  selectText: { fontSize: font.sm, fontFamily: FontFamily.mono, color: Color.textMuted, flex: 1 },
+  selectArrow: { fontSize: font.mini, color: Color.textMuted },
   dropdown: { backgroundColor: "#0C1A28", borderWidth: 1, borderColor: "rgba(129,236,255,0.25)", marginBottom: 6, overflow: "hidden" },
   dropdownItem: { paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.04)" },
   dropdownItemActive: { backgroundColor: "rgba(129,236,255,0.08)" },
-  dropdownItemText: { fontSize: 12, fontFamily: "JetBrains Mono", color: "#C8D0DC" },
-  dropdownItemTextActive: { color: "#81ECFF" },
+  dropdownItemText: { fontSize: font.sm, fontFamily: FontFamily.mono, color: Color.text },
+  dropdownItemTextActive: { color: Color.accent },
   suggActions: { flexDirection: "row", gap: 6, marginBottom: 10 },
   suggBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(129,236,255,0.15)" },
-  suggBtnLabel: { fontSize: 10, fontWeight: "700", color: "#81ECFF", letterSpacing: 0.8 },
-  fieldLabel: { fontSize: 11, fontFamily: "JetBrains Mono", color: "#6F7682", marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.8 },
-  fieldInput: { backgroundColor: "#07131F", borderWidth: 1, borderColor: "rgba(129,236,255,0.22)", color: "#E8EEFC", paddingHorizontal: 10, paddingVertical: 7, fontSize: 12, fontFamily: "JetBrains Mono" },
-  fieldHelp: { fontSize: 10, fontFamily: "JetBrains Mono", color: "#6F7682", marginTop: 3, lineHeight: 14, marginBottom: 8 },
-  fieldHint: { fontSize: 10, fontFamily: "JetBrains Mono", color: "#4A5568", marginBottom: 4, lineHeight: 13 },
+  suggBtnLabel: { fontSize: font.xs, fontWeight: "700", color: Color.accent, letterSpacing: 0.8 },
+  fieldLabel: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.8 },
+  fieldInput: { backgroundColor: "#07131F", borderWidth: 1, borderColor: "rgba(129,236,255,0.22)", color: Color.text, paddingHorizontal: 10, paddingVertical: 7, fontSize: font.sm, fontFamily: FontFamily.mono },
+  fieldHelp: { fontSize: font.xs, fontFamily: FontFamily.mono, color: Color.textMuted, marginTop: 3, lineHeight: 14, marginBottom: 8 },
+  fieldHint: { fontSize: font.xs, fontFamily: FontFamily.mono, color: "#4A5568", marginBottom: 4, lineHeight: 13 },
   actionRow: { flexDirection: "row", gap: 6, marginVertical: 10 },
   ghostCompactBtn: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 7, borderWidth: 1, borderColor: "rgba(255,255,255,0.08)" },
-  ghostCompactBtnText: { fontSize: 10, fontWeight: "700", color: "#A5ABB8", letterSpacing: 0.8 },
-  primaryCompactBtn: { flex: 1.2, alignItems: "center", justifyContent: "center", paddingVertical: 7, borderWidth: 1, borderColor: "#81ECFF", backgroundColor: "#81ECFF" },
-  primaryCompactBtnText: { fontSize: 10, fontWeight: "700", color: "#080F18", letterSpacing: 0.8 },
-  suggPreviewArea: { minHeight: 200, textAlignVertical: "top", fontSize: 12, lineHeight: 18 },
+  ghostCompactBtnText: { fontSize: font.xs, fontWeight: "700", color: Color.textTertiary, letterSpacing: 0.8 },
+  primaryCompactBtn: { flex: 1.2, alignItems: "center", justifyContent: "center", paddingVertical: 7, borderWidth: 1, borderColor: Color.accent, backgroundColor: Color.accent },
+  primaryCompactBtnText: { fontSize: font.xs, fontWeight: "700", color: Color.bg, letterSpacing: 0.8 },
+  suggPreviewArea: { minHeight: 200, textAlignVertical: "top", fontSize: font.sm, lineHeight: 18 },
   // Footer
   footer: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: "rgba(129,236,255,0.12)", backgroundColor: "rgba(8,15,24,0.98)" },
   closeBtn: { paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" },
-  closeBtnText: { fontSize: 11, fontWeight: "700", color: "#A5ABB8", letterSpacing: 0.8 },
-  applyBtn: { paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: "#81ECFF", backgroundColor: "#81ECFF" },
-  applyBtnSaved: { backgroundColor: "#10B981", borderColor: "#10B981" },
-  applyBtnText: { fontSize: 11, fontWeight: "700", color: "#080F18", letterSpacing: 0.8 },
+  closeBtnText: { fontSize: font.mini, fontWeight: "700", color: Color.textTertiary, letterSpacing: 0.8 },
+  applyBtn: { paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: Color.accent, backgroundColor: Color.accent },
+  applyBtnSaved: { backgroundColor: Color.success, borderColor: Color.success },
+  applyBtnText: { fontSize: font.mini, fontWeight: "700", color: Color.bg, letterSpacing: 0.8 },
 });
