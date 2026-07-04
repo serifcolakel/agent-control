@@ -10,6 +10,7 @@ import {
   Image,
   Platform,
   TextInput,
+  Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAgentStore } from "@/stores/agentStore";
@@ -887,7 +888,9 @@ export default function Dashboard() {
             <View style={styles.footerSep} />
             <View style={styles.footerStat}>
               <Text style={styles.footerLabel}>CONTACT:</Text>
-              <Text style={[styles.footerVal, styles.footerValWhite]}>serifcolakel0@gmail.com</Text>
+              <Pressable onPress={() => Linking.openURL("mailto:serifcolakel0@gmail.com")}>
+                <Text style={[styles.footerVal, styles.footerValWhite, { textDecorationLine: "underline", textDecorationColor: "rgba(255,255,255,0.3)" }]}>serifcolakel0@gmail.com</Text>
+              </Pressable>
             </View>
             <View style={styles.footerSep} />
             <View style={styles.footerStat}>
