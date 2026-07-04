@@ -51,7 +51,7 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
               </Pressable>
             </View>
           )}
-          {size === "xlarge" && isDesktop ? (
+          {(size === "xlarge" || size === "large") && isDesktop ? (
             <View style={[styles.bodyScroll, { flex: 1 }]}>
               {children}
             </View>
