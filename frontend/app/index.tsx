@@ -132,7 +132,7 @@ export default function Dashboard() {
     const updateClock = () => {
       const d = new Date();
       const timeStr = d.toUTCString().slice(17, 25);
-      const dateStr = d.toUTCString().slice(0, 16).toUpperCase();
+      const dateStr = d.toUTCString().slice(0, 4).toUpperCase() + " · " + d.toUTCString().slice(8, 12).toUpperCase() + " " + d.toUTCString().slice(5, 7) + " · " + d.toUTCString().slice(13, 17);
       setUtcTime(timeStr);
       setUtcDate(dateStr);
     };
@@ -850,49 +850,49 @@ export default function Dashboard() {
         <View className="app-footer" style={styles.footer}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 20 }}>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>HEALTH :</Text>
+              <Text style={styles.footerLabel}>HEALTH:</Text>
               <Text style={[styles.footerVal, health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow]}>
-                {health.toLowerCase()}
+                {health}
               </Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>ACTIVE :</Text>
+              <Text style={styles.footerLabel}>ACTIVE:</Text>
               <Text style={[styles.footerVal, styles.footerValCyan]}>{activeCount}</Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>WORKING :</Text>
+              <Text style={styles.footerLabel}>WORKING:</Text>
               <Text style={[styles.footerVal, styles.footerValWhite]}>{workingCount}</Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>BLOCKED :</Text>
+              <Text style={styles.footerLabel}>BLOCKED:</Text>
               <Text style={[styles.footerVal, styles.footerValWhite]}>{blockedCount}</Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>EVENTS :</Text>
+              <Text style={styles.footerLabel}>EVENTS:</Text>
               <Text style={[styles.footerVal, styles.footerValCyan]}>{eventsCount}</Text>
             </View>
 
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>THREAT :</Text>
+              <Text style={styles.footerLabel}>THREAT:</Text>
               <View style={styles.threatBars}>
                 <View style={[styles.threatBar, styles.threatBarOn, threatLevel === "CRITICAL" && { backgroundColor: "#FF716C" }]} />
                 <View style={[styles.threatBar, threatLevel === "CRITICAL" ? [styles.threatBarOn, { backgroundColor: "#FF716C" }] : styles.threatBarOff]} />
                 <View style={[styles.threatBar, styles.threatBarOff]} />
               </View>
               <Text style={[styles.footerVal, threatLevel === "CRITICAL" ? styles.footerValRed : styles.footerValGreen]}>
-                {threatLevel.toLowerCase()}
+                {threatLevel}
               </Text>
             </View>
             <View style={styles.footerSep} />
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>CONTACT :</Text>
+              <Text style={styles.footerLabel}>CONTACT:</Text>
               <Text style={[styles.footerVal, styles.footerValWhite]}>serifcolakel0@gmail.com</Text>
             </View>
             <View style={styles.footerSep} />
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>UTC :</Text>
+              <Text style={styles.footerLabel}>UTC:</Text>
               <Text style={[styles.footerVal, styles.footerValWhite]}>{utcTime || "00:00:00"}</Text>
             </View>
           </View>
