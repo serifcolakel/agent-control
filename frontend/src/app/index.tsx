@@ -42,6 +42,7 @@ import {
   RefreshIcon,
   GlobeIcon,
   LockIcon,
+  GithubIcon,
 } from "@/components/icons/Icons";
 import { Color, Spacing, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
@@ -235,6 +236,7 @@ export default function Dashboard() {
   };
 
   const [installingToolId, setInstallingToolId] = useState<string | null>(null);
+  const [expandedCliTool, setExpandedCliTool] = useState<string | null>(null);
 
   const handleInstallCli = async (toolId: string) => {
     setInstallingToolId(toolId);
@@ -393,7 +395,7 @@ export default function Dashboard() {
                       <GlobeIcon size={12} />
                       <Text style={styles.sectionLabelTitle}>Authentication</Text>
                     </View>
-                    <View style={{ marginTop: 8 }}>
+                    <View style={styles.authBody}>
                       {ghUser ? (
                         <View style={styles.githubProfile}>
                           <Image source={{ uri: ghUser.avatar || "https://github.com/identicons/git.png" }} style={styles.githubAvatar} />
@@ -407,7 +409,7 @@ export default function Dashboard() {
                         </View>
                       ) : (
                         <Pressable style={styles.githubLoginBtn} onPress={handleGithubLogin}>
-                          <GlobeIcon size={10} color={Color.textTertiary} />
+                          <GithubIcon size={16} color="#fff" />
                           <Text style={styles.githubLoginText}>Login with GitHub</Text>
                         </Pressable>
                       )}
@@ -422,10 +424,10 @@ export default function Dashboard() {
                     <View style={{ marginTop: 8 }}>
                       <View style={styles.monitorRow}>
                         <Text style={styles.monitorKey}>RAM</Text>
-                        <Text style={styles.monitorValue}>{sysInfo?.ram_pct || 0}%</Text>
+                        <Text style={styles.monitorValue}>{(Number(sysInfo?.ram_pct) || 0).toFixed(1)}%</Text>
                       </View>
                       <View style={styles.barTrack}>
-                        <View style={[styles.barFill, { width: `${sysInfo?.ram_pct || 0}%`, backgroundColor: "rgba(129, 236, 255, 0.5)" }]} />
+                        <View style={[styles.barFill, { width: `${(Number(sysInfo?.ram_pct) || 0).toFixed(1)}%` as any, backgroundColor: "rgba(129, 236, 255, 0.5)" }]} />
                       </View>
 
                       <View style={[styles.monitorRow, { marginTop: 8 }]}>
@@ -517,7 +519,19 @@ export default function Dashboard() {
                         const isInstalling = installingToolId === tool.id;
                         return (
                           <View key={tool.id} className="cli-status-row" style={styles.cliStatusRow}>
-                            <Text className="cli-name" style={styles.cliName}>{tool.name || tool.id}</Text>
+                            <View style={{ flex: 1 }}>
+                              <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                                <Text className="cli-name" style={styles.cliName}>{tool.name || tool.id}</Text>
+                                {tool.install_command ? (
+                                  <Pressable onPress={() => setExpandedCliTool(expandedCliTool === tool.id ? null : tool.id)} style={styles.cliInfoBtn}>
+                                    <Text style={styles.cliInfoBtnText}>?</Text>
+                                  </Pressable>
+                                ) : null}
+                              </View>
+                              {expandedCliTool === tool.id && tool.install_command ? (
+                                <Text style={styles.cliInstallCmd}>{tool.install_command}</Text>
+                              ) : null}
+                            </View>
                             {tool.installed ? (
                               <Text className="cli-badge cli-installed" style={styles.cliBadgeInstalled}>✓</Text>
                             ) : (
@@ -978,8 +992,7 @@ const styles = StyleSheet.create({
   },
   sidebarSectionAlt: {
     paddingHorizontal: 16,
-    paddingVertical: 18,
-    backgroundColor: Color.bg,
+    paddingVertical: 14,
   },
   githubProfile: {
     flexDirection: "row",
@@ -1017,20 +1030,27 @@ const styles = StyleSheet.create({
     color: Color.error,
     fontFamily: FontFamily.mono,
   },
+  authBody: {
+    marginTop: 4,
+  },
   githubLoginBtn: {
-    backgroundColor: "#24292e",
-    borderRadius: 6,
-    paddingVertical: 8,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 10,
+    width: "100%",
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    backgroundColor: "#24292e",
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.1)",
+    borderColor: "rgba(129, 236, 255, 0.2)",
+    borderRadius: 6,
   },
   githubLoginText: {
     fontSize: font.sm,
-    fontWeight: "700",
-    color: Color.text,
-    fontFamily: FontFamily.mono,
+    fontWeight: "600",
+    color: "#fff",
+    fontFamily: FontFamily.sans,
   },
   sidebarCard: {
     flexDirection: "row",
@@ -1066,14 +1086,14 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   monitorKey: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textMuted,
     fontFamily: FontFamily.mono,
     letterSpacing: 1,
     textTransform: "uppercase",
   },
   monitorValue: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontWeight: "700",
     color: Color.text,
     fontFamily: FontFamily.mono,
@@ -1147,6 +1167,26 @@ const styles = StyleSheet.create({
     color: Color.text,
     fontSize: font.sm,
     fontFamily: FontFamily.sans,
+  },
+  cliInfoBtn: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: "rgba(129,236,255,0.15)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  cliInfoBtnText: {
+    fontSize: font.xs,
+    fontWeight: "700",
+    color: Color.accent,
+    lineHeight: 14,
+  },
+  cliInstallCmd: {
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
+    color: Color.accent,
+    marginTop: 2,
   },
   cliBadgeInstalled: {
     width: 20,
@@ -1261,10 +1301,10 @@ const styles = StyleSheet.create({
     backgroundColor: Color.textMuted,
   },
   sessionItem: {
-    paddingVertical: 10,
+    paddingVertical: 6,
     paddingHorizontal: 12,
     cursor: "pointer",
-    marginBottom: 4,
+    marginBottom: 2,
   },
   sessionItemActive: {
     backgroundColor: "rgba(129, 236, 255, 0.06)",

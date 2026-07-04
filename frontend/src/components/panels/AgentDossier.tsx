@@ -250,7 +250,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               <Text style={styles.sectionHeadingText}>OPERATION_LOG_SEQUENCE</Text>
             </View>
             <View style={styles.timelineWrap}>
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView contentContainerStyle={{ flexDirection: "column" }} showsVerticalScrollIndicator={false}>
                 <View style={styles.timelineRail} />
                 {timelineEntries.length === 0 ? (
                   <Text style={styles.emptyText}>No operation log entries recorded yet.</Text>
