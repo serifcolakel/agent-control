@@ -6,6 +6,7 @@ type ModalType =
   | "settings"
   | "secrets"
   | "prompts"
+  | "control-plane"
   | "runtime-inspector"
   | "hooks"
   | "git-projects"

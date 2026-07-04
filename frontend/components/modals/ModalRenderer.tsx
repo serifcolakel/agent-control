@@ -68,7 +68,11 @@ export default function ModalRenderer() {
   const size =
     activeModal === "agent-dossier"
       ? "large"
-      : activeModal === "create-agent" || activeModal === "edit-agent" || activeModal === "settings" || activeModal === "prompt-editor"
+      : activeModal === "create-agent" ||
+        activeModal === "edit-agent" ||
+        activeModal === "settings" ||
+        activeModal === "prompt-editor" ||
+        activeModal === "control-plane"
       ? "xlarge"
       : "medium";
 
