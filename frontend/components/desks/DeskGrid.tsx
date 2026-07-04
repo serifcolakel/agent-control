@@ -61,6 +61,12 @@ export default function DeskGrid() {
                     styles.tooltipDot,
                     {
                       backgroundColor: isActive ? color : "#444",
+                      ...(isActive ? {
+                        shadowColor: color,
+                        shadowOffset: { width: 0, height: 0 },
+                        shadowRadius: 6,
+                        shadowOpacity: 1,
+                      } : {}),
                     },
                   ]}
                 />
@@ -81,6 +87,11 @@ export default function DeskGrid() {
                 isActive && {
                   backgroundColor: "rgba(0,0,0,0.25)",
                   borderColor: color,
+                  shadowColor: color,
+                  shadowOffset: { width: 0, height: 0 },
+                  shadowRadius: 22,
+                  shadowOpacity: 0.33,
+                  elevation: 10,
                 },
               ]}
             >
@@ -100,6 +111,13 @@ export default function DeskGrid() {
                     {
                       borderColor: `rgba(${rgb}, ${isActive ? 0.5 : 0.15})`,
                       backgroundColor: isActive ? "rgba(0, 0, 0, 0.6)" : "rgba(0, 0, 0, 0.3)",
+                      ...(isActive ? {
+                        shadowColor: `rgba(${rgb}, 0.25)`,
+                        shadowOffset: { width: 0, height: 0 },
+                        shadowRadius: 18,
+                        shadowOpacity: 1,
+                        elevation: 8,
+                      } : {}),
                     },
                   ]}
                 >
@@ -125,7 +143,16 @@ export default function DeskGrid() {
                 className="ws-desk-surface"
                 style={[
                   styles.deskSurface,
-                  { borderColor: `rgba(${rgb}, 0.2)` },
+                  {
+                    borderColor: `rgba(${rgb}, 0.2)`,
+                    ...(isActive ? {
+                      shadowColor: `rgba(${rgb}, 0.06)`,
+                      shadowOffset: { width: 0, height: 4 },
+                      shadowRadius: 15,
+                      shadowOpacity: 1,
+                      elevation: 4,
+                    } : {}),
+                  },
                 ]}
               >
                 <View className="ws-keyboard" style={styles.keyboard} />

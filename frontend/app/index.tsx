@@ -132,7 +132,8 @@ export default function Dashboard() {
     const updateClock = () => {
       const d = new Date();
       const timeStr = d.toUTCString().slice(17, 25);
-      const dateStr = d.toUTCString().slice(0, 4).toUpperCase() + " · " + d.toUTCString().slice(8, 12).toUpperCase() + " " + d.toUTCString().slice(5, 7) + " · " + d.toUTCString().slice(13, 17);
+      const utc = d.toUTCString();
+      const dateStr = utc.slice(0, 3).toUpperCase() + " · " + utc.slice(8, 11).toUpperCase() + " " + utc.slice(5, 7) + " · " + utc.slice(12, 16);
       setUtcTime(timeStr);
       setUtcDate(dateStr);
     };
@@ -852,7 +853,7 @@ export default function Dashboard() {
             <View style={styles.footerStat}>
               <Text style={styles.footerLabel}>HEALTH:</Text>
               <Text style={[styles.footerVal, health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow]}>
-                {health.toLowerCase()}
+                {health}
               </Text>
             </View>
             <View style={styles.footerStat}>

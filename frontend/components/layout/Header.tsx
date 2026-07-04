@@ -49,6 +49,18 @@ export default function Header() {
     initSettings();
   }, []);
 
+  const inlineButton = (icon: React.ReactNode, label: string, onPress: () => void, tip = false) => (
+    <Pressable style={styles.inlineBtn} onPress={onPress}>
+      <View style={styles.inlineBtnIcon}>{icon}</View>
+      <Text style={styles.inlineBtnText}>{label}</Text>
+      {tip && (
+        <View style={styles.inlineTip}>
+          <InfoBadge size={10} />
+        </View>
+      )}
+    </Pressable>
+  );
+
   const handleMenuSelect = (modalType: string) => {
     setDropdownOpen(false);
     openModal(modalType as any);
@@ -66,18 +78,6 @@ export default function Header() {
     await saveItem("ac_lang", nextLang);
     if (typeof window !== "undefined") window.location.reload();
   };
-
-  const inlineButton = (icon: React.ReactNode, label: string, onPress: () => void, tip = false) => (
-    <Pressable style={styles.inlineBtn} onPress={onPress}>
-      <View style={styles.inlineBtnIcon}>{icon}</View>
-      <Text style={styles.inlineBtnText}>{label}</Text>
-      {tip && (
-        <View style={styles.inlineTip}>
-          <InfoBadge size={10} />
-        </View>
-      )}
-    </Pressable>
-  );
 
   return (
     <View className="app-header" style={styles.header}>
@@ -102,7 +102,7 @@ export default function Header() {
             <Text style={styles.langText}>{lang.toUpperCase()}</Text>
           </Pressable>
 
-          {/* Desktop: inline action buttons */}
+          {/* Desktop: inline action buttons (matching reference .actions-dropdown .dropdown-content on wide screens) */}
           {isDesktop && (
             <View style={styles.inlineActions}>
               {inlineButton(<PlusIcon size={10} />, t("header.controlPlane"), () => handleMenuSelect("control-plane"), true)}
@@ -123,7 +123,7 @@ export default function Header() {
                 style={[styles.menuBtn, dropdownOpen && styles.menuBtnActive]}
                 onPress={() => setDropdownOpen((v) => !v)}
               >
-                <HamburgerIcon size={10} color="#81ECFF" />
+                <HamburgerIcon size={10} color="#A5ABB8" />
                 <Text style={styles.menuBtnText}>{t("header.consoleMenu")} ▾</Text>
               </Pressable>
               {dropdownOpen && (
@@ -333,6 +333,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.1)",
     backgroundColor: "transparent",
+    borderRadius: 0,
   },
   menuBtnActive: {
     backgroundColor: "rgba(129, 236, 255, 0.12)",
