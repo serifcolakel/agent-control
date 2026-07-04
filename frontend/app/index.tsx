@@ -59,6 +59,7 @@ interface UnifiedLog {
 export default function Dashboard() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 992; // Large tablet or desktop web
+  const isMobile = !isDesktop;
 
   const {
     agents,
@@ -388,14 +389,18 @@ export default function Dashboard() {
             </Text>
           </View>
         ) : (
-          <View style={styles.layoutRow}>
+          <View style={isDesktop ? styles.layoutRow : styles.layoutCol}>
             {/* 1. LEFT SIDEBAR: System Monitor sidebar scroll */}
-            {isDesktop && sidebarOpen && (
+            {(isDesktop ? sidebarOpen : true) && (
               <ScrollView
                 style={[
                   styles.leftSidebar,
-                  { width: leftWidth, minWidth: leftWidth, maxWidth: leftWidth, flexShrink: 0 },
+                  isDesktop
+                    ? { width: leftWidth, minWidth: leftWidth, maxWidth: leftWidth, flexShrink: 0 }
+                    : styles.leftSidebarMobile,
                 ]}
+                horizontal={!isDesktop}
+                showsHorizontalScrollIndicator={false}
                 showsVerticalScrollIndicator={false}
               >
                 {/* GitHub Authentication */}
@@ -594,7 +599,6 @@ export default function Dashboard() {
               </ScrollView>
             )}
 
-            {/* Left Panel drag Resizer */}
             {isDesktop && sidebarOpen && (
               <View
                 id="left-resizer"
@@ -621,13 +625,11 @@ export default function Dashboard() {
                 </View>
 
                 {/* Clock Widget — top right */}
-                {isDesktop && (
-                  <View className="clock-widget" style={styles.clockWidget}>
-                    <Text style={styles.clockLabel}>UTC TIME</Text>
-                    <Text style={styles.clockTime}>{utcTime || "00:00:00"}</Text>
-                    <Text style={styles.clockDate}>{utcDate || "---"}</Text>
-                  </View>
-                )}
+                <View className="clock-widget" style={styles.clockWidget}>
+                  <Text style={styles.clockLabel}>UTC TIME</Text>
+                  <Text style={[styles.clockTime, isMobile && { fontSize: 20 }]}>{utcTime || "00:00:00"}</Text>
+                  <Text style={styles.clockDate}>{utcDate || "---"}</Text>
+                </View>
 
                 {/* 3D Desks cluster */}
                 <ScrollView
@@ -639,18 +641,15 @@ export default function Dashboard() {
                 </ScrollView>
 
                 {/* Rest Area (plant + couch) */}
-                {isDesktop && (
-                  <View className="rest-area" style={styles.restArea}>
-                    <Text style={styles.plant}>🌿</Text>
-                    <View className="couch" style={styles.couch} />
-                    <Text style={styles.breakZoneText}>BREAK ZONE</Text>
-                  </View>
-                )}
+                <View className="rest-area" style={styles.restArea}>
+                  <Text style={styles.plant}>🌿</Text>
+                  <View className="couch" style={styles.couch} />
+                  <Text style={styles.breakZoneText}>BREAK ZONE</Text>
+                </View>
               </View>
 
               {/* LIVE EVENT LOG TERMINAL */}
-              {isDesktop && (
-                <View className="event-log" style={styles.eventLog}>
+              <View className="event-log" style={[styles.eventLog, isMobile && styles.eventLogMobile]}>
                   <View className="log-header" style={styles.logHeader}>
                     <View className="log-title" style={styles.logTitle}>
                       <Text style={{ color: "#81ECFF", marginRight: 6 }}>⚡</Text>
@@ -727,8 +726,7 @@ export default function Dashboard() {
                     )}
                   </ScrollView>
                 </View>
-              )}
-            </View>
+              </View>
 
             {/* Right Panel drag Resizer */}
             {isDesktop && rightSidebarOpen && (
@@ -948,10 +946,20 @@ const styles = StyleSheet.create({
     // @ts-ignore — overflow:hidden is valid on web for flex containers
     overflow: "hidden",
   },
+  layoutCol: {
+    flexDirection: "column",
+    flex: 1,
+  },
   leftSidebar: {
     backgroundColor: "#0C141E",
     borderRightWidth: 1,
     borderRightColor: "rgba(255, 255, 255, 0.05)",
+  },
+  leftSidebarMobile: {
+    height: 180,
+    backgroundColor: "#0C141E",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.05)",
   },
   sidebarTitle: {
     fontSize: 10,
@@ -1398,6 +1406,13 @@ const styles = StyleSheet.create({
   },
   eventLog: {
     height: 220,
+    flexShrink: 0,
+    backgroundColor: "#0C141E",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(129, 236, 255, 0.06)",
+  },
+  eventLogMobile: {
+    height: 160,
     flexShrink: 0,
     backgroundColor: "#0C141E",
     borderTopWidth: 1,
