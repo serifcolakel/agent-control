@@ -44,7 +44,7 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
           !isDesktop && { paddingBottom: Math.max(insets.bottom, 16) },
         ]}>
           {/* Top Neon Edge Indicator */}
-          <View style={styles.neonTop} />
+          {showHeader && <View style={styles.neonTop} />}
 
           {showHeader && (
             <View style={styles.header}>

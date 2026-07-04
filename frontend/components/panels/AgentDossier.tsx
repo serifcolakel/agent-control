@@ -186,9 +186,6 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
 
   return (
     <View style={styles.container}>
-      {/* ── Neon top bar ── */}
-      <View style={styles.neonTop} />
-
       {/* ── HEADER ── */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
