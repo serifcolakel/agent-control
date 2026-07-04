@@ -235,16 +235,18 @@ export default function PromptEditorModal({ data, onClose }: Props) {
         <View style={styles.gridRow}>
           {!data.onSave && (
             <View style={styles.colLeft}>
-              <Text style={styles.ctrlLabel}>EXISTING PROMPT FILES</Text>
-              <Text style={styles.ctrlMini}>Select a prompt to load into the editor.</Text>
-              <AgentLibraryList
-                agents={agents}
-                selectedAgent={selectedAgent}
-                selectedLibIdx={selectedLibIdx}
-                promptLibrary={promptLibrary}
-                onSelectAgent={setSelectedAgent}
-                onSelectLibrary={loadLibraryItem}
-              />
+              <ScrollView contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+                <Text style={styles.ctrlLabel}>EXISTING PROMPT FILES</Text>
+                <Text style={styles.ctrlMini}>Select a prompt to load into the editor.</Text>
+                <AgentLibraryList
+                  agents={agents}
+                  selectedAgent={selectedAgent}
+                  selectedLibIdx={selectedLibIdx}
+                  promptLibrary={promptLibrary}
+                  onSelectAgent={setSelectedAgent}
+                  onSelectLibrary={loadLibraryItem}
+                />
+              </ScrollView>
             </View>
           )}
 
@@ -527,7 +529,7 @@ function SuggestionsColumn({
           <Text style={styles.fieldHelp}>Sent as system instruction to AI improvement call.</Text>
         </>
       ) : (
-        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
         <Text style={styles.ctrlLabel}>SUGGESTIONS POOL</Text>
         <Text style={styles.ctrlMini}>Select a suggestion, edit text, save or improve with AI.</Text>
 
@@ -590,11 +592,11 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 40 },
   gridRow: { flex: 1, minHeight: 0, flexDirection: "row" },
   mobileSection: { padding: 6 },
-  colLeft: { width: 220, borderRightWidth: 1, borderRightColor: "rgba(255,255,255,0.06)", padding: 10 },
-  colMid: { flex: 1, padding: 10, paddingBottom: 0 },
-  colMidMobile: { padding: 10, paddingBottom: 0 },
-  colRight: { width: "100%", maxWidth: 300, padding: 10, borderLeftWidth: 1, borderLeftColor: "rgba(255,255,255,0.06)" },
-  colRightMobile: { width: "100%", padding: 10 },
+  colLeft: { width: 300, borderRightWidth: 1, borderRightColor: "rgba(255,255,255,0.06)", padding: 10, gap: 8 },
+  colMid: { flex: 1, padding: 10, gap: 10, paddingBottom: 0 },
+  colMidMobile: { width: "100%", padding: 10, gap: 8, paddingBottom: 0 },
+  colRight: { width: "100%", maxWidth: 300, padding: 10, gap: 8, borderLeftWidth: 1, borderLeftColor: "rgba(255,255,255,0.06)" },
+  colRightMobile: { width: "100%", padding: 10, gap: 8 },
   ctrlLabel: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, textTransform: "uppercase", letterSpacing: 0.12, marginBottom: 4 },
   ctrlMini: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, marginBottom: 6, lineHeight: 16 },
   list: { flex: 1 },
