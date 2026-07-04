@@ -4,6 +4,20 @@ import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import { getItem, saveItem } from "@/utils/storage";
 import { t, setLocale as setI18nLocale } from "@/i18n";
+import {
+  GlobeIcon,
+  HamburgerIcon,
+  PlusIcon,
+  GearIcon,
+  EditIcon,
+  GitProjectsIcon,
+  LightningIcon,
+  ResetIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  InfoBadge,
+  CrossIcon,
+} from "@/components/icons/Icons";
 
 export default function Header() {
   const { width } = useWindowDimensions();
@@ -74,7 +88,7 @@ export default function Header() {
         <View style={styles.actionsRow}>
           {/* Language toggle */}
           <Pressable style={styles.langBtn} onPress={toggleLanguage}>
-            <Text style={[styles.langIcon, { fontSize: 12, color: "#A5ABB8" }]}>🌐</Text>
+            <GlobeIcon size={10} color="#A5ABB8" />
             <Text style={styles.langText}>{lang.toUpperCase()}</Text>
           </Pressable>
 
@@ -84,7 +98,7 @@ export default function Header() {
               style={[styles.menuBtn, dropdownOpen && styles.menuBtnActive]}
               onPress={() => setDropdownOpen((v) => !v)}
             >
-              <Text style={styles.menuLines}>☰</Text>
+                <HamburgerIcon size={10} color="#81ECFF" />
               <Text style={styles.menuBtnText}>{t("header.consoleMenu")} ▾</Text>
             </Pressable>
 
@@ -93,22 +107,22 @@ export default function Header() {
                 {/* Backdrop to close */}
                 <Pressable style={styles.dropdownBackdrop} onPress={() => setDropdownOpen(false)} />
                 <View style={styles.dropdown}>
-                  <DropdownItem icon="＋" label={t("header.controlPlane")} onPress={() => handleMenuSelect("control-plane")} />
-                  <DropdownItem icon="⚙" label={t("header.configure")} onPress={() => handleMenuSelect("settings")} />
-                  <DropdownItem icon="✏" label={t("header.promptEditor")} onPress={() => handleMenuSelect("prompt-editor")} />
-                  <DropdownItem icon="⊞" label={t("header.gitProjects")} onPress={() => handleMenuSelect("git-projects")} />
-                  <DropdownItem icon="⚡" label="⚡ Hooks" onPress={() => handleMenuSelect("hooks")} />
+                  <DropdownItem icon={<PlusIcon size={10} />} label={t("header.controlPlane")} onPress={() => handleMenuSelect("control-plane")} tip />
+                  <DropdownItem icon={<GearIcon size={10} />} label={t("header.configure")} onPress={() => handleMenuSelect("settings")} tip />
+                  <DropdownItem icon={<EditIcon size={10} />} label={t("header.promptEditor")} onPress={() => handleMenuSelect("prompt-editor")} tip />
+                  <DropdownItem icon={<GitProjectsIcon size={10} />} label={t("header.gitProjects")} onPress={() => handleMenuSelect("git-projects")} tip />
+                  <DropdownItem icon={<LightningIcon size={10} />} label="⚡ Hooks" onPress={() => handleMenuSelect("hooks")} />
                   <View style={styles.dropdownDivider} />
-                  <DropdownItem icon="↺" label={t("header.reset")} onPress={handleResetDashboard} />
+                  <DropdownItem icon={<ResetIcon size={10} />} label={t("header.reset")} onPress={handleResetDashboard} />
                   <View style={styles.dropdownDivider} />
                   <DropdownItem
-                    icon="◁"
+                    icon={<ChevronLeftIcon size={10} />}
                     label={t("header.leftPanel")}
                     onPress={() => { setDropdownOpen(false); toggleSidebar(); }}
                     active={sidebarOpen}
                   />
                   <DropdownItem
-                    icon="▷"
+                    icon={<ChevronRightIcon size={10} />}
                     label={t("header.rightPanel")}
                     onPress={() => { setDropdownOpen(false); toggleRightSidebar(); }}
                     active={rightSidebarOpen}
@@ -141,12 +155,14 @@ function DropdownItem({
   onPress,
   danger = false,
   active = false,
+  tip = false,
 }: {
-  icon: string;
+  icon: React.ReactNode;
   label: string;
   onPress: () => void;
   danger?: boolean;
   active?: boolean;
+  tip?: boolean;
 }) {
   return (
     <Pressable
@@ -157,12 +173,17 @@ function DropdownItem({
       ]}
       onPress={onPress}
     >
-      <Text style={[styles.dropdownIcon, danger && styles.dropdownIconDanger, active && styles.dropdownIconActive]}>
+      <View style={[styles.dropdownIcon, danger && styles.dropdownIconDanger, active && styles.dropdownIconActive]}>
         {icon}
-      </Text>
+      </View>
       <Text style={[styles.dropdownText, danger && styles.dropdownTextDanger, active && styles.dropdownTextActive]}>
         {label}
       </Text>
+      {tip && (
+        <View style={styles.infoTipWrap}>
+          <InfoBadge size={12} />
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -258,9 +279,6 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.1)",
     backgroundColor: "transparent",
   },
-  langIcon: {
-    fontSize: 12,
-  },
   langText: {
     fontSize: 10,
     fontWeight: "700",
@@ -285,10 +303,6 @@ const styles = StyleSheet.create({
   menuBtnActive: {
     backgroundColor: "rgba(129, 236, 255, 0.12)",
     borderColor: "rgba(129, 236, 255, 0.4)",
-  },
-  menuLines: {
-    fontSize: 10,
-    color: "#81ECFF",
   },
   menuBtnText: {
     color: "#A5ABB8",
@@ -338,11 +352,10 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.06)",
   },
   dropdownIcon: {
-    fontSize: 11,
-    color: "#81ECFF",
     width: 16,
-    textAlign: "center",
-    lineHeight: 16,
+    height: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
   dropdownIconDanger: {
     color: "#FF716C",
@@ -362,6 +375,10 @@ const styles = StyleSheet.create({
   },
   dropdownTextActive: {
     color: "#81ECFF",
+  },
+  infoTipWrap: {
+    marginLeft: "auto" as any,
+    opacity: 0.5,
   },
   dropdownDivider: {
     height: 1,
