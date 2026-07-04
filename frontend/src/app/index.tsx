@@ -780,16 +780,19 @@ export default function Dashboard() {
                     const color = a.color || Color.accent;
 
                     let statusLabel = "STANDBY";
-                    let badgeColor: string = Color.warning;
+                    let badgeColor: string = Color.textMuted;
                     if (!isActive) {
                       statusLabel = "OFFLINE";
                       badgeColor = Color.error;
-                    } else if (status === "working") {
+                    } else if (status === "working" || status === "executing") {
                       statusLabel = "WORKING";
-                      badgeColor = Color.success;
+                      badgeColor = Color.accent;
                     } else if (status === "blocked") {
                       statusLabel = "BLOCKED";
-                      badgeColor = Color.error;
+                      badgeColor = "#f4a261";
+                    } else if (isActive) {
+                      statusLabel = "STANDBY";
+                      badgeColor = Color.textMuted;
                     }
 
                     const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(
@@ -797,12 +800,16 @@ export default function Dashboard() {
                     )}&backgroundColor=0a1520&radius=4&size=48`;
 
                     return (
-                      <Pressable
-                        key={a.id}
-                        className={`agent-card ${status === "blocked" ? "blocked" : ""}`}
-                        style={styles.agentCard}
-                        onPress={() => openModal(ModalType.AgentDossier, { id: a.id })}
-                      >
+                        <Pressable
+                          key={a.id}
+                          className={`agent-card ${status === "blocked" ? "blocked" : ""}`}
+                          style={({ hovered }) => [
+                            styles.agentCard,
+                            hovered && styles.agentCardHovered,
+                            status === "blocked" && styles.agentCardBlocked,
+                          ] as any}
+                          onPress={() => openModal(ModalType.AgentDossier, { id: a.id })}
+                        >
                         <View className="desk-badge" style={styles.deskBadge}>
                           <Text style={styles.deskBadgeText}>D{idx + 1}</Text>
                         </View>
@@ -988,11 +995,11 @@ const styles = StyleSheet.create({
   },
   sidebarSection: {
     paddingHorizontal: 16,
-    paddingVertical: 18,
+    paddingVertical: 14,
   },
   sidebarSectionAlt: {
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 12,
   },
   githubProfile: {
     flexDirection: "row",
@@ -1123,18 +1130,18 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   procName: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontFamily: FontFamily.mono,
     color: Color.textTertiary,
   },
   procCpu: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontFamily: FontFamily.mono,
     color: Color.textMuted,
     marginTop: 2,
   },
   procBadge: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontFamily: FontFamily.display,
     fontWeight: "700",
     letterSpacing: 0.5,
@@ -1253,7 +1260,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontWeight: "700",
     letterSpacing: 1.8,
     textTransform: "uppercase",
@@ -1264,10 +1271,10 @@ const styles = StyleSheet.create({
   sectionLabelIcon: {
     color: Color.accent,
     flexShrink: 0,
-    fontSize: font.sm,
+    fontSize: font.xs,
   },
   sectionLabelTitle: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontWeight: "700",
     color: Color.textMuted,
     textTransform: "uppercase",
@@ -1276,7 +1283,7 @@ const styles = StyleSheet.create({
   },
   sectionLabelBadge: {
     marginLeft: "auto" as any,
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.accent,
     fontFamily: FontFamily.mono,
     backgroundColor: "rgba(129, 236, 255, 0.1)",
@@ -1319,7 +1326,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.sans,
   },
   sessionId: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textMuted,
     fontFamily: FontFamily.mono,
     marginTop: 2,
@@ -1330,7 +1337,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   sessionMetaText: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textMuted,
     fontFamily: FontFamily.mono,
   },
@@ -1472,14 +1479,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   logTitleText: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontWeight: "700",
     letterSpacing: 1.5,
     color: Color.textMuted,
     fontFamily: FontFamily.display,
   },
   logCountText: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textMuted,
     fontFamily: FontFamily.mono,
     fontWeight: "400",
@@ -1521,7 +1528,7 @@ const styles = StyleSheet.create({
     boxShadow: "0px 0px 8px rgba(99, 179, 237, 0.15)" as any,
   },
   filterPillText: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontWeight: "700",
     color: Color.textMuted,
     fontFamily: FontFamily.mono,
@@ -1531,7 +1538,7 @@ const styles = StyleSheet.create({
     backgroundColor: Color.elevated,
     paddingHorizontal: 10,
     paddingVertical: 3,
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textTertiary,
     fontFamily: FontFamily.mono,
     width: 140,
@@ -1541,38 +1548,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     fontFamily: FontFamily.mono,
-    fontSize: font.sm,
+    fontSize: font.xs,
   },
   logRow: {
     flexDirection: "row",
-    gap: 12,
-    paddingVertical: 3,
+    gap: 8,
+    paddingVertical: 2,
     alignItems: "baseline",
   },
   logTs: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textMuted,
     opacity: 0.5,
     fontFamily: FontFamily.mono,
     flexShrink: 0,
+    width: 50,
   },
   logTag: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontFamily: FontFamily.mono,
     fontWeight: "700",
     flexShrink: 0,
-    width: 100,
+    width: 90,
   },
   logAgentName: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontFamily: FontFamily.mono,
     fontWeight: "600",
-    width: 70,
+    width: 160,
     flexShrink: 0,
     opacity: 0.7,
   },
   logMsg: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textTertiary,
     fontFamily: FontFamily.mono,
     flex: 1,
@@ -1618,6 +1626,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.05)",
   },
+  agentCardHovered: {
+    backgroundColor: "#222D3B",
+    borderColor: "rgba(129, 236, 255, 0.18)",
+    boxShadow: "0px 0px 12px rgba(129, 236, 255, 0.08)" as any,
+  },
+  agentCardBlocked: {
+    borderColor: "rgba(244, 162, 97, 0.4)" as any,
+  },
   deskBadge: {
     position: "absolute",
     top: 0,
@@ -1626,23 +1642,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     fontFamily: FontFamily.mono,
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textMuted,
   },
   deskBadgeText: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textMuted,
     fontFamily: FontFamily.mono,
     fontWeight: "700",
   },
   cardInner: {
-    padding: 14,
+    padding: 12,
   },
   cardTop: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   cardAvatar: {
     width: 36,
@@ -1654,13 +1670,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   cardName: {
-    fontSize: font.base,
+    fontSize: font.sm,
     fontWeight: "700",
     color: Color.text,
     fontFamily: FontFamily.display,
   },
   cardRole: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textMuted,
     fontFamily: FontFamily.sans,
     marginTop: 1,
@@ -1673,7 +1689,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   cardBadgeText: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontWeight: "700",
     letterSpacing: 0.6,
     textTransform: "uppercase",
@@ -1684,9 +1700,9 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   cardTaskText: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     color: Color.textTertiary,
-    lineHeight: 15,
+    lineHeight: 14,
     fontFamily: FontFamily.sans,
   },
   cardArrow: {
@@ -1704,7 +1720,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardFileText: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontFamily: FontFamily.mono,
     color: "rgba(129, 236, 255, 0.6)",
   },
@@ -1718,7 +1734,7 @@ const styles = StyleSheet.create({
     borderTopColor: "rgba(255, 255, 255, 0.04)",
   },
   iconStat: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontFamily: FontFamily.mono,
     color: Color.textMuted,
     letterSpacing: 0.6,
@@ -1731,7 +1747,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   cardMetaText: {
-    fontSize: font.sm,
+    fontSize: font.xs,
     fontFamily: FontFamily.mono,
     color: Color.textMuted,
   },
@@ -1751,7 +1767,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 20,
     fontFamily: FontFamily.mono,
-    fontSize: font.sm,
+    fontSize: font.xs,
     minHeight: 32,
   },
   footerMobile: {

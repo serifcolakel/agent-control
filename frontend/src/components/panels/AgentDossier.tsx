@@ -182,7 +182,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
   const isBlocked = status === "blocked";
   const tasksDone = (state?.history || []).length;
   const taskHeader = state?.task_id ? ` · ${state.task_id}` : "";
-  const uidStr = `IDENT_UID: ${resolvedAgentId.replace(/-/g, "").slice(0, 10).toUpperCase()}-SYS-V6`;
+  const uidStr = `IDENT_UID: ${resolvedAgentId.replace(/-/g, "").slice(0, 10).toUpperCase()}-SYS-V6${state?.task_id ? ` · ${state.task_id}` : ""}${state?.task ? ` · ${String(state.task).slice(0, 80)}` : ""}`;
 
   const logs = (state?.logs || []);
   const timelineEntries = (state?.history || []).slice(-10).reverse();
@@ -265,10 +265,12 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                         }]} />
                         <View style={styles.tlCard}>
                           <Text style={styles.tlId} numberOfLines={1}>{entry as string}</Text>
-                          <Text style={styles.tlStatus}>
-                            <View style={[styles.tlDotInline, { backgroundColor: isInProgress ? Color.warning : Color.accent }]} />
-                            {" "}{isInProgress ? "IN PROGRESS" : isErr ? "ERROR" : "COMPLETED"}
-                          </Text>
+                          <View style={styles.tlStatusRow}>
+                            <View style={[styles.tlDotSmall, { backgroundColor: isInProgress ? Color.warning : Color.accent }]} />
+                            <Text style={[styles.tlStatusText, { color: isInProgress ? Color.warning : isErr ? Color.error : Color.accent }]}>
+                              {isInProgress ? "IN PROGRESS" : isErr ? "ERROR" : "COMPLETED"}
+                            </Text>
+                          </View>
                         </View>
                       </View>
                     );
@@ -707,20 +709,24 @@ const styles = StyleSheet.create({
     color: Color.accent,
     fontFamily: FontFamily.mono,
     fontWeight: "600",
-    marginBottom: 2,
+    marginBottom: 4,
   },
-  tlStatus: {
-    fontSize: font.xs,
-    color: Color.textMuted,
-    fontFamily: FontFamily.mono,
+  tlStatusRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 4,
   },
-  tlDotInline: {
+  tlDotSmall: {
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    display: "flex",
+    flexShrink: 0,
+  },
+  tlStatusText: {
+    fontSize: font.xs,
+    fontWeight: "700",
+    fontFamily: FontFamily.mono,
+    letterSpacing: 0.6,
   },
 
   // ── terminal ──────────────────────────────────
@@ -780,7 +786,6 @@ const styles = StyleSheet.create({
   },
   runHistList: {
     flex: 1,
-    maxHeight: 200,
     backgroundColor: "rgba(0,0,0,0.2)",
   },
   runItem: {
