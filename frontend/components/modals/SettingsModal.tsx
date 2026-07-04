@@ -257,9 +257,25 @@ export default function SettingsModal({ onClose }: Props) {
             <Text style={styles.label}>Runtime Settings</Text>
             <InfoBadge size={10} />
           </View>
-          <Text style={styles.desc}>
-            Only the following core settings are used internally by the system:
-          </Text>
+          <View style={styles.desc}>
+            <Text style={styles.descText}>Only the following core settings are used internally by the system:</Text>
+            <Text style={styles.descListItem}>
+              • <Text style={styles.descCode}>TARGET_REPO_DIR</Text>: Determines the working directory for agents.
+            </Text>
+            <Text style={styles.descListItem}>
+              • <Text style={styles.descCode}>TELEGRAM_*</Text>: Used for sending status notifications to Telegram.
+            </Text>
+            <Text style={styles.descListItem}>
+              • <Text style={styles.descCode}>OPENROUTER_API_KEY</Text>: Used by the Prompt Editor to improve prompts via AI.
+            </Text>
+            <Text style={styles.descListItem}>
+              • <Text style={styles.descCode}>AGENT_SKIP_PERMISSIONS</Text>: System flag for CLI permission bypasses.
+            </Text>
+            <Text style={styles.descText}>
+              All other keys added here are strictly used for overriding {'{{X_KEY}}'} template variables in your prompts.
+              <Text style={{ fontWeight: "700" }}> Note:</Text> No application-level integration is required or provided for external tools like Linear or GitHub. Your selected CLI agents must handle their own authentication and integration; these settings simply inject the plain text values into the prompt sent to the CLI.
+            </Text>
+          </View>
           <View style={styles.kvList}>
             {settingsRows.map((row) => (
               <View key={row.id} style={styles.kvRow}>
@@ -532,11 +548,27 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
   },
   desc: {
+    marginBottom: 8,
+  },
+  descText: {
     fontSize: 9.5,
     fontFamily: "JetBrains Mono",
     color: "#6F7682",
-    marginBottom: 8,
     lineHeight: 14,
+    marginBottom: 4,
+  },
+  descListItem: {
+    fontSize: 9.5,
+    fontFamily: "JetBrains Mono",
+    color: "#6F7682",
+    lineHeight: 14,
+    marginBottom: 3,
+    paddingLeft: 8,
+  },
+  descCode: {
+    fontFamily: "JetBrains Mono",
+    color: "#81ECFF",
+    fontSize: 9.5,
   },
   kvList: {
     borderWidth: 1,
