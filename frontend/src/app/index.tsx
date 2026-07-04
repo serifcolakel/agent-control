@@ -967,7 +967,7 @@ const styles = StyleSheet.create({
   layoutRow: {
     flexDirection: "row",
     flex: 1,
-    overflow: "hidden",
+    overflow: "visible",
   },
   layoutCol: {
     flexDirection: "column",
@@ -1386,7 +1386,8 @@ const styles = StyleSheet.create({
   sceneArea: {
     flex: 1,
     position: "relative",
-    overflow: "hidden",
+    zIndex: 10,
+    overflow: "visible",
   },
   sysActiveBadge: {
     position: "absolute",

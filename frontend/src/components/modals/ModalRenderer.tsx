@@ -90,34 +90,30 @@ export default function ModalRenderer() {
 
   if (modalStack.length === 0) return null;
 
-  const bottom = modalStack[0];
-  const BottomContent = MODALS[bottom.modal];
-  if (!BottomContent) return null;
-
-  const overlays = modalStack.slice(1);
-
   return (
-    <Modal
-      visible
-      title={t(MODAL_TITLE_KEYS[bottom.modal] || "modal." + bottom.modal)}
-      onClose={closeModal}
-      showHeader={bottom.modal !== ModalType.AgentDossier}
-      size={getModalSize(bottom.modal)}
-      overlay={
-        overlays.length > 0 ? (
-          <>
-            {overlays.map((entry, i) => {
-              const OverlayContent = MODALS[entry.modal];
-              if (!OverlayContent) return null;
-              return (
-                <OverlayContent key={entry.modal + "-" + i} data={entry.data} onClose={closeModal} />
-              );
-            })}
-          </>
-        ) : undefined
-      }
-    >
-      <BottomContent data={bottom.data} onClose={closeModal} />
-    </Modal>
+    <>
+      {modalStack.map((entry, i) => {
+        const isTop = i === modalStack.length - 1;
+        const Content = MODALS[entry.modal];
+        if (!Content) return null;
+
+        if (entry.modal === ModalType.LeftPanel || entry.modal === ModalType.RightPanel) {
+          return <Content key={entry.modal + "-" + i} data={entry.data} onClose={closeModal} />;
+        }
+
+        return (
+          <Modal
+            key={entry.modal + "-" + i}
+            visible
+            title={t(MODAL_TITLE_KEYS[entry.modal] || "modal." + entry.modal)}
+            onClose={closeModal}
+            showHeader={entry.modal !== ModalType.AgentDossier}
+            size={getModalSize(entry.modal)}
+          >
+            <Content data={entry.data} onClose={closeModal} />
+          </Modal>
+        );
+      })}
+    </>
   );
 }

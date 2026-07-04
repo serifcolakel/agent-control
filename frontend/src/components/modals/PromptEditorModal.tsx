@@ -13,6 +13,7 @@ import { LightningIcon, DocumentIcon } from "@/components/icons/Icons";
 import {
   getAgentPrompt,
   setAgentPrompt,
+  setAgentDocs,
   getAgentPromptPreview,
   getPrompts,
 } from "@/services/api";
@@ -184,6 +185,9 @@ export default function PromptEditorModal({ data, onClose }: Props) {
   const handleApply = async () => {
     if (data.onSave) {
       (data.onSave as (text: string) => void)(promptText);
+      if (data.id && data.path === "AGENTS.md") {
+        try { await (setAgentDocs as any)(data.id, promptText); } catch {}
+      }
       onClose();
       return;
     }

@@ -36,9 +36,13 @@ export const useUiStore = create<UiStore>((set) => ({
         return { modalStack: [...s.modalStack, { modal, data }] };
       }
       if (s.modalStack.length > 0) {
-        const newStack = [...s.modalStack];
-        newStack[newStack.length - 1] = { modal, data };
-        return { modalStack: newStack };
+        const top = s.modalStack[s.modalStack.length - 1];
+        if (top.modal === modal) {
+          const newStack = [...s.modalStack];
+          newStack[newStack.length - 1] = { modal, data };
+          return { modalStack: newStack };
+        }
+        return { modalStack: [...s.modalStack, { modal, data }] };
       }
       return { modalStack: [{ modal, data }] };
     }),

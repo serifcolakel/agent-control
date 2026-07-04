@@ -47,10 +47,11 @@ export default function DeskGrid() {
           <Pressable
             key={agent.id}
             className="desk-3d"
-            style={[
+            style={({ hovered }) => [
               styles.deskCard,
+              hovered && { zIndex: 100 },
               { animationDelay } as any,
-            ]}
+            ] as any}
             onPress={() => openModal(ModalType.AgentDossier, { id: agent.id })}
             onPointerEnter={Platform.OS === "web" ? () => handlePointerEnter(agent.id) : undefined}
             onPointerLeave={Platform.OS === "web" ? handlePointerLeave : undefined}
@@ -193,6 +194,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     position: "relative",
     zIndex: 5,
+    overflow: "visible",
   },
   deskCardSelected: {
     backgroundColor: "rgba(129, 236, 255, 0.03)",

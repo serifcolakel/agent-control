@@ -961,6 +961,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
               openModal(ModalType.PromptEditor, {
                 text: agentDocs,
                 path: "AGENTS.md",
+                id: selectedId,
                 onSave: (val: string) => setAgentDocs_(val),
               })
             }
@@ -991,6 +992,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
               openModal(ModalType.PromptEditor, {
                 text: promptInstruction,
                 path: "Prompt Instruction",
+                id: selectedId,
                 onSave: (val: string) => setPromptInstruction(val),
               })
             }

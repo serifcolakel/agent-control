@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
+import React, { useState, useCallback } from "react";
+import { View, Text, StyleSheet, Modal, Pressable } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
 import { InfoBadge } from "@/components/icons/Icons";
 
@@ -10,63 +10,56 @@ interface InfoTipProps {
 
 export default function InfoTip({ text }: InfoTipProps) {
   const [visible, setVisible] = useState(false);
+  const [pos, setPos] = useState({ x: 10, y: 60 });
+
+  const show = useCallback((e: any) => {
+    try {
+      const pageX = e?.nativeEvent?.pageX ?? e?.pageX ?? 10;
+      const pageY = e?.nativeEvent?.pageY ?? e?.pageY ?? 60;
+      setPos({ x: pageX - 10, y: pageY + 20 });
+    } catch {
+      setPos({ x: 10, y: 60 });
+    }
+    setVisible(true);
+  }, []);
 
   return (
-    <View style={styles.container}>
-      <Pressable
-        style={styles.badge}
-        onPress={() => setVisible(!visible)}
-        hitSlop={6}
-      >
+    <>
+      <View style={styles.container} onPointerEnter={show}>
         <InfoBadge size={12} />
-      </Pressable>
+      </View>
       {visible && (
-        <View style={styles.tipBox}>
-          <Text style={styles.tipText}>{text}</Text>
-        </View>
+        <Modal transparent visible onRequestClose={() => setVisible(false)}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setVisible(false)}>
+            <View style={[styles.tipBox, { left: pos.x, top: pos.y }]}>
+              <Text style={styles.tipText}>{text}</Text>
+            </View>
+          </Pressable>
+        </Modal>
       )}
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    position: "relative",
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    zIndex: 9999,
-  },
-  badge: {
     marginLeft: 6,
-    paddingHorizontal: Spacing.one,
-    paddingVertical: Spacing.half,
-  },
-  badgeText: {
-    fontSize: font.sm,
-    color: Color.accent,
-    opacity: 0.8,
-    fontFamily: FontFamily.mono,
+    cursor: "pointer",
   },
   tipBox: {
     position: "absolute",
-    top: 20,
-    left: 0,
-    width: 250,
-    backgroundColor: Color.bg,
+    width: 280,
+    backgroundColor: "#1D2634",
     borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.4)",
-    borderRadius: 6,
-    padding: 10,
-    zIndex: 99999,
-    ...({
-      boxShadow: "0px 6px 20px rgba(0, 0, 0, 0.6)",
-    } as any),
+    borderColor: "rgba(129, 236, 255, 0.5)",
+    borderRadius: 8,
+    padding: 12,
+    zIndex: 9999999,
   },
   tipText: {
     fontSize: font.xs,
-    color: Color.textTertiary,
+    color: Color.text,
     fontFamily: FontFamily.sans,
-    lineHeight: font.xs * 1.4,
+    lineHeight: font.xs * 1.5,
   },
 });
