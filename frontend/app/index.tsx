@@ -845,8 +845,7 @@ export default function Dashboard() {
       </View>
 
       {/* FOOTER */}
-      {isDesktop && (
-        <View className="app-footer" style={styles.footer}>
+      <View className="app-footer" style={[styles.footer, isMobile && styles.footerMobile]}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 20 }}>
             <View style={styles.footerStat}>
               <Text style={styles.footerLabel}>HEALTH:</Text>
@@ -896,7 +895,6 @@ export default function Dashboard() {
             </View>
           </View>
         </View>
-      )}
 
       {/* Modals are rendered via ModalRenderer in _layout.tsx */}
     </SafeAreaView>
@@ -1710,6 +1708,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     fontFamily: "JetBrains Mono",
     fontSize: 9,
+  },
+  footerMobile: {
+    height: 56,
+    flexWrap: "wrap",
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   footerStat: {
     flexDirection: "row",
