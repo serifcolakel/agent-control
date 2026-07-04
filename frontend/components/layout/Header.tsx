@@ -78,9 +78,8 @@ export default function Header() {
         <Text style={styles.brandName}>AGENT CONTROL</Text>
         <View style={styles.brandSep} />
         <Text style={styles.brandSub}>
-          {t("header.operationsConsole")}
+          {t("header.operationsConsole")} v0.1
         </Text>
-        <Text style={styles.version}>v0.1</Text>
       </View>
 
       {/* Right actions */}
@@ -248,16 +247,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     textTransform: "uppercase",
     fontFamily: "Space Grotesk",
-  },
-  version: {
-    opacity: 0.5,
-    fontSize: 9,
-    fontFamily: "Space Grotesk",
-    color: "#6F7682",
-    fontWeight: "600",
-    marginLeft: 4,
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
   },
   actions: {
     position: "relative",

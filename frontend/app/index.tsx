@@ -398,7 +398,11 @@ export default function Dashboard() {
                 showsVerticalScrollIndicator={false}
               >
                 {/* GitHub Authentication */}
-                <View style={[styles.sidebarSection, styles.sidebarSectionAlt]}>
+                <View style={styles.sectionLabel}>
+                  <GlobeIcon size={12} />
+                  <Text style={styles.sectionLabelTitle}>Authentication</Text>
+                </View>
+                <View style={styles.sidebarSectionAlt}>
                   {ghUser ? (
                     <View style={styles.githubProfile}>
                       <Image source={{ uri: ghUser.avatar || "https://github.com/identicons/git.png" }} style={styles.githubAvatar} />
@@ -412,6 +416,7 @@ export default function Dashboard() {
                     </View>
                   ) : (
                     <Pressable style={styles.githubLoginBtn} onPress={handleGithubLogin}>
+                      <GlobeIcon size={10} color="#A5ABB8" />
                       <Text style={styles.githubLoginText}>Login with GitHub</Text>
                     </Pressable>
                   )}
@@ -649,7 +654,7 @@ export default function Dashboard() {
                     <View className="log-title" style={styles.logTitle}>
                       <Text style={{ color: "#81ECFF", marginRight: 6 }}>⚡</Text>
                       <Text style={styles.logTitleText}>Event Log</Text>
-                      <Text style={styles.logCountText}>{filteredLogs.length}</Text>
+                      <Text style={styles.logCountText}>{filteredLogs.length} events</Text>
                     </View>
                     <View className="log-controls" style={styles.logControls}>
                       <Pressable
@@ -743,7 +748,7 @@ export default function Dashboard() {
                 <View className="agent-panel-header" style={styles.rightSidebarHeader}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <LightningIcon size={12} />
-                    <Text style={styles.rightSidebarTitle}>AGENT STATE</Text>
+                    <Text style={styles.rightSidebarTitle}>Agent State</Text>
                   </View>
                   <Text style={styles.rightSidebarActiveCount}>
                     <Text style={{ color: "#81ECFF" }}>{activeCount}</Text> active
@@ -845,10 +850,26 @@ export default function Dashboard() {
         <View className="app-footer" style={styles.footer}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 20 }}>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>HEALTH:</Text>
+              <Text style={styles.footerLabel}>HEALTH :</Text>
               <Text style={[styles.footerVal, health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow]}>
-                {health}
+                {health.toLowerCase()}
               </Text>
+            </View>
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>ACTIVE :</Text>
+              <Text style={[styles.footerVal, styles.footerValCyan]}>{activeCount}</Text>
+            </View>
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>WORKING :</Text>
+              <Text style={[styles.footerVal, styles.footerValWhite]}>{workingCount}</Text>
+            </View>
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>BLOCKED :</Text>
+              <Text style={[styles.footerVal, styles.footerValWhite]}>{blockedCount}</Text>
+            </View>
+            <View style={styles.footerStat}>
+              <Text style={styles.footerLabel}>EVENTS :</Text>
+              <Text style={[styles.footerVal, styles.footerValCyan]}>{eventsCount}</Text>
             </View>
             <View style={styles.footerStat}>
               <Text style={styles.footerLabel}>ACTIVE:</Text>
@@ -869,24 +890,24 @@ export default function Dashboard() {
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>THREAT:</Text>
+              <Text style={styles.footerLabel}>THREAT :</Text>
               <View style={styles.threatBars}>
                 <View style={[styles.threatBar, styles.threatBarOn, threatLevel === "CRITICAL" && { backgroundColor: "#FF716C" }]} />
                 <View style={[styles.threatBar, threatLevel === "CRITICAL" ? [styles.threatBarOn, { backgroundColor: "#FF716C" }] : styles.threatBarOff]} />
                 <View style={[styles.threatBar, styles.threatBarOff]} />
               </View>
               <Text style={[styles.footerVal, threatLevel === "CRITICAL" ? styles.footerValRed : styles.footerValGreen]}>
-                {threatLevel}
+                {threatLevel.toLowerCase()}
               </Text>
             </View>
             <View style={styles.footerSep} />
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>CONTACT:</Text>
+              <Text style={styles.footerLabel}>CONTACT :</Text>
               <Text style={[styles.footerVal, styles.footerValWhite]}>serifcolakel0@gmail.com</Text>
             </View>
             <View style={styles.footerSep} />
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>UTC:</Text>
+              <Text style={styles.footerLabel}>UTC :</Text>
               <Text style={[styles.footerVal, styles.footerValWhite]}>{utcTime || "00:00:00"}</Text>
             </View>
           </View>
