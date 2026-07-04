@@ -444,10 +444,10 @@ export default function Dashboard() {
 
                   <View style={[styles.monitorRow, { marginTop: 8 }]}>
                     <Text style={styles.monitorKey}>CPU</Text>
-                    <Text style={[styles.monitorValue, { color: "#10B981" }]}>{sysInfo?.cpu_pct || 0}%</Text>
+                    <Text style={[styles.monitorValue, { color: "#10B981" }]}>{(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%</Text>
                   </View>
                   <View style={styles.barTrack}>
-                    <View style={[styles.barFill, { width: `${sysInfo?.cpu_pct || 0}%`, backgroundColor: "#10B981" }]} />
+                    <View style={[styles.barFill, { width: (Number(sysInfo?.cpu_pct) || 0).toFixed(1) + "%" as any, backgroundColor: "#10B981" }]} />
                   </View>
                 </View>
 
@@ -473,7 +473,7 @@ export default function Dashboard() {
                           <View className="proc-info" style={styles.procInfo}>
                             <Text className="proc-name" style={styles.procName} numberOfLines={1}>{proc.cmd}</Text>
                             <Text className="proc-cpu" style={styles.procCpu}>
-                              PID:{proc.pid} · CPU:{proc.cpu}% · MEM:{proc.mem}%
+                              PID:{proc.pid} · CPU:{(Number(proc.cpu) || 0).toFixed(1)}% · MEM:{(Number(proc.mem) || 0).toFixed(1)}%
                             </Text>
                           </View>
                           <Text className={`proc-badge ${bClass}`} style={[styles.procBadge, bClass === "active" ? styles.procBadgeActive : styles.procBadgeIdle]}>
