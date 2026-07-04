@@ -26,6 +26,15 @@ import { sseClient } from "@/services/sse";
 import { getItem } from "@/utils/storage";
 import Header from "@/components/layout/Header";
 import DeskGrid from "@/components/desks/DeskGrid";
+import {
+  ChartBarsIcon,
+  CodeBracketsIcon,
+  LightningIcon,
+  DocumentIcon,
+  ClockIcon,
+  GitBranchIcon,
+  RefreshIcon,
+} from "@/components/icons/Icons";
 import type { Agent, AgentState, SysInfo, ToolStatus, GitProject } from "@/types";
 
 type ConnStatus = "connected" | "disconnected" | "reconnecting";
@@ -409,7 +418,7 @@ export default function Dashboard() {
 
                 {/* System usage monitor */}
                 <View style={styles.sectionLabel}>
-                  <Text style={styles.sectionLabelIcon}>▤</Text>
+                  <ChartBarsIcon size={12} />
                   <Text style={styles.sectionLabelTitle}>System Monitor</Text>
                 </View>
                 <View style={styles.sidebarSection}>
@@ -432,7 +441,7 @@ export default function Dashboard() {
 
                 {/* Agent processes */}
                 <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <Text style={styles.sectionLabelIcon}>⌨</Text>
+                  <CodeBracketsIcon size={12} />
                   <Text style={styles.sectionLabelTitle}>Agent Processes</Text>
                   <View style={styles.ocIndicator} />
                 </View>
@@ -469,7 +478,7 @@ export default function Dashboard() {
 
                 {/* Native Services launchd list */}
                 <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <Text style={styles.sectionLabelIcon}>⚡</Text>
+                  <LightningIcon size={12} />
                   <Text style={styles.sectionLabelTitle}>Native Services</Text>
                 </View>
                 <View style={styles.sidebarSection}>
@@ -498,10 +507,10 @@ export default function Dashboard() {
 
                 {/* CLI Tools Status */}
                 <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <Text style={styles.sectionLabelIcon}>▣</Text>
+                  <DocumentIcon size={12} />
                   <Text style={styles.sectionLabelTitle}>CLI Tools</Text>
                   <Pressable onPress={fetchSystemData} style={styles.sectionReloadBtn}>
-                    <Text style={styles.sectionReloadText}>↻</Text>
+                    <RefreshIcon size={10} />
                   </Pressable>
                 </View>
                 <View style={styles.sidebarSectionAlt}>
@@ -523,7 +532,7 @@ export default function Dashboard() {
 
                 {/* Sessions */}
                 <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <Text style={styles.sectionLabelIcon}>◷</Text>
+                  <ClockIcon size={12} />
                   <Text style={styles.sectionLabelTitle}>Sessions</Text>
                   <Text style={styles.sectionLabelBadge}>{agents.length}</Text>
                 </View>
@@ -555,7 +564,7 @@ export default function Dashboard() {
 
                 {/* Git Status */}
                 <View style={[styles.sectionLabel, { marginTop: 14 }]}>
-                  <Text style={styles.sectionLabelIcon}>◈</Text>
+                  <GitBranchIcon size={12} />
                   <Text style={styles.sectionLabelTitle}>Git Status</Text>
                 </View>
                 <View style={styles.sidebarSectionAlt}>
@@ -731,7 +740,10 @@ export default function Dashboard() {
             {isDesktop && rightSidebarOpen && (
               <View className="sidebar-right" style={[styles.rightSidebar, { width: rightWidth, minWidth: rightWidth, maxWidth: rightWidth, flexShrink: 0 }]}>
                 <View className="agent-panel-header" style={styles.rightSidebarHeader}>
-                  <Text style={styles.rightSidebarTitle}>AGENT STATE</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <LightningIcon size={12} />
+                    <Text style={styles.rightSidebarTitle}>AGENT STATE</Text>
+                  </View>
                   <Text style={styles.rightSidebarActiveCount}>
                     <Text style={{ color: "#81ECFF" }}>{activeCount}</Text> active
                   </Text>
