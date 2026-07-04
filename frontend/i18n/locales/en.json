@@ -23,7 +23,7 @@
     "status": "Status"
   },
   "modal": {
-    "settings": "Settings",
+    "settings": "CONFIGURATION",
     "secrets": "Secrets",
     "prompts": "Prompts",
     "hooks": "Hooks",

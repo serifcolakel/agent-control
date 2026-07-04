@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,341 +8,759 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
-import { getSettings, updateSettings, setApiBaseUrl } from "@/services/api";
-import { sseClient } from "@/services/sse";
-import { saveItem, getItem } from "@/utils/storage";
+import {
+  getSettings,
+  updateSettings,
+  getSecrets,
+  updateSecrets,
+  getCliTools,
+  updateCliTools,
+  getRuntimeInspector,
+  testNotification,
+} from "@/services/api";
+import type { RuntimeInspectEntry, CliTool } from "@/types";
 
 interface Props {
   data: Record<string, unknown>;
   onClose: () => void;
 }
 
+interface KvRowState {
+  id: string;
+  key: string;
+  value: string;
+  locked: boolean;
+}
+
+interface CliToolState {
+  id: string;
+  name: string;
+  defaultCommand: string;
+  modelsCommand: string;
+  changed: boolean;
+}
+
+let kvIdCounter = 0;
+function nextKvId(): string {
+  return `kv_${++kvIdCounter}`;
+}
+
+const DEFAULT_SETTINGS_KEYS = ["AGENT_SKIP_PERMISSIONS", "TARGET_REPO_DIR"];
+const DEFAULT_SECRETS_KEYS = [
+  "OPENROUTER_API_KEY",
+  "TELEGRAM_BOT_TOKEN",
+  "TELEGRAM_CHAT_ID",
+  "GITHUB_CLIENT_ID",
+  "GITHUB_CLIENT_SECRET",
+];
+
+function buildInitialKvRows(
+  values: Record<string, unknown>,
+  defaults: string[],
+): KvRowState[] {
+  const rows: KvRowState[] = [];
+  for (const k of defaults) {
+    rows.push({
+      id: nextKvId(),
+      key: k,
+      value: String(values[k] ?? ""),
+      locked: true,
+    });
+  }
+  for (const [k, v] of Object.entries(values)) {
+    if (!defaults.includes(k)) {
+      rows.push({ id: nextKvId(), key: k, value: String(v ?? ""), locked: false });
+    }
+  }
+  return rows;
+}
+
+function rowsToRecord(rows: KvRowState[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const row of rows) {
+    const k = row.key.trim();
+    if (k) out[k] = row.value;
+  }
+  return out;
+}
+
 export default function SettingsModal({ onClose }: Props) {
-  const [serverUrl, setServerUrl] = useState("http://localhost:8080");
-  const [pushEnabled, setPushEnabled] = useState(true);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [settingsRows, setSettingsRows] = useState<KvRowState[]>([]);
+  const [secretsRows, setSecretsRows] = useState<KvRowState[]>([]);
+  const [cliTools, setCliTools] = useState<CliToolState[]>([]);
+  const [inspectorData, setInspectorData] = useState<RuntimeInspectEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{
+    text: string;
+    ok: boolean;
+  } | null>(null);
 
-  // Server-side settings
-  const [targetRepoDir, setTargetRepoDir] = useState(".");
-  const [skipPermissions, setSkipPermissions] = useState("true");
+  const showStatus = (text: string, ok: boolean) => {
+    setStatusMsg({ text, ok });
+    setTimeout(() => setStatusMsg(null), 3000);
+  };
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [settings, secrets, tools, inspector] = await Promise.all([
+        getSettings().catch(() => ({ items: {} })),
+        getSecrets().catch(() => ({})),
+        getCliTools().catch(() => []),
+        getRuntimeInspector().catch(() => []),
+      ]);
+      const settingsItems = (settings as any)?.items || (settings as any) || {};
+      const secretsItems = (secrets as any)?.items || (secrets as any) || {};
+      setSettingsRows(
+        buildInitialKvRows(settingsItems, DEFAULT_SETTINGS_KEYS),
+      );
+      setSecretsRows(
+        buildInitialKvRows(secretsItems, DEFAULT_SECRETS_KEYS),
+      );
+      setCliTools(
+        (tools as CliTool[]).map((t) => ({
+          id: t.id,
+          name: t.name,
+          defaultCommand: t.default_command || "",
+          modelsCommand: t.models_command || "",
+          changed: false,
+        })),
+      );
+      const inspRaw = (inspector as any);
+      const inspEntries: RuntimeInspectEntry[] = Array.isArray(inspRaw)
+        ? inspRaw
+        : inspRaw?.items
+          ? inspRaw.items
+          : typeof inspRaw === "object" && inspRaw !== null
+            ? Object.entries(inspRaw).map(([id, val]) => ({ id, ...(val as any) } as RuntimeInspectEntry))
+            : [];
+      setInspectorData(inspEntries);
+    } catch (err: any) {
+      showStatus("Failed to load config: " + (err?.message || "unknown"), false);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    async function loadSettings() {
-      try {
-        const storedUrl = await getItem("server_url");
-        if (storedUrl) {
-          setServerUrl(storedUrl);
-        }
-        const data = await getSettings();
-        if (data && data.items) {
-          const items = data.items as Record<string, string>;
-          setTargetRepoDir(items.TARGET_REPO_DIR || ".");
-          setSkipPermissions(items.AGENT_SKIP_PERMISSIONS || "true");
-        }
-      } catch (err: any) {
-        console.warn("Failed to load server settings", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadSettings();
-  }, []);
+    loadAll();
+  }, [loadAll]);
+
+  const updateSettingRow = (id: string, field: "key" | "value", val: string) => {
+    setSettingsRows((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)),
+    );
+  };
+
+  const addSettingRow = () => {
+    setSettingsRows((prev) => [
+      ...prev,
+      { id: nextKvId(), key: "", value: "", locked: false },
+    ]);
+  };
+
+  const removeSettingRow = (id: string) => {
+    setSettingsRows((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  const updateSecretRow = (id: string, field: "key" | "value", val: string) => {
+    setSecretsRows((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)),
+    );
+  };
+
+  const addSecretRow = () => {
+    setSecretsRows((prev) => [
+      ...prev,
+      { id: nextKvId(), key: "", value: "", locked: false },
+    ]);
+  };
+
+  const removeSecretRow = (id: string) => {
+    setSecretsRows((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  const updateCliToolCommand = (id: string, field: "defaultCommand" | "modelsCommand", val: string) => {
+    setCliTools((prev) =>
+      prev.map((t) =>
+        t.id === id ? { ...t, [field]: val, changed: true } : t,
+      ),
+    );
+  };
 
   const handleSave = async () => {
     setSaving(true);
-    setError(null);
     try {
-      // 1. Save connection URL & settings locally
-      await saveItem("server_url", serverUrl);
-      setApiBaseUrl(serverUrl);
-      sseClient.setApiBaseUrl(serverUrl);
-      
-      // Reconnect SSE with new URL
-      sseClient.disconnect();
-      sseClient.connect();
-
-      // 2. Save server runtime settings
-      await updateSettings({
-        TARGET_REPO_DIR: targetRepoDir,
-        AGENT_SKIP_PERMISSIONS: skipPermissions,
-      });
-
-      setSaved(true);
-      setTimeout(() => {
-        setSaved(false);
-        onClose();
-      }, 1000);
+      const settingsObj = rowsToRecord(settingsRows);
+      const secretsObj = rowsToRecord(secretsRows);
+      await updateSettings({ items: settingsObj });
+      await updateSecrets(secretsObj);
+      const changedTools = cliTools.filter((t) => t.changed);
+      if (changedTools.length > 0) {
+        await updateCliTools({
+          items: changedTools.map((t) => ({
+            id: t.id,
+            default_command: t.defaultCommand,
+            models_command: t.modelsCommand,
+          })),
+        });
+      }
+      await loadAll();
+      showStatus("Runtime config saved", true);
     } catch (err: any) {
-      setError(err?.message || "Failed to save settings");
+      showStatus("Save error: " + (err?.message || "unknown"), false);
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleTestNotify = async () => {
+    try {
+      const res = await testNotification();
+      showStatus(
+        (res as any)?.ok ? "Notification sent" : "Notification error",
+        (res as any)?.ok ?? false,
+      );
+    } catch (err: any) {
+      showStatus("Notification error: " + (err?.message || "unknown"), false);
+    }
+  };
+
+  const handleOpenInspector = () => {
+    loadAll();
+  };
+
+  const maskSecret = (val: unknown): string => {
+    const s = String(val ?? "");
+    if (!s || s.length < 4) return s;
+    return s.slice(0, 2) + "*".repeat(s.length - 3) + s.slice(-1);
   };
 
   if (loading) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#81ECFF" />
+        <Text style={styles.loadingText}>Loading configuration...</Text>
       </View>
     );
   }
 
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.scroll}
-    >
-      <Text style={styles.sectionTitle}>Connection</Text>
-      <View style={styles.card}>
-        <Text style={styles.label}>Server URL</Text>
-        <TextInput
-          style={styles.input}
-          value={serverUrl}
-          onChangeText={setServerUrl}
-          placeholder="http://localhost:8080"
-          placeholderTextColor="#8899AA"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-        />
-      </View>
-
-      <Text style={[styles.sectionTitle, styles.sectionGap]}>
-        Runtime Settings (Server)
-      </Text>
-      <View style={styles.card}>
-        <View style={styles.field}>
-          <Text style={styles.label}>Target Repo Dir</Text>
-          <TextInput
-            style={styles.input}
-            value={targetRepoDir}
-            onChangeText={setTargetRepoDir}
-            placeholder="."
-            placeholderTextColor="#8899AA"
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        </View>
-        <View style={[styles.field, { marginTop: 12 }]}>
-          <Text style={styles.label}>Skip CLI Permissions Check</Text>
-          <View style={styles.pickerRow}>
-            {["true", "false"].map((val) => (
-              <Pressable
-                key={val}
-                style={[
-                  styles.pickerOption,
-                  skipPermissions === val && styles.pickerOptionActive,
-                ]}
-                onPress={() => setSkipPermissions(val)}
-              >
-                <Text
-                  style={[
-                    styles.pickerText,
-                    skipPermissions === val && styles.pickerTextActive,
-                  ]}
+    <View style={styles.container}>
+      <View style={styles.grid}>
+        {/* ─── Left Column ─── */}
+        <View style={styles.col}>
+          {/* Runtime Settings */}
+          <Text style={styles.label}>Runtime Settings</Text>
+          <Text style={styles.desc}>
+            Only the following core settings are used internally by the system:
+          </Text>
+          <View style={styles.kvList}>
+            {settingsRows.map((row) => (
+              <View key={row.id} style={styles.kvRow}>
+                <TextInput
+                  style={[styles.kvKey, row.locked && styles.kvKeyLocked]}
+                  value={row.key}
+                  onChangeText={(v) => updateSettingRow(row.id, "key", v)}
+                  editable={!row.locked}
+                  placeholder="KEY"
+                  placeholderTextColor="#3A4A5A"
+                  autoCapitalize="characters"
+                />
+                <TextInput
+                  style={styles.kvValue}
+                  value={row.value}
+                  onChangeText={(v) => updateSettingRow(row.id, "value", v)}
+                  placeholder="VALUE"
+                  placeholderTextColor="#3A4A5A"
+                />
+                <Pressable
+                  style={[styles.kvDel, row.locked && { opacity: 0.5 }]}
+                  onPress={() => !row.locked && removeSettingRow(row.id)}
+                  disabled={row.locked}
                 >
-                  {val === "true" ? "Yes" : "No"}
-                </Text>
-              </Pressable>
+                  <Text style={styles.kvDelText}>
+                    {row.locked ? "LOCK" : "DEL"}
+                  </Text>
+                </Pressable>
+              </View>
             ))}
           </View>
-        </View>
-      </View>
-
-      <Text style={[styles.sectionTitle, styles.sectionGap]}>
-        Notifications (Client)
-      </Text>
-      <View style={styles.card}>
-        <View style={styles.toggleRow}>
-          <View>
-            <Text style={styles.label}>Push Notifications</Text>
-            <Text style={styles.hint}>
-              Receive alerts for agent status changes
-            </Text>
-          </View>
-          <Pressable
-            style={[styles.toggle, pushEnabled && styles.toggleOn]}
-            onPress={() => setPushEnabled((v) => !v)}
-          >
-            <View
-              style={[styles.toggleKnob, pushEnabled && styles.toggleKnobOn]}
-            />
+          <Pressable style={styles.addBtn} onPress={addSettingRow}>
+            <Text style={styles.addBtnIcon}>+</Text>
+            <Text style={styles.addBtnText}>ADD SETTING</Text>
           </Pressable>
-        </View>
 
-        <View style={styles.divider} />
-
-        <View style={styles.toggleRow}>
-          <View>
-            <Text style={styles.label}>Sound</Text>
-            <Text style={styles.hint}>Play sound on notifications</Text>
+          {/* Secrets */}
+          <Text style={[styles.label, { marginTop: 12 }]}>Secrets</Text>
+          <View style={styles.kvList}>
+            {secretsRows.map((row) => (
+              <View key={row.id} style={styles.kvRow}>
+                <TextInput
+                  style={[styles.kvKey, row.locked && styles.kvKeyLocked]}
+                  value={row.key}
+                  onChangeText={(v) => updateSecretRow(row.id, "key", v)}
+                  editable={!row.locked}
+                  placeholder="KEY"
+                  placeholderTextColor="#3A4A5A"
+                  autoCapitalize="characters"
+                />
+                <TextInput
+                  style={styles.kvValue}
+                  value={row.value ? maskSecret(row.value) : row.value}
+                  onChangeText={(v) => updateSecretRow(row.id, "value", v)}
+                  placeholder="VALUE"
+                  placeholderTextColor="#3A4A5A"
+                />
+                <Pressable
+                  style={[styles.kvDel, row.locked && { opacity: 0.5 }]}
+                  onPress={() => !row.locked && removeSecretRow(row.id)}
+                  disabled={row.locked}
+                >
+                  <Text style={styles.kvDelText}>
+                    {row.locked ? "LOCK" : "DEL"}
+                  </Text>
+                </Pressable>
+              </View>
+            ))}
           </View>
-          <Pressable
-            style={[styles.toggle, soundEnabled && styles.toggleOn]}
-            onPress={() => setSoundEnabled((v) => !v)}
-          >
-            <View
-              style={[styles.toggleKnob, soundEnabled && styles.toggleKnobOn]}
-            />
+          <Pressable style={styles.addBtn} onPress={addSecretRow}>
+            <Text style={styles.addBtnIcon}>+</Text>
+            <Text style={styles.addBtnText}>ADD SECRET</Text>
           </Pressable>
-        </View>
-      </View>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-      <Pressable
-        style={({ pressed }) => [
-          styles.saveBtn,
-          pressed && styles.pressed,
-          saving && { opacity: 0.8 },
-        ]}
-        onPress={handleSave}
-        disabled={saving}
-      >
-        {saving ? (
-          <ActivityIndicator color="#080F18" size="small" />
-        ) : (
-          <Text style={styles.saveBtnText}>
-            {saved ? "Saved" : "Save Configurations"}
+          {/* CLI Tools Configuration */}
+          <Text style={[styles.label, { marginTop: 12 }]}>
+            CLI Tools Configuration
           </Text>
-        )}
-      </Pressable>
-    </ScrollView>
+          <View style={styles.cliToolsBox}>
+            {cliTools.map((tool) => (
+              <View key={tool.id} style={styles.cliToolRow}>
+                <Text style={styles.cliToolName}>{tool.name}</Text>
+                <Text style={styles.cliFieldLabel}>Default Command:</Text>
+                <TextInput
+                  style={styles.cliInput}
+                  value={tool.defaultCommand}
+                  onChangeText={(v) =>
+                    updateCliToolCommand(tool.id, "defaultCommand", v)
+                  }
+                  placeholder="cat {prompt_file} | ..."
+                  placeholderTextColor="#3A4A5A"
+                />
+                <Text style={styles.cliFieldLabel}>Models Command:</Text>
+                <TextInput
+                  style={styles.cliInput}
+                  value={tool.modelsCommand}
+                  onChangeText={(v) =>
+                    updateCliToolCommand(tool.id, "modelsCommand", v)
+                  }
+                  placeholder="e.g. claude models"
+                  placeholderTextColor="#3A4A5A"
+                />
+              </View>
+            ))}
+          </View>
+
+          {/* Action buttons */}
+          {statusMsg && (
+            <Text
+              style={[
+                styles.statusText,
+                statusMsg.ok ? styles.statusOk : styles.statusErr,
+              ]}
+            >
+              {statusMsg.text}
+            </Text>
+          )}
+          <View style={styles.actions}>
+            <Pressable
+              style={[styles.actionBtn, styles.actionSecondary]}
+              onPress={loadAll}
+            >
+              <Text style={styles.actionBtnText}>LOAD</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.actionBtn, styles.actionPrimary]}
+              onPress={handleSave}
+              disabled={saving}
+            >
+              {saving ? (
+                <ActivityIndicator size="small" color="#080F18" />
+              ) : (
+                <Text style={styles.actionPrimaryText}>SAVE</Text>
+              )}
+            </Pressable>
+            <Pressable
+              style={[styles.actionBtn, styles.actionGhost]}
+              onPress={handleTestNotify}
+            >
+              <Text style={styles.actionGhostText}>TEST NOTIFY</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* ─── Right Column ─── */}
+        <View style={[styles.col, styles.colRight]}>
+          <Text style={styles.label}>Runtime Inspector</Text>
+          <View style={styles.actions}>
+            <Pressable
+              style={[styles.actionBtn, styles.actionGhost]}
+              onPress={handleOpenInspector}
+            >
+              <Text style={styles.actionGhostText}>OPEN INSPECTOR</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.actionBtn, styles.actionSecondary]}
+              onPress={loadAll}
+            >
+              <Text style={styles.actionBtnText}>REFRESH</Text>
+            </Pressable>
+          </View>
+          <ScrollView style={styles.inspectorBox}>
+            {inspectorData.length === 0 ? (
+              <Text style={styles.inspectorEmpty}>No data</Text>
+            ) : (
+              inspectorData.map((entry) => (
+                <View key={entry.id} style={styles.inspectorEntry}>
+                  <View style={styles.inspectorHeadRow}>
+                    <Text style={styles.inspectorName}>{entry.id}</Text>
+                    <Text
+                      style={[
+                        styles.inspectorDbStatus,
+                        entry.db?.exists
+                          ? styles.inspectorDbOk
+                          : styles.inspectorDbErr,
+                      ]}
+                    >
+                      {entry.db?.exists ? "DB OK" : "DB MISSING"}
+                    </Text>
+                  </View>
+                  <Text style={styles.inspectorPath}>
+                    DB: {entry.db_path || "-"}
+                  </Text>
+                  <Text style={styles.inspectorPath}>
+                    LOCK: {entry.lock_path || "-"}
+                  </Text>
+                  {entry.db?.tables && (
+                    <View style={styles.inspectorTableRow}>
+                      {Object.entries(entry.db.tables).map(([tbl, cnt]) => (
+                        <Text key={tbl} style={styles.inspectorTableItem}>
+                          {tbl}: {cnt ?? 0}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
+                  {entry.db?.last_events && entry.db.last_events.length > 0 && (
+                    <>
+                      <Text style={styles.inspectorSubLabel}>Last Events</Text>
+                      {entry.db.last_events.slice(0, 8).map((ev, i) => (
+                        <Text key={i} style={styles.inspectorEvent}>
+                          [{ev.created_at?.slice(11, 19) || "??"}]{" "}
+                          {ev.event_type} · {ev.task_title || ev.task_identifier}
+                        </Text>
+                      ))}
+                    </>
+                  )}
+                  <Text style={styles.inspectorSubLabel}>Lock Content</Text>
+                  <Text style={styles.inspectorLockContent}>
+                    {entry.lock?.exists
+                      ? entry.lock.content || "(empty)"
+                      : "No lock file"}
+                  </Text>
+                </View>
+              ))
+            )}
+          </ScrollView>
+        </View>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   center: {
-    padding: 40,
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    padding: 40,
   },
-  scroll: {
-    paddingBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#81ECFF",
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-    marginBottom: 10,
-  },
-  sectionGap: {
-    marginTop: 24,
-  },
-  card: {
-    backgroundColor: "#080F18",
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.06)",
-  },
-  field: {
-    gap: 6,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#E8EEFC",
-  },
-  hint: {
+  loadingText: {
+    marginTop: 12,
     fontSize: 12,
     color: "#8899AA",
-    marginTop: 2,
+    fontFamily: "JetBrains Mono",
   },
-  input: {
-    backgroundColor: "#0F1A2E",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: "#E8EEFC",
+  container: {
+    flex: 1,
+  },
+  grid: {
+    flex: 1,
+    flexDirection: "row",
+    minHeight: 0,
+  },
+  col: {
+    flex: 1,
+    padding: 14,
+    borderRightWidth: 1,
+    borderRightColor: "rgba(255, 255, 255, 0.05)",
+  },
+  colRight: {
+    borderRightWidth: 0,
+  },
+  label: {
+    fontSize: 10,
+    fontFamily: "JetBrains Mono",
+    color: "#6F7682",
+    textTransform: "uppercase",
+    letterSpacing: 1.2,
+    marginBottom: 5,
+  },
+  desc: {
+    fontSize: 9.5,
+    fontFamily: "JetBrains Mono",
+    color: "#6F7682",
+    marginBottom: 8,
+    lineHeight: 14,
+  },
+  kvList: {
     borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.15)",
-    marginTop: 8,
+    borderColor: "rgba(129, 236, 255, 0.14)",
+    padding: 8,
+    backgroundColor: "#08121D",
+    maxHeight: 200,
+    overflow: "hidden",
   },
-  pickerRow: {
+  kvRow: {
+    flexDirection: "row",
+    gap: 6,
+    marginBottom: 6,
+  },
+  kvKey: {
+    flex: 2,
+    backgroundColor: "#0A1622",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.2)",
+    color: "#E8EEFC",
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    fontSize: 11,
+    fontFamily: "JetBrains Mono",
+  },
+  kvKeyLocked: {
+    opacity: 0.75,
+  },
+  kvValue: {
+    flex: 3,
+    backgroundColor: "#0A1622",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.2)",
+    color: "#E8EEFC",
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    fontSize: 11,
+    fontFamily: "JetBrains Mono",
+  },
+  kvDel: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    backgroundColor: "rgba(255, 255, 255, 0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.1)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  kvDelText: {
+    fontSize: 9,
+    color: "#8899AA",
+    fontWeight: "700",
+    letterSpacing: 0.5,
+  },
+  addBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 6,
+    marginTop: 4,
+  },
+  addBtnIcon: {
+    fontSize: 14,
+    color: "#81ECFF",
+    fontFamily: "JetBrains Mono",
+    lineHeight: 14,
+  },
+  addBtnText: {
+    fontSize: 10,
+    color: "#81ECFF",
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    fontFamily: "Inter",
+  },
+  cliToolsBox: {
+    backgroundColor: "#08121D",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.05)",
+    padding: 8,
+    maxHeight: 180,
+    overflow: "hidden",
+  },
+  cliToolRow: {
+    marginBottom: 10,
+  },
+  cliToolName: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#E8EEFC",
+    marginBottom: 3,
+  },
+  cliFieldLabel: {
+    fontSize: 9,
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
+    marginBottom: 2,
+  },
+  cliInput: {
+    backgroundColor: "#0A1622",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.2)",
+    color: "#E8EEFC",
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    fontSize: 10,
+    fontFamily: "JetBrains Mono",
+    marginBottom: 4,
+  },
+  statusText: {
+    fontSize: 10,
+    fontFamily: "JetBrains Mono",
+    marginBottom: 6,
+  },
+  statusOk: {
+    color: "#10B981",
+  },
+  statusErr: {
+    color: "#FF716C",
+  },
+  actions: {
     flexDirection: "row",
     gap: 8,
-    marginTop: 6,
+    flexWrap: "wrap",
+    marginTop: 8,
   },
-  pickerOption: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 8,
+  actionBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.1)",
-    backgroundColor: "#0F1A2E",
-    alignItems: "center",
   },
-  pickerOptionActive: {
+  actionSecondary: {
+    borderColor: "rgba(255, 255, 255, 0.1)",
+    backgroundColor: "transparent",
+  },
+  actionPrimary: {
     borderColor: "#81ECFF",
-    backgroundColor: "rgba(129, 236, 255, 0.08)",
-  },
-  pickerText: {
-    fontSize: 13,
-    color: "#8899AA",
-    fontWeight: "500",
-  },
-  pickerTextActive: {
-    color: "#81ECFF",
-    fontWeight: "600",
-  },
-  saveBtn: {
     backgroundColor: "#81ECFF",
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: "center",
-    marginTop: 24,
   },
-  saveBtnText: {
-    color: "#080F18",
-    fontSize: 14,
+  actionGhost: {
+    borderColor: "rgba(129, 236, 255, 0.15)",
+    backgroundColor: "transparent",
+  },
+  actionBtnText: {
+    fontSize: 9,
     fontWeight: "700",
+    color: "#A5ABB8",
+    letterSpacing: 1,
+    fontFamily: "Inter",
   },
-  pressed: {
-    opacity: 0.7,
+  actionPrimaryText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#080F18",
+    letterSpacing: 1,
+    fontFamily: "Inter",
   },
-  toggleRow: {
+  actionGhostText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#81ECFF",
+    letterSpacing: 1,
+    fontFamily: "Inter",
+  },
+  inspectorBox: {
+    backgroundColor: "#08121D",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.06)",
+    padding: 10,
+    maxHeight: 500,
+    marginTop: 8,
+  },
+  inspectorEmpty: {
+    fontSize: 10,
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
+  },
+  inspectorEntry: {
+    marginBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255, 255, 255, 0.04)",
+    paddingBottom: 10,
+  },
+  inspectorHeadRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 4,
   },
-  toggle: {
-    width: 48,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-    justifyContent: "center",
-    paddingHorizontal: 3,
+  inspectorName: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#E8EEFC",
+    fontFamily: "JetBrains Mono",
   },
-  toggleOn: {
-    backgroundColor: "rgba(129, 236, 255, 0.3)",
+  inspectorDbStatus: {
+    fontSize: 9,
+    fontWeight: "600",
+    fontFamily: "JetBrains Mono",
   },
-  toggleKnob: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: "#8899AA",
+  inspectorDbOk: {
+    color: "#10B981",
   },
-  toggleKnobOn: {
-    backgroundColor: "#81ECFF",
-    alignSelf: "flex-end",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
-    marginVertical: 14,
-  },
-  errorText: {
+  inspectorDbErr: {
     color: "#FF716C",
-    fontSize: 13,
-    marginTop: 12,
-    textAlign: "center",
+  },
+  inspectorPath: {
+    fontSize: 9,
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
+    marginBottom: 1,
+  },
+  inspectorTableRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  inspectorTableItem: {
+    fontSize: 9,
+    color: "#81ECFF",
+    fontFamily: "JetBrains Mono",
+  },
+  inspectorSubLabel: {
+    fontSize: 9,
+    color: "#6F7682",
+    fontFamily: "JetBrains Mono",
+    marginTop: 4,
+    marginBottom: 2,
+  },
+  inspectorEvent: {
+    fontSize: 8.5,
+    color: "#8899AA",
+    fontFamily: "JetBrains Mono",
+    lineHeight: 14,
+  },
+  inspectorLockContent: {
+    fontSize: 9,
+    color: "#8899AA",
+    fontFamily: "JetBrains Mono",
   },
 });
