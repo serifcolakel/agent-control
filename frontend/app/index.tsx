@@ -852,7 +852,7 @@ export default function Dashboard() {
             <View style={styles.footerStat}>
               <Text style={styles.footerLabel}>HEALTH:</Text>
               <Text style={[styles.footerVal, health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow]}>
-                {health}
+                {health.toLowerCase()}
               </Text>
             </View>
             <View style={styles.footerStat}>
