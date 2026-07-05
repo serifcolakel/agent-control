@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -10,14 +11,16 @@ import (
 	"strings"
 	"time"
 
+	_ "modernc.org/sqlite"
+
 	"github.com/serifcolakel/agent-control/core/internal/agentmanager"
 	"github.com/serifcolakel/agent-control/core/internal/config"
 	"github.com/serifcolakel/agent-control/core/internal/controlplane"
+	"github.com/serifcolakel/agent-control/core/internal/gitutils"
 	"github.com/serifcolakel/agent-control/core/internal/provider"
 	"github.com/serifcolakel/agent-control/core/internal/sysinfo"
 )
 
-// Router holds dependencies for HTTP route handlers.
 type Router struct {
 	projectRoot  string
 	templatePath string
@@ -44,7 +47,6 @@ func NewRouter(projectRoot, templatePath string) *Router {
 func (rt *Router) SetupRoutes() http.Handler {
 	mux := http.NewServeMux()
 
-	// Static
 	mux.HandleFunc("/", rt.handleIndex)
 	mux.HandleFunc("/api/health", rt.handleHealth)
 	mux.HandleFunc("/api/stream", rt.handleStream)
@@ -56,14 +58,16 @@ func (rt *Router) SetupRoutes() http.Handler {
 	mux.HandleFunc("/api/settings", rt.handleSettings)
 	mux.HandleFunc("/api/settings/cli-tools", rt.handleCLITools)
 	mux.HandleFunc("/api/cli-install/status", rt.handleCLIInstallStatus)
+	mux.HandleFunc("/api/cli-install", rt.handleCLIInstall)
 	mux.HandleFunc("/api/secrets", rt.handleSecrets)
 	mux.HandleFunc("/api/hooks", rt.handleHooks)
+	mux.HandleFunc("/api/hooks/", rt.handleHooksByID)
 	mux.HandleFunc("/api/skills", rt.handleSkills)
 	mux.HandleFunc("/api/git/projects", rt.handleGitProjects)
+	mux.HandleFunc("/api/git/clone-sync", rt.handleGitCloneSync)
 	mux.HandleFunc("/api/runtime-inspector", rt.handleRuntimeInspector)
 	mux.HandleFunc("/api/prompts", rt.handlePrompts)
 
-	// Agent sub-routes
 	mux.HandleFunc("/api/agents/", rt.handleAgentByID)
 
 	return corsMiddleware(mux)
@@ -79,7 +83,6 @@ func corsMiddleware(next http.Handler) http.Handler {
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 		w.Header().Set("Vary", "Origin")
-
 		if r.Method == "OPTIONS" {
 			w.WriteHeader(204)
 			return
@@ -99,14 +102,10 @@ func (rt *Router) sendError(w http.ResponseWriter, code int, msg string) {
 	json.NewEncoder(w).Encode(map[string]string{"error": msg})
 }
 
-// --- Handlers ---
+// --- GET / ---
 
 func (rt *Router) handleIndex(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
-		http.NotFound(w, r)
-		return
-	}
-	if strings.HasPrefix(r.URL.Path, "/api/") {
+	if r.URL.Path != "/" || strings.HasPrefix(r.URL.Path, "/api/") {
 		http.NotFound(w, r)
 		return
 	}
@@ -119,6 +118,8 @@ func (rt *Router) handleIndex(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html")
 	w.Write(data)
 }
+
+// --- Health / Stream / Version / SysInfo ---
 
 func (rt *Router) handleHealth(w http.ResponseWriter, r *http.Request) {
 	agentCount := 0
@@ -137,13 +138,11 @@ func (rt *Router) handleStream(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
-
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
 		return
 	}
-
 	for {
 		states := rt.manager.GetAllStates()
 		data, _ := json.Marshal(states)
@@ -161,6 +160,8 @@ func (rt *Router) handleSysInfo(w http.ResponseWriter, r *http.Request) {
 	info := sysinfo.GetSystemInfo("agentctrl", rt.projectRoot)
 	rt.sendJSON(w, info)
 }
+
+// --- Agents ---
 
 func (rt *Router) handleAgents(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
@@ -202,210 +203,10 @@ func (rt *Router) handleAgents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (rt *Router) handleAgentStates(w http.ResponseWriter, r *http.Request) {
-	states := rt.manager.GetAllStates()
-	rt.sendJSON(w, states)
+	rt.sendJSON(w, rt.manager.GetAllStates())
 }
 
-func (rt *Router) handleDirectories(w http.ResponseWriter, r *http.Request) {
-	if rt.controlPlane == nil {
-		rt.sendError(w, 500, "control plane not available")
-		return
-	}
-	reqPath := r.URL.Query().Get("path")
-	result, err := rt.controlPlane.ListDirectories(reqPath)
-	if err != nil {
-		rt.sendError(w, 400, err.Error())
-		return
-	}
-	rt.sendJSON(w, result)
-}
-
-func (rt *Router) handleSettings(w http.ResponseWriter, r *http.Request) {
-	if rt.controlPlane == nil {
-		rt.sendError(w, 500, "control plane not available")
-		return
-	}
-	switch r.Method {
-	case "GET":
-		settings, _ := rt.controlPlane.GetSettings()
-		rt.sendJSON(w, settings)
-	case "POST":
-		var body map[string]any
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			rt.sendError(w, 400, "invalid JSON")
-			return
-		}
-		items, ok := body["items"].(map[string]any)
-		if !ok {
-			items = body
-		}
-		result, err := rt.controlPlane.SetSettings(items)
-		if err != nil {
-			rt.sendError(w, 500, err.Error())
-			return
-		}
-		rt.sendJSON(w, result)
-	default:
-		http.Error(w, "method not allowed", 405)
-	}
-}
-
-func (rt *Router) handleCLITools(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case "GET":
-		tools, err := config.GetCliTools()
-		if err != nil {
-			rt.sendError(w, 500, err.Error())
-			return
-		}
-		rt.sendJSON(w, map[string]any{"items": tools})
-	default:
-		http.Error(w, "method not allowed", 405)
-	}
-}
-
-func (rt *Router) handleCLIInstallStatus(w http.ResponseWriter, r *http.Request) {
-	status := provider.AllToolsStatus()
-	rt.sendJSON(w, status)
-}
-
-func (rt *Router) handleSecrets(w http.ResponseWriter, r *http.Request) {
-	if rt.controlPlane == nil {
-		rt.sendError(w, 500, "control plane not available")
-		return
-	}
-	switch r.Method {
-	case "GET":
-		reveal := r.URL.Query().Get("reveal") == "true"
-		secrets, _ := rt.controlPlane.GetSecrets(reveal)
-		rt.sendJSON(w, secrets)
-	case "POST":
-		var body map[string]any
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			rt.sendError(w, 400, "invalid JSON")
-			return
-		}
-		items, ok := body["items"].(map[string]any)
-		if !ok {
-			items = body
-		}
-		result, err := rt.controlPlane.SetSecrets(items)
-		if err != nil {
-			rt.sendError(w, 500, err.Error())
-			return
-		}
-		rt.sendJSON(w, result)
-	default:
-		http.Error(w, "method not allowed", 405)
-	}
-}
-
-func (rt *Router) handleHooks(w http.ResponseWriter, r *http.Request) {
-	if rt.controlPlane == nil {
-		rt.sendError(w, 500, "control plane not available")
-		return
-	}
-	switch r.Method {
-	case "GET":
-		agentID := r.URL.Query().Get("agent_id")
-		hooks, err := rt.controlPlane.ListHooks(agentID)
-		if err != nil {
-			rt.sendError(w, 500, err.Error())
-			return
-		}
-		rt.sendJSON(w, map[string]any{"items": hooks})
-	case "POST":
-		var body map[string]any
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			rt.sendError(w, 400, "invalid JSON")
-			return
-		}
-		result, err := rt.controlPlane.UpsertHook(body)
-		if err != nil {
-			rt.sendError(w, 400, err.Error())
-			return
-		}
-		rt.sendJSON(w, map[string]any{"ok": true, "hook": result})
-	default:
-		http.Error(w, "method not allowed", 405)
-	}
-}
-
-func (rt *Router) handleSkills(w http.ResponseWriter, r *http.Request) {
-	// Discover skills from search roots
-	searchRoots := []string{
-		filepath.Join(rt.projectRoot, ".agents", "skills"),
-		filepath.Join(os.Getenv("HOME"), ".agents", "skills"),
-	}
-	var items []map[string]any
-	seen := map[string]bool{}
-
-	for _, root := range searchRoots {
-		entries, err := os.ReadDir(root)
-		if err != nil {
-			continue
-		}
-		for _, e := range entries {
-			if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
-				continue
-			}
-			if seen[e.Name()] {
-				continue
-			}
-			seen[e.Name()] = true
-			skillDir := filepath.Join(root, e.Name())
-			skillMD := filepath.Join(skillDir, "SKILL.md")
-			description := ""
-			if data, err := os.ReadFile(skillMD); err == nil {
-				description = string(data)
-				if len(description) > 240 {
-					description = description[:240]
-				}
-			}
-			items = append(items, map[string]any{
-				"name":        e.Name(),
-				"path":        skillDir,
-				"source":      root,
-				"description": description,
-			})
-		}
-	}
-	rt.sendJSON(w, map[string]any{"items": items})
-}
-
-func (rt *Router) handleGitProjects(w http.ResponseWriter, r *http.Request) {
-	rt.sendJSON(w, map[string]any{"ok": true, "projects": []any{}})
-}
-
-func (rt *Router) handleRuntimeInspector(w http.ResponseWriter, r *http.Request) {
-	rt.sendJSON(w, rt.manager.GetRuntimeInspector())
-}
-
-func (rt *Router) handlePrompts(w http.ResponseWriter, r *http.Request) {
-	promptDirs := []string{
-		filepath.Join(rt.projectRoot, "engine", "prompts"),
-		filepath.Join(rt.projectRoot, "reference"),
-	}
-	var items []map[string]any
-	for _, dir := range promptDirs {
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			continue
-		}
-		for _, e := range entries {
-			if e.IsDir() || filepath.Ext(e.Name()) != ".md" {
-				continue
-			}
-			content, _ := os.ReadFile(filepath.Join(dir, e.Name()))
-			items = append(items, map[string]any{
-				"name":    e.Name(),
-				"path":    filepath.Join(dir, e.Name()),
-				"content": string(content),
-			})
-		}
-	}
-	rt.sendJSON(w, map[string]any{"items": items})
-}
+// --- Agent By ID ---
 
 func (rt *Router) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 	if rt.controlPlane == nil {
@@ -445,17 +246,7 @@ func (rt *Router) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 			}
 			rt.sendJSON(w, tasks)
 		case "runs":
-			dbPath := rt.manager.GetAgentDBPath(agentID)
-			rt.sendJSON(w, map[string]any{"items": []any{}, "agent_id": agentID, "db_found": dbPath != ""})
-		case "duplicate":
-			newID := r.URL.Query().Get("new_id")
-			result, err := rt.controlPlane.DuplicateAgent(agentID, newID)
-			if err != nil {
-				rt.sendError(w, 400, err.Error())
-				return
-			}
-			rt.manager.ReloadConfig()
-			rt.sendJSON(w, result)
+			rt.handleAgentRuns(w, agentID)
 		default:
 			agent, err := rt.controlPlane.FindAgent(agentID)
 			if err != nil {
@@ -497,6 +288,19 @@ func (rt *Router) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			rt.sendJSON(w, result)
+		case "duplicate":
+			var body map[string]any
+			json.NewDecoder(r.Body).Decode(&body)
+			newID, _ := body["new_id"].(string)
+			result, err := rt.controlPlane.DuplicateAgent(agentID, newID)
+			if err != nil {
+				rt.sendError(w, 400, err.Error())
+				return
+			}
+			rt.manager.ReloadConfig()
+			rt.sendJSON(w, result)
+		case "test-provider":
+			rt.handleTestProvider(w, agentID)
 		default:
 			http.Error(w, "not found", 404)
 		}
@@ -525,4 +329,446 @@ func (rt *Router) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 		rt.manager.ReloadConfig()
 		rt.sendJSON(w, result)
 	}
+}
+
+// Agent runs from SQLite state.db
+func (rt *Router) handleAgentRuns(w http.ResponseWriter, agentID string) {
+	dbPath := rt.manager.GetAgentDBPath(agentID)
+	if dbPath == "" {
+		rt.sendJSON(w, map[string]any{"items": []any{}, "agent_id": agentID, "db_found": false})
+		return
+	}
+	if _, err := os.Stat(dbPath); err != nil {
+		rt.sendJSON(w, map[string]any{"items": []any{}, "agent_id": agentID, "db_found": false})
+		return
+	}
+
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		rt.sendError(w, 500, err.Error())
+		return
+	}
+	defer db.Close()
+
+	rows, err := db.Query(`
+		SELECT task_identifier, provider, status, summary, COALESCE(error_text,''),
+		       started_at, finished_at,
+		       ROUND((julianday(finished_at) - julianday(started_at)) * 86400, 1) AS duration_s
+		FROM runs WHERE agent_id = ?
+		ORDER BY id DESC LIMIT 30`, agentID)
+	if err != nil {
+		rt.sendJSON(w, map[string]any{"items": []any{}, "agent_id": agentID, "db_found": true})
+		return
+	}
+	defer rows.Close()
+
+	var items []map[string]any
+	for rows.Next() {
+		var tident, provider, status, summary, errorText, startedAt, finishedAt string
+		var duration float64
+		if err := rows.Scan(&tident, &provider, &status, &summary, &errorText, &startedAt, &finishedAt, &duration); err == nil {
+			items = append(items, map[string]any{
+				"task_identifier": tident,
+				"provider":        provider,
+				"status":          status,
+				"summary":         summary,
+				"error_text":      errorText,
+				"started_at":      startedAt,
+				"finished_at":     finishedAt,
+				"duration_s":      duration,
+			})
+		}
+	}
+	rt.sendJSON(w, map[string]any{"items": items, "agent_id": agentID, "db_found": true})
+}
+
+// Test provider: runs one-shot validation with the agent's CLI command
+func (rt *Router) handleTestProvider(w http.ResponseWriter, agentID string) {
+	agents, err := rt.controlPlane.ListAgents()
+	if err != nil {
+		rt.sendError(w, 500, err.Error())
+		return
+	}
+	var agent map[string]any
+	for _, a := range agents {
+		if a["id"] == agentID {
+			agent = a
+			break
+		}
+	}
+	if agent == nil {
+		rt.sendError(w, 404, "agent not found")
+		return
+	}
+	rt.sendJSON(w, map[string]any{
+		"ok":    false,
+		"error": "test-provider not yet available via Go office; use 'agent-ctrl runner --validate-provider'",
+	})
+}
+
+// --- Directories ---
+
+func (rt *Router) handleDirectories(w http.ResponseWriter, r *http.Request) {
+	if rt.controlPlane == nil {
+		rt.sendError(w, 500, "control plane not available")
+		return
+	}
+	reqPath := r.URL.Query().Get("path")
+	result, err := rt.controlPlane.ListDirectories(reqPath)
+	if err != nil {
+		rt.sendError(w, 400, err.Error())
+		return
+	}
+	rt.sendJSON(w, result)
+}
+
+// --- Settings ---
+
+func (rt *Router) handleSettings(w http.ResponseWriter, r *http.Request) {
+	if rt.controlPlane == nil {
+		rt.sendError(w, 500, "control plane not available")
+		return
+	}
+	switch r.Method {
+	case "GET":
+		settings, _ := rt.controlPlane.GetSettings()
+		rt.sendJSON(w, settings)
+	case "POST":
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			rt.sendError(w, 400, "invalid JSON")
+			return
+		}
+		items, ok := body["items"].(map[string]any)
+		if !ok {
+			items = body
+		}
+		result, err := rt.controlPlane.SetSettings(items)
+		if err != nil {
+			rt.sendError(w, 500, err.Error())
+			return
+		}
+		rt.sendJSON(w, result)
+	default:
+		http.Error(w, "method not allowed", 405)
+	}
+}
+
+// --- CLI Tools ---
+
+func (rt *Router) handleCLITools(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case "GET":
+		tools, err := config.GetCliTools()
+		if err != nil {
+			rt.sendError(w, 500, err.Error())
+			return
+		}
+		rt.sendJSON(w, map[string]any{"items": tools})
+	case "POST":
+		var body struct {
+			Items []config.CLITool `json:"items"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			rt.sendError(w, 400, "invalid JSON")
+			return
+		}
+		cliToolsPath := filepath.Join("engine", "data", "cli_tools.json")
+		data, _ := json.MarshalIndent(body.Items, "", "  ")
+		os.MkdirAll(filepath.Dir(cliToolsPath), 0755)
+		if err := os.WriteFile(cliToolsPath, data, 0644); err != nil {
+			rt.sendError(w, 500, err.Error())
+			return
+		}
+		rt.sendJSON(w, map[string]any{"ok": true})
+	default:
+		http.Error(w, "method not allowed", 405)
+	}
+}
+
+// --- CLI Install Status ---
+
+func (rt *Router) handleCLIInstallStatus(w http.ResponseWriter, r *http.Request) {
+	status := provider.AllToolsStatus()
+	rt.sendJSON(w, status)
+}
+
+// --- CLI Install ---
+
+func (rt *Router) handleCLIInstall(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	var body struct {
+		ToolID string `json:"tool_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		rt.sendError(w, 400, "invalid JSON")
+		return
+	}
+	if body.ToolID == "" {
+		rt.sendError(w, 400, "tool_id is required")
+		return
+	}
+	result := provider.InstallTool(body.ToolID, 120)
+	rt.sendJSON(w, result)
+}
+
+// --- Secrets ---
+
+func (rt *Router) handleSecrets(w http.ResponseWriter, r *http.Request) {
+	if rt.controlPlane == nil {
+		rt.sendError(w, 500, "control plane not available")
+		return
+	}
+	switch r.Method {
+	case "GET":
+		reveal := r.URL.Query().Get("reveal") == "true"
+		secrets, _ := rt.controlPlane.GetSecrets(reveal)
+		rt.sendJSON(w, secrets)
+	case "POST":
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			rt.sendError(w, 400, "invalid JSON")
+			return
+		}
+		items, ok := body["items"].(map[string]any)
+		if !ok {
+			items = body
+		}
+		result, err := rt.controlPlane.SetSecrets(items)
+		if err != nil {
+			rt.sendError(w, 500, err.Error())
+			return
+		}
+		rt.sendJSON(w, result)
+	default:
+		http.Error(w, "method not allowed", 405)
+	}
+}
+
+// --- Hooks ---
+
+func (rt *Router) handleHooks(w http.ResponseWriter, r *http.Request) {
+	if rt.controlPlane == nil {
+		rt.sendError(w, 500, "control plane not available")
+		return
+	}
+	switch r.Method {
+	case "GET":
+		agentID := r.URL.Query().Get("agent_id")
+		hooks, err := rt.controlPlane.ListHooks(agentID)
+		if err != nil {
+			rt.sendError(w, 500, err.Error())
+			return
+		}
+		rt.sendJSON(w, map[string]any{"items": hooks})
+	case "POST":
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			rt.sendError(w, 400, "invalid JSON")
+			return
+		}
+		result, err := rt.controlPlane.UpsertHook(body)
+		if err != nil {
+			rt.sendError(w, 400, err.Error())
+			return
+		}
+		rt.sendJSON(w, map[string]any{"ok": true, "hook": result})
+	default:
+		http.Error(w, "method not allowed", 405)
+	}
+}
+
+// --- Hooks by ID (PUT/DELETE) ---
+
+func (rt *Router) handleHooksByID(w http.ResponseWriter, r *http.Request) {
+	if rt.controlPlane == nil {
+		rt.sendError(w, 500, "control plane not available")
+		return
+	}
+	hookID := strings.TrimPrefix(r.URL.Path, "/api/hooks/")
+	if hookID == "" {
+		http.NotFound(w, r)
+		return
+	}
+
+	switch r.Method {
+	case "PUT":
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			rt.sendError(w, 400, "invalid JSON")
+			return
+		}
+		body["id"] = hookID
+		result, err := rt.controlPlane.UpsertHook(body)
+		if err != nil {
+			rt.sendError(w, 400, err.Error())
+			return
+		}
+		rt.sendJSON(w, map[string]any{"ok": true, "hook": result})
+
+	case "DELETE":
+		_, err := rt.controlPlane.GetHook(hookID)
+		if err != nil {
+			rt.sendError(w, 404, err.Error())
+			return
+		}
+		result, err := rt.controlPlane.DeleteHook(hookID)
+		if err != nil {
+			rt.sendError(w, 400, err.Error())
+			return
+		}
+		rt.sendJSON(w, result)
+
+	default:
+		http.Error(w, "method not allowed", 405)
+	}
+}
+
+// --- Skills ---
+
+func (rt *Router) handleSkills(w http.ResponseWriter, r *http.Request) {
+	searchRoots := []string{
+		filepath.Join(rt.projectRoot, ".agents", "skills"),
+		filepath.Join(os.Getenv("HOME"), ".agents", "skills"),
+	}
+	var items []map[string]any
+	seen := map[string]bool{}
+	for _, root := range searchRoots {
+		entries, err := os.ReadDir(root)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+				continue
+			}
+			if seen[e.Name()] {
+				continue
+			}
+			seen[e.Name()] = true
+			skillDir := filepath.Join(root, e.Name())
+			skillMD := filepath.Join(skillDir, "SKILL.md")
+			description := ""
+			if data, err := os.ReadFile(skillMD); err == nil {
+				description = string(data)
+				if len(description) > 240 {
+					description = description[:240]
+				}
+			}
+			items = append(items, map[string]any{
+				"name":        e.Name(),
+				"path":        skillDir,
+				"source":      root,
+				"description": description,
+			})
+		}
+	}
+	rt.sendJSON(w, map[string]any{"items": items})
+}
+
+// --- Git Projects ---
+
+func (rt *Router) handleGitProjects(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case "GET":
+		rt.sendJSON(w, map[string]any{"ok": true, "projects": []any{}})
+	case "DELETE":
+		pathStr := r.URL.Query().Get("path")
+		if pathStr == "" {
+			rt.sendError(w, 400, "path parameter is required")
+			return
+		}
+		resolved := filepath.Join(rt.projectRoot, pathStr)
+		if _, err := os.Stat(resolved); err == nil {
+			os.RemoveAll(resolved)
+		}
+		rt.sendJSON(w, map[string]any{"ok": true})
+	case "POST":
+		var body map[string]any
+		json.NewDecoder(r.Body).Decode(&body)
+		repo, _ := body["repo"].(string)
+		branch, _ := body["branch"].(string)
+		targetDir, _ := body["target_dir"].(string)
+		if branch == "" {
+			branch = "main"
+		}
+		if targetDir == "" {
+			rt.sendError(w, 400, "target_dir is required")
+			return
+		}
+		targetPath := targetDir
+		if !filepath.IsAbs(targetPath) {
+			targetPath = filepath.Join(rt.projectRoot, targetPath)
+		}
+		result := gitutils.CloneAndCheckoutRepo(repo, branch, targetPath)
+		rt.sendJSON(w, result)
+	default:
+		http.Error(w, "method not allowed", 405)
+	}
+}
+
+// --- Git Clone Sync ---
+
+func (rt *Router) handleGitCloneSync(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	var body map[string]any
+	json.NewDecoder(r.Body).Decode(&body)
+
+	repo, _ := body["repo"].(string)
+	branch, _ := body["branch"].(string)
+	targetDir, _ := body["target_dir"].(string)
+	if branch == "" {
+		branch = "main"
+	}
+
+	if repo == "" || targetDir == "" {
+		rt.sendError(w, 400, "repo and target_dir are required")
+		return
+	}
+	targetPath := targetDir
+	if !filepath.IsAbs(targetPath) {
+		targetPath = filepath.Join(rt.projectRoot, targetPath)
+	}
+	result := gitutils.CloneAndCheckoutRepo(repo, branch, targetPath)
+	rt.sendJSON(w, result)
+}
+
+// --- Runtime Inspector ---
+
+func (rt *Router) handleRuntimeInspector(w http.ResponseWriter, r *http.Request) {
+	rt.sendJSON(w, rt.manager.GetRuntimeInspector())
+}
+
+// --- Prompts ---
+
+func (rt *Router) handlePrompts(w http.ResponseWriter, r *http.Request) {
+	promptDirs := []string{
+		filepath.Join(rt.projectRoot, "engine", "prompts"),
+		filepath.Join(rt.projectRoot, "reference"),
+	}
+	var items []map[string]any
+	for _, dir := range promptDirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			if e.IsDir() || filepath.Ext(e.Name()) != ".md" {
+				continue
+			}
+			content, _ := os.ReadFile(filepath.Join(dir, e.Name()))
+			items = append(items, map[string]any{
+				"name":    e.Name(),
+				"path":    filepath.Join(dir, e.Name()),
+				"content": string(content),
+			})
+		}
+	}
+	rt.sendJSON(w, map[string]any{"items": items})
 }
