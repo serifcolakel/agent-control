@@ -1,10 +1,18 @@
 import { type AudioPlayer, createAudioPlayer, setIsAudioActiveAsync, setAudioModeAsync } from "expo-audio";
 
 let _enabled = true;
+let _audioReady = false;
 
-// Activate the audio subsystem on first import so play() actually works.
-setIsAudioActiveAsync(true).catch(() => {});
-setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "mixWithOthers" }).catch(() => {});
+async function ensureAudio() {
+  if (_audioReady) return;
+  try {
+    await setIsAudioActiveAsync(true);
+    await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "mixWithOthers" });
+    _audioReady = true;
+  } catch (e) {
+    console.warn("sfx: audio init failed", e);
+  }
+}
 
 export function sfxEnabled(v: boolean) {
   _enabled = v;
@@ -49,32 +57,41 @@ function noteToWav(freq: number, durationMs: number, type: "sine" | "square" | "
     }
     view.setInt16(44 + i * 2, Math.round(sample), true);
   }
-
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return `data:audio/wav;base64,${btoa(binary)}`;
+  return `data:audio/wav;base64,${btoa(String.fromCharCode(...new Uint8Array(buffer)))}`;
 }
 
-const players: AudioPlayer[] = [];
+// Reuse a single player to avoid creation issues
+let sharedPlayer: AudioPlayer | null = null;
+let sharedPlayerReady = false;
 
-function cleanup(player: AudioPlayer) {
-  const idx = players.indexOf(player);
-  if (idx !== -1) players.splice(idx, 1);
+async function getPlayer(): Promise<AudioPlayer | null> {
+  await ensureAudio();
+  if (!_enabled) return null;
+  if (sharedPlayer && sharedPlayerReady) return sharedPlayer;
+  try {
+    sharedPlayer = createAudioPlayer({ uri: noteToWav(440, 50, "sine") });
+    // Wait a brief moment for player to initialize
+    await new Promise((r) => setTimeout(r, 100));
+    sharedPlayer.volume = 0.5;
+    sharedPlayerReady = true;
+    return sharedPlayer;
+  } catch (e) {
+    console.warn("sfx: create player failed", e);
+    return null;
+  }
 }
 
 async function playNote(freq: number, type: "sine" | "square" | "triangle", delayMs: number, durationMs: number) {
   if (!_enabled) return;
   try {
-    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    await new Promise((r) => setTimeout(r, delayMs));
     const uri = noteToWav(freq, durationMs, type);
-    const player = createAudioPlayer({ uri });
-    player.volume = 0.5;
-    players.push(player);
+    const player = await getPlayer();
+    if (!player) return;
+    player.replace({ uri });
     player.play();
-    setTimeout(() => cleanup(player), durationMs + 200);
-  } catch {
-    // silent
+  } catch (e) {
+    console.warn("sfx: play failed", e);
   }
 }
 

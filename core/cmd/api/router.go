@@ -168,7 +168,7 @@ func (rt *Router) handleStream(w http.ResponseWriter, r *http.Request) {
 		data, _ := json.Marshal(states)
 		fmt.Fprintf(w, "data: %s\n\n", data)
 		flusher.Flush()
-		time.Sleep(5 * time.Second)
+		time.Sleep(2 * time.Second)
 	}
 }
 
