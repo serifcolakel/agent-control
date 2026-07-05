@@ -212,10 +212,14 @@ func renderSystemdEnv(cfg *config.AgentConfig) string {
 
 // renderLaunchdPlist generates a macOS launchd plist.
 func renderLaunchdPlist(cfg *config.AgentConfig) string {
-	pythonBin := cfg.PythonBin()
 	runnerPath := cfg.RunnerPath()
 	workingDir := cfg.WorkingDir()
 	label := cfg.LaunchdLabel()
+
+	isGo := false
+	if rt, ok := cfg.Runtime["type"].(string); ok && rt == "golang" {
+		isGo = true
+	}
 
 	logOut := strings.Replace(cfg.LogPath(), ".log", ".out.log", 1)
 	logErr := strings.Replace(cfg.LogPath(), ".log", ".err.log", 1)
@@ -262,6 +266,19 @@ func renderLaunchdPlist(cfg *config.AgentConfig) string {
 
 	envLines := renderPlistEnv(cfg)
 
+	var progArgs string
+	if isGo {
+		// Go binary: just the binary path + flags
+		progArgs = fmt.Sprintf(`        <string>%s</string>
+        <string>--agent</string>
+        <string>%s</string>`, runnerPath, cfg.ID)
+	} else {
+		progArgs = fmt.Sprintf(`        <string>%s</string>
+        <string>%s</string>
+        <string>--agent</string>
+        <string>%s</string>`, cfg.PythonBin(), runnerPath, cfg.ID)
+	}
+
 	return fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
   "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -272,10 +289,7 @@ func renderLaunchdPlist(cfg *config.AgentConfig) string {
 
     <key>ProgramArguments</key>
     <array>
-        <string>%s</string>
-        <string>%s</string>
-        <string>--agent</string>
-        <string>%s</string>
+%s
     </array>
 
     <key>WorkingDirectory</key>
@@ -301,7 +315,7 @@ func renderLaunchdPlist(cfg *config.AgentConfig) string {
     <key>ExitTimeOut</key>
     <integer>30</integer>
 </dict>
-</plist>`, label, pythonBin, runnerPath, cfg.ID, workingDir, scheduleBlock, envLines, logOut, logErr)
+</plist>`, label, progArgs, workingDir, scheduleBlock, envLines, logOut, logErr)
 }
 
 func renderPlistEnv(cfg *config.AgentConfig) string {
