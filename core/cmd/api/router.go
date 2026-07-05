@@ -66,8 +66,19 @@ func (rt *Router) SetupRoutes() http.Handler {
 	mux.HandleFunc("/api/git/projects", rt.handleGitProjects)
 	mux.HandleFunc("/api/git/clone-sync", rt.handleGitCloneSync)
 	mux.HandleFunc("/api/runtime-inspector", rt.handleRuntimeInspector)
+	mux.HandleFunc("/api/prompts", rt.handlePrompts)
 
 	mux.HandleFunc("/api/agents/", rt.handleAgentByID)
+
+	// Static assets (templates/, assets/)
+	assetsDir := filepath.Join(rt.projectRoot, "assets")
+	if info, err := os.Stat(assetsDir); err == nil && info.IsDir() {
+		mux.Handle("/assets/", http.StripPrefix("/assets/", http.FileServer(http.Dir(assetsDir))))
+	}
+	templatesDir := filepath.Join(rt.projectRoot, "templates")
+	if info, err := os.Stat(templatesDir); err == nil && info.IsDir() {
+		mux.Handle("/templates/", http.StripPrefix("/templates/", http.FileServer(http.Dir(templatesDir))))
+	}
 
 	return corsMiddleware(mux)
 }
@@ -738,10 +749,40 @@ func (rt *Router) handleGitCloneSync(w http.ResponseWriter, r *http.Request) {
 	rt.sendJSON(w, result)
 }
 
+// --- Prompts (DB-backed) ---
+
+func (rt *Router) handlePrompts(w http.ResponseWriter, r *http.Request) {
+	if rt.controlPlane == nil {
+		rt.sendJSON(w, map[string]any{"items": []any{}})
+		return
+	}
+	agents, err := rt.controlPlane.ListAgents()
+	if err != nil {
+		rt.sendJSON(w, map[string]any{"items": []any{}})
+		return
+	}
+	var items []map[string]any
+	for _, a := range agents {
+		id, _ := a["id"].(string)
+		if id == "" {
+			continue
+		}
+		prompt, err := rt.controlPlane.GetPrompt(id)
+		if err != nil {
+			continue
+		}
+		if p, ok := prompt["prompt"].(string); ok && p != "" {
+			items = append(items, map[string]any{
+				"name":    id + ".md",
+				"content": p,
+			})
+		}
+	}
+	rt.sendJSON(w, map[string]any{"items": items})
+}
+
 // --- Runtime Inspector ---
 
 func (rt *Router) handleRuntimeInspector(w http.ResponseWriter, r *http.Request) {
 	rt.sendJSON(w, rt.manager.GetRuntimeInspector())
 }
-
-
