@@ -1,0 +1,10 @@
+# Go binaries
+agent-runner
+agent-office
+runner
+office
+bin/
+
+# Build artifacts
+*.test
+*.prof
