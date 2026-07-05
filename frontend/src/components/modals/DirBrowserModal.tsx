@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { FolderIcon } from "@/components/icons/Icons";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
@@ -56,12 +65,12 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
         setLoading(false);
       }
     },
-    [], // stable callback, no deps needed
+    [],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: NOP
   useEffect(() => {
     loadDir(initialPath || ".");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleNavigate = (path: string) => loadDir(path, true);
@@ -213,11 +222,20 @@ const styles = StyleSheet.create({
     borderColor: "rgba(129, 236, 255, 0.22)",
     overflow: "hidden",
     flexDirection: "column",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 24,
-    elevation: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.4,
+        shadowRadius: 24,
+      },
+      android: {
+        elevation: 16,
+      },
+      default: {
+        boxShadow: "0px 8px 24px rgba(0, 0, 0, 0.4)",
+      },
+    }),
   },
   neonTop: {
     height: 2,
