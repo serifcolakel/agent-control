@@ -154,14 +154,6 @@ func (a *AgentConfig) WorkingDir() string {
 	return resolvePath(raw)
 }
 
-func (a *AgentConfig) PythonBin() string {
-	raw, _ := a.Runtime["python_bin"].(string)
-	if raw == "" {
-		return "/usr/bin/python3"
-	}
-	return raw
-}
-
 func (a *AgentConfig) RunnerPath() string {
 	raw := normalizeLegacyRelpath(getStringField(a.Runtime, "runner_path"))
 	if raw != "" {

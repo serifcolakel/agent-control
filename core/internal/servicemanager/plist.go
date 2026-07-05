@@ -52,7 +52,6 @@ WantedBy=timers.target
 // RenderWindowsTaskXML generates Windows Scheduled Task XML.
 func renderWindowsTaskXML(cfg *config.AgentConfig) string {
 	projectRoot := detectProjectRoot()
-	pythonBin := cfg.PythonBin()
 	runnerPath := cfg.RunnerPath()
 	workingDir := cfg.WorkingDir()
 	mode := cfg.LaunchdMode()
@@ -66,8 +65,8 @@ func renderWindowsTaskXML(cfg *config.AgentConfig) string {
 	logErr := strings.Replace(cfg.LogPath(), ".log", ".err.log", 1)
 	_ = projectRoot
 
-	execArgs := fmt.Sprintf(`/c "%s %s --agent %s%s >> %s 2>> %s"`,
-		pythonBin, runnerPath, cfg.ID, onceArg, logOut, logErr)
+	execArgs := fmt.Sprintf(`/c "%s --agent %s%s >> %s 2>> %s"`,
+		runnerPath, cfg.ID, onceArg, logOut, logErr)
 
 	var triggersBlock string
 	if mode == "job" {
@@ -145,7 +144,6 @@ func renderWindowsTaskXML(cfg *config.AgentConfig) string {
 
 // renderSystemdService generates a systemd service unit.
 func renderSystemdService(cfg *config.AgentConfig) string {
-	pythonBin := cfg.PythonBin()
 	runnerPath := cfg.RunnerPath()
 	workingDir := cfg.WorkingDir()
 
@@ -172,8 +170,8 @@ func renderSystemdService(cfg *config.AgentConfig) string {
 		restartBlock = "Restart=always\nRestartSec=10"
 	}
 
-	execStart := fmt.Sprintf("/bin/sh -c 'exec %s %s --agent %s%s >> %s 2>> %s'",
-		pythonBin, runnerPath, cfg.ID, onceArg, logOut, logErr)
+	execStart := fmt.Sprintf("/bin/sh -c 'exec %s --agent %s%s >> %s 2>> %s'",
+		runnerPath, cfg.ID, onceArg, logOut, logErr)
 
 	envLines := renderSystemdEnv(cfg)
 
@@ -215,11 +213,6 @@ func renderLaunchdPlist(cfg *config.AgentConfig) string {
 	runnerPath := cfg.RunnerPath()
 	workingDir := cfg.WorkingDir()
 	label := cfg.LaunchdLabel()
-
-	isGo := false
-	if rt, ok := cfg.Runtime["type"].(string); ok && rt == "golang" {
-		isGo = true
-	}
 
 	logOut := strings.Replace(cfg.LogPath(), ".log", ".out.log", 1)
 	logErr := strings.Replace(cfg.LogPath(), ".log", ".err.log", 1)
@@ -266,18 +259,9 @@ func renderLaunchdPlist(cfg *config.AgentConfig) string {
 
 	envLines := renderPlistEnv(cfg)
 
-	var progArgs string
-	if isGo {
-		// Go binary: just the binary path + flags
-		progArgs = fmt.Sprintf(`        <string>%s</string>
+	progArgs := fmt.Sprintf(`        <string>%s</string>
         <string>--agent</string>
         <string>%s</string>`, runnerPath, cfg.ID)
-	} else {
-		progArgs = fmt.Sprintf(`        <string>%s</string>
-        <string>%s</string>
-        <string>--agent</string>
-        <string>%s</string>`, cfg.PythonBin(), runnerPath, cfg.ID)
-	}
 
 	return fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"

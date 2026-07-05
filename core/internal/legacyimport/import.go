@@ -173,7 +173,6 @@ func buildPayload(folder string, env map[string]string) map[string]any {
 			"log":         fmt.Sprintf("data/agents/%s/%s.log", aid, aid),
 			"db":          fmt.Sprintf("data/agents/%s/state.db", aid),
 			"runner_path": "core/cmd/runner",
-			"python_bin":  "",
 			"env": map[string]any{
 				"LINEAR_TEAM_NAME": linearTeam,
 				"TARGET_REPO_DIR":  targetRepoDir,

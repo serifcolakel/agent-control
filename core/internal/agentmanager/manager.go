@@ -404,7 +404,7 @@ func (m *AgentManager) actionRunOnce(a *office.DashboardAgent) map[string]any {
 		return map[string]any{"error": err.Error()}
 	}
 	runnerPath := cfg.RunnerPath()
-	cmd := exec.Command(cfg.PythonBin(), runnerPath, "--agent", cfg.ID, "--once")
+	cmd := exec.Command(runnerPath, "--agent", cfg.ID, "--once")
 	cmd.Dir = m.projectRoot
 	cmd.Stdout = nil
 	cmd.Stderr = nil

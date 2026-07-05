@@ -163,7 +163,7 @@ const LOCALES = {
 		field_target_dir: "Target Directory",
 		field_task_source: "Task Source",
 		field_task_folder: "Task Source Folder",
-		field_python_bin: "Python Bin",
+		
 		field_runner_path: "Runner Path",
 		field_run_without_tasks: "Run Without Tasks",
 		field_autonomous_cycle: "Autonomous prompt cycle",
@@ -375,7 +375,7 @@ const LOCALES = {
 		field_target_dir: "Hedef Dizin",
 		field_task_source: "Görev Kaynağı",
 		field_task_folder: "Görev Kaynak Klasörü",
-		field_python_bin: "Python Dosya Yolu",
+		
 		field_runner_path: "Runner Dosya Yolu",
 		field_run_without_tasks: "Görev Olmadan Çalıştır",
 		field_autonomous_cycle: "Otonom prompt döngüsü",
@@ -2947,8 +2947,6 @@ async function selectAgent(id) {
 	document.getElementById("c-task-source-github").value = taskSource.repo || "";
 	document.getElementById("c-task-source-linear").value = taskSource.team || "";
 	onTaskSourceTypeChange();
-	document.getElementById("c-python-bin").value =
-		rt.python_bin || "/usr/bin/python3";
 	document.getElementById("c-runner-path").value = rt.runner_path || "";
 	document.getElementById("c-run-without-tasks").checked =
 		!!rt.run_without_tasks;
@@ -3013,7 +3011,6 @@ async function newAgentForm() {
 	document.getElementById("c-task-source-github").value = "";
 	document.getElementById("c-task-source-linear").value = "";
 	onTaskSourceTypeChange();
-	document.getElementById("c-python-bin").value = "/usr/bin/python3";
 	document.getElementById("c-runner-path").value = "";
 	document.getElementById("c-run-without-tasks").checked = false;
 	onLaunchdModeChange();
@@ -3142,8 +3139,6 @@ function buildPayload() {
 	const taskSourceLinear = document
 		.getElementById("c-task-source-linear")
 		.value.trim();
-	const pythonBin =
-		document.getElementById("c-python-bin").value.trim() || "/usr/bin/python3";
 	const runnerPath = document.getElementById("c-runner-path").value.trim();
 	const runWithoutTasks = !!document.getElementById("c-run-without-tasks")
 		.checked;
@@ -3237,13 +3232,11 @@ function buildPayload() {
 		states,
 		runtime: {
 			working_dir: workingDir,
-			python_bin: pythonBin,
 			run_without_tasks: runWithoutTasks,
 			...(runnerPath ? { runner_path: runnerPath } : {}),
-			lock: `data/agents/${id || "agent"}/.run.lock`,
-			log: `data/agents/${id || "agent"}/${id || "agent"}.log`,
-			db: `data/agents/${id || "agent"}/state.db`,
-			runner_path: runnerPath || "runner.py",
+			lock: `core/data/agents/${id || "agent"}/.run.lock`,
+			log: `core/data/agents/${id || "agent"}/${id || "agent"}.log`,
+			db: `core/data/agents/${id || "agent"}/state.db`,
 		},
 		start_interval_seconds: startInterval,
 		launchd: {

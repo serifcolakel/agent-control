@@ -45,7 +45,6 @@ func DashboardAgents(registryPath string) []DashboardAgent {
 				return m
 			}(),
 			Command: []string{
-				cfg.PythonBin(),
 				cfg.RunnerPath(),
 				"--agent", cfg.ID,
 			},
