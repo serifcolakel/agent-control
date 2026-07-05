@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { FolderIcon, FolderOpenIcon } from "@/components/icons/Icons";
 import { Color, FontFamily } from "@/constants/theme";
@@ -36,6 +36,9 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<string[]>([]);
 
+  const pathRef = useRef(currentPath);
+  pathRef.current = currentPath;
+
   const loadDir = useCallback(
     async (p: string, pushHistory = false) => {
       setLoading(true);
@@ -43,7 +46,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
       try {
         const res = await getDirectories(p);
         if (pushHistory) {
-          setHistory((prev) => [...prev, currentPath]);
+          setHistory((prev) => [...prev, pathRef.current]);
         }
         setDirData(res);
         setCurrentPath(res.path || p);
@@ -53,13 +56,13 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
         setLoading(false);
       }
     },
-    [currentPath],
+    [], // stable callback, no deps needed
   );
 
   useEffect(() => {
     loadDir(initialPath || ".");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadDir, initialPath]);
+  }, []);
 
   const handleNavigate = (path: string) => loadDir(path, true);
 
