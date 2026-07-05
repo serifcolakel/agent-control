@@ -537,6 +537,14 @@ func runLoop(cfg *config.AgentConfig, discovery bool) {
 			}
 		}
 
+		// Check pre-hooks first — if hook blocks, skip pre-flight and retry later
+		if !comps.orch.CheckCycleGate() {
+			slog.Info("pre-hook blocked, sleeping", "agent", cfg.ID)
+			comps.close()
+			time.Sleep(60 * time.Second)
+			continue
+		}
+
 		// Pre-flight retry loop
 		for !executePreflightCheck(cfg, comps.mem) {
 			slog.Warn("pre-flight check failed, retrying in 60min", "agent", cfg.ID)
@@ -545,6 +553,12 @@ func runLoop(cfg *config.AgentConfig, discovery bool) {
 			setupAgentEnv(cfg)
 			comps = buildComponents(cfg)
 			if comps == nil || comps.orch == nil {
+				break
+			}
+			if !comps.orch.CheckCycleGate() {
+				slog.Info("pre-hook blocked during pre-flight retry", "agent", cfg.ID)
+				comps.close()
+				time.Sleep(60 * time.Second)
 				break
 			}
 		}
@@ -561,13 +575,6 @@ func runLoop(cfg *config.AgentConfig, discovery bool) {
 				slog.Info("shutdown complete", "agent", cfg.ID)
 				return
 			default:
-			}
-
-			if !comps.orch.CheckCycleGate() {
-				slog.Info("pre-hook blocked, sleeping", "agent", cfg.ID)
-				comps.close()
-				time.Sleep(60 * time.Second)
-				break loop
 			}
 
 			func() {
