@@ -146,7 +146,7 @@ core/internal/strategies/strategies.go     → PromptManager, build_prompt
 core/internal/hooks/hooks.go               → Shell command + webhook hooks
 ```
 
-### [ ] Faz 5: Yardımcı Modüller
+### [x] Faz 5: Yardımcı Modüller
 ```
 core/internal/gitutils/gitutils.go             → Git branch/commit/push/clone
 core/internal/lockfile/lockfile.go             → Atomik lock file
