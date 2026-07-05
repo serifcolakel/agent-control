@@ -113,7 +113,7 @@ func (a *AgentConfig) DBPath() string {
 func (a *AgentConfig) PlistPath() string {
 	raw, _ := a.Runtime["plist"].(string)
 	if raw != "" {
-		abs, _ := filepath.Abs(raw)
+		abs := expandPath(raw)
 		return abs
 	}
 	label := a.LaunchdLabel()
@@ -221,8 +221,23 @@ func normalizeLegacyRelpath(raw string) string {
 	return v
 }
 
+func expandPath(raw string) string {
+	if strings.HasPrefix(raw, "~/") {
+		home, _ := os.UserHomeDir()
+		if home != "" {
+			return filepath.Join(home, raw[2:])
+		}
+	}
+	abs, err := filepath.Abs(raw)
+	if err != nil {
+		return raw
+	}
+	return abs
+}
+
 func resolvePath(raw string) string {
 	v := normalizeLegacyRelpath(raw)
+	v = expandPath(v)
 	if filepath.IsAbs(v) {
 		return v
 	}
