@@ -169,7 +169,7 @@ core/internal/agentmanager/manager.go      → start/stop/restart/install/uninst
 core/internal/legacyimport/import.go       → Eski klasör import
 ```
 
-### [ ] Faz 7: Build & Doğrulama
+### [x] Faz 7: Build & Doğrulama
 ```
 core/Makefile      → darwin/linux/windows cross-compile hedefleri
 go test ./...      → Birim testleri
