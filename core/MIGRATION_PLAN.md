@@ -121,7 +121,7 @@ core/internal/models/models.go     → Task, ProviderResult, MemoryContext struc
 core/internal/config/config.go     → AgentConfig, LoadAgentConfig, LoadRegistry
 ```
 
-### [ ] Faz 2: Veri Katmanı
+### [x] Faz 2: Veri Katmanı
 ```
 core/internal/memory/memory.go     → AgentMemory, runs/handoffs/cooldowns/events tabloları
 core/internal/controlplane/controlplane.go → Agent CRUD, settings, secrets, hooks
