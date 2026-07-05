@@ -1,5 +1,14 @@
-import type React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState, useEffect, useRef, type ReactNode } from "react";
+import {
+  ActivityIndicator,
+  Animated,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  Platform,
+} from "react-native";
+import Svg, { Circle, Line, Path } from "react-native-svg";
 import { Color, FontFamily, Spacing } from "@/constants/theme";
 import { font } from "@/constants/typography";
 
@@ -9,9 +18,76 @@ interface QueryStateProps {
   isEmpty?: boolean;
   emptyMessage?: string;
   onRetry?: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
+/* ── Pulsing status dot ────────────────────────────────────── */
+function StatusDot({ color = "#FF716C" }: { color?: string }) {
+  const opacity = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.2, duration: 900, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 900, useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [opacity]);
+
+  return (
+    <Animated.View
+      style={{
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: color,
+        opacity,
+      }}
+    />
+  );
+}
+
+/* ── Thin accent bar / scan‑line ───────────────────────────── */
+function ScanLine({ color = "#FF716C" }: { color?: string }) {
+  return (
+    <View style={scanStyles.row}>
+      <View style={[scanStyles.thick, { backgroundColor: color }]} />
+      <View style={[scanStyles.thin, { backgroundColor: color }]} />
+    </View>
+  );
+}
+
+const scanStyles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 3, width: "100%" },
+  thick: { width: 24, height: 2 },
+  thin: { flex: 1, height: 0.5, opacity: 0.35 },
+});
+
+/* ── Radar / warning icon ──────────────────────────────────── */
+function WarningRadar({ size = 24, color = "#FF716C" }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5">
+      <Circle cx="12" cy="12" r="10" strokeDasharray="3 3" opacity={0.4} />
+      <Circle cx="12" cy="12" r="5" strokeDasharray="2 2" opacity={0.6} />
+      <Path d="M12 8v4M12 14h.01" strokeLinecap="round" strokeWidth="2" />
+    </Svg>
+  );
+}
+
+/* ── Empty‑state icon ──────────────────────────────────────── */
+function EmptyHex({ size = 24, color = "#81ECFF" }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5">
+      <Path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z" strokeLinejoin="round" opacity={0.5} />
+      <Line x1="4" y1="6.5" x2="20" y2="6.5" strokeDasharray="2 2" opacity={0.25} />
+      <Path d="M12 8v4M10 14h4" strokeLinecap="round" opacity={0.6} />
+    </Svg>
+  );
+}
+
+/* ── Main component ────────────────────────────────────────── */
 export default function QueryState({
   isLoading,
   error,
@@ -20,36 +96,110 @@ export default function QueryState({
   onRetry,
   children,
 }: QueryStateProps) {
+  const [retrying, setRetrying] = useState(false);
+
+  const handleRetry = async () => {
+    if (!onRetry || retrying) return;
+    setRetrying(true);
+    try {
+      await Promise.all([onRetry(), new Promise((r) => setTimeout(r, 800))]);
+    } catch {
+      /* swallow */
+    } finally {
+      setRetrying(false);
+    }
+  };
+
+  /* ── Loading ──────────────────────────────────────────────── */
   if (isLoading) {
     return (
-      <View style={styles.center}>
+      <View style={s.center}>
         <ActivityIndicator size="large" color={Color.accent} />
-        <Text style={styles.loadingText}>Loading data...</Text>
+        <Text style={s.loadingText}>Loading data…</Text>
       </View>
     );
   }
 
+  /* ── Error ────────────────────────────────────────────────── */
   if (error) {
-    const errorMsg = typeof error === "string" ? error : error.message || "An error occurred";
+    const msg = typeof error === "string" ? error : error.message || "Unknown error";
     return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorIcon}>⚠️</Text>
-        <Text style={styles.errorTitle}>Connection Failed</Text>
-        <Text style={styles.errorText}>{errorMsg}</Text>
-        {onRetry && (
-          <Pressable style={styles.retryBtn} onPress={onRetry}>
-            <Text style={styles.retryBtnText}>Retry Connection</Text>
-          </Pressable>
-        )}
+      <View style={s.outer}>
+        {/* Top accent scan‑line */}
+        <ScanLine color="#FF716C" />
+
+        <View style={s.hud}>
+          {/* ── Left gutter: icon + vertical accent ── */}
+          <View style={s.gutter}>
+            <WarningRadar size={22} />
+            <View style={s.vertLine} />
+          </View>
+
+          {/* ── Right body ── */}
+          <View style={s.body}>
+            {/* Header row */}
+            <View style={s.headerRow}>
+              <StatusDot />
+              <Text style={s.headerLabel}>SYSTEM_LINK_OFFLINE</Text>
+            </View>
+
+            <Text style={s.desc}>
+              Control plane handshake with daemon timed out. The local agent
+              process may not be running.
+            </Text>
+
+            {/* Diagnostic grid */}
+            <View style={s.diagGrid}>
+              <DiagRow label="ERR" value={msg} accent />
+              <DiagRow label="ADDR" value="127.0.0.1:8080" />
+              <DiagRow label="STATUS" value="CONN_TIMEOUT" accent />
+            </View>
+
+            {/* Action */}
+            {onRetry ? (
+              <Pressable
+                style={[s.actionBtn, retrying && { opacity: 0.45 }]}
+                onPress={handleRetry}
+                disabled={retrying}
+              >
+                {retrying ? (
+                  <View style={s.actionInner}>
+                    <ActivityIndicator size="small" color="#FF716C" />
+                    <Text style={s.actionText}>CONNECTING…</Text>
+                  </View>
+                ) : (
+                  <Text style={s.actionText}>▸ RE-ESTABLISH LINK</Text>
+                )}
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+
+        {/* Bottom accent */}
+        <ScanLine color="#FF716C" />
       </View>
     );
   }
 
+  /* ── Empty ────────────────────────────────────────────────── */
   if (isEmpty) {
     return (
-      <View style={styles.emptyContainer}>
-        <Text style={styles.emptyIcon}>📭</Text>
-        <Text style={styles.emptyText}>{emptyMessage}</Text>
+      <View style={s.outer}>
+        <ScanLine color="#81ECFF" />
+        <View style={s.hud}>
+          <View style={s.gutter}>
+            <EmptyHex size={22} />
+            <View style={[s.vertLine, { backgroundColor: "rgba(129, 236, 255, 0.15)" }]} />
+          </View>
+          <View style={s.body}>
+            <View style={s.headerRow}>
+              <StatusDot color="#81ECFF" />
+              <Text style={[s.headerLabel, { color: "#81ECFF" }]}>DATA_SET_EMPTY</Text>
+            </View>
+            <Text style={s.desc}>{emptyMessage}</Text>
+          </View>
+        </View>
+        <ScanLine color="#81ECFF" />
       </View>
     );
   }
@@ -57,7 +207,21 @@ export default function QueryState({
   return <>{children}</>;
 }
 
-const styles = StyleSheet.create({
+/* ── Diagnostic row sub‑component ──────────────────────────── */
+function DiagRow({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <View style={s.diagRow}>
+      <Text style={s.diagKey}>{label}</Text>
+      <View style={s.diagDots} />
+      <Text style={[s.diagVal, accent && { color: "rgba(255, 113, 108, 0.9)" }]} numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+/* ── Styles ─────────────────────────────────────────────────── */
+const s = StyleSheet.create({
   center: {
     padding: Spacing.five,
     alignItems: "center",
@@ -70,68 +234,115 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.mono,
     letterSpacing: 0.5,
   },
-  errorContainer: {
-    padding: Spacing.six,
-    borderWidth: 1,
-    borderColor: "rgba(255, 113, 108, 0.15)",
-    backgroundColor: "rgba(255, 113, 108, 0.02)",
+
+  /* outer wrapper */
+  outer: {
+    width: "100%",
+    padding: Spacing.four,
+    gap: Spacing.three,
+  },
+
+  /* HUD panel – asymmetric two‑column */
+  hud: {
+    flexDirection: "row",
+    gap: 14,
+  },
+
+  /* left gutter */
+  gutter: {
     alignItems: "center",
-    justifyContent: "center",
-    gap: Spacing.two,
+    gap: 8,
+    paddingTop: 2,
   },
-  errorIcon: {
-    fontSize: font.xl,
-    marginBottom: Spacing.one,
+  vertLine: {
+    width: 1,
+    flex: 1,
+    backgroundColor: "rgba(255, 113, 108, 0.15)",
   },
-  errorTitle: {
-    fontSize: font.sm,
-    fontWeight: "700",
-    color: Color.error,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    fontFamily: FontFamily.display,
+
+  /* right body */
+  body: {
+    flex: 1,
+    gap: 10,
   },
-  errorText: {
-    fontSize: font.mini,
-    color: Color.textSecondary,
-    textAlign: "center",
-    fontFamily: FontFamily.mono,
-    lineHeight: font.mini * 1.4,
+
+  /* header */
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
-  retryBtn: {
-    marginTop: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderWidth: 1,
-    borderColor: "rgba(255, 113, 108, 0.3)",
-    backgroundColor: "transparent",
-  },
-  retryBtnText: {
+  headerLabel: {
     fontSize: font.xs,
     fontWeight: "700",
-    color: Color.error,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    fontFamily: FontFamily.display,
-  },
-  emptyContainer: {
-    padding: Spacing.five,
-    borderWidth: 1,
-    borderColor: Color.accentDimLight,
-    borderStyle: "dashed",
-    backgroundColor: "rgba(255, 255, 255, 0.01)",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: Spacing.two,
-  },
-  emptyIcon: {
-    fontSize: font.xxl,
-    opacity: 0.7,
-  },
-  emptyText: {
-    fontSize: font.mini,
-    color: Color.textMuted,
+    color: "#FF716C",
+    letterSpacing: 1.8,
     fontFamily: FontFamily.mono,
-    textAlign: "center",
+    textTransform: "uppercase",
+  },
+
+  desc: {
+    fontSize: font.xs,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.sans,
+    lineHeight: font.xs * 1.45,
+  },
+
+  /* diagnostic grid */
+  diagGrid: {
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
+    borderLeftWidth: 2,
+    borderLeftColor: "rgba(255, 113, 108, 0.25)",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    gap: 6,
+  },
+  diagRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  diagKey: {
+    fontSize: 8.5,
+    fontFamily: FontFamily.mono,
+    color: "rgba(255, 255, 255, 0.3)",
+    fontWeight: "600",
+    width: 48,
+  },
+  diagDots: {
+    flex: 1,
+    height: 0,
+    borderBottomWidth: 1,
+    borderStyle: "dotted",
+    borderBottomColor: "rgba(255, 255, 255, 0.06)",
+  },
+  diagVal: {
+    fontSize: 8.5,
+    fontFamily: FontFamily.mono,
+    color: "rgba(255, 255, 255, 0.45)",
+    maxWidth: "60%",
+  },
+
+  /* action button */
+  actionBtn: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255, 113, 108, 0.5)",
+    backgroundColor: "rgba(255, 113, 108, 0.08)",
+    ...(Platform.OS === "web" ? ({ cursor: "pointer" }) : {}),
+  },
+  actionInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  actionText: {
+    fontSize: font.xs,
+    fontWeight: "700",
+    color: "#FF716C",
+    letterSpacing: 1,
+    fontFamily: FontFamily.mono,
   },
 });
