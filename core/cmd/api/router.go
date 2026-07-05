@@ -216,7 +216,7 @@ func (rt *Router) handleAgents(w http.ResponseWriter, r *http.Request) {
 		if fresh != nil {
 			agent = fresh
 		}
-		rt.sendJSON(w, map[string]any{"ok": true, "agent": agent})
+		rt.sendJSON(w, agent)
 	default:
 		http.Error(w, "method not allowed", 405)
 	}
@@ -346,7 +346,7 @@ func (rt *Router) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			rt.manager.ReloadConfig()
-			rt.sendJSON(w, map[string]any{"ok": true, "agent": agent})
+			rt.sendJSON(w, agent)
 			return
 		}
 
