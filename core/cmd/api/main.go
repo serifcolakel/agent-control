@@ -16,7 +16,7 @@ func main() {
 	port := flag.Int("port", 8080, "Bind port")
 	flag.Parse()
 
-	projectRoot, _ := os.Getwd()
+	projectRoot := detectProjectRoot()
 	templatePath := filepath.Join(projectRoot, "templates", "office.html")
 
 	routes := NewRouter(projectRoot, templatePath)
@@ -36,5 +36,35 @@ func main() {
 	if err := server.ListenAndServe(); err != nil {
 		slog.Error("server failed", "error", err)
 		os.Exit(1)
+	}
+}
+
+func detectProjectRoot() string {
+	// Try executable location first
+	if exe, err := os.Executable(); err == nil {
+		dir := filepath.Dir(exe)
+		for {
+			if info, err := os.Stat(filepath.Join(dir, "core", "go.mod")); err == nil && !info.IsDir() {
+				return dir
+			}
+			parent := filepath.Dir(dir)
+			if parent == dir {
+				break
+			}
+			dir = parent
+		}
+	}
+	// Fallback to CWD
+	cwd, _ := os.Getwd()
+	dir := cwd
+	for {
+		if info, err := os.Stat(filepath.Join(dir, "core", "go.mod")); err == nil && !info.IsDir() {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return cwd
+		}
+		dir = parent
 	}
 }

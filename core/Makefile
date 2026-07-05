@@ -37,7 +37,7 @@ build-linux-arm:
 build-windows:
 	@mkdir -p $(BINDIR)/windows
 	GOOS=windows GOARCH=amd64 $(GO) build -o $(BINDIR)/windows/agent-runner.exe ./cmd/runner
-	GOOS=windows GOARCH=amd64 $(GO) build -o $(BINDIR)/windows/agent-office.exe ./cmd/office
+	GOOS=windows GOARCH=amd64 $(GO) build -o $(BINDIR)/windows/agent-api.exe ./cmd/api
 	@echo "  → windows/amd64: $(BINDIR)/windows/agent-runner.exe, $(BINDIR)/windows/agent-office.exe"
 
 # ── Verify ─────────────────────────────────────────────────────────────────
