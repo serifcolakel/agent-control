@@ -284,6 +284,9 @@ func loadEnvFile(path string) {
 			}
 		}
 	}
+	if err := sc.Err(); err != nil {
+		slog.Warn("env file scan error", "path", path, "error", err)
+	}
 }
 
 // ---------------------------------------------------------------------------

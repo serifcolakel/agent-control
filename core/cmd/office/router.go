@@ -66,7 +66,6 @@ func (rt *Router) SetupRoutes() http.Handler {
 	mux.HandleFunc("/api/git/projects", rt.handleGitProjects)
 	mux.HandleFunc("/api/git/clone-sync", rt.handleGitCloneSync)
 	mux.HandleFunc("/api/runtime-inspector", rt.handleRuntimeInspector)
-	mux.HandleFunc("/api/prompts", rt.handlePrompts)
 
 	mux.HandleFunc("/api/agents/", rt.handleAgentByID)
 
@@ -745,30 +744,4 @@ func (rt *Router) handleRuntimeInspector(w http.ResponseWriter, r *http.Request)
 	rt.sendJSON(w, rt.manager.GetRuntimeInspector())
 }
 
-// --- Prompts ---
 
-func (rt *Router) handlePrompts(w http.ResponseWriter, r *http.Request) {
-	promptDirs := []string{
-		filepath.Join(rt.projectRoot, "prompts"),
-		filepath.Join(rt.projectRoot, "reference"),
-	}
-	var items []map[string]any
-	for _, dir := range promptDirs {
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			continue
-		}
-		for _, e := range entries {
-			if e.IsDir() || filepath.Ext(e.Name()) != ".md" {
-				continue
-			}
-			content, _ := os.ReadFile(filepath.Join(dir, e.Name()))
-			items = append(items, map[string]any{
-				"name":    e.Name(),
-				"path":    filepath.Join(dir, e.Name()),
-				"content": string(content),
-			})
-		}
-	}
-	rt.sendJSON(w, map[string]any{"items": items})
-}

@@ -25,7 +25,6 @@ var supportedProviders = []string{"cli", "claude", "noop"}
 type ControlPlane struct {
 	projectRoot string
 	dbPath      string
-	promptsDir  string
 	dataDir     string
 	db          *sql.DB
 }
@@ -34,14 +33,10 @@ type ControlPlane struct {
 // the initial migration.
 func NewControlPlane(projectRoot string) (*ControlPlane, error) {
 	dataDir := filepath.Join(projectRoot, "data")
-	promptsDir := filepath.Join(projectRoot, "prompts")
 	dbPath := filepath.Join(dataDir, "agentctrl.db")
 
 	if err := os.MkdirAll(dataDir, 0755); err != nil {
 		return nil, fmt.Errorf("create data dir: %w", err)
-	}
-	if err := os.MkdirAll(promptsDir, 0755); err != nil {
-		return nil, fmt.Errorf("create prompts dir: %w", err)
 	}
 
 	db, err := sql.Open("sqlite", dbPath)
@@ -53,7 +48,6 @@ func NewControlPlane(projectRoot string) (*ControlPlane, error) {
 	cp := &ControlPlane{
 		projectRoot: projectRoot,
 		dbPath:      dbPath,
-		promptsDir:  promptsDir,
 		dataDir:     dataDir,
 		db:          db,
 	}
@@ -174,12 +168,6 @@ func (cp *ControlPlane) migrateFromRegistryIfNeeded() error {
 
 		aid := slug(a.ID)
 		prompt := a.Instruction
-
-		// Try reading prompt file
-		promptPath := filepath.Join(cp.promptsDir, aid+".md")
-		if data, err := os.ReadFile(promptPath); err == nil {
-			prompt = string(data)
-		}
 
 		cp.db.Exec(
 			`INSERT OR REPLACE INTO agents (id, config_json, prompt, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,
@@ -639,10 +627,6 @@ func (cp *ControlPlane) DeleteAgent(agentID string) (map[string]any, error) {
 		return nil, err
 	}
 
-	// Remove prompt file
-	p := filepath.Join(cp.promptsDir, aid+".md")
-	os.Remove(p)
-
 	// Remove docs if in internal data dir
 	internalDocDir := filepath.Join(cp.projectRoot, "data", "agents", aid)
 	if d, err := os.Stat(internalDocDir); err == nil && d.IsDir() {
@@ -764,26 +748,7 @@ func (cp *ControlPlane) GetPrompt(agentID string) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	p := filepath.Join(cp.promptsDir, aid+".md")
-	relPath := ""
-	exists := false
-	if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
-		exists = true
-		if rel, err := filepath.Rel(cp.projectRoot, p); err == nil {
-			relPath = rel
-		}
-	}
-
-	// Prefer file content if db is empty and file exists
-	content := prompt
-	if content == "" && exists {
-		if data, err := os.ReadFile(p); err == nil {
-			content = string(data)
-		}
-	}
-
-	return map[string]any{"id": aid, "prompt": content, "path": relPath}, nil
+	return map[string]any{"id": aid, "prompt": prompt}, nil
 }
 
 // SetPrompt updates the prompt text for an agent and writes it to disk.
@@ -798,12 +763,6 @@ func (cp *ControlPlane) SetPrompt(agentID, prompt string) (map[string]any, error
 	n, _ := res.RowsAffected()
 	if n == 0 {
 		return nil, fmt.Errorf("agent %q not found", aid)
-	}
-
-	p := filepath.Join(cp.promptsDir, aid+".md")
-	os.MkdirAll(filepath.Dir(p), 0755)
-	if err := os.WriteFile(p, []byte(prompt), 0644); err != nil {
-		return nil, err
 	}
 	return map[string]any{"ok": true, "id": aid}, nil
 }

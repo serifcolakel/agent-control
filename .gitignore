@@ -22,7 +22,6 @@ env/
 data/
 references/
 registry.json
-prompts/
 
 # Local agent loop state
 .sisyphus/
