@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -17,7 +19,10 @@ import (
 	"github.com/serifcolakel/agent-control/core/internal/config"
 	"github.com/serifcolakel/agent-control/core/internal/controlplane"
 	"github.com/serifcolakel/agent-control/core/internal/gitutils"
+	"github.com/serifcolakel/agent-control/core/internal/models"
+	"github.com/serifcolakel/agent-control/core/internal/notifications"
 	"github.com/serifcolakel/agent-control/core/internal/provider"
+	"github.com/serifcolakel/agent-control/core/internal/strategies"
 	"github.com/serifcolakel/agent-control/core/internal/sysinfo"
 )
 
@@ -67,8 +72,13 @@ func (rt *Router) SetupRoutes() http.Handler {
 	mux.HandleFunc("/api/git/clone-sync", rt.handleGitCloneSync)
 	mux.HandleFunc("/api/runtime-inspector", rt.handleRuntimeInspector)
 	mux.HandleFunc("/api/prompts", rt.handlePrompts)
+	mux.HandleFunc("/api/resolve-cli-path", rt.handleResolveCliPath)
+	mux.HandleFunc("/api/cli-models", rt.handleCliModels)
+	mux.HandleFunc("/api/test/notification", rt.handleTestNotification)
+	mux.HandleFunc("/api/prompt/improve", rt.handlePromptImprove)
 
 	mux.HandleFunc("/api/agents/", rt.handleAgentByID)
+	mux.HandleFunc("/api/agent/", rt.handleAgentSingular)
 
 	// Static assets (templates/, assets/)
 	assetsDir := filepath.Join(rt.projectRoot, "assets")
@@ -218,6 +228,12 @@ func (rt *Router) handleAgentStates(w http.ResponseWriter, r *http.Request) {
 
 // --- Agent By ID ---
 
+func (rt *Router) handleAgentSingular(w http.ResponseWriter, r *http.Request) {
+	// /api/agent/{id}/... → /api/agents/{id}/...
+	r.URL.Path = "/api/agents" + strings.TrimPrefix(r.URL.Path, "/api/agent")
+	rt.handleAgentByID(w, r)
+}
+
 func (rt *Router) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 	if rt.controlPlane == nil {
 		rt.sendError(w, 500, "control plane not available")
@@ -257,6 +273,10 @@ func (rt *Router) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 			rt.sendJSON(w, tasks)
 		case "runs":
 			rt.handleAgentRuns(w, agentID)
+		case "preview-prompt":
+			rt.handleAgentPreviewPrompt(w, agentID)
+		case "task-preview":
+			rt.handleAgentTaskPreview(w, agentID)
 		default:
 			agent, err := rt.controlPlane.FindAgent(agentID)
 			if err != nil {
@@ -392,27 +412,70 @@ func (rt *Router) handleAgentRuns(w http.ResponseWriter, agentID string) {
 	rt.sendJSON(w, map[string]any{"items": items, "agent_id": agentID, "db_found": true})
 }
 
-// Test provider: runs one-shot validation with the agent's CLI command
-func (rt *Router) handleTestProvider(w http.ResponseWriter, agentID string) {
-	agents, err := rt.controlPlane.ListAgents()
+func (rt *Router) handleAgentPreviewPrompt(w http.ResponseWriter, agentID string) {
+	prompt, err := rt.controlPlane.GetPrompt(agentID)
 	if err != nil {
-		rt.sendError(w, 500, err.Error())
+		rt.sendError(w, 404, err.Error())
 		return
 	}
-	var agent map[string]any
-	for _, a := range agents {
-		if a["id"] == agentID {
-			agent = a
-			break
-		}
+	raw, _ := prompt["prompt"].(string)
+	agent, err := rt.controlPlane.FindAgent(agentID)
+	if err != nil || agent == nil {
+		agent = map[string]any{}
 	}
-	if agent == nil {
-		rt.sendError(w, 404, "agent not found")
+	resolved := strategies.GetStrategy().BuildPrompt(
+		models.Task{ID: agentID, Identifier: agentID, Title: "Preview"},
+		models.MemoryContext{TaskID: agentID},
+		map[string]any{"instruction": raw, "runtime": agent["runtime"]},
+	)
+	rt.sendJSON(w, map[string]any{"id": agentID, "prompt": resolved})
+}
+
+func (rt *Router) handleAgentTaskPreview(w http.ResponseWriter, agentID string) {
+	result, err := rt.controlPlane.ListTasks(agentID, "local")
+	if err != nil {
+		rt.sendJSON(w, map[string]any{"items": []any{}})
 		return
 	}
+	items, _ := result["items"].([]any)
+	if items == nil {
+		items = []any{}
+	}
+	rt.sendJSON(w, map[string]any{"items": items})
+}
+
+func (rt *Router) handleTestProvider(w http.ResponseWriter, agentID string) {
+	cfg, err := config.LoadAgentConfig(agentID, filepath.Join(rt.projectRoot, "registry.json"))
+	if err != nil {
+		rt.sendJSON(w, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	prov := provider.NewCliProviderAdapter(
+		os.Getenv("AGENT_CLI_COMMAND"),
+		cfg.TimeoutSeconds,
+		cfg.TargetRepoDir,
+	)
+	start := time.Now()
+	prompter := strategies.GetStrategy()
+	task := models.Task{
+		ID: "provider-validation", Identifier: "PROVIDER-VALIDATION",
+		Title: "Provider validation",
+		Description: prompter.ValidationDescription(
+			map[string]any{"runtime": cfg.Runtime}, cfg.Provider,
+		),
+		Priority: 1, StateName: "Validation",
+	}
+	ctx := models.MemoryContext{TaskID: task.ID}
+	result := prov.Run(task, ctx, "Write 'OK' and nothing else.")
+	elapsed := time.Since(start).Seconds()
+
 	rt.sendJSON(w, map[string]any{
-		"ok":    false,
-		"error": "test-provider not yet available via Go office; use 'agent-ctrl runner --validate-provider'",
+		"ok":        result.Status == "completed",
+		"exit_code": 0,
+		"elapsed_s": elapsed,
+		"command":   os.Getenv("AGENT_CLI_COMMAND"),
+		"stdout":    result.Summary,
+		"stderr":    result.RawOutput,
 	})
 }
 
@@ -498,6 +561,47 @@ func (rt *Router) handleCLITools(w http.ResponseWriter, r *http.Request) {
 
 // --- CLI Install Status ---
 
+func (rt *Router) handleResolveCliPath(w http.ResponseWriter, r *http.Request) {
+	tool := r.URL.Query().Get("tool")
+	if tool == "" {
+		rt.sendError(w, 400, "tool parameter is required")
+		return
+	}
+	info := provider.ToolInfoFor(tool)
+	rt.sendJSON(w, map[string]any{
+		"tool":       tool,
+		"found":      info.Installed,
+		"binary":     info.BinaryPath,
+		"install_cmd": info.InstallCommand,
+	})
+}
+
+func (rt *Router) handleCliModels(w http.ResponseWriter, r *http.Request) {
+	tool := r.URL.Query().Get("tool")
+	providerFilter := r.URL.Query().Get("provider")
+	if tool == "" {
+		tool = providerFilter
+	}
+	if tool == "" {
+		rt.sendJSON(w, map[string]any{"models": []string{}, "note": "provide ?tool=name"})
+		return
+	}
+	info := provider.ToolInfoFor(tool)
+	var modelsCmd string
+	if info.BinaryPath != "" {
+		modelsCmd = info.BinaryPath
+	} else {
+		modelsCmd = tool
+	}
+	rt.sendJSON(w, map[string]any{
+		"tool":       tool,
+		"installed":  info.Installed,
+		"binary":     info.BinaryPath,
+		"models":     []string{},
+		"models_cmd": modelsCmd,
+	})
+}
+
 func (rt *Router) handleCLIInstallStatus(w http.ResponseWriter, r *http.Request) {
 	status := provider.AllToolsStatus()
 	rt.sendJSON(w, status)
@@ -523,6 +627,105 @@ func (rt *Router) handleCLIInstall(w http.ResponseWriter, r *http.Request) {
 	}
 	result := provider.InstallTool(body.ToolID, 120)
 	rt.sendJSON(w, result)
+}
+
+// --- Test Notification ---
+
+func (rt *Router) handleTestNotification(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	notifications.SendTelegramMessage("🧪 *Test notification*\n\nAgent Control API is working correctly.", "", "")
+	rt.sendJSON(w, map[string]any{"ok": true, "message": "test notification sent"})
+}
+
+// --- Prompt Improve ---
+
+func (rt *Router) handlePromptImprove(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	var body struct {
+		Prompt string `json:"prompt"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		rt.sendError(w, 400, "invalid JSON")
+		return
+	}
+	if body.Prompt == "" {
+		rt.sendError(w, 400, "prompt is required")
+		return
+	}
+
+	// Try OpenRouter API
+	apiKey := os.Getenv("OPENROUTER_API_KEY")
+	if apiKey == "" {
+		apiKey = os.Getenv("OPENAI_API_KEY")
+	}
+	if apiKey == "" {
+		// Check control plane secrets
+		if rt.controlPlane != nil {
+			secrets, _ := rt.controlPlane.GetSecrets(true)
+			if items, ok := secrets["items"].(map[string]string); ok {
+				apiKey = items["OPENROUTER_API_KEY"]
+				if apiKey == "" {
+					apiKey = items["OPENAI_API_KEY"]
+				}
+			}
+		}
+	}
+
+	if apiKey == "" {
+		rt.sendJSON(w, map[string]any{
+			"ok":      false,
+			"error":   "OpenRouter/OpenAI API key not found. Set OPENROUTER_API_KEY or OPENAI_API_KEY env var.",
+			"improved": "",
+		})
+		return
+	}
+
+	payload := map[string]any{
+		"model": "openai/gpt-4o-mini",
+		"messages": []map[string]string{
+			{"role": "system", "content": "You are an expert prompt engineer. Improve the given prompt for clarity, specificity, and effectiveness. Return ONLY the improved prompt, no explanation."},
+			{"role": "user", "content": body.Prompt},
+		},
+		"temperature": 0.3,
+	}
+	data, _ := json.Marshal(payload)
+	resp, err := http.Post(
+		"https://openrouter.ai/api/v1/chat/completions",
+		"application/json",
+		bytes.NewReader(data),
+	)
+	if err != nil {
+		rt.sendJSON(w, map[string]any{"ok": false, "error": err.Error(), "improved": ""})
+		return
+	}
+	defer resp.Body.Close()
+
+	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 65536))
+	var result map[string]any
+	json.Unmarshal(respBody, &result)
+
+	choices, _ := result["choices"].([]any)
+	if len(choices) > 0 {
+		if msg, ok := choices[0].(map[string]any); ok {
+			if content, ok := msg["message"].(map[string]any); ok {
+				improved, _ := content["content"].(string)
+				rt.sendJSON(w, map[string]any{"ok": true, "improved": improved})
+				return
+			}
+		}
+	}
+	rt.sendJSON(w, map[string]any{
+		"ok":       false,
+		"error":    "failed to parse OpenRouter response",
+		"improved": "",
+		"raw":      string(respBody),
+	})
 }
 
 // --- Secrets ---
