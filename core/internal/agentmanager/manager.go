@@ -10,7 +10,6 @@ import (
 	"runtime"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -213,8 +212,8 @@ func (m *AgentManager) GetRuntimeInspector() map[string]any {
 			"db_path":   a.DBPath,
 			"lock_path": a.LockPath,
 			"db": map[string]any{
-				"exists":     false,
-				"tables":     map[string]any{},
+				"exists":      false,
+				"tables":      map[string]any{},
 				"last_events": []any{},
 			},
 			"lock": map[string]any{
@@ -242,10 +241,10 @@ func (m *AgentManager) GetRuntimeInspector() map[string]any {
 						var etype, tident, ttitle, createdAt string
 						if rows.Scan(&etype, &tident, &ttitle, &createdAt) == nil {
 							events = append(events, map[string]any{
-								"event_type":       etype,
-								"task_identifier":  tident,
-								"task_title":       ttitle,
-								"created_at":       createdAt,
+								"event_type":      etype,
+								"task_identifier": tident,
+								"task_title":      ttitle,
+								"created_at":      createdAt,
 							})
 						}
 					}
@@ -457,29 +456,4 @@ func (m *AgentManager) actionClearRuntime(a *office.DashboardAgent) map[string]a
 	return result
 }
 
-func terminateProcessGroup(cmd *exec.Cmd) {
-	if cmd == nil || cmd.Process == nil {
-		return
-	}
-	if runtime.GOOS == "windows" {
-		cmd.Process.Kill()
-		return
-	}
-	pgid, err := syscall.Getpgid(cmd.Process.Pid)
-	if err != nil {
-		cmd.Process.Kill()
-		return
-	}
-	proc, _ := os.FindProcess(-pgid)
-	if proc != nil {
-		proc.Signal(os.Interrupt)
-	}
-	time.Sleep(300 * time.Millisecond)
-	if cmd.ProcessState != nil && cmd.ProcessState.Exited() {
-		return
-	}
-	proc, _ = os.FindProcess(-pgid)
-	if proc != nil {
-		proc.Signal(os.Kill)
-	}
-}
+
