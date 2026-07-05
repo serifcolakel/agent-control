@@ -10,6 +10,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/serifcolakel/agent-control/core/internal/config"
 )
 
 // InstallTool returns the recommended install command for a CLI tool on the
@@ -140,6 +142,51 @@ func AllToolsStatus() ToolsStatusResult {
 		items = append(items, ToolInfoFor(id))
 	}
 	return ToolsStatusResult{Items: items, Platform: currentPlatform()}
+}
+
+// ListModels returns the list of available models for a tool by running its
+// models command (e.g. "opencode models" or "codex debug models").
+func ListModels(toolID string) ([]string, error) {
+	info := ToolInfoFor(toolID)
+	if !info.Installed {
+		return nil, fmt.Errorf("%s is not installed", toolID)
+	}
+	tools, err := config.GetCliTools()
+	if err != nil {
+		return nil, err
+	}
+	var modelsCmd string
+	for _, t := range tools {
+		if t.ID == toolID && t.ModelsCommand != "" {
+			modelsCmd = t.ModelsCommand
+			break
+		}
+	}
+	if modelsCmd == "" {
+		return []string{}, nil
+	}
+	parts := strings.SplitN(modelsCmd, " ", 2)
+	bin := parts[0]
+	args := []string{}
+	if len(parts) > 1 {
+		args = strings.Split(parts[1], " ")
+	}
+	cmd := exec.Command(bin, args...)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("run models command: %w, stderr: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	lines := strings.Split(strings.TrimSpace(stdout.String()), "\n")
+	var models []string
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line != "" {
+			models = append(models, line)
+		}
+	}
+	return models, nil
 }
 
 // DetectTool checks if a CLI tool is installed and on PATH.

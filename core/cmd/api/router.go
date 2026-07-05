@@ -546,7 +546,7 @@ func (rt *Router) handleCLITools(w http.ResponseWriter, r *http.Request) {
 			rt.sendError(w, 400, "invalid JSON")
 			return
 		}
-		cliToolsPath := filepath.Join("engine", "data", "cli_tools.json")
+		cliToolsPath := filepath.Join("core", "data", "cli_tools.json")
 		data, _ := json.MarshalIndent(body.Items, "", "  ")
 		os.MkdirAll(filepath.Dir(cliToolsPath), 0755)
 		if err := os.WriteFile(cliToolsPath, data, 0644); err != nil {
@@ -593,11 +593,12 @@ func (rt *Router) handleCliModels(w http.ResponseWriter, r *http.Request) {
 	} else {
 		modelsCmd = tool
 	}
+	models, _ := provider.ListModels(tool)
 	rt.sendJSON(w, map[string]any{
 		"tool":       tool,
 		"installed":  info.Installed,
 		"binary":     info.BinaryPath,
-		"models":     []string{},
+		"models":     models,
 		"models_cmd": modelsCmd,
 	})
 }
