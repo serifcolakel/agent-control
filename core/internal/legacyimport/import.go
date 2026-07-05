@@ -15,7 +15,7 @@ var legacyFolders = []string{
 
 // ImportResult holds the result of a legacy import operation.
 type ImportResult struct {
-	OK       bool              `json:"ok"`
+	OK       bool             `json:"ok"`
 	Imported []map[string]any `json:"imported"`
 	Skipped  []map[string]any `json:"skipped"`
 	Count    int              `json:"count"`
@@ -157,12 +157,12 @@ func buildPayload(folder string, env map[string]string) map[string]any {
 	}
 
 	payload := map[string]any{
-		"id":                      aid,
-		"role":                   role,
-		"provider":               provider,
-		"model":                  model,
-		"timeout_seconds":        timeout,
-		"max_tasks_per_cycle":    maxTasks,
+		"id":                          aid,
+		"role":                        role,
+		"provider":                    provider,
+		"model":                       model,
+		"timeout_seconds":             timeout,
+		"max_tasks_per_cycle":         maxTasks,
 		"cooldown_minutes_on_failure": cooldown,
 		"task_source": map[string]any{
 			"type": taskSourceType,
@@ -181,13 +181,13 @@ func buildPayload(folder string, env map[string]string) map[string]any {
 		},
 		"states": map[string]any{
 			"backlog":              envVal(env, "LINEAR_STATE_BACKLOG", "Backlog"),
-			"todo":                envVal(env, "LINEAR_STATE_TODO", "Todo"),
-			"analysis_todo":       envVal(env, "LINEAR_STATE_ANALYSIS_TODO", "Analysis · Todo"),
+			"todo":                 envVal(env, "LINEAR_STATE_TODO", "Todo"),
+			"analysis_todo":        envVal(env, "LINEAR_STATE_ANALYSIS_TODO", "Analysis · Todo"),
 			"analysis_in_progress": envVal(env, "LINEAR_STATE_ANALYSIS_IN_PROGRESS", "Analysis · In Progress"),
-			"dev_in_progress":     envVal(env, "LINEAR_STATE_DEV_IN_PROGRESS", "Dev · In Progress"),
-			"review_in_progress":  envVal(env, "LINEAR_STATE_REVIEW_IN_PROGRESS", "Review · In Review"),
-			"qa_in_testing":       envVal(env, "LINEAR_STATE_QA_IN_PROGRESS", "QA · In Testing"),
-			"done":                envVal(env, "LINEAR_STATE_DONE", "Done"),
+			"dev_in_progress":      envVal(env, "LINEAR_STATE_DEV_IN_PROGRESS", "Dev · In Progress"),
+			"review_in_progress":   envVal(env, "LINEAR_STATE_REVIEW_IN_PROGRESS", "Review · In Review"),
+			"qa_in_testing":        envVal(env, "LINEAR_STATE_QA_IN_PROGRESS", "QA · In Testing"),
+			"done":                 envVal(env, "LINEAR_STATE_DONE", "Done"),
 		},
 		"launchd": map[string]any{
 			"label_prefix": "com.agentctrl",

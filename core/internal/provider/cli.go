@@ -11,7 +11,6 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/serifcolakel/agent-control/core/internal/models"
@@ -22,7 +21,7 @@ type CliProviderAdapter struct {
 	CommandTemplate string
 	TimeoutSeconds  int
 	TargetRepoDir   string
-	timeoutHit     bool
+	timeoutHit      bool
 }
 
 func NewCliProviderAdapter(commandTemplate string, timeoutSeconds int, targetRepoDir string) *CliProviderAdapter {
@@ -127,7 +126,7 @@ func (p *CliProviderAdapter) Run(task models.Task, memory models.MemoryContext, 
 	select {
 	case <-time.After(time.Duration(p.TimeoutSeconds) * time.Second):
 		elapsed := time.Since(startTs)
-		p.terminateProcessGroup(cmd)
+		terminateProcessGroup(cmd)
 		p.timeoutHit = true
 		slog.Warn("CLI provider timed out", "task", task.Identifier, "elapsed", elapsed.Round(time.Second))
 		return models.ProviderResult{
@@ -138,7 +137,7 @@ func (p *CliProviderAdapter) Run(task models.Task, memory models.MemoryContext, 
 	case <-done:
 		elapsed := time.Since(startTs)
 		if !p.timeoutHit {
-			p.terminateProcessGroup(cmd)
+			terminateProcessGroup(cmd)
 		}
 
 		stdoutText := strings.TrimSpace(stdoutBuf.String())
@@ -350,42 +349,14 @@ func getJSONString(m map[string]any, key string) string {
 	return v
 }
 
-func (p *CliProviderAdapter) terminateProcessGroup(cmd *exec.Cmd) {
-	if cmd == nil || cmd.Process == nil {
-		return
-	}
-	if runtime.GOOS == "windows" {
-		cmd.Process.Kill()
-		return
-	}
-	// Kill the process group
-	pgid, err := syscall.Getpgid(cmd.Process.Pid)
-	if err != nil {
-		cmd.Process.Kill()
-		return
-	}
-	proc, _ := os.FindProcess(-pgid) // negative pgid = process group
-	if proc != nil {
-		proc.Signal(os.Interrupt)
-	}
-	time.Sleep(150 * time.Millisecond)
-	if cmd.ProcessState != nil && cmd.ProcessState.Exited() {
-		return
-	}
-	proc, _ = os.FindProcess(-pgid)
-	if proc != nil {
-		proc.Signal(os.Kill)
-	}
-}
-
 var runMetaPatterns = map[string]*regexp.Regexp{
-	"session_id":        regexp.MustCompile(`(?i)session id:\s*([^\n\r]+)`),
-	"workdir":           regexp.MustCompile(`(?i)workdir:\s*([^\n\r]+)`),
-	"model":             regexp.MustCompile(`(?i)model:\s*([^\n\r]+)`),
-	"provider":          regexp.MustCompile(`(?i)provider:\s*([^\n\r]+)`),
-	"approval":          regexp.MustCompile(`(?i)approval:\s*([^\n\r]+)`),
-	"sandbox":           regexp.MustCompile(`(?i)sandbox:\s*([^\n\r]+)`),
-	"reasoning_effort":  regexp.MustCompile(`(?i)reasoning effort:\s*([^\n\r]+)`),
+	"session_id":       regexp.MustCompile(`(?i)session id:\s*([^\n\r]+)`),
+	"workdir":          regexp.MustCompile(`(?i)workdir:\s*([^\n\r]+)`),
+	"model":            regexp.MustCompile(`(?i)model:\s*([^\n\r]+)`),
+	"provider":         regexp.MustCompile(`(?i)provider:\s*([^\n\r]+)`),
+	"approval":         regexp.MustCompile(`(?i)approval:\s*([^\n\r]+)`),
+	"sandbox":          regexp.MustCompile(`(?i)sandbox:\s*([^\n\r]+)`),
+	"reasoning_effort": regexp.MustCompile(`(?i)reasoning effort:\s*([^\n\r]+)`),
 }
 
 func extractRunMeta(text string) map[string]any {
