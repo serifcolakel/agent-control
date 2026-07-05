@@ -463,7 +463,7 @@ func buildComponents(cfg *config.AgentConfig) *runnerComponents {
 		"runtime":     cfg.Runtime,
 	}
 
-	hooksDB := filepath.Join("data", "agentctrl.db")
+	hooksDB := config.CtrlPlaneDBPath()
 	hookR, _ := hooks.NewHookRunner(hooksDB, cfg.ID, cfg.TargetRepoDir, nil)
 
 	orch := orchestrator.NewOrchestrator(
@@ -759,6 +759,9 @@ func buildProvider(cfg *config.AgentConfig) provider.ProviderAdapter {
 		return adapter
 	case "cli":
 		cmdTmpl := os.Getenv("AGENT_CLI_COMMAND")
+		if cmdTmpl == "" {
+			cmdTmpl = cfg.CliCommand()
+		}
 		return provider.NewCliProviderAdapter(cmdTmpl, cfg.TimeoutSeconds, cfg.TargetRepoDir)
 	default:
 		return &provider.NoopProviderAdapter{}

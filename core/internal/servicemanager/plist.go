@@ -306,7 +306,16 @@ func renderPlistEnv(cfg *config.AgentConfig) string {
 	env := map[string]string{
 		"PYTHONUNBUFFERED": "1",
 		"AGENT_ID":         cfg.ID,
+		"PROVIDER_TYPE":    cfg.Provider,
+		"TARGET_REPO_DIR":  cfg.WorkingDir(),
 	}
+	if cmd := cfg.CliCommand(); cmd != "" {
+		env["AGENT_CLI_COMMAND"] = cmd
+	}
+	if cfg.CliTool != "" {
+		env["AGENT_CLI_TOOL"] = cfg.CliTool
+	}
+	// Runtime env overrides
 	if rt, ok := cfg.Runtime["env"].(map[string]any); ok {
 		for k, v := range rt {
 			env[k] = fmt.Sprint(v)

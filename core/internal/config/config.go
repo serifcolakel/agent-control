@@ -99,7 +99,34 @@ type AgentConfig struct {
 	StartIntervalSeconds  int               `json:"start_interval_seconds"`
 	Launchd               map[string]any    `json:"launchd"`
 	CliBinaryPath         string            `json:"cli_binary_path"`
+	CliTool               string            `json:"cli_tool"`
 	GitConfig             map[string]any    `json:"git_config"`
+
+	// cli_command is stored in JSON but not directly in the struct;
+	// use CliCommand() accessor instead.
+	cliCommand string
+}
+
+// CliCommand returns the agent's CLI command template, falling back to the
+// tool's default command from GetCliTools if not set.
+func (a *AgentConfig) CliCommand() string {
+	if a.cliCommand != "" {
+		return a.cliCommand
+	}
+	// Try cli_command from DB JSON (loaded via custom unmarshal)
+	if cmd, ok := a.Runtime["cli_command"].(string); ok && cmd != "" {
+		return cmd
+	}
+	// Fallback: look up the tool's default command
+	tools, err := GetCliTools()
+	if err == nil {
+		for _, t := range tools {
+			if t.ID == a.CliTool {
+				return t.DefaultCmd
+			}
+		}
+	}
+	return ""
 }
 
 // --- computed properties (Python @property equivalents) ---
@@ -413,6 +440,8 @@ func parseAgentJSON(raw json.RawMessage, idx int, shared map[string]any) (*Agent
 		StartIntervalSeconds  *int           `json:"start_interval_seconds"`
 		Launchd               map[string]any `json:"launchd"`
 		CliBinaryPath         string         `json:"cli_binary_path"`
+		CliCommand            string         `json:"cli_command"`
+		CliTool               string         `json:"cli_tool"`
 		GitConfig             map[string]any `json:"git_config"`
 	}
 	if err := json.Unmarshal(raw, &a); err != nil {
@@ -472,6 +501,8 @@ func parseAgentJSON(raw json.RawMessage, idx int, shared map[string]any) (*Agent
 		StartIntervalSeconds:  intPtrVal(a.StartIntervalSeconds, 0),
 		Launchd:               a.Launchd,
 		CliBinaryPath:         a.CliBinaryPath,
+		CliTool:               a.CliTool,
+		cliCommand:            a.CliCommand,
 		GitConfig:             a.GitConfig,
 	}
 
