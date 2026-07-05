@@ -55,7 +55,9 @@
     "build:ios:device": "eas build --platform ios --profile development-device",
     "build:android:dev": "eas build --platform android --profile development",
     "build:preview": "eas build --platform all --profile preview",
-    "build:prod": "eas build --platform all --profile production"
+    "build:prod": "eas build --platform all --profile production",
+    "build:web": "npx expo export --platform web --output-dir dist",
+    "serve:web": "serve -s dist -p 8002"
   },
   "private": true
 }
