@@ -1,8 +1,8 @@
-import React, { useState, useCallback } from "react";
-import { View, Text, StyleSheet, Modal, Pressable } from "react-native";
+import { useCallback, useState } from "react";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { InfoBadge } from "@/components/icons/Icons";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
-import { InfoBadge } from "@/components/icons/Icons";
 
 interface InfoTipProps {
   text: string;
@@ -12,7 +12,7 @@ export default function InfoTip({ text }: InfoTipProps) {
   const [visible, setVisible] = useState(false);
   const [pos, setPos] = useState({ x: 10, y: 60 });
 
-  const show = useCallback((e: any) => {
+  const show = useCallback((e: { nativeEvent?: { pageX: number; pageY: number }; pageX?: number; pageY?: number }) => {
     try {
       const pageX = e?.nativeEvent?.pageX ?? e?.pageX ?? 10;
       const pageY = e?.nativeEvent?.pageY ?? e?.pageY ?? 60;

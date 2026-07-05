@@ -1,19 +1,19 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  View,
-  Text,
-  ScrollView,
-  Pressable,
-  StyleSheet,
   ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
   TextInput,
   useWindowDimensions,
+  View,
 } from "react-native";
-import { getHooks, createHook, updateHook, deleteHook } from "@/services/api";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
+import { createHook, deleteHook, getHooks, updateHook } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import type { Hook } from "@/types";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
 
 interface Props {
   data: Record<string, unknown>;
@@ -23,7 +23,7 @@ interface Props {
 const TRIGGERS = ["pre", "post", "error", "watch"] as const;
 const HOOK_TYPES = ["command", "webhook"] as const;
 
-export default function HooksModal({ data, onClose }: Props) {
+export default function HooksModal({ data, onClose: _onClose }: Props) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
   const agents = useAgentStore((s) => s.agents);
@@ -38,7 +38,7 @@ export default function HooksModal({ data, onClose }: Props) {
   // Form
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
-  const [agentId, setAgentId] = useState(targetAgentId || (agents[0]?.id || ""));
+  const [agentId, setAgentId] = useState(targetAgentId || agents[0]?.id || "");
   const [trigger, setTrigger] = useState<"pre" | "post" | "error" | "watch">("post");
   const [hookType, setHookType] = useState<"command" | "webhook">("webhook");
   const [command, setCommand] = useState("");
@@ -47,7 +47,7 @@ export default function HooksModal({ data, onClose }: Props) {
   const [timeoutSec, setTimeoutSec] = useState("30");
   const [abortOnFail, setAbortOnFail] = useState(false);
 
-  const fetchHooks = async (agent?: string) => {
+  const fetchHooks = useCallback(async (agent?: string) => {
     try {
       const data = await getHooks(agent || undefined);
       setHooks(data || []);
@@ -56,11 +56,11 @@ export default function HooksModal({ data, onClose }: Props) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchHooks(filterAgent);
-  }, [filterAgent]);
+  }, [filterAgent, fetchHooks]);
 
   const handleToggleEnabled = async (hook: Hook) => {
     try {
@@ -85,8 +85,8 @@ export default function HooksModal({ data, onClose }: Props) {
     if (hook) {
       setEditId(hook.id);
       setAgentId(hook.agent_id || "");
-      setTrigger((hook.trigger as any) || "post");
-      setHookType((hook.hook_type as any) || "command");
+      setTrigger(hook.trigger || "post");
+      setHookType(hook.hook_type || "command");
       setCommand(hook.command || "");
       setUrl(hook.url || "");
       setHeadersJson(hook.headers_json || "{}");
@@ -108,9 +108,18 @@ export default function HooksModal({ data, onClose }: Props) {
   };
 
   const handleSave = async () => {
-    if (!agentId) { setError("Agent is required"); return; }
-    if (hookType === "command" && !command.trim()) { setError("Command is required"); return; }
-    if (hookType === "webhook" && !url.trim()) { setError("Webhook URL is required"); return; }
+    if (!agentId) {
+      setError("Agent is required");
+      return;
+    }
+    if (hookType === "command" && !command.trim()) {
+      setError("Command is required");
+      return;
+    }
+    if (hookType === "webhook" && !url.trim()) {
+      setError("Webhook URL is required");
+      return;
+    }
 
     const payload = {
       agent_id: agentId,
@@ -133,8 +142,8 @@ export default function HooksModal({ data, onClose }: Props) {
       setShowForm(false);
       setEditId(null);
       await fetchHooks(filterAgent);
-    } catch (err: any) {
-      setError(err?.message || "Failed to save hook");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to save hook");
     }
   };
 
@@ -155,13 +164,15 @@ export default function HooksModal({ data, onClose }: Props) {
           <Text style={styles.filterLabel}>AGENT</Text>
           {isDesktop ? (
             <select
-              style={styles.select as any}
+              style={styles.select as Record<string, string | number>}
               value={filterAgent}
-              onChange={(e: any) => setFilterAgent(e.target.value)}
+              onChange={(e: { target: { value: string } }) => setFilterAgent(e.target.value)}
             >
               <option value="">All Agents</option>
               {agents.map((a) => (
-                <option key={a.id} value={a.id}>{a.id}</option>
+                <option key={a.id} value={a.id}>
+                  {a.id}
+                </option>
               ))}
             </select>
           ) : (
@@ -192,7 +203,11 @@ export default function HooksModal({ data, onClose }: Props) {
       </View>
 
       {/* Hook list */}
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 16 }}
+      >
         {hooks.length === 0 && !showForm && (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>No hooks configured.</Text>
@@ -204,17 +219,25 @@ export default function HooksModal({ data, onClose }: Props) {
           const hType = hook.hook_type || "command";
           return (
             <View key={hook.id} style={styles.hookItem}>
-              <Pressable
-                style={styles.hookHeader}
-                onPress={() => setExpandedId(isExpanded ? null : hook.id)}
-              >
-                <Text style={styles.hookId} numberOfLines={1}>{hook.id}</Text>
-                <Text style={styles.hookAgent} numberOfLines={1}>{hook.agent_id || "—"}</Text>
-                <View style={[styles.badge, (styles as any)[`badge_${hook.trigger}`] || styles.badge_pre]}>
+              <Pressable style={styles.hookHeader} onPress={() => setExpandedId(isExpanded ? null : hook.id)}>
+                <Text style={styles.hookId} numberOfLines={1}>
+                  {hook.id}
+                </Text>
+                <Text style={styles.hookAgent} numberOfLines={1}>
+                  {hook.agent_id || "—"}
+                </Text>
+                <View
+                  style={[
+                    styles.badge,
+                    (styles as Record<string, object>)[`badge_${hook.trigger}`] || styles.badge_pre,
+                  ]}
+                >
                   <Text style={styles.badgeText}>{hook.trigger}</Text>
                 </View>
                 <View style={[styles.badge, hType === "webhook" ? styles.badgeWebhook : styles.badgeCommand]}>
-                  <Text style={[styles.badgeText, { color: hType === "webhook" ? Color.accent : "#FFB450" }]}>{hType}</Text>
+                  <Text style={[styles.badgeText, { color: hType === "webhook" ? Color.accent : "#FFB450" }]}>
+                    {hType}
+                  </Text>
                 </View>
                 <View style={[styles.dot, hook.enabled !== false && styles.dotOn]} />
                 <Text style={styles.chevron}>{isExpanded ? "▾" : "▸"}</Text>
@@ -248,7 +271,10 @@ export default function HooksModal({ data, onClose }: Props) {
                     <Pressable style={styles.hookActionBtn} onPress={() => openForm(hook)}>
                       <Text style={styles.hookActionBtnText}>EDIT</Text>
                     </Pressable>
-                    <Pressable style={[styles.hookActionBtn, styles.hookActionBtnDanger]} onPress={() => handleDelete(hook.id)}>
+                    <Pressable
+                      style={[styles.hookActionBtn, styles.hookActionBtnDanger]}
+                      onPress={() => handleDelete(hook.id)}
+                    >
                       <Text style={[styles.hookActionBtnText, { color: Color.error }]}>DELETE</Text>
                     </Pressable>
                   </View>
@@ -361,7 +387,14 @@ export default function HooksModal({ data, onClose }: Props) {
               <Pressable style={styles.formSaveBtn} onPress={handleSave}>
                 <Text style={styles.formSaveText}>{editId ? "Save" : "Create"}</Text>
               </Pressable>
-              <Pressable style={styles.formCancelBtn} onPress={() => { setShowForm(false); setEditId(null); setError(null); }}>
+              <Pressable
+                style={styles.formCancelBtn}
+                onPress={() => {
+                  setShowForm(false);
+                  setEditId(null);
+                  setError(null);
+                }}
+              >
                 <Text style={styles.formCancelText}>Cancel</Text>
               </Pressable>
             </View>
@@ -377,14 +410,47 @@ export default function HooksModal({ data, onClose }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { padding: 40, alignItems: "center", justifyContent: "center" },
-  filterRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.06)" },
+  filterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.06)",
+  },
   filterLabel: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, marginRight: 6 },
   agentSelector: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-  select: { backgroundColor: Color.cardAlt, borderWidth: 1, borderColor: "rgba(129,236,255,0.2)", color: Color.text, paddingHorizontal: 10, paddingVertical: 6, fontSize: font.sm, fontFamily: FontFamily.mono, minWidth: 160, borderRadius: 4 },
-  addBtn: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: Color.accent, borderWidth: 1, borderColor: Color.accent, borderRadius: 4 },
+  select: {
+    backgroundColor: Color.cardAlt,
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.2)",
+    color: Color.text,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
+    minWidth: 160,
+    borderRadius: 4,
+  },
+  addBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: Color.accent,
+    borderWidth: 1,
+    borderColor: Color.accent,
+    borderRadius: 4,
+  },
   addBtnText: { fontSize: font.sm, fontWeight: "700", color: Color.bg, fontFamily: FontFamily.mono },
   pillRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginVertical: 6 },
-  pill: { paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: "rgba(129,236,255,0.2)", backgroundColor: Color.cardAlt, borderRadius: 4 },
+  pill: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.2)",
+    backgroundColor: Color.cardAlt,
+    borderRadius: 4,
+  },
   pillActive: { borderColor: Color.accent, backgroundColor: "rgba(129,236,255,0.14)" },
   pillText: { fontSize: font.mini, color: Color.textSecondary, fontFamily: FontFamily.mono },
   pillTextActive: { color: Color.accent, fontWeight: "700" },
@@ -410,30 +476,97 @@ const styles = StyleSheet.create({
   hookBody: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: "rgba(0,0,0,0.18)", gap: 8 },
   hookDetail: { gap: 3 },
   hookDetailRow: { flexDirection: "row", gap: 24 },
-  detailLabel: { fontSize: font.xs, fontFamily: FontFamily.mono, color: Color.textMuted, textTransform: "uppercase", letterSpacing: 0.5 },
+  detailLabel: {
+    fontSize: font.xs,
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
   detailValue: { fontSize: font.sm, fontFamily: FontFamily.mono, color: Color.textTertiary },
   hookActions: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
-  miniToggle: { width: 40, height: 22, borderRadius: 11, backgroundColor: "rgba(255,255,255,0.1)", justifyContent: "center", paddingHorizontal: 3 },
+  miniToggle: {
+    width: 40,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
   miniToggleOn: { backgroundColor: "rgba(129,236,255,0.3)" },
   miniKnob: { width: 16, height: 16, borderRadius: 8, backgroundColor: Color.textSecondary },
   miniKnobOn: { backgroundColor: Color.accent, alignSelf: "flex-end" },
-  hookActionBtn: { paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: "rgba(129,236,255,0.2)", borderRadius: 4 },
+  hookActionBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.2)",
+    borderRadius: 4,
+  },
   hookActionBtnDanger: { borderColor: "rgba(255,113,108,0.2)" },
   hookActionBtnText: { fontSize: font.xs, fontWeight: "700", color: Color.accent, fontFamily: FontFamily.mono },
   // Form
-  form: { padding: 16, backgroundColor: "#0F1A2E", borderTopWidth: 1, borderTopColor: "rgba(129,236,255,0.12)", gap: 10 },
-  formTitle: { fontSize: font.base, fontWeight: "700", color: Color.accent, fontFamily: FontFamily.mono, marginBottom: 6 },
-  formLabel: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, textTransform: "uppercase", letterSpacing: 0.5 },
-  formInput: { backgroundColor: Color.bg, borderWidth: 1, borderColor: "rgba(129,236,255,0.2)", color: Color.text, paddingHorizontal: 12, paddingVertical: 9, fontSize: font.sm, fontFamily: FontFamily.mono, borderRadius: 4 },
+  form: {
+    padding: 16,
+    backgroundColor: "#0F1A2E",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(129,236,255,0.12)",
+    gap: 10,
+  },
+  formTitle: {
+    fontSize: font.base,
+    fontWeight: "700",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
+    marginBottom: 6,
+  },
+  formLabel: {
+    fontSize: font.mini,
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  formInput: {
+    backgroundColor: Color.bg,
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.2)",
+    color: Color.text,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
+    borderRadius: 4,
+  },
   formToggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 6 },
-  toggleSwitch: { width: 48, height: 26, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.1)", justifyContent: "center", paddingHorizontal: 3 },
+  toggleSwitch: {
+    width: 48,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
   toggleSwitchOn: { backgroundColor: "rgba(129,236,255,0.3)" },
   toggleSwitchKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: Color.textSecondary },
   toggleSwitchKnobOn: { backgroundColor: Color.accent, alignSelf: "flex-end" },
   formActions: { flexDirection: "row", gap: 12, marginTop: 12 },
   formSaveBtn: { flex: 1, backgroundColor: Color.accent, paddingVertical: 11, alignItems: "center", borderRadius: 4 },
   formSaveText: { fontSize: font.base, fontWeight: "700", color: Color.bg },
-  formCancelBtn: { flex: 1, backgroundColor: "rgba(255,255,255,0.06)", paddingVertical: 11, alignItems: "center", borderRadius: 4 },
+  formCancelBtn: {
+    flex: 1,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    paddingVertical: 11,
+    alignItems: "center",
+    borderRadius: 4,
+  },
   formCancelText: { fontSize: font.base, fontWeight: "600", color: Color.textSecondary },
-  errorText: { color: Color.error, fontSize: font.sm, textAlign: "center", marginTop: 10, fontFamily: FontFamily.mono, paddingHorizontal: 16 },
+  errorText: {
+    color: Color.error,
+    fontSize: font.sm,
+    textAlign: "center",
+    marginTop: 10,
+    fontFamily: FontFamily.mono,
+    paddingHorizontal: 16,
+  },
 });

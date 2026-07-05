@@ -26,9 +26,11 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
   setAgents: (agents) => set({ agents }),
 
   setAgentStates: (states) => {
-    const map = new Map<string, AgentState>();
+    const map = new Map(get().agentStates);
     for (const s of states) {
-      map.set(s.agent_id || s.id, s);
+      const key = s.agent_id || s.id;
+      const existing = map.get(key) || {};
+      map.set(key, { ...existing, ...s });
     }
     set({ agentStates: map });
   },
@@ -36,7 +38,8 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
   updateAgentState: (state) => {
     const map = new Map(get().agentStates);
     const key = state.agent_id || state.id;
-    map.set(key, state);
+    const existing = map.get(key) || {};
+    map.set(key, { ...existing, ...state });
     set({ agentStates: map });
   },
 

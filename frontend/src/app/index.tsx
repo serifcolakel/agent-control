@@ -1,53 +1,54 @@
-import { useEffect, useCallback, useState, useMemo, useRef } from "react";
+import type { Widget } from "expo-widgets";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { DimensionValue, StyleProp, ViewStyle } from "react-native";
 import {
-  View,
-  Text,
-  StyleSheet,
   ActivityIndicator,
-  useWindowDimensions,
-  ScrollView,
-  Pressable,
   Image,
-  Platform,
-  TextInput,
   Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAgentStore } from "@/stores/agentStore";
-import { useUiStore } from "@/stores/uiStore";
-import {
-  setApiBaseUrl,
-  installCliTool,
-} from "@/services/api";
-import { sseClient } from "@/services/sse";
-import { sfx } from "@/utils/sfx";
-import { getItem } from "@/utils/storage";
-import Header from "@/components/layout/Header";
 import DeskGrid from "@/components/desks/DeskGrid";
-import QueryState from "@/components/shared/QueryState";
-import {
-  useSysInfoQuery,
-  useCliInstallStatusQuery,
-  useGitProjectsQuery,
-  useAgentsQuery,
-  useAgentStatesQuery,
-} from "@/hooks/useQueries";
 import {
   ChartBarsIcon,
-  CodeBracketsIcon,
-  LightningIcon,
-  DocumentIcon,
   ClockIcon,
+  CodeBracketsIcon,
+  DocumentIcon,
   GitBranchIcon,
-  RefreshIcon,
-  GlobeIcon,
-  LockIcon,
   GithubIcon,
+  GlobeIcon,
+  LightningIcon,
+  LockIcon,
+  RefreshIcon,
 } from "@/components/icons/Icons";
-import { Color, Spacing, FontFamily } from "@/constants/theme";
+import Header from "@/components/layout/Header";
+import QueryState from "@/components/shared/QueryState";
+import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import {
+  useAgentStatesQuery,
+  useAgentsQuery,
+  useCliInstallStatusQuery,
+  useGitProjectsQuery,
+  useSysInfoQuery,
+} from "@/hooks/useQueries";
+import { installCliTool, setApiBaseUrl } from "@/services/api";
+import { sseClient } from "@/services/sse";
+import { useAgentStore } from "@/stores/agentStore";
+import { useUiStore } from "@/stores/uiStore";
 import { ModalType } from "@/types";
-import type { Agent, AgentState, SysInfo, ToolStatus, GitProject } from "@/types";
+import { sfx } from "@/utils/sfx";
+import { getItem } from "@/utils/storage";
+import type { AgentStatusProps } from "@/widgets/AgentStatusWidget";
+
+let AgentStatusWidget: Widget<AgentStatusProps, undefined> | null = null;
 
 type ConnStatus = "connected" | "disconnected" | "reconnecting";
 
@@ -71,16 +72,7 @@ export default function Dashboard() {
   const isDesktop = width >= 992;
   const isMobile = !isDesktop;
 
-  const {
-    agents,
-    agentStates,
-    setAgents,
-    setAgentStates,
-    updateAgentState,
-    setLoading,
-    loading,
-    error,
-  } = useAgentStore();
+  const { agents, agentStates, updateAgentState, loading, error } = useAgentStore();
 
   const openModal = useUiStore((s) => s.openModal);
   const sidebarOpen = useUiStore((s) => s.sidebarOpen);
@@ -111,7 +103,7 @@ export default function Dashboard() {
       const d = new Date();
       const timeStr = d.toUTCString().slice(17, 25);
       const utc = d.toUTCString();
-      const dateStr = utc.slice(0, 3).toUpperCase() + " · " + utc.slice(8, 11).toUpperCase() + " " + utc.slice(5, 7) + " · " + utc.slice(12, 16);
+      const dateStr = `${utc.slice(0, 3).toUpperCase()} · ${utc.slice(8, 11).toUpperCase()} ${utc.slice(5, 7)} · ${utc.slice(12, 16)}`;
       setUtcTime(timeStr);
       setUtcDate(dateStr);
     };
@@ -119,6 +111,30 @@ export default function Dashboard() {
     const interval = setInterval(updateClock, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    async function updateWidget() {
+      const activeCount = agents.filter((a) => agentStates.get(a.id)?.active).length;
+      const workingCount = agents.filter((a) =>
+        ["working", "executing"].includes((agentStates.get(a.id)?.status || "").toLowerCase()),
+      ).length;
+      const blockedCount = agents.filter(
+        (a) => (agentStates.get(a.id)?.status || "").toLowerCase() === "blocked",
+      ).length;
+      const totalEvents = agents.reduce((acc, a) => acc + (agentStates.get(a.id)?.logs?.length || 0), 0);
+      if (!AgentStatusWidget) {
+        try {
+          AgentStatusWidget = (await import("@/widgets/AgentStatusWidget")).default;
+        } catch {
+          return;
+        }
+      }
+      try {
+        AgentStatusWidget?.updateSnapshot({ activeCount, workingCount, blockedCount, totalEvents });
+      } catch {}
+    }
+    updateWidget();
+  }, [agents, agentStates]);
 
   useEffect(() => {
     if (Platform.OS === "web") {
@@ -150,9 +166,9 @@ export default function Dashboard() {
       }
 
       const lw = await getItem("ac_left_w");
-      if (lw) setLeftWidth(parseInt(lw) || 250);
+      if (lw) setLeftWidth(Number(lw) || 250);
       const rw = await getItem("ac_right_w");
-      if (rw) setRightWidth(parseInt(rw) || 250);
+      if (rw) setRightWidth(Number(rw) || 250);
 
       sseClient.connect();
     }
@@ -183,7 +199,7 @@ export default function Dashboard() {
     };
   }, [updateAgentState]);
 
-  const handleLeftMouseDown = (e: any) => {
+  const handleLeftMouseDown = (e: { preventDefault: () => void; clientX: number }) => {
     e.preventDefault();
     const onMove = (ev: MouseEvent) => {
       const w = Math.max(160, Math.min(620, ev.clientX));
@@ -200,7 +216,7 @@ export default function Dashboard() {
     window.addEventListener("mouseup", onUp);
   };
 
-  const handleRightMouseDown = (e: any) => {
+  const handleRightMouseDown = (e: { preventDefault: () => void; clientX: number }) => {
     e.preventDefault();
     const onMove = (ev: MouseEvent) => {
       const w = Math.max(180, Math.min(620, window.innerWidth - ev.clientX));
@@ -235,6 +251,18 @@ export default function Dashboard() {
     }
   };
 
+  const handleOpenEmail = async () => {
+    const url = "mailto:serifcolakel0@gmail.com";
+    try {
+      const canOpen = await Linking.canOpenURL(url);
+      if (canOpen) {
+        await Linking.openURL(url);
+      }
+    } catch (err) {
+      console.warn("Failed to open email link", err);
+    }
+  };
+
   const [installingToolId, setInstallingToolId] = useState<string | null>(null);
   const [expandedCliTool, setExpandedCliTool] = useState<string | null>(null);
 
@@ -242,14 +270,14 @@ export default function Dashboard() {
     setInstallingToolId(toolId);
     try {
       const res = await installCliTool({ tool_id: toolId });
-      if ((res as any)?.success) {
+      if ((res as { success?: boolean })?.success) {
         refetchSysInfo();
         refetchCliStatus();
       } else {
-        alert("Failed to install: " + ((res as any)?.error || "unknown error"));
+        alert(`Failed to install: ${(res as { error?: string })?.error || "unknown error"}`);
       }
-    } catch (err: any) {
-      alert("Error: " + (err.message || String(err)));
+    } catch (err: unknown) {
+      alert(`Error: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setInstallingToolId(null);
     }
@@ -261,11 +289,7 @@ export default function Dashboard() {
 
     const classifyLog = (m: string) => {
       const low = m.toLowerCase();
-      if (
-        low.includes("[task_start]") ||
-        low.includes("processing ") ||
-        low.includes("command started for")
-      ) {
+      if (low.includes("[task_start]") || low.includes("processing ") || low.includes("command started for")) {
         return { tagClass: "pre", tagText: "[TASK START]" };
       }
       if (
@@ -277,18 +301,10 @@ export default function Dashboard() {
       ) {
         return { tagClass: "post", tagText: "[TASK DONE]" };
       }
-      if (
-        low.includes("[task_blocked]") ||
-        low.includes(" status=blocked") ||
-        low.includes(" blocked:")
-      ) {
+      if (low.includes("[task_blocked]") || low.includes(" status=blocked") || low.includes(" blocked:")) {
         return { tagClass: "post", tagText: "[TASK BLOCKED]" };
       }
-      if (
-        low.includes("[task_failed]") ||
-        low.includes(" status=failed") ||
-        low.includes("error")
-      ) {
+      if (low.includes("[task_failed]") || low.includes(" status=failed") || low.includes("error")) {
         return { tagClass: "post", tagText: "[TASK ERROR]" };
       }
       if (low.includes("spawn") || low.includes("subagent")) {
@@ -297,9 +313,11 @@ export default function Dashboard() {
       return { tagClass: "agent", tagText: "[AGENT LOG]" };
     };
 
+    // biome-ignore lint/complexity/noForEach: NOP
     agents.forEach((a) => {
       const state = agentStates.get(a.id);
       const entries = (state?.logs || []).slice(-20);
+      // biome-ignore lint/complexity/noForEach: NOP
       entries.forEach((raw) => {
         const m = (raw || "").trim();
         if (!m || m.toLowerCase() === "[cycle_start] -" || m.toLowerCase() === "[idle] -") return;
@@ -331,28 +349,18 @@ export default function Dashboard() {
 
   const activeCount = agents.filter((a) => agentStates.get(a.id)?.active).length;
   const workingCount = agents.filter((a) =>
-    ["working", "executing"].includes((agentStates.get(a.id)?.status || "").toLowerCase())
+    ["working", "executing"].includes((agentStates.get(a.id)?.status || "").toLowerCase()),
   ).length;
-  const blockedCount = agents.filter((a) =>
-    (agentStates.get(a.id)?.status || "").toLowerCase() === "blocked"
-  ).length;
+  const blockedCount = agents.filter((a) => (agentStates.get(a.id)?.status || "").toLowerCase() === "blocked").length;
   const eventsCount = agents.reduce((acc, a) => acc + (agentStates.get(a.id)?.logs || []).length, 0);
   const health = blockedCount > 0 ? "DEGRADED" : workingCount > 0 ? "BUSY" : "OPTIMAL";
   const threatLevel = blockedCount > 0 ? "CRITICAL" : "MINIMAL";
 
-  const connColor =
-    connStatus === "connected"
-      ? Color.success
-      : connStatus === "reconnecting"
-        ? Color.warning
-        : Color.error;
+  const _connColor =
+    connStatus === "connected" ? Color.success : connStatus === "reconnecting" ? Color.warning : Color.error;
 
-  const connLabel =
-    connStatus === "connected"
-      ? "Connected"
-      : connStatus === "reconnecting"
-        ? "Reconnecting..."
-        : "Disconnected";
+  const _connLabel =
+    connStatus === "connected" ? "Connected" : connStatus === "reconnecting" ? "Reconnecting..." : "Disconnected";
 
   return (
     <SafeAreaView style={styles.container}>
@@ -368,10 +376,7 @@ export default function Dashboard() {
           <View style={styles.center}>
             <Text style={styles.errorIcon}>!</Text>
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable
-              style={styles.configureBtn}
-              onPress={() => openModal(ModalType.Settings)}
-            >
+            <Pressable style={styles.configureBtn} onPress={() => openModal(ModalType.Settings)}>
               <Text style={styles.configureBtnText}>⚙ Configure Target Server Link</Text>
             </Pressable>
             <Text style={styles.retryText} onPress={() => Platform.OS === "web" && window.location.reload()}>
@@ -384,7 +389,7 @@ export default function Dashboard() {
               <ScrollView
                 style={[
                   styles.leftSidebar,
-                  { width: leftWidth, minWidth: leftWidth, maxWidth: leftWidth, flexShrink: 0 }
+                  { width: leftWidth, minWidth: leftWidth, maxWidth: leftWidth, flexShrink: 0 },
                 ]}
                 horizontal={false}
                 showsVerticalScrollIndicator={true}
@@ -398,7 +403,10 @@ export default function Dashboard() {
                     <View style={styles.authBody}>
                       {ghUser ? (
                         <View style={styles.githubProfile}>
-                          <Image source={{ uri: ghUser.avatar || "https://github.com/identicons/git.png" }} style={styles.githubAvatar} />
+                          <Image
+                            source={{ uri: ghUser.avatar || "https://github.com/identicons/git.png" }}
+                            style={styles.githubAvatar}
+                          />
                           <View style={{ flex: 1 }}>
                             <Text style={styles.githubName}>{ghUser.name || ghUser.login}</Text>
                             <Text style={styles.githubLogin}>@{ghUser.login}</Text>
@@ -427,15 +435,33 @@ export default function Dashboard() {
                         <Text style={styles.monitorValue}>{(Number(sysInfo?.ram_pct) || 0).toFixed(1)}%</Text>
                       </View>
                       <View style={styles.barTrack}>
-                        <View style={[styles.barFill, { width: `${(Number(sysInfo?.ram_pct) || 0).toFixed(1)}%` as any, backgroundColor: "rgba(129, 236, 255, 0.5)" }]} />
+                        <View
+                          style={[
+                            styles.barFill,
+                            {
+                              width: `${(Number(sysInfo?.ram_pct) || 0).toFixed(1)}%` as DimensionValue,
+                              backgroundColor: "rgba(129, 236, 255, 0.5)",
+                            },
+                          ]}
+                        />
                       </View>
 
                       <View style={[styles.monitorRow, { marginTop: 8 }]}>
                         <Text style={styles.monitorKey}>CPU</Text>
-                        <Text style={[styles.monitorValue, { color: Color.success }]}>{(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%</Text>
+                        <Text style={[styles.monitorValue, { color: Color.success }]}>
+                          {(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%
+                        </Text>
                       </View>
                       <View style={styles.barTrack}>
-                        <View style={[styles.barFill, { width: (Number(sysInfo?.cpu_pct) || 0).toFixed(1) + "%" as any, backgroundColor: Color.success }]} />
+                        <View
+                          style={[
+                            styles.barFill,
+                            {
+                              width: `${(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%` as DimensionValue,
+                              backgroundColor: Color.success,
+                            },
+                          ]}
+                        />
                       </View>
                     </View>
                   </View>
@@ -444,29 +470,48 @@ export default function Dashboard() {
                     <View style={styles.sectionLabel}>
                       <CodeBracketsIcon size={12} />
                       <Text style={styles.sectionLabelTitle}>Agent Processes</Text>
-                      <View style={[styles.ocIndicator, {
-                        backgroundColor: sysInfo?.opencode_active ? Color.success : Color.textMuted,
-                      }]} />
+                      <View
+                        style={[
+                          styles.ocIndicator,
+                          {
+                            backgroundColor: sysInfo?.opencode_active ? Color.success : Color.textMuted,
+                          },
+                        ]}
+                      />
                     </View>
                     <View className="proc-list" style={{ marginTop: 8 }}>
                       {(sysInfo?.processes || []).slice(0, 4).map((proc, idx) => {
                         const cmdLower = (proc.cmd || "").toLowerCase();
                         const isOC = cmdLower.includes("opencode") || cmdLower.includes("codex");
-                        const isSupv = cmdLower.includes("supervisor") || cmdLower.includes("office.py") || cmdLower.includes("main.py");
+                        const isSupv =
+                          cmdLower.includes("supervisor") ||
+                          cmdLower.includes("office.py") ||
+                          cmdLower.includes("main.py");
                         const icon = isOC ? "🤖" : isSupv ? "🔧" : "⚙️";
                         const bClass = proc.cpu > 5 ? "active" : "idle";
                         const bLabel = proc.cpu > 5 ? "ACTIVE" : "IDLE";
 
                         return (
-                          <View key={idx} className="proc-item" style={styles.procItem}>
-                            <Text className="proc-icon" style={styles.procIcon}>{icon}</Text>
+                          <View key={`${proc.cmd}-${idx}`} className="proc-item" style={styles.procItem}>
+                            <Text className="proc-icon" style={styles.procIcon}>
+                              {icon}
+                            </Text>
                             <View className="proc-info" style={styles.procInfo}>
-                              <Text className="proc-name" style={styles.procName} numberOfLines={1}>{proc.cmd}</Text>
+                              <Text className="proc-name" style={styles.procName} numberOfLines={1}>
+                                {proc.cmd}
+                              </Text>
                               <Text className="proc-cpu" style={styles.procCpu}>
-                                PID:{proc.pid} · CPU:{(Number(proc.cpu) || 0).toFixed(1)}% · MEM:{(Number(proc.mem) || 0).toFixed(1)}%
+                                PID:{proc.pid} · CPU:{(Number(proc.cpu) || 0).toFixed(1)}% · MEM:
+                                {(Number(proc.mem) || 0).toFixed(1)}%
                               </Text>
                             </View>
-                            <Text className={`proc-badge ${bClass}`} style={[styles.procBadge, bClass === "active" ? styles.procBadgeActive : styles.procBadgeIdle]}>
+                            <Text
+                              className={`proc-badge ${bClass}`}
+                              style={[
+                                styles.procBadge,
+                                bClass === "active" ? styles.procBadgeActive : styles.procBadgeIdle,
+                              ]}
+                            >
                               {bLabel}
                             </Text>
                           </View>
@@ -487,12 +532,17 @@ export default function Dashboard() {
                       {(sysInfo?.native_services || []).slice(0, 4).map((srv, idx) => {
                         const isActive = srv.pid !== "-";
                         return (
-                          <View key={idx} className="proc-item" style={styles.procItem}>
-                            <Text className={`proc-badge ${isActive ? "active" : "idle"}`} style={[styles.procBadge, isActive ? styles.procBadgeActive : styles.procBadgeIdle]}>
+                          <View key={`${srv.name}-${idx}`} className="proc-item" style={styles.procItem}>
+                            <Text
+                              className={`proc-badge ${isActive ? "active" : "idle"}`}
+                              style={[styles.procBadge, isActive ? styles.procBadgeActive : styles.procBadgeIdle]}
+                            >
                               {isActive ? "RUNNING" : "STOPPED"}
                             </Text>
                             <View className="proc-info" style={styles.procInfo}>
-                              <Text className="proc-name" style={styles.procName} numberOfLines={1}>{srv.name}</Text>
+                              <Text className="proc-name" style={styles.procName} numberOfLines={1}>
+                                {srv.name}
+                              </Text>
                               <Text className="proc-cpu" style={styles.procCpu}>
                                 {isActive ? `PID: ${srv.pid}` : `Exit Code: ${srv.status}`}
                               </Text>
@@ -510,7 +560,13 @@ export default function Dashboard() {
                     <View style={styles.sectionLabel}>
                       <DocumentIcon size={12} />
                       <Text style={styles.sectionLabelTitle}>CLI Tools</Text>
-                      <Pressable onPress={() => { refetchSysInfo(); refetchCliStatus(); }} style={styles.sectionReloadBtn}>
+                      <Pressable
+                        onPress={() => {
+                          refetchSysInfo();
+                          refetchCliStatus();
+                        }}
+                        style={styles.sectionReloadBtn}
+                      >
                         <RefreshIcon size={10} />
                       </Pressable>
                     </View>
@@ -521,9 +577,14 @@ export default function Dashboard() {
                           <View key={tool.id} className="cli-status-row" style={styles.cliStatusRow}>
                             <View style={{ flex: 1 }}>
                               <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                                <Text className="cli-name" style={styles.cliName}>{tool.name || tool.id}</Text>
+                                <Text className="cli-name" style={styles.cliName}>
+                                  {tool.name || tool.id}
+                                </Text>
                                 {tool.install_command ? (
-                                  <Pressable onPress={() => setExpandedCliTool(expandedCliTool === tool.id ? null : tool.id)} style={styles.cliInfoBtn}>
+                                  <Pressable
+                                    onPress={() => setExpandedCliTool(expandedCliTool === tool.id ? null : tool.id)}
+                                    style={styles.cliInfoBtn}
+                                  >
                                     <Text style={styles.cliInfoBtnText}>?</Text>
                                   </Pressable>
                                 ) : null}
@@ -533,7 +594,9 @@ export default function Dashboard() {
                               ) : null}
                             </View>
                             {tool.installed ? (
-                              <Text className="cli-badge cli-installed" style={styles.cliBadgeInstalled}>✓</Text>
+                              <Text className="cli-badge cli-installed" style={styles.cliBadgeInstalled}>
+                                ✓
+                              </Text>
                             ) : (
                               <Pressable
                                 className="btn btn-tiny btn-install-cli"
@@ -570,20 +633,27 @@ export default function Dashboard() {
                             style={[styles.sessionItem, isActive && styles.sessionItemActive]}
                             onPress={() => openModal(ModalType.AgentDossier, { id: a.id })}
                           >
-                            <Text style={styles.sessionName} numberOfLines={1}>{a.id}</Text>
-                            <Text style={styles.sessionId} numberOfLines={1}>{state?.task_id || a.id.slice(0, 12) + "..."}</Text>
+                            <Text style={styles.sessionName} numberOfLines={1}>
+                              {a.id}
+                            </Text>
+                            <Text style={styles.sessionId} numberOfLines={1}>
+                              {state?.task_id || `${a.id.slice(0, 12)}...`}
+                            </Text>
                             <View style={styles.sessionMeta}>
                               <Text style={styles.sessionMetaText}>{(state?.history || []).length} events</Text>
-                              <Text style={[styles.sessionMetaText, { color: isActive ? Color.success : Color.textSecondary }]}>
+                              <Text
+                                style={[
+                                  styles.sessionMetaText,
+                                  { color: isActive ? Color.success : Color.textSecondary },
+                                ]}
+                              >
                                 {isActive ? "active" : "idle"}
                               </Text>
                             </View>
                           </Pressable>
                         );
                       })}
-                      {agents.length === 0 && (
-                        <Text style={styles.emptyText}>No active sessions</Text>
-                      )}
+                      {agents.length === 0 && <Text style={styles.emptyText}>No active sessions</Text>}
                     </View>
                   </View>
 
@@ -594,23 +664,24 @@ export default function Dashboard() {
                     </View>
                     <View style={{ marginTop: 8 }}>
                       {gitProjects.map((proj, idx) => (
-                        <View key={idx} style={styles.gitBox}>
+                        <View key={`${proj.repo}-${idx}`} style={styles.gitBox}>
                           <Text style={styles.gitBranch}>⎇ {proj.branch || "main"}</Text>
-                          <Text style={styles.gitName} numberOfLines={1}>{proj.name}</Text>
+                          <Text style={styles.gitName} numberOfLines={1}>
+                            {proj.name}
+                          </Text>
                           <View style={styles.gitStatRow}>
                             <Text style={styles.gitStat}>CHANGED</Text>
                             <Text style={[styles.gitStat, { color: Color.success }]}>synced</Text>
                           </View>
-                          <Text style={styles.gitPath} numberOfLines={1}>{proj.repo}</Text>
+                          <Text style={styles.gitPath} numberOfLines={1}>
+                            {proj.repo}
+                          </Text>
                         </View>
                       ))}
-                      {gitProjects.length === 0 && (
-                        <Text style={styles.emptyText}>No workspaces registered</Text>
-                      )}
+                      {gitProjects.length === 0 && <Text style={styles.emptyText}>No workspaces registered</Text>}
                     </View>
                   </View>
                 </QueryState>
-
               </ScrollView>
             )}
 
@@ -618,11 +689,11 @@ export default function Dashboard() {
               <View
                 id="left-resizer"
                 className="panel-resizer"
-                style={styles.resizer}
-                {...Platform.select({
-                  web: { onMouseDown: handleLeftMouseDown } as any,
-                  default: {}
-                })}
+                style={styles.resizer as ViewStyle}
+                {...(Platform.select({
+                  web: { onMouseDown: handleLeftMouseDown },
+                  default: {},
+                }) as Record<string, unknown>)}
               />
             )}
 
@@ -637,39 +708,39 @@ export default function Dashboard() {
                   refetchCliStatus();
                 }}
               >
-              <View className="scene-area" style={styles.sceneArea}>
-                <View className="scene-bg" style={StyleSheet.absoluteFill} />
-                <View className="floor-grid" style={StyleSheet.absoluteFill} />
-                <View className="scanline-overlay" style={StyleSheet.absoluteFill} />
+                <View className="scene-area" style={styles.sceneArea}>
+                  <View className="scene-bg" style={StyleSheet.absoluteFill} />
+                  <View className="floor-grid" style={StyleSheet.absoluteFill} />
+                  <View className="scanline-overlay" style={StyleSheet.absoluteFill} />
 
-                <View className="sys-badge" style={styles.sysActiveBadge}>
-                  <View style={styles.pulseDot} />
-                  <Text style={styles.sysActiveLabel}>SYS_ACTIVE</Text>
-                  <Text style={styles.sysActiveValue}>: TRUE</Text>
+                  <View className="sys-badge" style={styles.sysActiveBadge}>
+                    <View style={styles.pulseDot} />
+                    <Text style={styles.sysActiveLabel}>SYS_ACTIVE</Text>
+                    <Text style={styles.sysActiveValue}>: TRUE</Text>
+                  </View>
+
+                  <View className="clock-widget" style={styles.clockWidget}>
+                    <Text style={styles.clockLabel}>UTC TIME</Text>
+                    <Text style={[styles.clockTime, isMobile && { fontSize: font.xl }]}>{utcTime || "00:00:00"}</Text>
+                    <Text style={styles.clockDate}>{utcDate || "---"}</Text>
+                  </View>
+
+                  <ScrollView
+                    className="desk-scroll-wrapper"
+                    contentContainerStyle={{ paddingBottom: 64, paddingTop: 80 }}
+                    showsHorizontalScrollIndicator={false}
+                  >
+                    <DeskGrid />
+                  </ScrollView>
+
+                  <View className="rest-area" style={styles.restArea}>
+                    <Text style={styles.plant}>🌿</Text>
+                    <View className="couch" style={styles.couch} />
+                    <Text style={styles.breakZoneText}>BREAK ZONE</Text>
+                  </View>
                 </View>
 
-                <View className="clock-widget" style={styles.clockWidget}>
-                  <Text style={styles.clockLabel}>UTC TIME</Text>
-                  <Text style={[styles.clockTime, isMobile && { fontSize: font.xl }]}>{utcTime || "00:00:00"}</Text>
-                  <Text style={styles.clockDate}>{utcDate || "---"}</Text>
-                </View>
-
-                <ScrollView
-                  className="desk-scroll-wrapper"
-                  contentContainerStyle={{ paddingBottom: 64, paddingTop: 80 }}
-                  showsHorizontalScrollIndicator={false}
-                >
-                  <DeskGrid />
-                </ScrollView>
-
-                <View className="rest-area" style={styles.restArea}>
-                  <Text style={styles.plant}>🌿</Text>
-                  <View className="couch" style={styles.couch} />
-                  <Text style={styles.breakZoneText}>BREAK ZONE</Text>
-                </View>
-              </View>
-
-              <View className="event-log" style={[styles.eventLog, isMobile && styles.eventLogMobile]}>
+                <View className="event-log" style={[styles.eventLog, isMobile && styles.eventLogMobile]}>
                   <View className="log-header" style={styles.logHeader}>
                     <View className="log-title" style={styles.logTitle}>
                       <Text style={{ color: Color.accent, marginRight: 6 }}>⚡</Text>
@@ -682,28 +753,36 @@ export default function Dashboard() {
                         style={[styles.filterPill, activeLogFilter === "all" && styles.filterPillActive]}
                         onPress={() => setActiveLogFilter("all")}
                       >
-                        <Text style={[styles.filterPillText, activeLogFilter === "all" && { color: Color.accent }]}>ALL</Text>
+                        <Text style={[styles.filterPillText, activeLogFilter === "all" && { color: Color.accent }]}>
+                          ALL
+                        </Text>
                       </Pressable>
                       <Pressable
                         className={`filter-pill yellow ${activeLogFilter === "pre" ? "active" : ""}`}
                         style={[styles.filterPill, activeLogFilter === "pre" && styles.filterPillActivePre]}
                         onPress={() => setActiveLogFilter("pre")}
                       >
-                        <Text style={[styles.filterPillText, activeLogFilter === "pre" && { color: Color.warningAlt }]}>PRE</Text>
+                        <Text style={[styles.filterPillText, activeLogFilter === "pre" && { color: Color.warningAlt }]}>
+                          PRE
+                        </Text>
                       </Pressable>
                       <Pressable
                         className={`filter-pill green ${activeLogFilter === "post" ? "active" : ""}`}
                         style={[styles.filterPill, activeLogFilter === "post" && styles.filterPillActivePost]}
                         onPress={() => setActiveLogFilter("post")}
                       >
-                        <Text style={[styles.filterPillText, activeLogFilter === "post" && { color: Color.success }]}>POST</Text>
+                        <Text style={[styles.filterPillText, activeLogFilter === "post" && { color: Color.success }]}>
+                          POST
+                        </Text>
                       </Pressable>
                       <Pressable
                         className={`filter-pill blue ${activeLogFilter === "sub" ? "active" : ""}`}
                         style={[styles.filterPill, activeLogFilter === "sub" && styles.filterPillActiveSub]}
                         onPress={() => setActiveLogFilter("sub")}
                       >
-                        <Text style={[styles.filterPillText, activeLogFilter === "sub" && { color: "#63B3ED" }]}>AGENT</Text>
+                        <Text style={[styles.filterPillText, activeLogFilter === "sub" && { color: "#63B3ED" }]}>
+                          AGENT
+                        </Text>
                       </Pressable>
 
                       <TextInput
@@ -732,12 +811,16 @@ export default function Dashboard() {
                       else if (log.tagClass === "post") tagColor = Color.success;
                       else if (log.tagClass === "sub") tagColor = "#63B3ED";
 
+                      const key = `${log.ts}-${index}`;
+
                       return (
-                        <View key={index} className="log-row" style={styles.logRow}>
+                        <View key={key} className="log-row" style={styles.logRow}>
                           <Text style={styles.logTs}>{log.ts}</Text>
                           <Text style={[styles.logTag, { color: tagColor }]}>{log.tagText}</Text>
                           <Text style={[styles.logAgentName, { color: log.color }]}>@{log.id}...</Text>
-                          <Text style={styles.logMsg} numberOfLines={1}>{log.m}</Text>
+                          <Text style={styles.logMsg} numberOfLines={1}>
+                            {log.m}
+                          </Text>
                         </View>
                       );
                     })}
@@ -753,16 +836,22 @@ export default function Dashboard() {
               <View
                 id="right-resizer"
                 className="panel-resizer"
-                style={styles.resizer}
-                {...Platform.select({
-                  web: { onMouseDown: handleRightMouseDown } as any,
-                  default: {}
-                })}
+                style={styles.resizer as ViewStyle}
+                {...(Platform.select({
+                  web: { onMouseDown: handleRightMouseDown },
+                  default: {},
+                }) as Record<string, unknown>)}
               />
             )}
 
             {isDesktop && rightSidebarOpen && (
-              <View className="sidebar-right" style={[styles.rightSidebar, { width: rightWidth, minWidth: rightWidth, maxWidth: rightWidth, flexShrink: 0 }]}>
+              <View
+                className="sidebar-right"
+                style={[
+                  styles.rightSidebar,
+                  { width: rightWidth, minWidth: rightWidth, maxWidth: rightWidth, flexShrink: 0 },
+                ]}
+              >
                 <View className="agent-panel-header" style={styles.rightSidebarHeader}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <LightningIcon size={12} />
@@ -772,12 +861,16 @@ export default function Dashboard() {
                     <Text style={{ color: Color.accent }}>{activeCount}</Text> active
                   </Text>
                 </View>
-                <ScrollView className="agents-list" style={styles.rightSidebarList} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                  className="agents-list"
+                  style={styles.rightSidebarList}
+                  showsVerticalScrollIndicator={false}
+                >
                   {agents.map((a, idx) => {
                     const state = agentStates.get(a.id);
                     const isActive = state?.active || false;
                     const status = (state?.status || "Offline").toLowerCase();
-                    const color = a.color || Color.accent;
+                    const _color = a.color || Color.accent;
 
                     let statusLabel = "STANDBY";
                     let badgeColor: string = Color.textMuted;
@@ -795,21 +888,23 @@ export default function Dashboard() {
                       badgeColor = Color.textMuted;
                     }
 
-                    const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(
-                      a.id
+                    const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/png?seed=${encodeURIComponent(
+                      a.id,
                     )}&backgroundColor=0a1520&radius=4&size=48`;
 
                     return (
-                        <Pressable
-                          key={a.id}
-                          className={`agent-card ${status === "blocked" ? "blocked" : ""}`}
-                          style={({ hovered }) => [
+                      <Pressable
+                        key={a.id}
+                        className={`agent-card ${status === "blocked" ? "blocked" : ""}`}
+                        style={({ hovered }) =>
+                          [
                             styles.agentCard,
                             hovered && styles.agentCardHovered,
                             status === "blocked" && styles.agentCardBlocked,
-                          ] as any}
-                          onPress={() => openModal(ModalType.AgentDossier, { id: a.id })}
-                        >
+                          ] as StyleProp<ViewStyle>
+                        }
+                        onPress={() => openModal(ModalType.AgentDossier, { id: a.id })}
+                      >
                         <View className="desk-badge" style={styles.deskBadge}>
                           <Text style={styles.deskBadgeText}>D{idx + 1}</Text>
                         </View>
@@ -818,9 +913,18 @@ export default function Dashboard() {
                             <Image source={{ uri: avatarUrl }} style={styles.cardAvatar} />
                             <View style={styles.cardInfo}>
                               <Text style={styles.cardName}>{a.id}</Text>
-                              <Text style={styles.cardRole} numberOfLines={1}>{a.role || "Agent"}</Text>
-                              <View style={[styles.cardBadges, { backgroundColor: badgeColor + "15", borderColor: badgeColor }]}>
-                                <Text style={[styles.cardBadgeText, { color: badgeColor }]}>{statusLabel.toUpperCase()}</Text>
+                              <Text style={styles.cardRole} numberOfLines={1}>
+                                {a.role || "Agent"}
+                              </Text>
+                              <View
+                                style={[
+                                  styles.cardBadges,
+                                  { backgroundColor: `${badgeColor}15`, borderColor: badgeColor },
+                                ]}
+                              >
+                                <Text style={[styles.cardBadgeText, { color: badgeColor }]}>
+                                  {statusLabel.toUpperCase()}
+                                </Text>
                               </View>
                             </View>
                           </View>
@@ -843,8 +947,13 @@ export default function Dashboard() {
                               </Text>
                             </View>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                              <DocumentIcon size={8} color={(state?.history || []).length > 0 ? Color.success : Color.textMuted} />
-                              <Text style={[styles.iconStat, (state?.history || []).length > 0 && { color: Color.success }]}>
+                              <DocumentIcon
+                                size={8}
+                                color={(state?.history || []).length > 0 ? Color.success : Color.textMuted}
+                              />
+                              <Text
+                                style={[styles.iconStat, (state?.history || []).length > 0 && { color: Color.success }]}
+                              >
                                 {(state?.history || []).length} done
                               </Text>
                             </View>
@@ -871,58 +980,165 @@ export default function Dashboard() {
       </View>
 
       <View className="app-footer" style={[styles.footer, isMobile && styles.footerMobile]}>
-          <View style={[styles.footerRow, isMobile && styles.footerRowMobile]}>
+        {isMobile ? (
+          <View style={styles.footerMobileContainer}>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>HEALTH:</Text>
-              <Text style={[styles.footerVal, health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow]}>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>HEALTH:</Text>
+              <Text
+                style={[
+                  styles.footerVal,
+                  health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow,
+                  styles.footerValMobile,
+                ]}
+              >
                 {health}
               </Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>ACTIVE:</Text>
-              <Text style={[styles.footerVal, styles.footerValCyan]}>{activeCount}</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>ACTIVE:</Text>
+              <Text style={[styles.footerVal, styles.footerValCyan, styles.footerValMobile]}>{activeCount}</Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>WORKING:</Text>
-              <Text style={[styles.footerVal, styles.footerValWhite]}>{workingCount}</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>WORKING:</Text>
+              <Text style={[styles.footerVal, styles.footerValWhite, styles.footerValMobile]}>{workingCount}</Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>BLOCKED:</Text>
-              <Text style={[styles.footerVal, styles.footerValWhite]}>{blockedCount}</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>BLOCKED:</Text>
+              <Text style={[styles.footerVal, styles.footerValWhite, styles.footerValMobile]}>{blockedCount}</Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>EVENTS:</Text>
-              <Text style={[styles.footerVal, styles.footerValCyan]}>{eventsCount}</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>EVENTS:</Text>
+              <Text style={[styles.footerVal, styles.footerValCyan, styles.footerValMobile]}>{eventsCount}</Text>
             </View>
-
-          </View>
-          <View style={[styles.footerRow, isMobile && styles.footerRowMobile]}>
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>THREAT:</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>THREAT:</Text>
               <View style={styles.threatBars}>
-                <View style={[styles.threatBar, styles.threatBarOn, threatLevel === "CRITICAL" && { backgroundColor: Color.error }]} />
-                <View style={[styles.threatBar, threatLevel === "CRITICAL" ? [styles.threatBarOn, { backgroundColor: Color.error }] : styles.threatBarOff]} />
+                <View
+                  style={[
+                    styles.threatBar,
+                    styles.threatBarOn,
+                    threatLevel === "CRITICAL" && { backgroundColor: Color.error },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.threatBar,
+                    threatLevel === "CRITICAL"
+                      ? [styles.threatBarOn, { backgroundColor: Color.error }]
+                      : styles.threatBarOff,
+                  ]}
+                />
                 <View style={[styles.threatBar, styles.threatBarOff]} />
               </View>
-              <Text style={[styles.footerVal, threatLevel === "CRITICAL" ? styles.footerValRed : styles.footerValGreen]}>
+              <Text
+                style={[
+                  styles.footerVal,
+                  threatLevel === "CRITICAL" ? styles.footerValRed : styles.footerValGreen,
+                  styles.footerValMobile,
+                ]}
+              >
                 {threatLevel}
               </Text>
             </View>
-            <View style={styles.footerSep} />
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>CONTACT:</Text>
-              <Pressable onPress={() => Linking.openURL("mailto:serifcolakel0@gmail.com")}>
-                <Text style={[styles.footerVal, styles.footerValWhite, { textDecorationLine: "underline", textDecorationColor: "rgba(255,255,255,0.3)" }]}>serifcolakel0@gmail.com</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>CONTACT:</Text>
+              <Pressable onPress={handleOpenEmail}>
+                <Text
+                  style={[
+                    styles.footerVal,
+                    styles.footerValWhite,
+                    styles.footerValMobile,
+                    { textDecorationLine: "underline", textDecorationColor: "rgba(255,255,255,0.3)" },
+                  ]}
+                >
+                  serifcolakel0@gmail.com
+                </Text>
               </Pressable>
             </View>
-            <View style={styles.footerSep} />
             <View style={styles.footerStat}>
-              <Text style={styles.footerLabel}>UTC:</Text>
-              <Text style={[styles.footerVal, styles.footerValWhite]}>{utcTime || "00:00:00"}</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>UTC:</Text>
+              <Text style={[styles.footerVal, styles.footerValWhite, styles.footerValMobile]}>
+                {utcTime || "00:00:00"}
+              </Text>
             </View>
           </View>
-        </View>
-
+        ) : (
+          <>
+            <View style={styles.footerRow}>
+              <View style={styles.footerStat}>
+                <Text style={styles.footerLabel}>HEALTH:</Text>
+                <Text style={[styles.footerVal, health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow]}>
+                  {health}
+                </Text>
+              </View>
+              <View style={styles.footerStat}>
+                <Text style={styles.footerLabel}>ACTIVE:</Text>
+                <Text style={[styles.footerVal, styles.footerValCyan]}>{activeCount}</Text>
+              </View>
+              <View style={styles.footerStat}>
+                <Text style={styles.footerLabel}>WORKING:</Text>
+                <Text style={[styles.footerVal, styles.footerValWhite]}>{workingCount}</Text>
+              </View>
+              <View style={styles.footerStat}>
+                <Text style={styles.footerLabel}>BLOCKED:</Text>
+                <Text style={[styles.footerVal, styles.footerValWhite]}>{blockedCount}</Text>
+              </View>
+              <View style={styles.footerStat}>
+                <Text style={styles.footerLabel}>EVENTS:</Text>
+                <Text style={[styles.footerVal, styles.footerValCyan]}>{eventsCount}</Text>
+              </View>
+            </View>
+            <View style={styles.footerRow}>
+              <View style={styles.footerStat}>
+                <Text style={styles.footerLabel}>THREAT:</Text>
+                <View style={styles.threatBars}>
+                  <View
+                    style={[
+                      styles.threatBar,
+                      styles.threatBarOn,
+                      threatLevel === "CRITICAL" && { backgroundColor: Color.error },
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.threatBar,
+                      threatLevel === "CRITICAL"
+                        ? [styles.threatBarOn, { backgroundColor: Color.error }]
+                        : styles.threatBarOff,
+                    ]}
+                  />
+                  <View style={[styles.threatBar, styles.threatBarOff]} />
+                </View>
+                <Text
+                  style={[styles.footerVal, threatLevel === "CRITICAL" ? styles.footerValRed : styles.footerValGreen]}
+                >
+                  {threatLevel}
+                </Text>
+              </View>
+              <View style={styles.footerSep} />
+              <View style={styles.footerStat}>
+                <Text style={styles.footerLabel}>CONTACT:</Text>
+                <Pressable onPress={handleOpenEmail}>
+                  <Text
+                    style={[
+                      styles.footerVal,
+                      styles.footerValWhite,
+                      { textDecorationLine: "underline", textDecorationColor: "rgba(255,255,255,0.3)" },
+                    ]}
+                  >
+                    serifcolakel0@gmail.com
+                  </Text>
+                </Pressable>
+              </View>
+              <View style={styles.footerSep} />
+              <View style={styles.footerStat}>
+                <Text style={styles.footerLabel}>UTC:</Text>
+                <Text style={[styles.footerVal, styles.footerValWhite]}>{utcTime || "00:00:00"}</Text>
+              </View>
+            </View>
+          </>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -1282,7 +1498,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.display,
   },
   sectionLabelBadge: {
-    marginLeft: "auto" as any,
+    marginLeft: "auto",
     fontSize: font.xs,
     color: Color.accent,
     fontFamily: FontFamily.mono,
@@ -1292,7 +1508,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   sectionReloadBtn: {
-    marginLeft: "auto" as any,
+    marginLeft: "auto",
     padding: 2,
   },
   sectionReloadText: {
@@ -1301,7 +1517,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   ocIndicator: {
-    marginLeft: "auto" as any,
+    marginLeft: "auto",
     width: 6,
     height: 6,
     borderRadius: 3,
@@ -1352,7 +1568,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.2)",
-    boxShadow: "0px 0px 30px rgba(129, 236, 255, 0.1)" as any,
+    boxShadow: "0px 0px 30px rgba(129, 236, 255, 0.1)",
   },
   clockLabel: {
     fontSize: font.sm,
@@ -1369,7 +1585,7 @@ const styles = StyleSheet.create({
     color: Color.accent,
     letterSpacing: 2,
     lineHeight: 32,
-    ...({ textShadow: "0px 0px 12px rgba(129, 236, 255, 0.5)" } as any),
+    ...{ textShadow: "0px 0px 12px rgba(129, 236, 255, 0.5)" },
   },
   clockDate: {
     fontSize: font.sm,
@@ -1402,7 +1618,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.2)",
-    boxShadow: "0px 0px 15px rgba(129, 236, 255, 0.1)" as any,
+    boxShadow: "0px 0px 15px rgba(129, 236, 255, 0.1)" as string,
   },
   pulseDot: {
     width: 6,
@@ -1433,7 +1649,7 @@ const styles = StyleSheet.create({
     top: -40,
     right: 0,
     fontSize: font.xxl,
-    ...({ textShadow: "0px 0px 8px rgba(16, 185, 129, 0.4)" } as any),
+    ...({ textShadow: "0px 0px 8px rgba(16, 185, 129, 0.4)" } as { textShadow: string }),
   },
   couch: {
     width: 70,
@@ -1442,7 +1658,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(100, 80, 160, 0.3)",
     transform: [{ perspective: 400 }, { rotateX: "60deg" }, { rotateZ: "-45deg" }],
-    boxShadow: "0px 0px 15px rgba(100, 80, 160, 0.15)" as any,
+    boxShadow: "0px 0px 15px rgba(100, 80, 160, 0.15)" as string,
   },
   breakZoneText: {
     fontSize: font.sm,
@@ -1502,31 +1718,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     backgroundColor: Color.elevated,
-    cursor: "pointer" as any,
+    cursor: "pointer",
   },
   filterPillActive: {
     backgroundColor: "rgba(129, 236, 255, 0.12)",
     borderWidth: 0.5,
     borderColor: Color.accent,
-    boxShadow: "0px 0px 8px rgba(129, 236, 255, 0.15)" as any,
+    boxShadow: "0px 0px 8px rgba(129, 236, 255, 0.15)" as string,
   },
   filterPillActivePre: {
     backgroundColor: "rgba(236, 201, 75, 0.12)",
     borderWidth: 0.5,
     borderColor: Color.warningAlt,
-    boxShadow: "0px 0px 8px rgba(236, 201, 75, 0.15)" as any,
+    boxShadow: "0px 0px 8px rgba(236, 201, 75, 0.15)" as string,
   },
   filterPillActivePost: {
     backgroundColor: "rgba(16, 185, 129, 0.12)",
     borderWidth: 0.5,
     borderColor: Color.success,
-    boxShadow: "0px 0px 8px rgba(16, 185, 129, 0.15)" as any,
+    boxShadow: "0px 0px 8px rgba(16, 185, 129, 0.15)" as string,
   },
   filterPillActiveSub: {
     backgroundColor: "rgba(99, 179, 237, 0.12)",
     borderWidth: 0.5,
     borderColor: "#63B3ED",
-    boxShadow: "0px 0px 8px rgba(99, 179, 237, 0.15)" as any,
+    boxShadow: "0px 0px 8px rgba(99, 179, 237, 0.15)" as string,
   },
   filterPillText: {
     fontSize: font.xs,
@@ -1630,10 +1846,10 @@ const styles = StyleSheet.create({
   agentCardHovered: {
     backgroundColor: "#222D3B",
     borderColor: "rgba(129, 236, 255, 0.18)",
-    boxShadow: "0px 0px 12px rgba(129, 236, 255, 0.08)" as any,
+    boxShadow: "0px 0px 12px rgba(129, 236, 255, 0.08)" as string,
   },
   agentCardBlocked: {
-    borderColor: "rgba(244, 162, 97, 0.4)" as any,
+    borderColor: "rgba(244, 162, 97, 0.4)" as string,
   },
   deskBadge: {
     position: "absolute",
@@ -1754,7 +1970,7 @@ const styles = StyleSheet.create({
   },
   resizer: {
     width: 6,
-    cursor: "col-resize" as any,
+    cursor: "col-resize",
     alignSelf: "stretch",
     zIndex: 200,
     backgroundColor: "rgba(129, 236, 255, 0.08)",
@@ -1893,5 +2109,20 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.mono,
     textAlign: "center",
     paddingVertical: 4,
+  },
+  footerMobileContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 12,
+    width: "100%",
+  },
+  footerLabelMobile: {
+    fontSize: font.xs,
+  },
+  footerValMobile: {
+    fontSize: font.xs,
+    marginLeft: 4,
   },
 });

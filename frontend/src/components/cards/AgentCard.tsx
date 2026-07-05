@@ -1,10 +1,10 @@
-import { View, Text, StyleSheet, Pressable } from "react-native";
-import type { Agent, AgentState } from "@/types";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import StatusBadge from "@/components/shared/StatusBadge";
-import { useUiStore } from "@/stores/uiStore";
-import { t } from "@/i18n";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
+import { useUiStore } from "@/stores/uiStore";
+import type { Agent, AgentState } from "@/types";
 
 interface AgentCardProps {
   agent: Agent;
@@ -18,10 +18,7 @@ export default function AgentCard({ agent, state }: AgentCardProps) {
 
   return (
     <Pressable
-      style={({ pressed }) => [
-        styles.card,
-        pressed && styles.cardPressed,
-      ]}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       onPress={() => selectAgent(agent.id)}
     >
       <View style={styles.topRow}>

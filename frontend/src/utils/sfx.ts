@@ -1,4 +1,4 @@
-import { createAudioPlayer, type AudioPlayer } from "expo-audio";
+import { type AudioPlayer, createAudioPlayer } from "expo-audio";
 
 let _enabled = true;
 
@@ -8,7 +8,7 @@ export function sfxEnabled(v: boolean) {
 
 function noteToWav(freq: number, durationMs: number, type: "sine" | "square" | "triangle"): string {
   const sampleRate = 44100;
-  const numSamples = Math.floor(sampleRate * durationMs / 1000);
+  const numSamples = Math.floor((sampleRate * durationMs) / 1000);
   const buffer = new ArrayBuffer(44 + numSamples * 2);
   const view = new DataView(buffer);
 
@@ -49,7 +49,7 @@ function noteToWav(freq: number, durationMs: number, type: "sine" | "square" | "
   const bytes = new Uint8Array(buffer);
   let binary = "";
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return "data:audio/wav;base64," + btoa(binary);
+  return `data:audio/wav;base64,${btoa(binary)}`;
 }
 
 const players: AudioPlayer[] = [];
@@ -59,12 +59,7 @@ function cleanup(player: AudioPlayer) {
   if (idx !== -1) players.splice(idx, 1);
 }
 
-async function playNote(
-  freq: number,
-  type: "sine" | "square" | "triangle",
-  delayMs: number,
-  durationMs: number,
-) {
+async function playNote(freq: number, type: "sine" | "square" | "triangle", delayMs: number, durationMs: number) {
   if (!_enabled) return;
   try {
     await new Promise((resolve) => setTimeout(resolve, delayMs));

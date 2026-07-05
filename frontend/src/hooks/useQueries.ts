@@ -1,12 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import {
-  getSysInfo,
-  getCliInstallStatus,
-  getGitProjects,
-  getAgents,
-  getAgentStates,
-} from "@/services/api";
+import { getAgentStates, getAgents, getCliInstallStatus, getGitProjects, getSysInfo } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 
 export function useSysInfoQuery() {

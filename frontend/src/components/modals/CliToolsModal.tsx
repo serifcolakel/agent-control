@@ -1,16 +1,9 @@
 import { useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  ScrollView,
-  ActivityIndicator,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import { getCliInstallStatus, installCliTool } from "@/services/api";
 import type { ToolStatus } from "@/types";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
 
 interface CliToolsModalProps {
   data: Record<string, unknown>;
@@ -28,7 +21,7 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
     try {
       const data = await getCliInstallStatus();
       setTools(data || []);
-    } catch (err: any) {
+    } catch (_err: unknown) {
       setError("Failed to fetch CLI tools installation status");
     } finally {
       setLoading(false);
@@ -36,7 +29,17 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
   };
 
   useEffect(() => {
-    fetchStatus();
+    const load = async () => {
+      try {
+        const data = await getCliInstallStatus();
+        setTools(data || []);
+      } catch {
+        setError("Failed to fetch CLI tools installation status");
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
   }, []);
 
   const handleInstall = async (toolId: string) => {
@@ -45,14 +48,14 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
     setStatusMessage(`Installing ${toolId}...`);
     try {
       const res = await installCliTool({ tool_id: toolId });
-      if (res && res.ok) {
+      if (res?.ok) {
         setStatusMessage(`Successfully installed ${toolId}!`);
         await fetchStatus();
       } else {
-        throw new Error((res as any)?.error || `Failed to install ${toolId}`);
+        throw new Error((res as { error?: string })?.error || `Failed to install ${toolId}`);
       }
-    } catch (err: any) {
-      setError(err?.message || `Failed to install ${toolId}`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : `Failed to install ${toolId}`);
       setStatusMessage(null);
     } finally {
       setInstallingTool(null);
@@ -77,18 +80,8 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
               <View style={styles.row}>
                 <View style={styles.info}>
                   <Text style={styles.toolName}>{tool.name}</Text>
-                  <View
-                    style={[
-                      styles.badge,
-                      tool.installed ? styles.badgeInstalled : styles.badgeMissing,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.badgeText,
-                        { color: tool.installed ? Color.success : Color.error },
-                      ]}
-                    >
+                  <View style={[styles.badge, tool.installed ? styles.badgeInstalled : styles.badgeMissing]}>
+                    <Text style={[styles.badgeText, { color: tool.installed ? Color.success : Color.error }]}>
                       {tool.installed ? "Installed" : "Not Installed"}
                     </Text>
                   </View>
@@ -97,10 +90,7 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
                   <ActivityIndicator size="small" color={Color.accent} />
                 ) : !tool.installed ? (
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.installBtn,
-                      pressed && { opacity: 0.8 },
-                    ]}
+                    style={({ pressed }) => [styles.installBtn, pressed && { opacity: 0.8 }]}
                     onPress={() => handleInstall(tool.id)}
                     disabled={installingTool !== null}
                   >

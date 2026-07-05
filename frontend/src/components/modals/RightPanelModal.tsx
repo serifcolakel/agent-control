@@ -1,23 +1,10 @@
-import React from "react";
-import {
-  ScrollView,
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Image,
-} from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { DocumentIcon, GlobeIcon, LightningIcon, LockIcon } from "@/components/icons/Icons";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import { ModalType } from "@/types";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
-import {
-  LightningIcon,
-  GlobeIcon,
-  DocumentIcon,
-  LockIcon,
-} from "@/components/icons/Icons";
 
 interface RightPanelModalProps {
   onClose: () => void;
@@ -46,7 +33,7 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
           const state = agentStates.get(a.id);
           const isActive = state?.active || false;
           const status = (state?.status || "Offline").toLowerCase();
-          const color = a.color || Color.accent;
+          const _color = a.color || Color.accent;
 
           let statusLabel = "STANDBY";
           let badgeColor: string = Color.warning; // yellow
@@ -61,8 +48,8 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
             badgeColor = Color.error;
           }
 
-          const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(
-            a.id
+          const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/png?seed=${encodeURIComponent(
+            a.id,
           )}&backgroundColor=0a1520&radius=4&size=48`;
 
           return (
@@ -89,14 +76,12 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
                       style={[
                         styles.cardBadges,
                         {
-                          backgroundColor: badgeColor + "15",
+                          backgroundColor: `${badgeColor}15`,
                           borderColor: badgeColor,
                         },
                       ]}
                     >
-                      <Text style={[styles.cardBadgeText, { color: badgeColor }]}>
-                        {statusLabel.toUpperCase()}
-                      </Text>
+                      <Text style={[styles.cardBadgeText, { color: badgeColor }]}>{statusLabel.toUpperCase()}</Text>
                     </View>
                   </View>
                 </View>
@@ -123,12 +108,7 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
                       size={8}
                       color={(state?.history || []).length > 0 ? Color.success : Color.textMuted}
                     />
-                    <Text
-                      style={[
-                        styles.iconStat,
-                        (state?.history || []).length > 0 && { color: Color.success },
-                      ]}
-                    >
+                    <Text style={[styles.iconStat, (state?.history || []).length > 0 && { color: Color.success }]}>
                       {(state?.history || []).length} done
                     </Text>
                   </View>
@@ -140,12 +120,8 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
                   </View>
                 </View>
                 <View style={styles.cardMetaRow}>
-                  <Text style={styles.cardMetaText}>
-                    ROOM: {(state?.room || "WORKSPACE").toUpperCase()}
-                  </Text>
-                  <Text style={styles.cardMetaText}>
-                    CMD: {(state?.status || "OFFLINE").toUpperCase()}
-                  </Text>
+                  <Text style={styles.cardMetaText}>ROOM: {(state?.room || "WORKSPACE").toUpperCase()}</Text>
+                  <Text style={styles.cardMetaText}>CMD: {(state?.status || "OFFLINE").toUpperCase()}</Text>
                 </View>
               </View>
             </Pressable>

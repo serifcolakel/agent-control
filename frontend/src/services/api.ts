@@ -1,27 +1,27 @@
 /* ─── Agent Control API Client ─── */
 
 import type {
-  Health,
-  SysInfo,
   Agent,
   AgentState,
+  ApiOk,
+  CliTool,
+  DocsData,
+  GitProject,
+  Health,
+  Hook,
   PromptData,
   PromptPreview,
-  DocsData,
   RunRecord,
-  CliTool,
-  ToolStatus,
-  Skill,
   RuntimeInspectEntry,
-  GitProject,
-  Hook,
-  DirEntry,
-  ApiOk,
-} from '@/types';
+  Skill,
+  SysInfo,
+  ToolStatus,
+} from "@/types";
+import { getItem } from "@/utils/storage";
 
 /* ─── Configuration ─── */
 
-let API_BASE = 'http://localhost:8080';
+let API_BASE = "http://localhost:8080";
 
 /** Change the API base URL at runtime. */
 export function setApiBaseUrl(url: string): void {
@@ -36,7 +36,7 @@ export class ApiError extends Error {
 
   constructor(status: number, error: string) {
     super(`API Error ${status}: ${error}`);
-    this.name = 'ApiError';
+    this.name = "ApiError";
     this.status = status;
     this.error = error;
   }
@@ -61,10 +61,14 @@ async function request<T>(
   }
 
   const headers: Record<string, string> = {
-    Accept: 'application/json',
+    Accept: "application/json",
   };
+  const secretKey = getItem("server_secret_key");
+  if (secretKey) {
+    headers["X-Agent-Control-Secret-Key"] = secretKey;
+  }
   if (body !== undefined) {
-    headers['Content-Type'] = 'application/json';
+    headers["Content-Type"] = "application/json";
   }
 
   let response: Response;
@@ -76,10 +80,10 @@ async function request<T>(
       signal,
     });
   } catch (err: unknown) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
+    if (err instanceof DOMException && err.name === "AbortError") {
       throw err;
     }
-    throw new ApiError(0, err instanceof Error ? err.message : 'Network error');
+    throw new ApiError(0, err instanceof Error ? err.message : "Network error");
   }
 
   if (!response.ok) {
@@ -106,44 +110,62 @@ async function request<T>(
 /* ─── GET endpoints ─── */
 
 export function getHealth(signal?: AbortSignal): Promise<Health> {
-  return request<Health>('GET', '/api/health', undefined, undefined, signal);
+  return request<Health>("GET", "/api/health", undefined, undefined, signal);
 }
 
 export function getVersion(signal?: AbortSignal): Promise<{ version: string; build_date: string }> {
-  return request<{ version: string; build_date: string }>('GET', '/api/version', undefined, undefined, signal);
+  return request<{ version: string; build_date: string }>("GET", "/api/version", undefined, undefined, signal);
 }
 
 export function getSysInfo(signal?: AbortSignal): Promise<SysInfo> {
-  return request<SysInfo>('GET', '/api/sysinfo', undefined, undefined, signal);
+  return request<SysInfo>("GET", "/api/sysinfo", undefined, undefined, signal);
 }
 
 export async function getAgents(signal?: AbortSignal): Promise<Agent[]> {
-  const res = await request<{ items: Agent[] }>('GET', '/api/agents', undefined, undefined, signal);
+  const res = await request<{ items: Agent[] }>("GET", "/api/agents", undefined, undefined, signal);
   return res?.items || [];
 }
 
 export function getAgentStates(signal?: AbortSignal): Promise<AgentState[]> {
-  return request<AgentState[]>('GET', '/api/agents/states', undefined, undefined, signal);
+  return request<AgentState[]>("GET", "/api/agents/states", undefined, undefined, signal);
 }
 
 export function getAgentPrompt(id: string, signal?: AbortSignal): Promise<PromptData> {
-  return request<PromptData>('GET', `/api/agents/${encodeURIComponent(id)}/prompt`, undefined, undefined, signal);
+  return request<PromptData>("GET", `/api/agents/${encodeURIComponent(id)}/prompt`, undefined, undefined, signal);
 }
 
 export function getAgentPromptPreview(id: string, signal?: AbortSignal): Promise<PromptPreview> {
-  return request<PromptPreview>('GET', `/api/agents/${encodeURIComponent(id)}/preview-prompt`, undefined, undefined, signal);
+  return request<PromptPreview>(
+    "GET",
+    `/api/agents/${encodeURIComponent(id)}/preview-prompt`,
+    undefined,
+    undefined,
+    signal,
+  );
 }
 
 export function getAgentDocs(id: string, signal?: AbortSignal): Promise<DocsData> {
-  return request<DocsData>('GET', `/api/agents/${encodeURIComponent(id)}/docs`, undefined, undefined, signal);
+  return request<DocsData>("GET", `/api/agents/${encodeURIComponent(id)}/docs`, undefined, undefined, signal);
 }
 
 export function getAgentTasks(id: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
-  return request<Record<string, unknown>>('GET', `/api/agents/${encodeURIComponent(id)}/tasks`, undefined, undefined, signal);
+  return request<Record<string, unknown>>(
+    "GET",
+    `/api/agents/${encodeURIComponent(id)}/tasks`,
+    undefined,
+    undefined,
+    signal,
+  );
 }
 
-export function getAgentTaskPreview(id: string, signal?: AbortSignal): Promise<Record<string, any>> {
-  return request<Record<string, any>>('GET', `/api/agents/${encodeURIComponent(id)}/task-preview`, undefined, undefined, signal);
+export function getAgentTaskPreview(id: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>(
+    "GET",
+    `/api/agents/${encodeURIComponent(id)}/task-preview`,
+    undefined,
+    undefined,
+    signal,
+  );
 }
 
 export async function getAgentRuns(
@@ -151,67 +173,96 @@ export async function getAgentRuns(
   params?: { limit?: number; offset?: number },
   signal?: AbortSignal,
 ): Promise<RunRecord[]> {
-  const res = await request<{ items: RunRecord[] }>('GET', `/api/agents/${encodeURIComponent(id)}/runs`, undefined, params, signal);
+  const res = await request<{ items: RunRecord[] }>(
+    "GET",
+    `/api/agents/${encodeURIComponent(id)}/runs`,
+    undefined,
+    params,
+    signal,
+  );
   return res?.items || [];
 }
 
-
 export function getSettings(signal?: AbortSignal): Promise<Record<string, unknown>> {
-  return request<Record<string, unknown>>('GET', '/api/settings', undefined, undefined, signal);
+  return request<Record<string, unknown>>("GET", "/api/settings", undefined, undefined, signal);
 }
 
 export async function getCliTools(signal?: AbortSignal): Promise<CliTool[]> {
-  const res = await request<{ items: CliTool[] }>('GET', '/api/settings/cli-tools', undefined, undefined, signal);
+  const res = await request<{ items: CliTool[] }>("GET", "/api/settings/cli-tools", undefined, undefined, signal);
   return res?.items || [];
 }
 
 export async function getCliInstallStatus(signal?: AbortSignal): Promise<ToolStatus[]> {
-  const res = await request<{ items: ToolStatus[] }>('GET', '/api/cli-install/status', undefined, undefined, signal);
+  const res = await request<{ items: ToolStatus[] }>("GET", "/api/cli-install/status", undefined, undefined, signal);
   return res?.items || [];
 }
 
 export async function getSkills(signal?: AbortSignal): Promise<Skill[]> {
-  const res = await request<{ items: Skill[] }>('GET', '/api/skills', undefined, undefined, signal);
+  const res = await request<{ items: Skill[] }>("GET", "/api/skills", undefined, undefined, signal);
   return res?.items || [];
 }
 
 export function getSecrets(signal?: AbortSignal): Promise<Record<string, string>> {
-  return request<Record<string, string>>('GET', '/api/secrets', undefined, undefined, signal);
+  return request<Record<string, string>>("GET", "/api/secrets", undefined, undefined, signal);
 }
 
 export async function getPrompts(signal?: AbortSignal): Promise<PromptData[]> {
-  const res = await request<{ items: PromptData[] }>('GET', '/api/prompts', undefined, undefined, signal);
+  const res = await request<{ items: PromptData[] }>("GET", "/api/prompts", undefined, undefined, signal);
   return res?.items || [];
 }
 
 export function getRuntimeInspector(signal?: AbortSignal): Promise<RuntimeInspectEntry[]> {
-  return request<RuntimeInspectEntry[]>('GET', '/api/runtime-inspector', undefined, undefined, signal);
+  return request<RuntimeInspectEntry[]>("GET", "/api/runtime-inspector", undefined, undefined, signal);
 }
 
 export async function getGitProjects(signal?: AbortSignal): Promise<GitProject[]> {
-  const res = await request<{ ok: boolean; projects?: GitProject[] }>('GET', '/api/git/projects', undefined, undefined, signal);
+  const res = await request<{ ok: boolean; projects?: GitProject[] }>(
+    "GET",
+    "/api/git/projects",
+    undefined,
+    undefined,
+    signal,
+  );
   return res?.projects || [];
 }
 
 export async function getHooks(agentId?: string, signal?: AbortSignal): Promise<Hook[]> {
-  const res = await request<{ items: Hook[] }>('GET', '/api/hooks', undefined, agentId !== undefined ? { agent_id: agentId } : undefined, signal);
+  const res = await request<{ items: Hook[] }>(
+    "GET",
+    "/api/hooks",
+    undefined,
+    agentId !== undefined ? { agent_id: agentId } : undefined,
+    signal,
+  );
   return res?.items || [];
 }
 
-export function getDirectories(path?: string, signal?: AbortSignal): Promise<any> {
-  return request<any>('GET', '/api/fs/dirs', undefined, path !== undefined ? { path } : undefined, signal);
+export function getDirectories(
+  path?: string,
+  signal?: AbortSignal,
+): Promise<{
+  path: string;
+  parent: string | null;
+  items: Array<{ name: string; path: string; is_dir: boolean }>;
+}> {
+  return request("GET", "/api/fs/dirs", undefined, path !== undefined ? { path } : undefined, signal);
 }
 
 export function resolveCliPath(tool?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
   return request<Record<string, unknown>>(
-    'GET', '/api/resolve-cli-path', undefined,
-    tool !== undefined ? { tool } : undefined, signal,
+    "GET",
+    "/api/resolve-cli-path",
+    undefined,
+    tool !== undefined ? { tool } : undefined,
+    signal,
   );
 }
 
 export function getCliModels(tool?: string, provider?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
   return request<Record<string, unknown>>(
-    'GET', '/api/cli-models', undefined,
+    "GET",
+    "/api/cli-models",
+    undefined,
     {
       ...(tool !== undefined ? { tool } : {}),
       ...(provider !== undefined ? { provider } : {}),
@@ -223,85 +274,91 @@ export function getCliModels(tool?: string, provider?: string, signal?: AbortSig
 /* ─── POST endpoints ─── */
 
 export function postAgentAction(id: string, action: Record<string, unknown>, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('POST', `/api/agent/${encodeURIComponent(id)}/action`, action, undefined, signal);
+  return request<ApiOk>("POST", `/api/agent/${encodeURIComponent(id)}/action`, action, undefined, signal);
 }
 
 export function duplicateAgent(id: string, signal?: AbortSignal): Promise<Agent> {
-  return request<Agent>('POST', `/api/agents/${encodeURIComponent(id)}/duplicate`, undefined, undefined, signal);
+  return request<Agent>("POST", `/api/agents/${encodeURIComponent(id)}/duplicate`, undefined, undefined, signal);
 }
 
 export function createAgent(data: Record<string, unknown>, signal?: AbortSignal): Promise<Agent> {
-  return request<Agent>('POST', '/api/agents', data, undefined, signal);
+  return request<Agent>("POST", "/api/agents", data, undefined, signal);
 }
 
 export function setAgentPrompt(id: string, prompt: string, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('POST', `/api/agents/${encodeURIComponent(id)}/prompt`, { prompt }, undefined, signal);
+  return request<ApiOk>("POST", `/api/agents/${encodeURIComponent(id)}/prompt`, { prompt }, undefined, signal);
 }
 
 export function setAgentDocs(id: string, docs: string, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('POST', `/api/agents/${encodeURIComponent(id)}/docs`, { docs }, undefined, signal);
+  return request<ApiOk>("POST", `/api/agents/${encodeURIComponent(id)}/docs`, { docs }, undefined, signal);
 }
 
 export function updateSettings(data: Record<string, unknown>, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('POST', '/api/settings', data, undefined, signal);
+  return request<ApiOk>("POST", "/api/settings", data, undefined, signal);
 }
 
 export function updateCliTools(data: Record<string, unknown>, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('POST', '/api/settings/cli-tools', data, undefined, signal);
+  return request<ApiOk>("POST", "/api/settings/cli-tools", data, undefined, signal);
 }
 
 export function installCliTool(data: Record<string, unknown>, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('POST', '/api/cli-install', data, undefined, signal);
+  return request<ApiOk>("POST", "/api/cli-install", data, undefined, signal);
 }
 
 export function updateSecrets(data: Record<string, string>, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('POST', '/api/secrets', data, undefined, signal);
+  return request<ApiOk>("POST", "/api/secrets", data, undefined, signal);
 }
 
 export function testNotification(signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('POST', '/api/test/notification', undefined, undefined, signal);
+  return request<ApiOk>("POST", "/api/test/notification", undefined, undefined, signal);
 }
 
 export function improvePrompt(data: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown>> {
-  return request<Record<string, unknown>>('POST', '/api/prompt/improve', data, undefined, signal);
+  return request<Record<string, unknown>>("POST", "/api/prompt/improve", data, undefined, signal);
 }
 
 export function testProvider(id: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
-  return request<Record<string, unknown>>('POST', `/api/agents/${encodeURIComponent(id)}/test-provider`, undefined, undefined, signal);
+  return request<Record<string, unknown>>(
+    "POST",
+    `/api/agents/${encodeURIComponent(id)}/test-provider`,
+    undefined,
+    undefined,
+    signal,
+  );
 }
 
 export function gitCloneSync(data: Record<string, unknown>, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('POST', '/api/git/clone-sync', data, undefined, signal);
+  return request<ApiOk>("POST", "/api/git/clone-sync", data, undefined, signal);
 }
 
 export function createGitProject(data: Record<string, unknown>, signal?: AbortSignal): Promise<GitProject> {
-  return request<GitProject>('POST', '/api/git/projects', data, undefined, signal);
+  return request<GitProject>("POST", "/api/git/projects", data, undefined, signal);
 }
 
 export function createHook(data: Record<string, unknown>, signal?: AbortSignal): Promise<Hook> {
-  return request<Hook>('POST', '/api/hooks', data, undefined, signal);
+  return request<Hook>("POST", "/api/hooks", data, undefined, signal);
 }
 
 /* ─── PUT endpoints ─── */
 
 export function updateHook(id: string, data: Record<string, unknown>, signal?: AbortSignal): Promise<Hook> {
-  return request<Hook>('PUT', `/api/hooks/${encodeURIComponent(id)}`, data, undefined, signal);
+  return request<Hook>("PUT", `/api/hooks/${encodeURIComponent(id)}`, data, undefined, signal);
 }
 
 export function updateAgent(id: string, data: Record<string, unknown>, signal?: AbortSignal): Promise<Agent> {
-  return request<Agent>('PUT', `/api/agents/${encodeURIComponent(id)}`, data, undefined, signal);
+  return request<Agent>("PUT", `/api/agents/${encodeURIComponent(id)}`, data, undefined, signal);
 }
 
 /* ─── DELETE endpoints ─── */
 
 export function deleteHook(id: string, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('DELETE', `/api/hooks/${encodeURIComponent(id)}`, undefined, undefined, signal);
+  return request<ApiOk>("DELETE", `/api/hooks/${encodeURIComponent(id)}`, undefined, undefined, signal);
 }
 
 export function deleteAgent(id: string, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('DELETE', `/api/agents/${encodeURIComponent(id)}`, undefined, undefined, signal);
+  return request<ApiOk>("DELETE", `/api/agents/${encodeURIComponent(id)}`, undefined, undefined, signal);
 }
 
 export function deleteGitProject(path: string, signal?: AbortSignal): Promise<ApiOk> {
-  return request<ApiOk>('DELETE', '/api/git/projects', undefined, { path }, signal);
+  return request<ApiOk>("DELETE", "/api/git/projects", undefined, { path }, signal);
 }

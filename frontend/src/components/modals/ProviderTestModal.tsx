@@ -1,16 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  ScrollView,
-  ActivityIndicator,
-} from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import { testProvider } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
 
 interface ProviderTestModalProps {
   data: Record<string, unknown>;
@@ -52,7 +45,15 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
     setError(null);
     const start = Date.now();
     try {
-      const res = (await testProvider(id)) as any;
+      const res = (await testProvider(id)) as {
+        ok?: boolean;
+        error?: string;
+        exit_code?: number | null;
+        elapsed_s?: number;
+        command?: string;
+        stdout?: string;
+        stderr?: string;
+      };
       const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
       setElapsed(parseFloat(elapsedSec));
       if (res.error) {
@@ -75,26 +76,18 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
           stderr: res.stderr || "",
         });
       }
-    } catch (e: any) {
-      setError(e?.message || "Request failed");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Request failed");
     } finally {
       setRunning(false);
     }
-  }, []);
+  }, [resolvedAgentId]);
 
   useEffect(() => {
     runTest();
   }, [runTest]);
 
-  const statusIcon = running
-    ? "▶"
-    : error
-      ? "✖"
-      : result?.ok
-        ? "✔"
-        : result
-          ? "✖"
-          : "▶";
+  const statusIcon = running ? "▶" : error ? "✖" : result?.ok ? "✔" : result ? "✖" : "▶";
 
   const statusColor = running
     ? Color.accent
@@ -117,18 +110,9 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
           : "Awaiting test run...";
 
   const exitCodeColor =
-    result?.exit_code === 0
-      ? Color.success
-      : result?.exit_code != null
-        ? Color.error
-        : Color.textSecondary;
+    result?.exit_code === 0 ? Color.success : result?.exit_code != null ? Color.error : Color.textSecondary;
 
-  const resultColor =
-    result?.ok
-      ? Color.success
-      : result
-        ? Color.error
-        : Color.textSecondary;
+  const resultColor = result?.ok ? Color.success : result ? Color.error : Color.textSecondary;
 
   return (
     <View style={styles.container}>
@@ -188,11 +172,7 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
         <Pressable style={styles.closeBtn} onPress={onClose}>
           <Text style={styles.closeBtnText}>CLOSE</Text>
         </Pressable>
-        <Pressable
-          style={[styles.runBtn, running && styles.runBtnDisabled]}
-          onPress={runTest}
-          disabled={running}
-        >
+        <Pressable style={[styles.runBtn, running && styles.runBtnDisabled]} onPress={runTest} disabled={running}>
           {running ? (
             <ActivityIndicator size="small" color={Color.bg} />
           ) : (

@@ -3,8 +3,8 @@ import en from "@/i18n/locales/en.json";
 type DeepRecord = { [key: string]: string | DeepRecord };
 
 // Dynamically loaded locale map
-const LOCALE_MAP: Record<string, () => Promise<any>> = {
-  en: () => Promise.resolve(en),
+const LOCALE_MAP: Record<string, () => Promise<DeepRecord | { default: DeepRecord }>> = {
+  en: () => Promise.resolve(en) as Promise<DeepRecord>,
   tr: () => import("@/i18n/locales/tr.json"),
 };
 
@@ -52,10 +52,7 @@ export function t(path: string, params?: Record<string, string | number>): strin
   if (typeof result !== "string") return path;
 
   if (params) {
-    return Object.entries(params).reduce(
-      (str, [key, val]) => str.replace(`{${key}}`, String(val)),
-      result,
-    );
+    return Object.entries(params).reduce((str, [key, val]) => str.replace(`{${key}}`, String(val)), result);
   }
 
   return result;

@@ -1,35 +1,36 @@
-import { useState, useEffect } from "react";
-import { View, Text, StyleSheet, Pressable, Image, useWindowDimensions } from "react-native";
-import { useAgentStore } from "@/stores/agentStore";
-import { useUiStore } from "@/stores/uiStore";
-import { getItem, saveItem } from "@/utils/storage";
-import { t, setLocale as setI18nLocale } from "@/i18n";
-import { ModalType } from "@/types";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
+import { useEffect, useState } from "react";
+import type { ImageStyle } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import {
-  GlobeIcon,
-  HamburgerIcon,
-  PlusIcon,
-  GearIcon,
-  EditIcon,
-  GitProjectsIcon,
-  LightningIcon,
-  ResetIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  EditIcon,
+  GearIcon,
+  GitProjectsIcon,
+  GlobeIcon,
+  HamburgerIcon,
   InfoBadge,
+  LightningIcon,
+  PlusIcon,
+  ResetIcon,
 } from "@/components/icons/Icons";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
+import { setLocale as setI18nLocale, t } from "@/i18n";
+import { useAgentStore } from "@/stores/agentStore";
+import { useUiStore } from "@/stores/uiStore";
+import { ModalType } from "@/types";
+import { getItem, saveItem } from "@/utils/storage";
 
 export default function Header() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 992;
 
-  const agents = useAgentStore((s) => s.agents);
+  const _agents = useAgentStore((s) => s.agents);
   const openModal = useUiStore((s) => s.openModal);
-  const sidebarOpen = useUiStore((s) => s.sidebarOpen);
+  const _sidebarOpen = useUiStore((s) => s.sidebarOpen);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
-  const rightSidebarOpen = useUiStore((s) => s.rightSidebarOpen);
+  const _rightSidebarOpen = useUiStore((s) => s.rightSidebarOpen);
   const toggleRightSidebar = useUiStore((s) => s.toggleRightSidebar);
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -57,7 +58,7 @@ export default function Header() {
     label: string,
     onPress: () => void,
     variant: "ghost" | "secondary" = "ghost",
-    tip = false
+    tip = false,
   ) => {
     const isGhost = variant === "ghost";
     return (
@@ -66,9 +67,7 @@ export default function Header() {
         onPress={onPress}
       >
         <View style={styles.inlineBtnIcon}>{icon}</View>
-        <Text style={[styles.inlineBtnText, { color: isGhost ? Color.accent : Color.textTertiary }]}>
-          {label}
-        </Text>
+        <Text style={[styles.inlineBtnText, { color: isGhost ? Color.accent : Color.textTertiary }]}>{label}</Text>
         {tip && (
           <View style={styles.inlineTip}>
             <InfoBadge size={10} />
@@ -100,40 +99,94 @@ export default function Header() {
     <View className="app-header" style={styles.header}>
       {/* Brand */}
       <View style={styles.left}>
-        <View style={styles.brandIconWrap}>
-          <Image source={{ uri: logoUrl }} style={styles.brandIcon as any} resizeMode="contain" />
+        <View style={[styles.brandIconWrap, !isDesktop && { width: 24, height: 24, marginRight: 6 }]}>
+          <Image
+            source={{ uri: logoUrl }}
+            style={[styles.brandIcon, !isDesktop && { width: 18, height: 18 }]}
+            resizeMode="contain"
+          />
         </View>
-        <Text style={styles.brandName}>AGENT CONTROL</Text>
+        <Text style={[styles.brandName, !isDesktop && { fontSize: 13, letterSpacing: -0.1 }]}>AGENT CONTROL</Text>
         {isDesktop && (
           <>
             <View style={styles.brandSep} />
-            <Text style={styles.brandSub}>
-              {t("header.operationsConsole")} v0.1
-            </Text>
+            <Text style={styles.brandSub}>{t("header.operationsConsole")} v0.1</Text>
           </>
         )}
       </View>
 
       {/* Right actions */}
       <View style={styles.actions}>
-        <View style={styles.actionsRow}>
+        <View style={[styles.actionsRow, !isDesktop && { gap: 4 }]}>
           {/* Language toggle */}
-          <Pressable style={styles.langBtn} onPress={toggleLanguage}>
-            <GlobeIcon size={10} color={Color.textTertiary} />
-            <Text style={styles.langText}>{lang.toUpperCase()}</Text>
-          </Pressable>
+          {isDesktop && (
+            <Pressable style={styles.langBtn} onPress={toggleLanguage}>
+              <GlobeIcon size={10} color={Color.textTertiary} />
+              <Text style={styles.langText}>{lang.toUpperCase()}</Text>
+            </Pressable>
+          )}
 
           {/* Desktop: inline action buttons (matching reference .actions-dropdown .dropdown-content on wide screens) */}
           {isDesktop && (
             <View style={styles.inlineActions}>
-              {inlineButton(<PlusIcon size={10} color={Color.accent} />, t("header.controlPlane"), () => handleMenuSelect(ModalType.ControlPlane), "ghost", true)}
-              {inlineButton(<GearIcon size={10} color={Color.accent} />, t("header.configure"), () => handleMenuSelect(ModalType.Settings), "ghost", true)}
-              {inlineButton(<EditIcon size={10} color={Color.accent} />, t("header.promptEditor"), () => handleMenuSelect(ModalType.PromptEditor), "ghost", true)}
-              {inlineButton(<GitProjectsIcon size={10} color={Color.accent} />, t("header.gitProjects"), () => handleMenuSelect(ModalType.GitProjects), "ghost", true)}
-              {inlineButton(<LightningIcon size={10} color={Color.textTertiary} />, "Hooks", () => handleMenuSelect(ModalType.Hooks), "secondary")}
-              {inlineButton(<ResetIcon size={10} color={Color.textTertiary} />, t("header.reset"), handleResetDashboard, "secondary")}
-              {inlineButton(<ChevronLeftIcon size={10} color={Color.textTertiary} />, t("header.leftPanel"), () => { toggleSidebar(); }, "secondary", false)}
-              {inlineButton(<ChevronRightIcon size={10} color={Color.textTertiary} />, t("header.rightPanel"), () => { toggleRightSidebar(); }, "secondary", false)}
+              {inlineButton(
+                <PlusIcon size={10} color={Color.accent} />,
+                t("header.controlPlane"),
+                () => handleMenuSelect(ModalType.ControlPlane),
+                "ghost",
+                true,
+              )}
+              {inlineButton(
+                <GearIcon size={10} color={Color.accent} />,
+                t("header.configure"),
+                () => handleMenuSelect(ModalType.Settings),
+                "ghost",
+                true,
+              )}
+              {inlineButton(
+                <EditIcon size={10} color={Color.accent} />,
+                t("header.promptEditor"),
+                () => handleMenuSelect(ModalType.PromptEditor),
+                "ghost",
+                true,
+              )}
+              {inlineButton(
+                <GitProjectsIcon size={10} color={Color.accent} />,
+                t("header.gitProjects"),
+                () => handleMenuSelect(ModalType.GitProjects),
+                "ghost",
+                true,
+              )}
+              {inlineButton(
+                <LightningIcon size={10} color={Color.textTertiary} />,
+                "Hooks",
+                () => handleMenuSelect(ModalType.Hooks),
+                "secondary",
+              )}
+              {inlineButton(
+                <ResetIcon size={10} color={Color.textTertiary} />,
+                t("header.reset"),
+                handleResetDashboard,
+                "secondary",
+              )}
+              {inlineButton(
+                <ChevronLeftIcon size={10} color={Color.textTertiary} />,
+                t("header.leftPanel"),
+                () => {
+                  toggleSidebar();
+                },
+                "secondary",
+                false,
+              )}
+              {inlineButton(
+                <ChevronRightIcon size={10} color={Color.textTertiary} />,
+                t("header.rightPanel"),
+                () => {
+                  toggleRightSidebar();
+                },
+                "secondary",
+                false,
+              )}
             </View>
           )}
 
@@ -141,26 +194,79 @@ export default function Header() {
           {!isDesktop && (
             <View style={styles.dropdownWrapper}>
               <Pressable
-                style={[styles.menuBtn, dropdownOpen && styles.menuBtnActive]}
+                style={[
+                  styles.menuBtn,
+                  dropdownOpen && styles.menuBtnActive,
+                  Platform.OS !== "web" && { paddingHorizontal: 10, paddingVertical: 10 },
+                ]}
                 onPress={() => setDropdownOpen((v) => !v)}
               >
-                <HamburgerIcon size={10} color={Color.textTertiary} />
-                <Text style={styles.menuBtnText}>{t("header.consoleMenu")} ▾</Text>
+                <HamburgerIcon size={Platform.OS !== "web" ? 14 : 10} color={Color.textTertiary} />
+                {Platform.OS === "web" && (
+                  <Text style={styles.menuBtnText}>{t("header.consoleMenu")} ▾</Text>
+                )}
               </Pressable>
               {dropdownOpen && (
                 <>
                   <Pressable style={styles.dropdownBackdrop} onPress={() => setDropdownOpen(false)} />
                   <View style={styles.dropdown}>
-                    <DropdownItem icon={<PlusIcon size={10} />} label={t("header.controlPlane")} onPress={() => handleMenuSelect(ModalType.ControlPlane)} tip />
-                    <DropdownItem icon={<GearIcon size={10} />} label={t("header.configure")} onPress={() => handleMenuSelect(ModalType.Settings)} tip />
-                    <DropdownItem icon={<EditIcon size={10} />} label={t("header.promptEditor")} onPress={() => handleMenuSelect(ModalType.PromptEditor)} tip />
-                    <DropdownItem icon={<GitProjectsIcon size={10} />} label={t("header.gitProjects")} onPress={() => handleMenuSelect(ModalType.GitProjects)} tip />
-                    <DropdownItem icon={<LightningIcon size={10} />} label="⚡ Hooks" onPress={() => handleMenuSelect(ModalType.Hooks)} />
+                    <DropdownItem
+                      icon={<PlusIcon size={10} />}
+                      label={t("header.controlPlane")}
+                      onPress={() => handleMenuSelect(ModalType.ControlPlane)}
+                      tip
+                    />
+                    <DropdownItem
+                      icon={<GearIcon size={10} />}
+                      label={t("header.configure")}
+                      onPress={() => handleMenuSelect(ModalType.Settings)}
+                      tip
+                    />
+                    <DropdownItem
+                      icon={<EditIcon size={10} />}
+                      label={t("header.promptEditor")}
+                      onPress={() => handleMenuSelect(ModalType.PromptEditor)}
+                      tip
+                    />
+                    <DropdownItem
+                      icon={<GitProjectsIcon size={10} />}
+                      label={t("header.gitProjects")}
+                      onPress={() => handleMenuSelect(ModalType.GitProjects)}
+                      tip
+                    />
+                    <DropdownItem
+                      icon={<LightningIcon size={10} />}
+                      label="⚡ Hooks"
+                      onPress={() => handleMenuSelect(ModalType.Hooks)}
+                    />
+                    <DropdownItem
+                      icon={<GlobeIcon size={10} color={Color.accent} />}
+                      label={lang === "en" ? "TÜRKÇE'YE GEÇ" : "SWITCH TO ENGLISH"}
+                      onPress={toggleLanguage}
+                    />
                     <View style={styles.dropdownDivider} />
-                    <DropdownItem icon={<ResetIcon size={10} />} label={t("header.reset")} onPress={handleResetDashboard} />
+                    <DropdownItem
+                      icon={<ResetIcon size={10} />}
+                      label={t("header.reset")}
+                      onPress={handleResetDashboard}
+                    />
                     <View style={styles.dropdownDivider} />
-                    <DropdownItem icon={<ChevronLeftIcon size={10} />} label={t("header.leftPanel")} onPress={() => { setDropdownOpen(false); openModal(ModalType.LeftPanel); }} />
-                    <DropdownItem icon={<ChevronRightIcon size={10} />} label={t("header.rightPanel")} onPress={() => { setDropdownOpen(false); openModal(ModalType.RightPanel); }} />
+                    <DropdownItem
+                      icon={<ChevronLeftIcon size={10} />}
+                      label={t("header.leftPanel")}
+                      onPress={() => {
+                        setDropdownOpen(false);
+                        openModal(ModalType.LeftPanel);
+                      }}
+                    />
+                    <DropdownItem
+                      icon={<ChevronRightIcon size={10} />}
+                      label={t("header.rightPanel")}
+                      onPress={() => {
+                        setDropdownOpen(false);
+                        openModal(ModalType.RightPanel);
+                      }}
+                    />
                   </View>
                 </>
               )}
@@ -171,11 +277,11 @@ export default function Header() {
           <View style={styles.verticalSep} />
 
           {/* Connection status */}
-          <View style={styles.connStatus}>
+          <View style={[styles.connStatus, !isDesktop && { gap: 4 }]}>
             <View className="pulse" style={styles.statusDot} />
-            <Text style={styles.statusText}>{t("header.connected")}</Text>
-            <Text style={styles.aiLabel}>
-              {t("header.ai")}: <Text style={styles.aiOn}>{t("header.on")}</Text>
+            <Text style={[styles.statusText, !isDesktop && { fontSize: 10 }]}>{t("header.connected")}</Text>
+            <Text style={[styles.aiLabel, !isDesktop && { fontSize: 10, marginLeft: 2 }]}>
+              {t("header.ai")}: <Text style={[styles.aiOn, !isDesktop && { fontSize: 10 }]}>{t("header.on")}</Text>
             </Text>
           </View>
         </View>
@@ -208,9 +314,7 @@ function DropdownItem({
       ]}
       onPress={onPress}
     >
-      <View style={styles.dropdownIcon}>
-        {icon}
-      </View>
+      <View style={styles.dropdownIcon}>{icon}</View>
       <Text style={[styles.dropdownText, danger && styles.dropdownTextDanger, active && styles.dropdownTextActive]}>
         {label}
       </Text>
@@ -228,17 +332,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 0,
-    height: 56,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    minHeight: 56,
     backgroundColor: "rgba(8, 15, 24, 0.92)",
     borderBottomWidth: 1,
     borderBottomColor: "rgba(129, 236, 255, 0.1)",
     zIndex: 1000,
-    // @ts-ignore — web-only sticky positioning
     position: "sticky",
     top: 0,
-    backdropFilter: "blur(12px)",
+    ...Platform.select({
+      web: {
+        backdropFilter: "blur(12px)",
+      },
+    }),
     flexShrink: 0,
   },
   left: {
@@ -289,6 +396,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
   },
   langBtn: {
     flexDirection: "row",
@@ -296,7 +405,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 6,
-    cursor: "pointer" as any,
+    cursor: "pointer",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.1)",
     backgroundColor: "transparent",
@@ -320,7 +429,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
-    cursor: "pointer" as any,
+    cursor: "pointer",
   },
   inlineBtnIcon: {
     width: 14,
@@ -356,7 +465,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 6,
-    cursor: "pointer" as any,
+    cursor: "pointer",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.1)",
     backgroundColor: "transparent",
@@ -374,11 +483,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   dropdownBackdrop: {
-    position: "fixed" as any,
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    position: Platform.select({ web: "fixed", default: "absolute" }) as "absolute" | "fixed",
+    top: Platform.select({ web: 0, default: -56 }) as number,
+    left: Platform.select({ web: 0, default: -200 }) as number,
+    right: Platform.select({ web: 0, default: -200 }) as number,
+    bottom: Platform.select({ web: 0, default: -1000 }) as number,
     zIndex: 998,
   },
   dropdown: {
@@ -430,7 +539,7 @@ const styles = StyleSheet.create({
     color: Color.accent,
   },
   infoTipWrap: {
-    marginLeft: "auto" as any,
+    marginLeft: "auto" as const,
     opacity: 0.5,
   },
   dropdownDivider: {

@@ -1,24 +1,16 @@
-import { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  ScrollView,
-  Pressable,
-  StyleSheet,
-  ActivityIndicator,
-} from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import { getPrompts } from "@/services/api";
 import type { PromptData } from "@/types";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
 
 interface Props {
   data: Record<string, unknown>;
   onClose: () => void;
 }
 
-export default function PromptsModal({ onClose }: Props) {
+export default function PromptsModal({ onClose: _onClose }: Props) {
   const [prompts, setPrompts] = useState<PromptData[]>([]);
   const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -30,7 +22,7 @@ export default function PromptsModal({ onClose }: Props) {
       try {
         const data = await getPrompts();
         setPrompts(data || []);
-      } catch (err: any) {
+      } catch (_err: unknown) {
         setError("Failed to load prompt templates");
       } finally {
         setLoading(false);
@@ -42,7 +34,7 @@ export default function PromptsModal({ onClose }: Props) {
   const filtered = prompts.filter(
     (p) =>
       (p.path || "").toLowerCase().includes(search.toLowerCase()) ||
-      (p.prompt || "").toLowerCase().includes(search.toLowerCase())
+      (p.prompt || "").toLowerCase().includes(search.toLowerCase()),
   );
 
   if (loading) {
@@ -67,38 +59,24 @@ export default function PromptsModal({ onClose }: Props) {
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-      >
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {filtered.map((prompt) => {
           const isExpanded = expandedId === prompt.id;
           const filename = (prompt.path || "").split("/").pop() || prompt.id;
           return (
             <Pressable
               key={prompt.id}
-              style={({ pressed }) => [
-                styles.row,
-                isExpanded && styles.rowExpanded,
-                pressed && styles.pressed,
-              ]}
-              onPress={() =>
-                setExpandedId(isExpanded ? null : prompt.id)
-              }
+              style={({ pressed }) => [styles.row, isExpanded && styles.rowExpanded, pressed && styles.pressed]}
+              onPress={() => setExpandedId(isExpanded ? null : prompt.id)}
             >
               <View style={styles.rowHeader}>
                 <Text style={styles.filename}>{filename}</Text>
-                <Text style={styles.chevron}>
-                  {isExpanded ? "\u25B2" : "\u25BC"}
-                </Text>
+                <Text style={styles.chevron}>{isExpanded ? "\u25B2" : "\u25BC"}</Text>
               </View>
               <Text style={styles.pathLabel} numberOfLines={1}>
                 {prompt.path}
               </Text>
-              <Text
-                style={styles.preview}
-                numberOfLines={isExpanded ? undefined : 2}
-              >
+              <Text style={styles.preview} numberOfLines={isExpanded ? undefined : 2}>
                 {prompt.prompt}
               </Text>
             </Pressable>

@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import { getRuntimeInspector } from "@/services/api";
 import type { RuntimeInspectEntry } from "@/types";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
 
 interface RuntimeInspectorModalProps {
   data: Record<string, unknown>;
@@ -15,31 +15,32 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchInspector = async () => {
+  const fetchInspector = useCallback(async () => {
     try {
       const data = await getRuntimeInspector();
       const normalized: RuntimeInspectEntry[] = Array.isArray(data)
         ? data
-        : (data as any)?.items
-          ? (data as any).items
+        : (data as { items?: RuntimeInspectEntry[] })?.items
+          ? (data as { items: RuntimeInspectEntry[] }).items
           : typeof data === "object" && data !== null
-            ? Object.entries(data).map(([id, val]) => ({ id, ...(val as any) } as RuntimeInspectEntry))
+            ? Object.entries(data).map(([id, val]) => ({ id, ...(val as object) }) as RuntimeInspectEntry)
             : [];
       setEntries(normalized);
-    } catch (err: any) {
+    } catch (_err: unknown) {
       setError("Failed to fetch runtime inspector data");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: NOPMD
   useEffect(() => {
     fetchInspector();
   }, []);
 
   if (loading) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { minHeight: 400 }]}>
         <ActivityIndicator size="large" color={Color.accent} />
       </View>
     );
@@ -69,26 +70,14 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
                 {/* Card Header: Agent ID and DB Status */}
                 <View style={styles.cardHeader}>
                   <Text style={styles.agentId}>{entry.id}</Text>
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      db.exists ? styles.statusBadgeOk : styles.statusBadgeMissing,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusText,
-                        { color: db.exists ? Color.success : Color.error },
-                      ]}
-                    >
+                  <View style={[styles.statusBadge, db.exists ? styles.statusBadgeOk : styles.statusBadgeMissing]}>
+                    <Text style={[styles.statusText, { color: db.exists ? Color.success : Color.error }]}>
                       {db.error ? "DB Error" : db.exists ? "DB OK" : "DB MISS"}
                     </Text>
                   </View>
                 </View>
 
-                {db.error ? (
-                  <Text style={styles.errorLabel}>DB Error: {db.error}</Text>
-                ) : null}
+                {db.error ? <Text style={styles.errorLabel}>DB Error: {db.error}</Text> : null}
 
                 {/* Meta rows */}
                 <View style={styles.metaRow}>
@@ -138,8 +127,9 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
                       const ts = e.created_at?.split("T")[1]?.slice(0, 8) || "";
                       const tid = e.task_identifier || "-";
                       const title = e.task_title || "";
+                      const key = `${tid}-${index}`;
                       return (
-                        <Text key={index} style={styles.eventText} numberOfLines={1}>
+                        <Text key={key} style={styles.eventText} numberOfLines={1}>
                           [{ts}] {e.event_type} · {tid} {title}
                         </Text>
                       );
@@ -150,9 +140,7 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
                 {/* Lock Content */}
                 <Text style={styles.subTitle}>Lock Content</Text>
                 <View style={styles.lockBox}>
-                  <Text style={styles.lockTextMono}>
-                    {lock.exists ? lock.content || "(empty)" : "No lock file"}
-                  </Text>
+                  <Text style={styles.lockTextMono}>{lock.exists ? lock.content || "(empty)" : "No lock file"}</Text>
                 </View>
               </View>
             );
@@ -179,6 +167,7 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingBottom: 24,
     padding: 16,
+    minHeight: 400,
   },
   headerRow: {
     flexDirection: "row",

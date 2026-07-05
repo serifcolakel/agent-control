@@ -1,24 +1,25 @@
-import { useUiStore } from "@/stores/uiStore";
-import Modal from "@/components/shared/Modal";
-import { ModalType } from "@/types";
-import SettingsModal from "./SettingsModal";
-import SecretsModal from "./SecretsModal";
-import PromptsModal from "./PromptsModal";
-import RuntimeInspectorModal from "./RuntimeInspectorModal";
-import GitProjectsModal from "./GitProjectsModal";
-import CliToolsModal from "./CliToolsModal";
-import LogsModal from "./LogsModal";
-import HooksModal from "./HooksModal";
-import PromptEditorModal from "./PromptEditorModal";
+import { Platform } from "react-native";
 import AgentDossier from "@/components/panels/AgentDossier";
-import ControlPlaneModal from "./ControlPlaneModal";
-import ProviderTestModal from "./ProviderTestModal";
-import TaskPreviewModal from "./TaskPreviewModal";
-import TaskDetailModal from "./TaskDetailModal";
-import LeftPanelModal from "./LeftPanelModal";
-import RightPanelModal from "./RightPanelModal";
-import DirBrowserModal from "./DirBrowserModal";
+import Modal from "@/components/shared/Modal";
 import { t } from "@/i18n";
+import { useUiStore } from "@/stores/uiStore";
+import { ModalType } from "@/types";
+import CliToolsModal from "./CliToolsModal";
+import ControlPlaneModal from "./ControlPlaneModal";
+import DirBrowserModal from "./DirBrowserModal";
+import GitProjectsModal from "./GitProjectsModal";
+import HooksModal from "./HooksModal";
+import LeftPanelModal from "./LeftPanelModal";
+import LogsModal from "./LogsModal";
+import PromptEditorModal from "./PromptEditorModal";
+import PromptsModal from "./PromptsModal";
+import ProviderTestModal from "./ProviderTestModal";
+import RightPanelModal from "./RightPanelModal";
+import RuntimeInspectorModal from "./RuntimeInspectorModal";
+import SecretsModal from "./SecretsModal";
+import SettingsModal from "./SettingsModal";
+import TaskDetailModal from "./TaskDetailModal";
+import TaskPreviewModal from "./TaskPreviewModal";
 
 const MODAL_TITLE_KEYS: Record<ModalType, string> = {
   [ModalType.Settings]: "modal.settings",
@@ -55,20 +56,19 @@ const MODALS: Record<ModalType, React.ComponentType<{ data: Record<string, unkno
   [ModalType.Logs]: LogsModal,
   [ModalType.Hooks]: HooksModal,
   [ModalType.PromptEditor]: PromptEditorModal,
-  [ModalType.AgentDossier]: AgentDossier,
+  [ModalType.AgentDossier]: AgentDossier as React.ComponentType<{ data: Record<string, unknown>; onClose: () => void }>,
   [ModalType.ProviderTest]: ProviderTestModal,
   [ModalType.TaskPreview]: TaskPreviewModal,
   [ModalType.TaskDetail]: TaskDetailModal,
-  [ModalType.LeftPanel]: LeftPanelModal as any,
-  [ModalType.RightPanel]: RightPanelModal as any,
-  [ModalType.DirBrowser]: DirBrowserModal as any,
+  [ModalType.LeftPanel]: LeftPanelModal,
+  [ModalType.RightPanel]: RightPanelModal,
+  [ModalType.DirBrowser]: DirBrowserModal as unknown as React.ComponentType<{
+    data: Record<string, unknown>;
+    onClose: () => void;
+  }>,
 };
 
-const XLARGE_MODALS = new Set([
-  ModalType.ControlPlane,
-  ModalType.AgentDossier,
-  ModalType.PromptEditor,
-]);
+const XLARGE_MODALS = new Set([ModalType.ControlPlane, ModalType.AgentDossier, ModalType.PromptEditor]);
 
 const LARGE_MODALS = new Set([
   ModalType.CreateAgent,
@@ -76,6 +76,8 @@ const LARGE_MODALS = new Set([
   ModalType.Settings,
   ModalType.GitProjects,
   ModalType.Hooks,
+  ModalType.LeftPanel,
+  ModalType.RightPanel,
 ]);
 
 function getModalSize(modal: ModalType): "medium" | "large" | "xlarge" {
@@ -90,25 +92,48 @@ export default function ModalRenderer() {
 
   if (modalStack.length === 0) return null;
 
+  if (Platform.OS !== "web") {
+    const entry = modalStack[modalStack.length - 1];
+    const Content = MODALS[entry.modal];
+    if (!Content) return null;
+
+    const size = getModalSize(entry.modal);
+    const isLargeOrXLarge = size === "large" || size === "xlarge";
+    const isScrollable = !isLargeOrXLarge && entry.modal !== ModalType.DirBrowser && entry.modal !== ModalType.RuntimeInspector;
+
+    return (
+      <Modal
+        visible
+        title={t(MODAL_TITLE_KEYS[entry.modal] || `modal.${entry.modal}`)}
+        onClose={closeModal}
+        showHeader={entry.modal !== ModalType.AgentDossier}
+        size={size}
+        scrollable={isScrollable}
+      >
+        <Content data={entry.data || {}} onClose={closeModal} />
+      </Modal>
+    );
+  }
+
   return (
     <>
       {modalStack.map((entry, i) => {
-        const isTop = i === modalStack.length - 1;
         const Content = MODALS[entry.modal];
         if (!Content) return null;
 
-        if (entry.modal === ModalType.LeftPanel || entry.modal === ModalType.RightPanel) {
-          return <Content key={entry.modal + "-" + i} data={entry.data} onClose={closeModal} />;
-        }
+        const size = getModalSize(entry.modal);
+        const isLargeOrXLarge = size === "large" || size === "xlarge";
+        const isScrollable = !isLargeOrXLarge && entry.modal !== ModalType.DirBrowser && entry.modal !== ModalType.RuntimeInspector;
 
         return (
           <Modal
-            key={entry.modal + "-" + i}
+            key={`${entry.modal}-${i}`}
             visible
-            title={t(MODAL_TITLE_KEYS[entry.modal] || "modal." + entry.modal)}
+            title={t(MODAL_TITLE_KEYS[entry.modal] || `modal.${entry.modal}`)}
             onClose={closeModal}
             showHeader={entry.modal !== ModalType.AgentDossier}
-            size={getModalSize(entry.modal)}
+            size={size}
+            scrollable={isScrollable}
           >
             <Content data={entry.data} onClose={closeModal} />
           </Modal>

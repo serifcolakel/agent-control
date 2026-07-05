@@ -1,6 +1,15 @@
-import { View, Text, StyleSheet, Pressable, Modal as RNModal, useWindowDimensions, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
+import {
+  Platform,
+  Pressable,
+  Modal as RNModal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Color, FontFamily, Spacing } from "@/constants/theme";
 import { font } from "@/constants/typography";
 import InfoTip from "./InfoTip";
@@ -14,37 +23,51 @@ interface ModalProps {
   size?: "medium" | "large" | "xlarge";
   tooltipText?: string;
   overlay?: ReactNode;
+  scrollable?: boolean;
 }
 
-export default function Modal({ visible, title, onClose, children, showHeader = true, size = "medium", tooltipText, overlay }: ModalProps) {
+export default function Modal({
+  visible,
+  title,
+  onClose,
+  children,
+  showHeader = true,
+  size = "medium",
+  tooltipText,
+  overlay,
+  scrollable = true,
+}: ModalProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isDesktop = width >= 992;
+  const safeBottom = insets?.bottom ?? 0;
 
   const sheetWidth =
-    size === "xlarge" ? Math.min(width - 32, 1240) :
-    size === "large" ? Math.min(width - 32, 1100) :
-    Math.min(width - 32, 900);
+    size === "xlarge"
+      ? Math.min(width - 32, 1240)
+      : size === "large"
+        ? Math.min(width - 32, 1100)
+        : Math.min(width - 32, 900);
   const sheetMaxHeight =
-    size === "xlarge" ? Math.min(height - 64, 1200) :
-    size === "large" ? Math.min(height - 64, 1000) :
-    Math.min(height - 64, 800);
+    size === "xlarge"
+      ? Math.min(height - 64, 1200)
+      : size === "large"
+        ? Math.min(height - 64, 1000)
+        : Math.min(height - 64, 800);
 
   return (
-    <RNModal
-      visible={visible}
-      transparent
-      animationType={isDesktop ? "fade" : "slide"}
-      onRequestClose={onClose}
-    >
+    <RNModal visible={visible} transparent animationType={isDesktop ? "fade" : "slide"} onRequestClose={onClose}>
       <View style={[styles.overlay, isDesktop && styles.overlayDesktop]}>
-        <View style={[
-          styles.sheet,
-          isDesktop && styles.sheetDesktop,
-          isDesktop && { width: sheetWidth },
-          { maxHeight: sheetMaxHeight },
-          !isDesktop && { paddingBottom: Math.max(insets.bottom, 16) },
-        ]}>
+        <View
+          style={[
+            styles.sheet,
+            isDesktop && styles.sheetDesktop,
+            isDesktop && { width: sheetWidth },
+            { maxHeight: sheetMaxHeight },
+            !isDesktop && { paddingBottom: Math.max(safeBottom, 16), flexShrink: 1 },
+            !isDesktop && !scrollable && { flex: 1 },
+          ]}
+        >
           {showHeader && <View style={styles.neonTop} />}
 
           {showHeader && (
@@ -58,16 +81,16 @@ export default function Modal({ visible, title, onClose, children, showHeader = 
               </Pressable>
             </View>
           )}
-          {(size === "xlarge" || size === "large") && isDesktop ? (
-            <View style={[styles.bodyScroll, { flex: 1 }]}>
-              {children}
-            </View>
+          {!scrollable ? (
+            <View style={[styles.bodyScroll, { flex: 1 }]}>{children}</View>
+          ) : (size === "xlarge" || size === "large") && isDesktop ? (
+            <View style={[styles.bodyScroll, { flex: 1 }]}>{children}</View>
           ) : (
             <ScrollView
-              style={styles.bodyScroll}
+              style={[styles.bodyScroll, !isDesktop && { flexGrow: 0, flexShrink: 1 }]}
               contentContainerStyle={[
                 styles.bodyContent,
-                !isDesktop && { paddingBottom: Math.max(insets.bottom, Spacing.five) },
+                !isDesktop && { paddingBottom: Math.max(safeBottom, Spacing.five) },
               ]}
               showsVerticalScrollIndicator={true}
               keyboardShouldPersistTaps="handled"
@@ -96,7 +119,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     padding: Spacing.five,
-    backdropFilter: "blur(12px)",
+    ...Platform.select({
+      web: {
+        backdropFilter: "blur(12px)",
+      },
+    }),
   },
   sheet: {
     width: "100%",
@@ -105,18 +132,34 @@ const styles = StyleSheet.create({
     borderTopRightRadius: Spacing.three,
     maxHeight: "85%",
     overflow: "hidden",
+    ...Platform.select({
+      ios: {
+        flexShrink: 1,
+      },
+      android: {
+        flexShrink: 1,
+      },
+    }),
   },
   sheetDesktop: {
     borderRadius: Spacing.two + 4,
     borderWidth: 1,
     borderColor: "rgba(129, 236, 255, 0.22)",
-    boxShadow: "0px 0px 20px rgba(129, 236, 255, 0.1)",
+    ...Platform.select({
+      web: {
+        boxShadow: "0px 0px 20px rgba(129, 236, 255, 0.1)",
+      },
+    }),
   },
   neonTop: {
     height: 2,
     backgroundColor: Color.accent,
     opacity: 0.8,
-    boxShadow: "0px 0px 10px rgba(129, 236, 255, 0.5)",
+    ...Platform.select({
+      web: {
+        boxShadow: "0px 0px 10px rgba(129, 236, 255, 0.5)",
+      },
+    }),
   },
   header: {
     flexDirection: "row",

@@ -1,17 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  ScrollView,
-  ActivityIndicator,
-  Linking,
-} from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import { getAgentTaskPreview } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
 
 interface TaskPreviewModalProps {
   data: Record<string, unknown>;
@@ -52,7 +44,7 @@ const BUCKET_COLORS: Record<string, string> = {
 
 function truncate(str: string, len: number): string {
   if (!str || str.length <= len) return str;
-  return str.slice(0, len) + "...";
+  return `${str.slice(0, len)}...`;
 }
 
 export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProps) {
@@ -69,14 +61,14 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
     setLoading(true);
     setError(null);
     try {
-      const res = (await getAgentTaskPreview(resolvedAgentId)) as any;
+      const res = (await getAgentTaskPreview(resolvedAgentId)) as PreviewData;
       if (res?.error) {
         setError(res.error);
       } else {
-        setPreview(res as PreviewData);
+        setPreview(res);
       }
-    } catch (e: any) {
-      setError(e?.message || "Failed to fetch task preview");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to fetch task preview");
     } finally {
       setLoading(false);
     }
@@ -97,9 +89,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
     }
   }
 
-  const tasksCount = preview?.source === "local"
-    ? allLocalTasks.length
-    : preview?.items?.length || 0;
+  const tasksCount = preview?.source === "local" ? allLocalTasks.length : preview?.items?.length || 0;
 
   return (
     <View style={styles.container}>
@@ -110,7 +100,11 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
           {loading ? "▶" : error ? "✖" : "●"}
         </Text>
         <Text style={[styles.statusText, { color: loading ? Color.accent : error ? Color.error : Color.success }]}>
-          {loading ? "Fetching active task queue..." : error ? `Error: ${error}` : "Active tasks retrieved successfully."}
+          {loading
+            ? "Fetching active task queue..."
+            : error
+              ? `Error: ${error}`
+              : "Active tasks retrieved successfully."}
         </Text>
       </View>
 
@@ -120,9 +114,17 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
             <Text style={styles.detailsLabel}>Source Type: </Text>
             {(preview.source || "").toUpperCase()}
             {preview.source === "local" && preview.path ? (
-              <Text> | <Text style={styles.detailsLabel}>Path: </Text>{preview.path}</Text>
+              <Text>
+                {" "}
+                | <Text style={styles.detailsLabel}>Path: </Text>
+                {preview.path}
+              </Text>
             ) : preview.source === "github" && preview.repo ? (
-              <Text> | <Text style={styles.detailsLabel}>Repository: </Text>{preview.repo}</Text>
+              <Text>
+                {" "}
+                | <Text style={styles.detailsLabel}>Repository: </Text>
+                {preview.repo}
+              </Text>
             ) : null}
           </Text>
         </View>
@@ -146,52 +148,62 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
           <Text style={styles.emptyText}>No task files (*.md) found in local directories.</Text>
         )}
 
-        {!loading && !error && preview?.source === "local" && allLocalTasks.map((t, i) => {
-          const color = BUCKET_COLORS[t.bucket] || Color.textSecondary;
-          const sizeKB = (t.size_bytes / 1024).toFixed(1);
-          return (
-            <View key={i} style={styles.taskCard}>
-              <View style={styles.taskInfo}>
-                <Text style={styles.taskTitle}>{truncate(t.title, 60)}</Text>
-                <Text style={styles.taskMeta}>File: {t.id}.md ({sizeKB} KB)</Text>
+        {!loading &&
+          !error &&
+          preview?.source === "local" &&
+          allLocalTasks.map((t, i) => {
+            const color = BUCKET_COLORS[t.bucket] || Color.textSecondary;
+            const sizeKB = (t.size_bytes / 1024).toFixed(1);
+            return (
+              <View key={i} style={styles.taskCard}>
+                <View style={styles.taskInfo}>
+                  <Text style={styles.taskTitle}>{truncate(t.title, 60)}</Text>
+                  <Text style={styles.taskMeta}>
+                    File: {t.id}.md ({sizeKB} KB)
+                  </Text>
+                </View>
+                <View style={[styles.bucketBadge, { borderColor: `${color}33` }]}>
+                  <Text style={[styles.bucketText, { color }]}>{t.bucket}</Text>
+                </View>
               </View>
-              <View style={[styles.bucketBadge, { borderColor: color + "33" }]}>
-                <Text style={[styles.bucketText, { color }]}>{t.bucket}</Text>
-              </View>
-            </View>
-          );
-        })}
+            );
+          })}
 
         {!loading && !error && preview?.source === "github" && (preview.items || []).length === 0 && (
           <Text style={styles.emptyText}>No open issues found matching task criteria.</Text>
         )}
 
-        {!loading && !error && preview?.source === "github" && (preview.items || []).map((t, i) => {
-          const stateColor = t.state === "open" ? Color.success : Color.textSecondary;
-          return (
-            <Pressable key={i} style={styles.issueCard} onPress={() => {
-              if (t.url && typeof window !== "undefined") window.open(t.url, "_blank");
-            }}>
-              <View style={styles.issueHeader}>
-                <Text style={styles.issueIdentifier}>{t.identifier}</Text>
-                <Text style={[styles.issueState, { color: stateColor }]}>{(t.state || "").toUpperCase()}</Text>
-              </View>
-              <Text style={styles.issueTitle}>{t.title}</Text>
-              {t.description_preview && (
-                <Text style={styles.issueDesc}>{truncate(t.description_preview, 120)}</Text>
-              )}
-              {t.labels && t.labels.length > 0 && (
-                <View style={styles.labelRow}>
-                  {t.labels.map((l, j) => (
-                    <View key={j} style={styles.labelPill}>
-                      <Text style={styles.labelText}>{l}</Text>
-                    </View>
-                  ))}
+        {!loading &&
+          !error &&
+          preview?.source === "github" &&
+          (preview.items || []).map((t, i) => {
+            const stateColor = t.state === "open" ? Color.success : Color.textSecondary;
+            return (
+              <Pressable
+                key={i}
+                style={styles.issueCard}
+                onPress={() => {
+                  if (t.url && typeof window !== "undefined") window.open(t.url, "_blank");
+                }}
+              >
+                <View style={styles.issueHeader}>
+                  <Text style={styles.issueIdentifier}>{t.identifier}</Text>
+                  <Text style={[styles.issueState, { color: stateColor }]}>{(t.state || "").toUpperCase()}</Text>
                 </View>
-              )}
-            </Pressable>
-          );
-        })}
+                <Text style={styles.issueTitle}>{t.title}</Text>
+                {t.description_preview && <Text style={styles.issueDesc}>{truncate(t.description_preview, 120)}</Text>}
+                {t.labels && t.labels.length > 0 && (
+                  <View style={styles.labelRow}>
+                    {t.labels.map((l, j) => (
+                      <View key={j} style={styles.labelPill}>
+                        <Text style={styles.labelText}>{l}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
       </ScrollView>
 
       <View style={styles.footer}>

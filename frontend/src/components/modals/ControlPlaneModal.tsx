@@ -1,55 +1,57 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
+  ActivityIndicator,
+  Linking,
+  Platform,
   Pressable,
   ScrollView,
-  ActivityIndicator,
-  useWindowDimensions,
+  StyleSheet,
   Switch,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
 } from "react-native";
 import {
-  createAgent,
-  deleteAgent,
-  getAgents,
-  getAgentStates,
-  getAgentPrompt,
-  getAgentDocs,
-  setAgentPrompt,
-  setAgentDocs,
-  getCliInstallStatus,
-  getSkills,
-  resolveCliPath,
-  updateAgent,
-  getCliModels,
-} from "@/services/api";
-import { useAgentStore } from "@/stores/agentStore";
-import { useUiStore } from "@/stores/uiStore";
-import InfoTip from "@/components/shared/InfoTip";
-import {
-  SaveIcon,
-  DuplicateIcon,
-  TrashIcon,
-  TerminalIcon,
   AnthropicIcon,
   BanIcon,
   CodeBracketsIcon,
-  LightningIcon,
+  DuplicateIcon,
+  GearIcon,
   GlobeIcon,
+  LightningIcon,
+  SaveIcon,
+  TerminalIcon,
+  TrashIcon,
 } from "@/components/icons/Icons";
+import InfoTip from "@/components/shared/InfoTip";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
+import { t } from "@/i18n";
+import {
+  createAgent,
+  deleteAgent,
+  getAgentDocs,
+  getAgentPrompt,
+  getAgentStates,
+  getAgents,
+  getCliInstallStatus,
+  getCliModels,
+  getSkills,
+  resolveCliPath,
+  setAgentDocs,
+  setAgentPrompt,
+  updateAgent,
+} from "@/services/api";
+import { useAgentStore } from "@/stores/agentStore";
+import { useUiStore } from "@/stores/uiStore";
 import type { Skill, ToolStatus } from "@/types";
 import { ModalType } from "@/types";
-import { t } from "@/i18n";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
 
 interface ControlPlaneModalProps {
   data: Record<string, unknown>;
   onClose: () => void;
 }
-
 
 const PROVIDERS = ["cli", "claude", "noop"] as const;
 const CLI_TOOLS = ["codex", "claude", "gemini", "opencode", "copilot"] as const;
@@ -58,14 +60,15 @@ const TASK_SOURCES = ["local", "none"] as const;
 
 const DEFAULT_WORKING_DIRS = [".", "agent-ctrl", "engine", "reference"];
 
-export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalProps) {
+export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPlaneModalProps) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 992;
   const { agents, agentStates, setAgents, setAgentStates } = useAgentStore();
-  const openModal = useUiStore((s: any) => s.openModal);
+  const openModal = useUiStore((s) => s.openModal);
 
   const initialId = data?.id ? String(data.id) : null;
   const [selectedId, setSelectedId] = useState<string | null>(initialId);
+  const [mobileTab, setMobileTab] = useState<"agents" | "config" | "engine">(initialId ? "config" : "agents");
   const autoSelectedRef = useRef(false);
 
   const [agentId, setAgentId] = useState("");
@@ -108,10 +111,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
 
   const fetchLatestAgents = useCallback(async () => {
     try {
-      const [updatedAgents, updatedStates] = await Promise.all([
-        getAgents(),
-        getAgentStates().catch(() => []),
-      ]);
+      const [updatedAgents, updatedStates] = await Promise.all([getAgents(), getAgentStates().catch(() => [])]);
       setAgents(updatedAgents);
       setAgentStates(updatedStates);
     } catch (e) {
@@ -131,7 +131,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
   const generateDefaultCommand = useCallback(async (tool: string, mdl: string) => {
     const modelArg = mdl.trim() ? `-m ${mdl.trim()}` : "";
     try {
-      const data: any = await resolveCliPath(tool);
+      const data = (await resolveCliPath(tool)) as Record<string, string>;
       if (data.command) {
         return data.command.replace("{model_arg}", modelArg);
       }
@@ -144,20 +144,11 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
 
   useEffect(() => {
     fetchLatestAgents();
-    getCliInstallStatus().then(setCliStatus).catch(() => {});
+    getCliInstallStatus()
+      .then(setCliStatus)
+      .catch(() => {});
     loadSkills();
   }, [fetchLatestAgents, loadSkills]);
-
-  // Auto-select agent when modal opens with a pre-set id and agents are loaded
-  useEffect(() => {
-    if (initialId && agents.length > 0 && !autoSelectedRef.current) {
-      const agent = agents.find((a) => a.id === initialId);
-      if (agent) {
-        autoSelectedRef.current = true;
-        handleSelectAgent(initialId);
-      }
-    }
-  }, [initialId, agents]);
 
   const fetchModels = useCallback(async (tool: string, prov: string) => {
     try {
@@ -180,43 +171,65 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
   const filteredModels = useMemo(() => {
     const q = model.toLowerCase().trim();
     if (!q) return availableModels;
-    return availableModels.filter(m =>
-      m.value.toLowerCase().includes(q) ||
-      (m.label || "").toLowerCase().includes(q)
+    return availableModels.filter(
+      (m) => m.value.toLowerCase().includes(q) || (m.label || "").toLowerCase().includes(q),
     );
   }, [availableModels, model]);
 
-  const openDirBrowser = useCallback((target: "workingDir" | "taskPath", initialVal: string, currentGitRepo: string) => {
-    openModal(ModalType.DirBrowser, {
-      target,
-      initialPath: initialVal || ".",
-      onSelect: (path: string) => {
-        if (target === "workingDir") {
-          setWorkingDir(path);
-          if (path === "[Clone from Git...]" || currentGitRepo.trim().length > 0) {
-            setShowGitSection(true);
+  const openDirBrowser = useCallback(
+    (target: "workingDir" | "taskPath", initialVal: string, currentGitRepo: string) => {
+      openModal(ModalType.DirBrowser, {
+        target,
+        initialPath: initialVal || ".",
+        onSelect: (path: string) => {
+          if (target === "workingDir") {
+            setWorkingDir(path);
+            if (path === "[Clone from Git...]" || currentGitRepo.trim().length > 0) {
+              setShowGitSection(true);
+            } else {
+              setShowGitSection(false);
+            }
           } else {
-            setShowGitSection(false);
+            setTaskPath(path);
           }
-        } else {
-          setTaskPath(path);
-        }
-      },
-    });
-  }, [openModal]);
+        },
+      });
+    },
+    [openModal],
+  );
 
   const resetForm = () => {
     setSelectedId(null);
-    setAgentId(""); setRole(""); setProvider("cli");
-    setCliTool("opencode"); setCliBinaryPath(""); setCliCommand("");
-    setModel(""); setTimeout_("1200");
-    setLaunchdMode("daemon"); setStartInterval("60"); setCronExpression(""); setCronHint("");
-    setLabelPrefix("com.agentctrl"); setWorkingDir(".");
-    setGitRepo(""); setShowGitSection(false); setGitBranch("main"); setGitTargetDir(""); setGitSyncStatus("Ready");
-    setTaskSource("local"); setTaskPath("data/tasks");
-    setPythonBin("/usr/bin/python3"); setRunnerPath("runner.py");
-    setRunWithoutTasks(false); setAgentDocs_(""); setPromptInstruction(""); setPromptFilePath("-");
-    setSelectedSkills([]); setStatusMsg(null); setFieldErrors({});
+    setAgentId("");
+    setRole("");
+    setProvider("cli");
+    setCliTool("opencode");
+    setCliBinaryPath("");
+    setCliCommand("");
+    setModel("");
+    setTimeout_("1200");
+    setLaunchdMode("daemon");
+    setStartInterval("60");
+    setCronExpression("");
+    setCronHint("");
+    setLabelPrefix("com.agentctrl");
+    setWorkingDir(".");
+    setGitRepo("");
+    setShowGitSection(false);
+    setGitBranch("main");
+    setGitTargetDir("");
+    setGitSyncStatus("Ready");
+    setTaskSource("local");
+    setTaskPath("data/tasks");
+    setPythonBin("/usr/bin/python3");
+    setRunnerPath("runner.py");
+    setRunWithoutTasks(false);
+    setAgentDocs_("");
+    setPromptInstruction("");
+    setPromptFilePath("-");
+    setSelectedSkills([]);
+    setStatusMsg(null);
+    setFieldErrors({});
   };
 
   const validateCronExpression = (expr: string): string | null => {
@@ -224,7 +237,13 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
     const parts = expr.split(/\s+/);
     if (parts.length !== 5) return `Cron expression must have exactly 5 fields, got ${parts.length}`;
     const names = ["minute", "hour", "day-of-month", "month", "day-of-week"];
-    const limits: [number, number][] = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
+    const limits: [number, number][] = [
+      [0, 59],
+      [0, 23],
+      [1, 31],
+      [1, 12],
+      [0, 7],
+    ];
     for (let i = 0; i < 5; i++) {
       const err = validateCronField(parts[i], limits[i][0], limits[i][1]);
       if (err) return `Invalid ${names[i]} field '${parts[i]}': ${err}`;
@@ -235,21 +254,22 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
   const validateCronField = (raw: string, lo: number, hi: number): string | null => {
     if (raw === "*") return null;
     if (/^\*\/\d+$/.test(raw)) {
-      const step = parseInt(raw.slice(2), 10);
+      const step = Number.parseInt(raw.slice(2), 10);
       if (step < 1) return "step must be >= 1";
       return null;
     }
-    if (/^[\d,\-]+$/.test(raw)) {
+    if (/^[\d,-]+$/.test(raw)) {
       for (const token of raw.split(",")) {
         if (token.includes("-")) {
           const [a, b] = token.split("-", 2);
-          if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) return "invalid range '" + token + "'";
-          const va = parseInt(a, 10), vb = parseInt(b, 10);
-          if (va < lo || va > hi || vb < lo || vb > hi) return "value " + token + " out of range [" + lo + ", " + hi + "]";
+          if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) return `invalid range '${token}'`;
+          const va = Number.parseInt(a, 10);
+          const vb = Number.parseInt(b, 10);
+          if (va < lo || va > hi || vb < lo || vb > hi) return `value ${token} out of range [${lo}, ${hi}]`;
         } else {
-          if (!/^\d+$/.test(token)) return "invalid value '" + token + "'";
-          const v = parseInt(token, 10);
-          if (v < lo || v > hi) return "value " + v + " out of range [" + lo + ", " + hi + "]";
+          if (!/^\d+$/.test(token)) return `invalid value '${token}'`;
+          const v = Number.parseInt(token, 10);
+          if (v < lo || v > hi) return `value ${v} out of range [${lo}, ${hi}]`;
         }
       }
       return null;
@@ -262,7 +282,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
     if (launchdMode === "cron" && val.trim()) {
       const err = validateCronExpression(val.trim());
       if (err) {
-        setCronHint("⚠ " + err);
+        setCronHint(`⚠ ${err}`);
       } else {
         setCronHint("✓ Valid cron expression");
       }
@@ -289,63 +309,73 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
     checkGitPanelVisibility(workingDir, val);
   };
 
-  const handleSelectAgent = async (id: string) => {
-    const agent = agents.find((a) => a.id === id);
-    if (!agent) return;
-    setSelectedId(id);
-    setAgentId(agent.id);
-    setRole(agent.role || "");
-    setProvider(agent.provider || "cli");
-    const tool = agent.cli_tool || "opencode";
-    setCliTool(tool);
-    setCliBinaryPath(agent.cli_binary_path || "");
-    setModel(agent.model || "");
-    setTimeout_(String(agent.timeout_seconds ?? 1200));
-    setWorkingDir(agent.runtime?.working_dir || ".");
-    setLaunchdMode(agent.launchd?.mode || "daemon");
-    setStartInterval(String(agent.launchd?.start_interval || 60));
-    setCronExpression(agent.launchd?.cron_expression || "");
-    setCronHint("");
-    setLabelPrefix(agent.launchd?.label_prefix || "com.agentctrl");
-    setTaskSource(agent.task_source?.type || "local");
-    setTaskPath(
-      agent.task_source?.type === "local"
-        ? agent.task_source?.path || ""
-        : agent.task_source?.repo || ""
-    );
-    setPythonBin(agent.runtime?.python_bin || "/usr/bin/python3");
-    setRunnerPath(agent.runtime?.runner_path || "runner.py");
-    setRunWithoutTasks(agent.runtime?.run_without_tasks || false);
-    setGitRepo(agent.git_config?.repo || "");
-    setGitBranch(agent.git_config?.branch || "main");
-    setGitTargetDir(agent.git_config?.target_dir || "");
-    setSelectedSkills(agent.skills || []);
-    setStatusMsg(null);
-    setFieldErrors({});
+  const handleSelectAgent = useCallback(
+    async (id: string) => {
+      const agent = agents.find((a) => a.id === id);
+      if (!agent) return;
+      setSelectedId(id);
+      setAgentId(agent.id);
+      setRole(agent.role || "");
+      setProvider(agent.provider || "cli");
+      const tool = agent.cli_tool || "opencode";
+      setCliTool(tool);
+      setCliBinaryPath(agent.cli_binary_path || "");
+      setModel(agent.model || "");
+      setTimeout_(String(agent.timeout_seconds ?? 1200));
+      setWorkingDir(agent.runtime?.working_dir || ".");
+      setLaunchdMode(agent.launchd?.mode || "daemon");
+      setStartInterval(String(agent.launchd?.start_interval || 60));
+      setCronExpression(agent.launchd?.cron_expression || "");
+      setCronHint("");
+      setLabelPrefix(agent.launchd?.label_prefix || "com.agentctrl");
+      setTaskSource(agent.task_source?.type || "local");
+      setTaskPath(agent.task_source?.type === "local" ? agent.task_source?.path || "" : agent.task_source?.repo || "");
+      setPythonBin(agent.runtime?.python_bin || "/usr/bin/python3");
+      setRunnerPath(agent.runtime?.runner_path || "runner.py");
+      setRunWithoutTasks(agent.runtime?.run_without_tasks || false);
+      setGitRepo(agent.git_config?.repo || "");
+      setGitBranch(agent.git_config?.branch || "main");
+      setGitTargetDir(agent.git_config?.target_dir || "");
+      setSelectedSkills(agent.skills || []);
+      setStatusMsg(null);
+      setFieldErrors({});
 
-    if (agent.cli_command) {
-      setCliCommand(agent.cli_command);
-    } else {
-      const generated = await generateDefaultCommand(tool, agent.model || "");
-      setCliCommand(generated);
-    }
+      if (agent.cli_command) {
+        setCliCommand(agent.cli_command);
+      } else {
+        const generated = await generateDefaultCommand(tool, agent.model || "");
+        setCliCommand(generated);
+      }
 
-    try {
-      const p = await getAgentPrompt(id);
-      setPromptInstruction(p.prompt || "");
-      setPromptFilePath(p.path || "-");
-    } catch {
-      setPromptInstruction("");
-      setPromptFilePath("-");
-    }
+      try {
+        const p = await getAgentPrompt(id);
+        setPromptInstruction(p.prompt || "");
+        setPromptFilePath(p.path || "-");
+      } catch {
+        setPromptInstruction("");
+        setPromptFilePath("-");
+      }
 
-    try {
-      const d = await getAgentDocs(id);
-      setAgentDocs_(d.docs || "");
-    } catch {
-      setAgentDocs_("");
+      try {
+        const d = await getAgentDocs(id);
+        setAgentDocs_(d.docs || "");
+      } catch {
+        setAgentDocs_("");
+      }
+    },
+    [agents, generateDefaultCommand],
+  );
+
+  // Auto-select agent when modal opens with a pre-set id and agents are loaded
+  useEffect(() => {
+    if (initialId && agents.length > 0 && !autoSelectedRef.current) {
+      const agent = agents.find((a) => a.id === initialId);
+      if (agent) {
+        autoSelectedRef.current = true;
+        handleSelectAgent(initialId);
+      }
     }
-  };
+  }, [initialId, agents, handleSelectAgent]);
 
   const validate = (): boolean => {
     const errors: Record<string, string> = {};
@@ -366,7 +396,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
     if (!validate()) return;
     setSaving(true);
     setStatusMsg(null);
-    const payload: Record<string, any> = {
+    const payload: Record<string, unknown> = {
       id: agentId.trim(),
       role: role.trim(),
       provider,
@@ -375,7 +405,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
       cli_binary_path: cliBinaryPath.trim() || undefined,
       cli_tool: cliTool.trim(),
       cli_command: cliCommand.trim() || undefined,
-      timeout_seconds: parseInt(timeout) || 1200,
+      timeout_seconds: Number.parseInt(timeout, 10) || 1200,
       runtime: {
         working_dir: workingDir.trim() || ".",
         run_without_tasks: runWithoutTasks,
@@ -392,17 +422,17 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
         mode: launchdMode,
         label_prefix: labelPrefix.trim() || "com.agentctrl",
         keep_alive: true,
-        start_interval: launchdMode !== "cron" ? parseInt(startInterval) || 60 : undefined,
+        start_interval: launchdMode !== "cron" ? Number.parseInt(startInterval, 10) || 60 : undefined,
         cron_expression: launchdMode === "cron" ? cronExpression.trim() || undefined : undefined,
       },
     };
     try {
       if (selectedId) {
-        const res: any = await updateAgent(selectedId, payload);
-        if (res?.error) throw new Error(res.error);
+        const res = await updateAgent(selectedId, payload);
+        if (!res?.id) throw new Error("Failed to update agent node");
       } else {
-        const res: any = await createAgent(payload);
-        if (res?.error) throw new Error(res.error);
+        const res = await createAgent(payload);
+        if (!res?.id) throw new Error("Failed to create agent node");
       }
 
       const savedId = selectedId || agentId;
@@ -417,8 +447,8 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
       await fetchLatestAgents();
       setSelectedId(savedId);
       setStatusMsg({ text: "Agent configuration saved successfully.", ok: true });
-    } catch (err: any) {
-      setStatusMsg({ text: err?.message || "Failed to save agent settings", ok: false });
+    } catch (err: unknown) {
+      setStatusMsg({ text: err instanceof Error ? err.message : "Failed to save agent settings", ok: false });
     } finally {
       setSaving(false);
     }
@@ -435,21 +465,19 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
     setSaving(true);
     setStatusMsg(null);
     try {
-      const res: any = await deleteAgent(selectedId);
-      if (res?.error) throw new Error(res.error);
+      const res = await deleteAgent(selectedId);
+      if (!res?.ok) throw new Error("Failed to delete agent node");
       await fetchLatestAgents();
       resetForm();
-    } catch (err: any) {
-      setStatusMsg({ text: err?.message || "Failed to delete agent node", ok: false });
+    } catch (err: unknown) {
+      setStatusMsg({ text: err instanceof Error ? err.message : "Failed to delete agent node", ok: false });
     } finally {
       setSaving(false);
     }
   };
 
   const toggleSkill = (name: string) => {
-    setSelectedSkills((prev) =>
-      prev.includes(name) ? prev.filter((s) => s !== name) : [...prev, name]
-    );
+    setSelectedSkills((prev) => (prev.includes(name) ? prev.filter((s) => s !== name) : [...prev, name]));
   };
 
   const cliBadge = cliStatus.find((c) => c.name === cliTool);
@@ -478,7 +506,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
     openDirBrowser("taskPath", taskPath, gitRepo);
   }, [openDirBrowser, taskPath, gitRepo]);
 
-  const workingDirOptions = React.useMemo(() => {
+  const _workingDirOptions = React.useMemo(() => {
     const set = new Set([...DEFAULT_WORKING_DIRS, workingDir]);
     return Array.from(set);
   }, [workingDir]);
@@ -495,7 +523,10 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
         <TextInput
           style={[styles.input, styles.mono]}
           value={agentId}
-          onChangeText={(v) => { setAgentId(v); setFieldErrors((e) => ({ ...e, id: "" })); }}
+          onChangeText={(v) => {
+            setAgentId(v);
+            setFieldErrors((e) => ({ ...e, id: "" }));
+          }}
           placeholder="e.g. dev-agent"
           placeholderTextColor="#4A5568"
           autoCapitalize="none"
@@ -510,7 +541,10 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
         <TextInput
           style={[styles.input, selectedId ? styles.inputDisabled : null]}
           value={role}
-          onChangeText={(v) => { setRole(v); setFieldErrors((e) => ({ ...e, role: "" })); }}
+          onChangeText={(v) => {
+            setRole(v);
+            setFieldErrors((e) => ({ ...e, role: "" }));
+          }}
           placeholder="e.g. Developer Agent"
           placeholderTextColor="#4A5568"
         />
@@ -559,7 +593,12 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
             </View>
           </ScrollView>
           {cliBadge && (
-            <View style={[styles.cliBadge, { backgroundColor: cliBadge.installed ? "rgba(16,185,129,0.12)" : "rgba(255,113,108,0.1)" }]}>
+            <View
+              style={[
+                styles.cliBadge,
+                { backgroundColor: cliBadge.installed ? "rgba(16,185,129,0.12)" : "rgba(255,113,108,0.1)" },
+              ]}
+            >
               <Text style={[styles.cliBadgeText, { color: cliBadge.installed ? Color.success : Color.error }]}>
                 {cliBadge.installed ? "✓ FOUND" : "✗ MISSING"}
               </Text>
@@ -584,17 +623,23 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
       <View style={styles.field}>
         <View style={styles.rowHead}>
           <Text style={styles.label}>CLI Command</Text>
-          <Pressable onPress={() => {
-            const urls: Record<string, string> = {
-              codex: "https://developers.openai.com/codex/cli/reference",
-              opencode: "https://opencode.ai/docs/cli/",
-              claude: "https://code.claude.com/docs/en/cli-reference",
-              gemini: "https://geminicli.com/docs/reference/commands/",
-              copilot: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
-            };
-            const url = urls[cliTool] || urls.codex;
-            if (typeof window !== "undefined") window.open(url, "_blank");
-          }}>
+          <Pressable
+            onPress={() => {
+              const urls: Record<string, string> = {
+                codex: "https://developers.openai.com/codex/cli/reference",
+                opencode: "https://opencode.ai/docs/cli/",
+                claude: "https://code.claude.com/docs/en/cli-reference",
+                gemini: "https://geminicli.com/docs/reference/commands/",
+                copilot: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+              };
+              const url = urls[cliTool] || urls.codex;
+              if (Platform.OS === "web") {
+                window.open(url, "_blank");
+              } else {
+                Linking.openURL(url).catch(() => {});
+              }
+            }}
+          >
             <Text style={styles.docsLink}>{cliTool.toUpperCase()} DOCS ↗</Text>
           </Pressable>
         </View>
@@ -602,22 +647,31 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
           <TextInput
             style={[styles.input, styles.mono, { flex: 1 }]}
             value={cliCommand}
-            onChangeText={(v) => { setCliCommand(v); setFieldErrors((e) => ({ ...e, cliCommand: "" })); }}
+            onChangeText={(v) => {
+              setCliCommand(v);
+              setFieldErrors((e) => ({ ...e, cliCommand: "" }));
+            }}
             placeholder={'codex exec "$(cat {prompt_file})"'}
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
           />
-          <Pressable onPress={() => {
-            const urls: Record<string, string> = {
-              codex: "https://developers.openai.com/codex/cli/reference",
-              opencode: "https://opencode.ai/docs/cli/",
-              claude: "https://code.claude.com/docs/en/cli-reference",
-              gemini: "https://geminicli.com/docs/reference/commands/",
-              copilot: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
-            };
-            const url = urls[cliTool] || urls.codex;
-            if (typeof window !== "undefined") window.open(url, "_blank");
-          }}>
+          <Pressable
+            onPress={() => {
+              const urls: Record<string, string> = {
+                codex: "https://developers.openai.com/codex/cli/reference",
+                opencode: "https://opencode.ai/docs/cli/",
+                claude: "https://code.claude.com/docs/en/cli-reference",
+                gemini: "https://geminicli.com/docs/reference/commands/",
+                copilot: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+              };
+              const url = urls[cliTool] || urls.codex;
+              if (Platform.OS === "web") {
+                window.open(url, "_blank");
+              } else {
+                Linking.openURL(url).catch(() => {});
+              }
+            }}
+          >
             <Text style={styles.docsLink}>DOCS ↗</Text>
           </Pressable>
         </View>
@@ -638,20 +692,13 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
             onFocus={() => setShowModelDropdown(true)}
           />
           {filteredModels.length > 0 && (
-            <Pressable
-              style={styles.browseBtn}
-              onPress={() => setShowModelDropdown(!showModelDropdown)}
-            >
+            <Pressable style={styles.browseBtn} onPress={() => setShowModelDropdown(!showModelDropdown)}>
               <Text style={styles.browseBtnText}>{showModelDropdown ? "▲" : "▼"}</Text>
             </Pressable>
           )}
         </View>
         {showModelDropdown && filteredModels.length > 0 && (
-          <ScrollView
-            style={styles.suggestionsBox}
-            nestedScrollEnabled
-            keyboardShouldPersistTaps="handled"
-          >
+          <ScrollView style={styles.suggestionsBox} nestedScrollEnabled keyboardShouldPersistTaps="handled">
             {filteredModels.map((m) => (
               <Pressable
                 key={m.value}
@@ -661,7 +708,9 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
                   setShowModelDropdown(false);
                 }}
               >
-                <View style={{ flexDirection: "row", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
+                <View
+                  style={{ flexDirection: "row", justifyContent: "space-between", width: "100%", alignItems: "center" }}
+                >
                   <Text style={styles.suggestionText}>{m.label || m.value}</Text>
                   <Text style={styles.suggestionValue}>{m.value}</Text>
                 </View>
@@ -672,7 +721,10 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
       </CtrlRow>
 
       {/* Timeout */}
-      <CtrlRow label="Timeout (sec)" tooltipText="Maximum seconds a provider run is allowed before timing out. Default 1200 (20 min).">
+      <CtrlRow
+        label="Timeout (sec)"
+        tooltipText="Maximum seconds a provider run is allowed before timing out. Default 1200 (20 min)."
+      >
         <View style={styles.inputRow}>
           <TextInput
             style={[styles.input, styles.mono, { flex: 1 }]}
@@ -683,7 +735,9 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
             keyboardType="numeric"
           />
         </View>
-        <Text style={styles.mini}>Maximum seconds a provider run is allowed before timing out. Default 1200 (20 min).</Text>
+        <Text style={styles.mini}>
+          Maximum seconds a provider run is allowed before timing out. Default 1200 (20 min).
+        </Text>
       </CtrlRow>
 
       {/* Launchd Mode */}
@@ -764,9 +818,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
 
       {/* Git Integration Section */}
       <Pressable style={styles.gitToggleBtn} onPress={() => setShowGitSection(!showGitSection)}>
-        <Text style={styles.gitToggleBtnText}>
-          {showGitSection ? "− HIDE GIT SYNC" : "+ GIT SYNC"}
-        </Text>
+        <Text style={styles.gitToggleBtnText}>{showGitSection ? "− HIDE GIT SYNC" : "+ GIT SYNC"}</Text>
       </Pressable>
 
       {showGitSection && (
@@ -822,9 +874,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
   const renderSkillsContent = () => (
     <>
       {availableSkills.length === 0 && (
-        <Text style={styles.skillsEmpty}>
-          No skills found in .agents/skills folders.
-        </Text>
+        <Text style={styles.skillsEmpty}>No skills found in .agents/skills folders.</Text>
       )}
       {availableSkills.map((skill) => {
         const active = selectedSkills.includes(skill.name);
@@ -1043,9 +1093,18 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
         </Text>
       </View>
 
+      {/* Status Message & Actions (Desktop only here, rendered separately on mobile) */}
+      {isDesktop && renderFormActions()}
+    </>
+  );
+
+  const renderFormActions = () => (
+    <View style={{ marginTop: 12 }}>
       {/* Status Message */}
       {statusMsg && (
-        <View style={[styles.statusBox, { borderColor: statusMsg.ok ? "rgba(16,185,129,0.3)" : "rgba(255,113,108,0.3)" }]}>
+        <View
+          style={[styles.statusBox, { borderColor: statusMsg.ok ? "rgba(16,185,129,0.3)" : "rgba(255,113,108,0.3)" }]}
+        >
           <Text style={[styles.statusText, { color: statusMsg.ok ? Color.success : Color.error }]}>
             {statusMsg.text}
           </Text>
@@ -1081,10 +1140,8 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
           </>
         )}
       </View>
-    </>
+    </View>
   );
-
-
 
   if (isDesktop) {
     return (
@@ -1101,9 +1158,7 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
               </Pressable>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
-              {agents.length === 0 && (
-                <Text style={styles.emptyHint}>No agents configured.</Text>
-              )}
+              {agents.length === 0 && <Text style={styles.emptyHint}>No agents configured.</Text>}
               {agents.map((a) => {
                 const isSelected = selectedId === a.id;
                 const state = agentStates.get(a.id);
@@ -1115,8 +1170,12 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
                     onPress={() => handleSelectAgent(a.id)}
                   >
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.agentName} numberOfLines={1}>{a.id}</Text>
-                      <Text style={styles.agentSub} numberOfLines={1}>{a.role || "Agent"}</Text>
+                      <Text style={styles.agentName} numberOfLines={1}>
+                        {a.id}
+                      </Text>
+                      <Text style={styles.agentSub} numberOfLines={1}>
+                        {a.role || "Agent"}
+                      </Text>
                     </View>
                     <View style={[styles.dot, { backgroundColor: active ? Color.success : Color.textSecondary }]} />
                   </Pressable>
@@ -1151,45 +1210,106 @@ export default function ControlPlaneModal({ data, onClose }: ControlPlaneModalPr
 
   // Mobile Layout
   return (
-    <View style={{ flex: 1 }}>
-      <View style={styles.ctrlGridMobile}>
-        {/* Agent List Actions */}
-        <View style={[styles.colActions, { marginBottom: 12 }]}>
-          <Pressable style={styles.btnPrimary} onPress={resetForm}>
-            <Text style={styles.btnPrimaryText}>+ NEW</Text>
-          </Pressable>
-          <Pressable style={styles.btnSecondary} onPress={fetchLatestAgents}>
-            <Text style={styles.btnSecondaryText}>↺ REFRESH</Text>
-          </Pressable>
-        </View>
-
-        {/* Agent List (simple stacked list on mobile, no nested ScrollView) */}
-        <View style={{ marginBottom: 16 }}>
-          {agents.map((a) => {
-            const isSelected = selectedId === a.id;
-            const state = agentStates.get(a.id);
-            const active = state?.active || false;
-            return (
-              <Pressable
-                key={a.id}
-                style={[styles.agentRow, isSelected && styles.agentRowActive]}
-                onPress={() => handleSelectAgent(a.id)}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.agentName} numberOfLines={1}>{a.id}</Text>
-                  <Text style={styles.agentSub} numberOfLines={1}>{a.role || "Agent"}</Text>
-                </View>
-                <View style={[styles.dot, { backgroundColor: active ? Color.success : Color.textSecondary }]} />
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Form Fields Stacked */}
-        {renderFormPart1()}
-        {renderFormPart2()}
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 14, paddingBottom: 40 }}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
+      {/* Sleek Tab Bar */}
+      <View style={styles.mobileTabBar}>
+        <Pressable
+          style={[styles.mobileTabButton, mobileTab === "agents" && styles.mobileTabButtonActive]}
+          onPress={() => setMobileTab("agents")}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <TerminalIcon size={12} color={mobileTab === "agents" ? Color.accent : Color.textMuted} />
+            <Text style={[styles.mobileTabButtonText, mobileTab === "agents" && styles.mobileTabButtonTextActive]}>
+              AGENTS
+            </Text>
+          </View>
+        </Pressable>
+        <Pressable
+          style={[styles.mobileTabButton, mobileTab === "config" && styles.mobileTabButtonActive]}
+          onPress={() => setMobileTab("config")}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <GearIcon size={12} color={mobileTab === "config" ? Color.accent : Color.textMuted} />
+            <Text style={[styles.mobileTabButtonText, mobileTab === "config" && styles.mobileTabButtonTextActive]}>
+              CONFIG
+            </Text>
+          </View>
+        </Pressable>
+        <Pressable
+          style={[styles.mobileTabButton, mobileTab === "engine" && styles.mobileTabButtonActive]}
+          onPress={() => setMobileTab("engine")}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <LightningIcon size={12} color={mobileTab === "engine" ? Color.accent : Color.textMuted} />
+            <Text style={[styles.mobileTabButtonText, mobileTab === "engine" && styles.mobileTabButtonTextActive]}>
+              ENGINE
+            </Text>
+          </View>
+        </Pressable>
       </View>
-    </View>
+
+      <View style={styles.ctrlGridMobile}>
+        {mobileTab === "agents" && (
+          <>
+            {/* Agent List Actions */}
+            <View style={[styles.colActions, { marginBottom: 12 }]}>
+              <Pressable
+                style={styles.btnPrimary}
+                onPress={() => {
+                  resetForm();
+                  setMobileTab("config");
+                }}
+              >
+                <Text style={styles.btnPrimaryText}>+ NEW</Text>
+              </Pressable>
+              <Pressable style={styles.btnSecondary} onPress={fetchLatestAgents}>
+                <Text style={styles.btnSecondaryText}>↺ REFRESH</Text>
+              </Pressable>
+            </View>
+
+            {/* Agent List */}
+            <View style={{ marginBottom: 16 }}>
+              {agents.map((a) => {
+                const isSelected = selectedId === a.id;
+                const state = agentStates.get(a.id);
+                const active = state?.active || false;
+                return (
+                  <Pressable
+                    key={a.id}
+                    style={[styles.agentRow, isSelected && styles.agentRowActive]}
+                    onPress={() => {
+                      handleSelectAgent(a.id);
+                      setMobileTab("config"); // Switch to config on select
+                    }}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.agentName} numberOfLines={1}>
+                        {a.id}
+                      </Text>
+                      <Text style={styles.agentSub} numberOfLines={1}>
+                        {a.role || "Agent"}
+                      </Text>
+                    </View>
+                    <View style={[styles.dot, { backgroundColor: active ? Color.success : Color.textSecondary }]} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+
+        {mobileTab === "config" && renderFormPart1()}
+        {mobileTab === "engine" && renderFormPart2()}
+
+        {/* Global Save Actions rendered at the bottom of the editing tab */}
+        {mobileTab !== "agents" && renderFormActions()}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -1791,5 +1911,33 @@ const styles = StyleSheet.create({
     fontSize: font.xs,
     fontWeight: "700",
     fontFamily: FontFamily.mono,
+  },
+  mobileTabBar: {
+    flexDirection: "row",
+    backgroundColor: "#05090F",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.06)",
+    marginBottom: 16,
+  },
+  mobileTabButton: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+  },
+  mobileTabButtonActive: {
+    borderBottomColor: Color.accent,
+    backgroundColor: "rgba(129, 236, 255, 0.03)",
+  },
+  mobileTabButtonText: {
+    fontSize: font.xs,
+    color: Color.textMuted,
+    fontWeight: "700",
+    letterSpacing: 1,
+    fontFamily: FontFamily.mono,
+  },
+  mobileTabButtonTextActive: {
+    color: Color.accent,
   },
 });

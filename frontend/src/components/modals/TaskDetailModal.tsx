@@ -1,5 +1,5 @@
-import { View, Text, StyleSheet, Pressable } from "react-native";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
 
 interface TaskDetailModalProps {
@@ -18,9 +18,7 @@ export default function TaskDetailModal({ data, onClose }: TaskDetailModalProps)
 
       <View style={styles.body}>
         <Text style={styles.bodyIcon}>ISSUE: {taskId}</Text>
-        <Text style={styles.bodyText}>
-          Task detail viewer not available — Linear integration has been removed.
-        </Text>
+        <Text style={styles.bodyText}>Task detail viewer not available — Linear integration has been removed.</Text>
         <Text style={styles.cursor}>_</Text>
       </View>
 

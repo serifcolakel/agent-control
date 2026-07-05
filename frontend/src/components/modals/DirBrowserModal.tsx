@@ -1,17 +1,9 @@
-import React, { useState, useEffect, useCallback } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  Pressable,
-  StyleSheet,
-  ActivityIndicator,
-  useWindowDimensions,
-} from "react-native";
-import { getDirectories } from "@/services/api";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { FolderIcon, FolderOpenIcon } from "@/components/icons/Icons";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { getDirectories } from "@/services/api";
 
 interface DirEntry {
   name: string;
@@ -44,27 +36,30 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<string[]>([]);
 
-  const loadDir = useCallback(async (p: string, pushHistory = false) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await getDirectories(p);
-      if (pushHistory) {
-        setHistory((prev) => [...prev, currentPath]);
+  const loadDir = useCallback(
+    async (p: string, pushHistory = false) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await getDirectories(p);
+        if (pushHistory) {
+          setHistory((prev) => [...prev, currentPath]);
+        }
+        setDirData(res);
+        setCurrentPath(res.path || p);
+      } catch {
+        setError("Failed to read directory on server.");
+      } finally {
+        setLoading(false);
       }
-      setDirData(res);
-      setCurrentPath(res.path || p);
-    } catch {
-      setError("Failed to read directory on server.");
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPath]);
+    },
+    [currentPath],
+  );
 
   useEffect(() => {
     loadDir(initialPath || ".");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadDir, initialPath]);
 
   const handleNavigate = (path: string) => loadDir(path, true);
 
@@ -85,130 +80,102 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
   const dirs = dirData?.items?.filter((item) => item.is_dir) ?? [];
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      {/* Backdrop */}
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      {/* Centered container for sheet */}
-      <View style={styles.centerContainer}>
-        <View style={[styles.sheet, { maxHeight: height * 0.85 }]}>
-          {/* Neon top edge */}
-          <View style={styles.neonTop} />
+    <View style={{ flex: 1, flexDirection: "column", minHeight: 380 }}>
+      {/* Path bar */}
+      <View style={styles.pathBar}>
+        <View style={styles.pathBarLeft}>
+          <Text style={styles.pathBarLabel}>SERVER PATH</Text>
+          <Text style={styles.pathBarValue} numberOfLines={1} ellipsizeMode="middle">
+            {currentPath}
+          </Text>
+        </View>
+        {history.length > 0 && (
+          <Pressable style={styles.backBtn} onPress={handleBack} disabled={loading}>
+            <Text style={styles.backBtnText}>← BACK</Text>
+          </Pressable>
+        )}
+      </View>
 
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.headerLeft}>
-              <View style={styles.headerIcon}>
-                <FolderOpenIcon size={16} color={Color.accent} />
-              </View>
-              <View>
-                <Text style={styles.headerMeta}>BROWSE SERVER — {labelText}</Text>
-                <Text style={styles.headerTitle}>SELECT DIRECTORY</Text>
-              </View>
-            </View>
-            <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
-              <Text style={styles.closeIcon}>✕</Text>
+      {/* Directory list */}
+      <View style={styles.listWrapper}>
+        {loading ? (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator size="small" color={Color.accent} />
+            <Text style={styles.loadingText}>Reading server filesystem…</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorIcon}>⚠</Text>
+            <Text style={styles.errorText}>{error}</Text>
+            <Pressable style={styles.retryBtn} onPress={() => loadDir(currentPath)}>
+              <Text style={styles.retryBtnText}>RETRY</Text>
             </Pressable>
           </View>
-
-          {/* Path bar */}
-          <View style={styles.pathBar}>
-            <View style={styles.pathBarLeft}>
-              <Text style={styles.pathBarLabel}>SERVER PATH</Text>
-              <Text style={styles.pathBarValue} numberOfLines={1} ellipsizeMode="middle">
-                {currentPath}
-              </Text>
-            </View>
-            {history.length > 0 && (
-              <Pressable style={styles.backBtn} onPress={handleBack} disabled={loading}>
-                <Text style={styles.backBtnText}>← BACK</Text>
-              </Pressable>
-            )}
-          </View>
-
-          {/* Directory list */}
-          <View style={styles.listWrapper}>
-            {loading ? (
-              <View style={styles.loadingBox}>
-                <ActivityIndicator size="small" color={Color.accent} />
-                <Text style={styles.loadingText}>Reading server filesystem…</Text>
-              </View>
-            ) : error ? (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorIcon}>⚠</Text>
-                <Text style={styles.errorText}>{error}</Text>
-                <Pressable style={styles.retryBtn} onPress={() => loadDir(currentPath)}>
-                  <Text style={styles.retryBtnText}>RETRY</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <ScrollView
-                style={styles.list}
-                contentContainerStyle={styles.listContent}
-                showsVerticalScrollIndicator
-                nestedScrollEnabled
-                keyboardShouldPersistTaps="handled"
+        ) : (
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+          >
+            {dirData?.parent && (
+              <Pressable
+                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                onPress={() => handleNavigate(dirData.parent as string)}
               >
-                {dirData?.parent && (
-                  <Pressable
-                    style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-                    onPress={() => handleNavigate(dirData.parent!)}
-                  >
-                    <View style={styles.rowIconWrap}>
-                      <FolderOpenIcon size={13} color={Color.accent} />
-                    </View>
-                    <View style={styles.rowText}>
-                      <Text style={styles.rowNameParent}>..</Text>
-                      <Text style={styles.rowHint}>Go to parent directory</Text>
-                    </View>
-                    <Text style={styles.rowChevron}>›</Text>
-                  </Pressable>
-                )}
-                {dirs.map((item) => (
-                  <Pressable
-                    key={item.path}
-                    style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-                    onPress={() => handleNavigate(item.path)}
-                  >
-                    <View style={styles.rowIconWrap}>
-                      <FolderIcon size={13} color="#4A6480" />
-                    </View>
-                    <View style={styles.rowText}>
-                      <Text style={styles.rowName}>{item.name}</Text>
-                      <Text style={styles.rowHint} numberOfLines={1} ellipsizeMode="tail">
-                        {item.path}
-                      </Text>
-                    </View>
-                    <Text style={styles.rowChevron}>›</Text>
-                  </Pressable>
-                ))}
-                {dirs.length === 0 && !dirData?.parent && (
-                  <View style={styles.emptyBox}>
-                    <Text style={styles.emptyIcon}>∅</Text>
-                    <Text style={styles.emptyText}>No subdirectories found</Text>
-                    <Text style={styles.emptyHint}>This folder has no child directories.</Text>
-                  </View>
-                )}
-              </ScrollView>
+                <View style={styles.rowIconWrap}>
+                  <FolderIcon size={14} color={Color.accent} />
+                </View>
+                <View style={styles.rowText}>
+                  <Text style={styles.rowNameParent}>..</Text>
+                  <Text style={styles.rowHint}>Parent Directory</Text>
+                </View>
+                <Text style={styles.rowChevron}>›</Text>
+              </Pressable>
             )}
-          </View>
+            {dirs.map((item, idx) => (
+              <Pressable
+                key={`${idx}-${item.name}`}
+                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                onPress={() => handleNavigate(item.path)}
+              >
+                <View style={styles.rowIconWrap}>
+                  <FolderIcon size={14} color={Color.textMuted} />
+                </View>
+                <View style={styles.rowText}>
+                  <Text style={styles.rowName}>{item.name}</Text>
+                  <Text style={styles.rowHint}>Directory</Text>
+                </View>
+                <Text style={styles.rowChevron}>›</Text>
+              </Pressable>
+            ))}
+            {dirs.length === 0 && !dirData?.parent && (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyIcon}>∅</Text>
+                <Text style={styles.emptyText}>No subdirectories found</Text>
+                <Text style={styles.emptyHint}>This folder has no child directories.</Text>
+              </View>
+            )}
+          </ScrollView>
+        )}
+      </View>
 
-          {/* Footer actions */}
-          <View style={styles.footer}>
-            <View style={styles.footerInfo}>
-              <Text style={styles.footerLabel}>CURRENT SELECTION</Text>
-              <Text style={styles.footerPath} numberOfLines={1} ellipsizeMode="middle">
-                {currentPath}
-              </Text>
-            </View>
-            <View style={styles.footerBtns}>
-              <Pressable style={styles.cancelBtn} onPress={onClose}>
-                <Text style={styles.cancelBtnText}>CANCEL</Text>
-              </Pressable>
-              <Pressable style={styles.selectBtn} onPress={handleSelect} disabled={loading}>
-                <Text style={styles.selectBtnText}>✓ USE THIS</Text>
-              </Pressable>
-            </View>
-          </View>
+      {/* Footer actions */}
+      <View style={styles.footer}>
+        <View style={styles.footerInfo}>
+          <Text style={styles.footerLabel}>CURRENT SELECTION</Text>
+          <Text style={styles.footerPath} numberOfLines={1} ellipsizeMode="middle">
+            {currentPath}
+          </Text>
+        </View>
+        <View style={styles.footerBtns}>
+          <Pressable style={styles.cancelBtn} onPress={onClose}>
+            <Text style={styles.cancelBtnText}>CANCEL</Text>
+          </Pressable>
+          <Pressable style={styles.selectBtn} onPress={handleSelect} disabled={loading}>
+            <Text style={styles.selectBtnText}>✓ USE THIS</Text>
+          </Pressable>
         </View>
       </View>
     </View>
@@ -402,8 +369,8 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.mono,
   },
   listWrapper: {
-    minHeight: 180,
-    maxHeight: 320,
+    flex: 1,
+    minHeight: 250,
     backgroundColor: Color.input,
   },
   list: {

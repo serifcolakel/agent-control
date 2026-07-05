@@ -1,23 +1,23 @@
-import { StyleSheet, Text, type TextProps } from 'react-native';
+import { StyleSheet, Text, type TextProps } from "react-native";
 
-import { FontFamily } from '@/constants/theme';
-import { font } from '@/constants/typography';
+import { FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'subtitle' | 'link' | 'code';
+  type?: "default" | "title" | "small" | "subtitle" | "link" | "code";
 };
 
-export function ThemedText({ style, type = 'default', ...rest }: ThemedTextProps) {
+export function ThemedText({ style, type = "default", ...rest }: ThemedTextProps) {
   return (
     <Text
       style={[
         styles.base,
-        type === 'default' && styles.default,
-        type === 'title' && styles.title,
-        type === 'small' && styles.small,
-        type === 'subtitle' && styles.subtitle,
-        type === 'link' && styles.link,
-        type === 'code' && styles.code,
+        type === "default" && styles.default,
+        type === "title" && styles.title,
+        type === "small" && styles.small,
+        type === "subtitle" && styles.subtitle,
+        type === "link" && styles.link,
+        type === "code" && styles.code,
         style,
       ]}
       {...rest}

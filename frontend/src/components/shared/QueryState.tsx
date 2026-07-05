@@ -1,5 +1,5 @@
-import React from "react";
-import { View, Text, StyleSheet, ActivityIndicator, Pressable } from "react-native";
+import type React from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Color, FontFamily, Spacing } from "@/constants/theme";
 import { font } from "@/constants/typography";
 

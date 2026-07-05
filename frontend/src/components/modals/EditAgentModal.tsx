@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { View, Text, TextInput, StyleSheet, Pressable, ScrollView, ActivityIndicator, Alert } from "react-native";
-import { updateAgent, deleteAgent, getAgents } from "@/services/api";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
+import { deleteAgent, getAgents, updateAgent } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
 
 interface EditAgentModalProps {
   data: Record<string, unknown>;
@@ -22,44 +22,39 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
 
   const agent = agents.find((a) => a.id === agentId);
 
-  if (!agent) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.errorText}>Agent '{agentId}' not found.</Text>
-      </View>
-    );
-  }
+  const [role, setRole] = useState(agent?.role || "");
+  const [emoji, setEmoji] = useState(agent?.emoji || "🤖");
+  const [color, setColor] = useState(agent?.color || Color.accent);
+  const [provider, setProvider] = useState<string>(agent?.provider || "cli");
+  const [model, setModel] = useState(agent?.model || "");
+  const [workingDir, setWorkingDir] = useState(agent?.runtime?.working_dir || ".");
 
-  const [role, setRole] = useState(agent.role || "");
-  const [emoji, setEmoji] = useState(agent.emoji || "🤖");
-  const [color, setColor] = useState(agent.color || Color.accent);
-  const [provider, setProvider] = useState<string>(agent.provider || "cli");
-  const [model, setModel] = useState(agent.model || "");
-  const [workingDir, setWorkingDir] = useState(agent.runtime?.working_dir || ".");
-
-  const initialTaskSourceType = agent.task_source?.type || "local";
+  const initialTaskSourceType = agent?.task_source?.type || "local";
   const [taskSource, setTaskSource] = useState<string>(initialTaskSourceType);
   const [taskPath, setTaskPath] = useState(
     initialTaskSourceType === "local"
-      ? agent.task_source?.path || ""
+      ? agent?.task_source?.path || ""
       : initialTaskSourceType === "github"
-        ? agent.task_source?.repo || ""
-        : agent.task_source?.team || ""
+        ? agent?.task_source?.repo || ""
+        : agent?.task_source?.team || "",
   );
 
   // Advanced configurations
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [cliBinaryPath, setCliBinaryPath] = useState(agent.cli_binary_path || "");
-  const [cliTool, setCliTool] = useState(agent.cli_tool || "opencode");
-  const [cliCommand, setCliCommand] = useState(agent.cli_command || "");
-  const [pythonBin, setPythonBin] = useState(agent.runtime?.python_bin || "/usr/bin/python3");
-  const [runnerPath, setRunnerPath] = useState(agent.runtime?.runner_path || "runner.py");
-  const [launchdMode, setLaunchdMode] = useState(agent.launchd?.mode || "daemon");
-  const [cronExpression, setCronExpression] = useState(agent.launchd?.cron_expression || "");
-  const [runWithoutTasks, setRunWithoutTasks] = useState(agent.runtime?.run_without_tasks || false);
+  const [cliBinaryPath, setCliBinaryPath] = useState(agent?.cli_binary_path || "");
+  const [cliTool, setCliTool] = useState(agent?.cli_tool || "opencode");
+  const [cliCommand, setCliCommand] = useState(agent?.cli_command || "");
+  const [pythonBin, setPythonBin] = useState(agent?.runtime?.python_bin || "/usr/bin/python3");
+  const [runnerPath, setRunnerPath] = useState(agent?.runtime?.runner_path || "runner.py");
+  const [launchdMode, setLaunchdMode] = useState(agent?.launchd?.mode || "daemon");
+
+  const [runWithoutTasks, setRunWithoutTasks] = useState<boolean>(agent?.runtime?.run_without_tasks || false);
+  const [cronExpression, setCronExpression] = useState(agent?.launchd?.cron_expression || "");
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (!agent) return null;
 
   const handleSave = async () => {
     if (!role.trim()) {
@@ -102,14 +97,13 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
 
     try {
       const res = await updateAgent(agentId, payload);
-      if ((res as any)?.error) {
-        throw new Error((res as any).error);
-      }
+      const errMsg = (res as { error?: string })?.error;
+      if (errMsg) throw new Error(errMsg);
       const updated = await getAgents();
       setAgents(updated);
       onClose();
-    } catch (err: any) {
-      setError(err?.message || "Failed to update agent");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to update agent");
     } finally {
       setSaving(false);
     }
@@ -125,8 +119,8 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
         const updated = await getAgents();
         setAgents(updated);
         onClose();
-      } catch (err: any) {
-        setError(err?.message || "Failed to delete agent");
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Failed to delete agent");
         setSaving(false);
       }
     };
@@ -136,14 +130,10 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
         performDelete();
       }
     } else {
-      Alert.alert(
-        "Delete Agent",
-        `Are you sure you want to delete agent: ${agentId}?`,
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "Delete", style: "destructive", onPress: performDelete },
-        ]
-      );
+      Alert.alert("Delete Agent", `Are you sure you want to delete agent: ${agentId}?`, [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: performDelete },
+      ]);
     }
   };
 
@@ -201,20 +191,10 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             {PROVIDERS.map((p) => (
               <Pressable
                 key={p}
-                style={[
-                  styles.pickerOption,
-                  provider === p && styles.pickerOptionActive,
-                ]}
+                style={[styles.pickerOption, provider === p && styles.pickerOptionActive]}
                 onPress={() => setProvider(p)}
               >
-                <Text
-                  style={[
-                    styles.pickerText,
-                    provider === p && styles.pickerTextActive,
-                  ]}
-                >
-                  {p}
-                </Text>
+                <Text style={[styles.pickerText, provider === p && styles.pickerTextActive]}>{p}</Text>
               </Pressable>
             ))}
           </View>
@@ -252,18 +232,10 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             {TASK_SOURCES.map((ts) => (
               <Pressable
                 key={ts}
-                style={[
-                  styles.pickerOption,
-                  taskSource === ts && styles.pickerOptionActive,
-                ]}
+                style={[styles.pickerOption, taskSource === ts && styles.pickerOptionActive]}
                 onPress={() => setTaskSource(ts)}
               >
-                <Text
-                  style={[
-                    styles.pickerText,
-                    taskSource === ts && styles.pickerTextActive,
-                  ]}
-                >
+                <Text style={[styles.pickerText, taskSource === ts && styles.pickerTextActive]}>
                   {ts.toUpperCase()}
                 </Text>
               </Pressable>
@@ -293,10 +265,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
         )}
 
         {/* Collapsible Advanced section */}
-        <Pressable
-          style={styles.advancedToggle}
-          onPress={() => setShowAdvanced((v) => !v)}
-        >
+        <Pressable style={styles.advancedToggle} onPress={() => setShowAdvanced((v) => !v)}>
           <Text style={styles.advancedToggleText}>
             {showAdvanced ? "▼ Hide Advanced Settings" : "▶ Show Advanced Settings"}
           </Text>
@@ -322,20 +291,10 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
                 {["opencode", "codex", "custom"].map((tool) => (
                   <Pressable
                     key={tool}
-                    style={[
-                      styles.pickerOption,
-                      cliTool === tool && styles.pickerOptionActive,
-                    ]}
+                    style={[styles.pickerOption, cliTool === tool && styles.pickerOptionActive]}
                     onPress={() => setCliTool(tool)}
                   >
-                    <Text
-                      style={[
-                        styles.pickerText,
-                        cliTool === tool && styles.pickerTextActive,
-                      ]}
-                    >
-                      {tool}
-                    </Text>
+                    <Text style={[styles.pickerText, cliTool === tool && styles.pickerTextActive]}>{tool}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -383,20 +342,10 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
                 {["daemon", "agent"].map((mode) => (
                   <Pressable
                     key={mode}
-                    style={[
-                      styles.pickerOption,
-                      launchdMode === mode && styles.pickerOptionActive,
-                    ]}
+                    style={[styles.pickerOption, launchdMode === mode && styles.pickerOptionActive]}
                     onPress={() => setLaunchdMode(mode)}
                   >
-                    <Text
-                      style={[
-                        styles.pickerText,
-                        launchdMode === mode && styles.pickerTextActive,
-                      ]}
-                    >
-                      {mode}
-                    </Text>
+                    <Text style={[styles.pickerText, launchdMode === mode && styles.pickerTextActive]}>{mode}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -433,22 +382,14 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
 
         <View style={styles.buttonRow}>
           <Pressable
-            style={({ pressed }) => [
-              styles.saveBtn,
-              pressed && { opacity: 0.85 },
-              saving && { opacity: 0.8 },
-            ]}
+            style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.85 }, saving && { opacity: 0.8 }]}
             onPress={handleSave}
             disabled={saving}
           >
             {saving ? <ActivityIndicator color={Color.bg} /> : <Text style={styles.saveText}>Save Details</Text>}
           </Pressable>
           <Pressable
-            style={({ pressed }) => [
-              styles.deleteBtn,
-              pressed && { opacity: 0.85 },
-              saving && { opacity: 0.8 },
-            ]}
+            style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.85 }, saving && { opacity: 0.8 }]}
             onPress={handleDelete}
             disabled={saving}
           >

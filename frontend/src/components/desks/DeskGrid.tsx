@@ -1,10 +1,11 @@
-import { View, Text, StyleSheet, Pressable, Image, Platform } from "react-native";
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import { ModalType } from "@/types";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
 
 export default function DeskGrid() {
   const agents = useAgentStore((s) => s.agents);
@@ -14,10 +15,10 @@ export default function DeskGrid() {
 
   const hexToRgb = (hex: string) => {
     if (!hex || hex.length < 7) return "8,180,220";
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    return isNaN(r) || isNaN(g) || isNaN(b) ? "8,180,220" : `${r},${g},${b}`;
+    const r = Number.parseInt(hex.slice(1, 3), 16);
+    const g = Number.parseInt(hex.slice(3, 5), 16);
+    const b = Number.parseInt(hex.slice(5, 7), 16);
+    return Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b) ? "8,180,220" : `${r},${g},${b}`;
   };
 
   const handlePointerEnter = useCallback((id: string) => setHoveredId(id), []);
@@ -34,11 +35,11 @@ export default function DeskGrid() {
         const showTooltip = hoveredId === agent.id;
 
         const screenLines = isActive
-          ? [`▶ ${agent.id}`, `▸ WORKING`, state?.task_id || "SYS_OK"]
-          : [`■ ${agent.id}`, `  STANDBY`, "-------"];
+          ? [`▶ ${agent.id}`, "▸ WORKING", state?.task_id || "SYS_OK"]
+          : [`■ ${agent.id}`, "  STANDBY", "-------"];
 
-        const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(
-          agent.id
+        const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/png?seed=${encodeURIComponent(
+          agent.id,
         )}&backgroundColor=0a1520&radius=4&size=48`;
 
         const animationDelay = `${idx * -1.7}s`;
@@ -47,11 +48,13 @@ export default function DeskGrid() {
           <Pressable
             key={agent.id}
             className="desk-3d"
-            style={({ hovered }) => [
-              styles.deskCard,
-              hovered && { zIndex: 100 },
-              { animationDelay } as any,
-            ] as any}
+            style={({ hovered }) =>
+              [
+                styles.deskCard,
+                hovered && ({ zIndex: 100 } as const),
+                { animationDelay } as { animationDelay: string },
+              ] as StyleProp<ViewStyle>
+            }
             onPress={() => openModal(ModalType.AgentDossier, { id: agent.id })}
             onPointerEnter={Platform.OS === "web" ? () => handlePointerEnter(agent.id) : undefined}
             onPointerLeave={Platform.OS === "web" ? handlePointerLeave : undefined}
@@ -67,27 +70,21 @@ export default function DeskGrid() {
                 <Text style={styles.tooltipTask} numberOfLines={3}>
                   {state?.task || "Awaiting directives..."}
                 </Text>
-                {state?.task_id ? (
-                  <Text style={styles.tooltipId}>&gt;_ {state.task_id}</Text>
-                ) : null}
+                {state?.task_id ? <Text style={styles.tooltipId}>&gt;_ {state.task_id}</Text> : null}
                 <View style={styles.tooltipStatusRow}>
                   <View
                     style={[
                       styles.tooltipDot,
                       {
                         backgroundColor: isActive ? color : "#444",
-                        ...(isActive ? {
-                          boxShadow: `0px 0px 6px ${color}` as any,
-                        } : {}),
+                        ...(isActive && Platform.OS === "web" ? { boxShadow: `0px 0px 6px ${color}` } : {}),
                       },
                     ]}
                   />
                   <Text style={[styles.tooltipStatusText, { color: isActive ? color : Color.textSecondary }]}>
                     {status}
                   </Text>
-                  <Text style={styles.tooltipDone}>
-                    {(state?.history || []).length} done
-                  </Text>
+                  <Text style={styles.tooltipDone}>{(state?.history || []).length} done</Text>
                 </View>
                 <View style={styles.tooltipArrow} />
               </View>
@@ -121,19 +118,18 @@ export default function DeskGrid() {
                     {
                       borderColor: `rgba(${rgb}, ${isActive ? 0.5 : 0.15})`,
                       backgroundColor: isActive ? "rgba(0, 0, 0, 0.6)" : "rgba(0, 0, 0, 0.3)",
-                      ...(isActive ? {
-                        boxShadow: `0px 0px 18px rgba(${rgb}, 0.25)`,
-                      } : {}),
+                      ...(isActive
+                        ? {
+                            boxShadow: `0px 0px 18px rgba(${rgb}, 0.25)`,
+                          }
+                        : {}),
                     },
                   ]}
                 >
                   {screenLines.map((line, lIdx) => (
                     <Text
-                      key={lIdx}
-                      style={[
-                        styles.screenText,
-                        { color: `rgba(${rgb}, ${isActive ? 0.9 : 0.3})` },
-                      ]}
+                      key={`${agent.id}-${lIdx}`}
+                      style={[styles.screenText, { color: `rgba(${rgb}, ${isActive ? 0.9 : 0.3})` }]}
                       numberOfLines={1}
                     >
                       {line}
@@ -151,9 +147,11 @@ export default function DeskGrid() {
                   styles.deskSurface,
                   {
                     borderColor: `rgba(${rgb}, 0.2)`,
-                    ...(isActive ? {
-                      boxShadow: `0px 4px 15px rgba(${rgb}, 0.06)`,
-                    } : {}),
+                    ...(isActive
+                      ? {
+                          boxShadow: `0px 4px 15px rgba(${rgb}, 0.06)`,
+                        }
+                      : {}),
                   },
                 ]}
               >
@@ -166,9 +164,7 @@ export default function DeskGrid() {
             {/* Stats row */}
             <View style={styles.statusRow}>
               <Text style={[styles.statusText, { color: isActive ? color : Color.textSecondary }]}>{status}</Text>
-              <Text style={styles.tasksCount}>
-                {(state?.history || []).length} done
-              </Text>
+              <Text style={styles.tasksCount}>{(state?.history || []).length} done</Text>
             </View>
           </Pressable>
         );

@@ -1,33 +1,21 @@
-import React, { useState } from "react";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import {
-  ScrollView,
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Image,
-  ActivityIndicator,
-} from "react-native";
-import {
-  useSysInfoQuery,
-  useCliInstallStatusQuery,
-  useGitProjectsQuery,
-} from "@/hooks/useQueries";
+  ChartBarsIcon,
+  ClockIcon,
+  CodeBracketsIcon,
+  DocumentIcon,
+  GitBranchIcon,
+  LightningIcon,
+  RefreshIcon,
+} from "@/components/icons/Icons";
+import { Color, FontFamily } from "@/constants/theme";
+import { font } from "@/constants/typography";
+import { useCliInstallStatusQuery, useGitProjectsQuery, useSysInfoQuery } from "@/hooks/useQueries";
+import { installCliTool } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import { ModalType } from "@/types";
-import { installCliTool } from "@/services/api";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
-import { font } from "@/constants/typography";
-import {
-  ChartBarsIcon,
-  CodeBracketsIcon,
-  LightningIcon,
-  DocumentIcon,
-  RefreshIcon,
-  ClockIcon,
-  GitBranchIcon,
-} from "@/components/icons/Icons";
 
 interface LeftPanelModalProps {
   onClose: () => void;
@@ -38,9 +26,9 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
   const { data: cliStatus = [], refetch: refetchCli } = useCliInstallStatusQuery();
   const { data: gitProjects = [] } = useGitProjectsQuery();
 
-  const agents = useAgentStore((s: any) => s.agents);
-  const agentStates = useAgentStore((s: any) => s.agentStates);
-  const openModal = useUiStore((s: any) => s.openModal);
+  const agents = useAgentStore((s) => s.agents);
+  const agentStates = useAgentStore((s) => s.agentStates);
+  const openModal = useUiStore((s) => s.openModal);
 
   const [installingToolId, setInstallingToolId] = useState<string | null>(null);
 
@@ -92,7 +80,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
               style={[
                 styles.barFill,
                 {
-                  width: ((Number(sysInfo?.cpu_pct) || 0).toFixed(1) + "%") as any,
+                  width: `${(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%` as string,
                   backgroundColor: Color.success,
                 },
               ]}
@@ -120,9 +108,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
             const cmdLower = (proc.cmd || "").toLowerCase();
             const isOC = cmdLower.includes("opencode") || cmdLower.includes("codex");
             const isSupv =
-              cmdLower.includes("supervisor") ||
-              cmdLower.includes("office.py") ||
-              cmdLower.includes("main.py");
+              cmdLower.includes("supervisor") || cmdLower.includes("office.py") || cmdLower.includes("main.py");
             const icon = isOC ? "🤖" : isSupv ? "🔧" : "⚙️";
             const bClass = proc.cpu > 5 ? "active" : "idle";
             const bLabel = proc.cpu > 5 ? "ACTIVE" : "IDLE";
@@ -139,20 +125,13 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                     {(Number(proc.mem) || 0).toFixed(1)}%
                   </Text>
                 </View>
-                <Text
-                  style={[
-                    styles.procBadge,
-                    bClass === "active" ? styles.procBadgeActive : styles.procBadgeIdle,
-                  ]}
-                >
+                <Text style={[styles.procBadge, bClass === "active" ? styles.procBadgeActive : styles.procBadgeIdle]}>
                   {bLabel}
                 </Text>
               </View>
             );
           })}
-          {(sysInfo?.processes || []).length === 0 && (
-            <Text style={styles.emptyText}>No running processes found</Text>
-          )}
+          {(sysInfo?.processes || []).length === 0 && <Text style={styles.emptyText}>No running processes found</Text>}
         </View>
       </View>
 
@@ -167,21 +146,14 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
             const isActive = srv.pid !== "-";
             return (
               <View key={idx} style={styles.procItem}>
-                <Text
-                  style={[
-                    styles.procBadge,
-                    isActive ? styles.procBadgeActive : styles.procBadgeIdle,
-                  ]}
-                >
+                <Text style={[styles.procBadge, isActive ? styles.procBadgeActive : styles.procBadgeIdle]}>
                   {isActive ? "RUNNING" : "STOPPED"}
                 </Text>
                 <View style={styles.procInfo}>
                   <Text style={styles.procName} numberOfLines={1}>
                     {srv.name}
                   </Text>
-                  <Text style={styles.procCpu}>
-                    {isActive ? `PID: ${srv.pid}` : `Exit Code: ${srv.status}`}
-                  </Text>
+                  <Text style={styles.procCpu}>{isActive ? `PID: ${srv.pid}` : `Exit Code: ${srv.status}`}</Text>
                 </View>
               </View>
             );
@@ -197,7 +169,13 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
         <View style={styles.sectionLabel}>
           <DocumentIcon size={12} />
           <Text style={styles.sectionLabelTitle}>CLI Tools</Text>
-          <Pressable onPress={() => { refetchSysInfo(); refetchCli(); }} style={styles.sectionReloadBtn}>
+          <Pressable
+            onPress={() => {
+              refetchSysInfo();
+              refetchCli();
+            }}
+            style={styles.sectionReloadBtn}
+          >
             <RefreshIcon size={10} />
           </Pressable>
         </View>
@@ -236,7 +214,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
           <Text style={styles.sectionLabelBadge}>({agents.length})</Text>
         </View>
         <View style={{ marginTop: 8 }}>
-          {agents.map((a: any) => {
+          {agents.map((a: { id: string }) => {
             const state = agentStates.get(a.id);
             const isActive = state?.active || false;
             return (
@@ -252,27 +230,18 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                   {a.id}
                 </Text>
                 <Text style={styles.sessionId} numberOfLines={1}>
-                  {state?.task_id || a.id.slice(0, 12) + "..."}
+                  {state?.task_id || `${a.id.slice(0, 12)}...`}
                 </Text>
                 <View style={styles.sessionMeta}>
-                  <Text style={styles.sessionMetaText}>
-                    {(state?.history || []).length} events
-                  </Text>
-                  <Text
-                    style={[
-                      styles.sessionMetaText,
-                      { color: isActive ? Color.success : Color.textSecondary },
-                    ]}
-                  >
+                  <Text style={styles.sessionMetaText}>{(state?.history || []).length} events</Text>
+                  <Text style={[styles.sessionMetaText, { color: isActive ? Color.success : Color.textSecondary }]}>
                     {isActive ? "active" : "idle"}
                   </Text>
                 </View>
               </Pressable>
             );
           })}
-          {agents.length === 0 && (
-            <Text style={styles.emptyText}>No active sessions</Text>
-          )}
+          {agents.length === 0 && <Text style={styles.emptyText}>No active sessions</Text>}
         </View>
       </View>
 
@@ -298,9 +267,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
               </Text>
             </View>
           ))}
-          {gitProjects.length === 0 && (
-            <Text style={styles.emptyText}>No workspaces registered</Text>
-          )}
+          {gitProjects.length === 0 && <Text style={styles.emptyText}>No workspaces registered</Text>}
         </View>
       </View>
     </ScrollView>

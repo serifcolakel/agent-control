@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Color, Spacing } from "@/constants/theme";
 import { font } from "@/constants/typography";
 import type { AgentStatus } from "@/types";

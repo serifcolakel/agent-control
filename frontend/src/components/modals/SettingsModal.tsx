@@ -1,30 +1,33 @@
-import { useState, useEffect, useCallback } from "react";
-import { useUiStore } from "@/stores/uiStore";
-import { ModalType } from "@/types";
+import { useCallback, useEffect, useState } from "react";
 import {
-  View,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
-  ScrollView,
-  Pressable,
-  StyleSheet,
-  ActivityIndicator,
   useWindowDimensions,
+  View,
 } from "react-native";
-import {
-  getSettings,
-  updateSettings,
-  getSecrets,
-  updateSecrets,
-  getCliTools,
-  updateCliTools,
-  getRuntimeInspector,
-  testNotification,
-} from "@/services/api";
 import { InfoBadge } from "@/components/icons/Icons";
-import type { RuntimeInspectEntry, CliTool } from "@/types";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import {
+  getCliTools,
+  getRuntimeInspector,
+  getSecrets,
+  getSettings,
+  setApiBaseUrl,
+  testNotification,
+  updateCliTools,
+  updateSecrets,
+  updateSettings,
+} from "@/services/api";
+import { sseClient } from "@/services/sse";
+import { useUiStore } from "@/stores/uiStore";
+import type { CliTool, RuntimeInspectEntry } from "@/types";
+import { ModalType } from "@/types";
+import { getItem, saveItem } from "@/utils/storage";
 
 interface Props {
   data: Record<string, unknown>;
@@ -60,10 +63,7 @@ const DEFAULT_SECRETS_KEYS = [
   "GITHUB_CLIENT_SECRET",
 ];
 
-function buildInitialKvRows(
-  values: Record<string, unknown>,
-  defaults: string[],
-): KvRowState[] {
+function buildInitialKvRows(values: Record<string, unknown>, defaults: string[]): KvRowState[] {
   const rows: KvRowState[] = [];
   for (const k of defaults) {
     rows.push({
@@ -90,7 +90,7 @@ function rowsToRecord(rows: KvRowState[]): Record<string, string> {
   return out;
 }
 
-export default function SettingsModal({ onClose }: Props) {
+export default function SettingsModal({ onClose: _onClose }: Props) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 992;
   const openModal = useUiStore((s) => s.openModal);
@@ -105,10 +105,36 @@ export default function SettingsModal({ onClose }: Props) {
     ok: boolean;
   } | null>(null);
 
-  const showStatus = (text: string, ok: boolean) => {
+  const [clientServerUrl, setClientServerUrl] = useState("");
+  const [clientSecretKey, setClientSecretKey] = useState("");
+
+  useEffect(() => {
+    async function loadLocalSettings() {
+      const url = await getItem("server_url");
+      setClientServerUrl(url || "http://localhost:8080");
+      const secret = await getItem("server_secret_key");
+      setClientSecretKey(secret || "");
+    }
+    loadLocalSettings();
+  }, []);
+
+  const handleUpdateConnection = async () => {
+    try {
+      await saveItem("server_url", clientServerUrl);
+      await saveItem("server_secret_key", clientSecretKey);
+      setApiBaseUrl(clientServerUrl);
+      sseClient.setApiBaseUrl(clientServerUrl);
+      showStatus("Connection settings saved!", true);
+      loadAll();
+    } catch (e) {
+      showStatus(`Failed to save: ${e}`, false);
+    }
+  };
+
+  const showStatus = useCallback((text: string, ok: boolean) => {
     setStatusMsg({ text, ok });
     setTimeout(() => setStatusMsg(null), 3000);
-  };
+  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -119,14 +145,10 @@ export default function SettingsModal({ onClose }: Props) {
         getCliTools().catch(() => []),
         getRuntimeInspector().catch(() => []),
       ]);
-      const settingsItems = (settings as any)?.items || (settings as any) || {};
-      const secretsItems = (secrets as any)?.items || (secrets as any) || {};
-      setSettingsRows(
-        buildInitialKvRows(settingsItems, DEFAULT_SETTINGS_KEYS),
-      );
-      setSecretsRows(
-        buildInitialKvRows(secretsItems, DEFAULT_SECRETS_KEYS),
-      );
+      const settingsItems = (settings as { items?: Record<string, unknown> })?.items || settings || {};
+      const secretsItems = secrets || {};
+      setSettingsRows(buildInitialKvRows(settingsItems, DEFAULT_SETTINGS_KEYS));
+      setSecretsRows(buildInitialKvRows(secretsItems, DEFAULT_SECRETS_KEYS));
       setCliTools(
         (tools as CliTool[]).map((t) => ({
           id: t.id,
@@ -136,37 +158,31 @@ export default function SettingsModal({ onClose }: Props) {
           changed: false,
         })),
       );
-      const inspRaw = (inspector as any);
-      const inspEntries: RuntimeInspectEntry[] = Array.isArray(inspRaw)
-        ? inspRaw
-        : inspRaw?.items
-          ? inspRaw.items
-          : typeof inspRaw === "object" && inspRaw !== null
-            ? Object.entries(inspRaw).map(([id, val]) => ({ id, ...(val as any) } as RuntimeInspectEntry))
+      const inspEntries: RuntimeInspectEntry[] = Array.isArray(inspector)
+        ? inspector
+        : (inspector as { items?: RuntimeInspectEntry[] })?.items
+          ? (inspector as { items: RuntimeInspectEntry[] }).items
+          : typeof inspector === "object" && inspector !== null
+            ? Object.entries(inspector).map(([id, val]) => ({ id, ...(val as object) }) as RuntimeInspectEntry)
             : [];
       setInspectorData(inspEntries);
-    } catch (err: any) {
-      showStatus("Failed to load config: " + (err?.message || "unknown"), false);
+    } catch (err: unknown) {
+      showStatus(`Failed to load config: ${err instanceof Error ? err.message : "unknown"}`, false);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [showStatus]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
 
   const updateSettingRow = (id: string, field: "key" | "value", val: string) => {
-    setSettingsRows((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)),
-    );
+    setSettingsRows((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)));
   };
 
   const addSettingRow = () => {
-    setSettingsRows((prev) => [
-      ...prev,
-      { id: nextKvId(), key: "", value: "", locked: false },
-    ]);
+    setSettingsRows((prev) => [...prev, { id: nextKvId(), key: "", value: "", locked: false }]);
   };
 
   const removeSettingRow = (id: string) => {
@@ -174,16 +190,11 @@ export default function SettingsModal({ onClose }: Props) {
   };
 
   const updateSecretRow = (id: string, field: "key" | "value", val: string) => {
-    setSecretsRows((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)),
-    );
+    setSecretsRows((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)));
   };
 
   const addSecretRow = () => {
-    setSecretsRows((prev) => [
-      ...prev,
-      { id: nextKvId(), key: "", value: "", locked: false },
-    ]);
+    setSecretsRows((prev) => [...prev, { id: nextKvId(), key: "", value: "", locked: false }]);
   };
 
   const removeSecretRow = (id: string) => {
@@ -191,11 +202,7 @@ export default function SettingsModal({ onClose }: Props) {
   };
 
   const updateCliToolCommand = (id: string, field: "defaultCommand" | "modelsCommand", val: string) => {
-    setCliTools((prev) =>
-      prev.map((t) =>
-        t.id === id ? { ...t, [field]: val, changed: true } : t,
-      ),
-    );
+    setCliTools((prev) => prev.map((t) => (t.id === id ? { ...t, [field]: val, changed: true } : t)));
   };
 
   const handleSave = async () => {
@@ -217,8 +224,8 @@ export default function SettingsModal({ onClose }: Props) {
       }
       await loadAll();
       showStatus("Runtime config saved", true);
-    } catch (err: any) {
-      showStatus("Save error: " + (err?.message || "unknown"), false);
+    } catch (err: unknown) {
+      showStatus(`Save error: ${err instanceof Error ? err.message : "unknown"}`, false);
     } finally {
       setSaving(false);
     }
@@ -228,11 +235,11 @@ export default function SettingsModal({ onClose }: Props) {
     try {
       const res = await testNotification();
       showStatus(
-        (res as any)?.ok ? "Notification sent" : "Notification error",
-        (res as any)?.ok ?? false,
+        (res as { ok?: boolean })?.ok ? "Notification sent" : "Notification error",
+        (res as { ok?: boolean })?.ok ?? false,
       );
-    } catch (err: any) {
-      showStatus("Notification error: " + (err?.message || "unknown"), false);
+    } catch (err: unknown) {
+      showStatus(`Notification error: ${err instanceof Error ? err.message : "unknown"}`, false);
     }
   };
 
@@ -271,6 +278,52 @@ export default function SettingsModal({ onClose }: Props) {
           contentContainerStyle={{ paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}
         >
+          {/* Connection Settings */}
+          <View style={styles.labelRow}>
+            <Text style={styles.label}>Connection Settings</Text>
+            <InfoBadge size={10} />
+          </View>
+          <View style={styles.desc}>
+            <Text style={styles.descText}>
+              Configure the connection parameters to the agent control backend server. These are stored locally.
+            </Text>
+          </View>
+          <View style={{ marginBottom: 16 }}>
+            <Text style={styles.cliFieldLabel}>Server Base URL:</Text>
+            <TextInput
+              style={styles.cliInput}
+              value={clientServerUrl}
+              onChangeText={setClientServerUrl}
+              placeholder="e.g. http://localhost:8080"
+              placeholderTextColor="#3A4A5A"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <Text style={[styles.cliFieldLabel, { marginTop: 8 }]}>Secret Authentication Key:</Text>
+            <TextInput
+              style={styles.cliInput}
+              value={clientSecretKey}
+              onChangeText={setClientSecretKey}
+              placeholder="X-Agent-Control-Secret-Key header value"
+              placeholderTextColor="#3A4A5A"
+              autoCapitalize="none"
+              autoCorrect={false}
+              secureTextEntry
+            />
+            <Pressable
+              style={[
+                styles.actionBtn,
+                styles.actionPrimary,
+                { marginTop: 12, alignItems: "center", justifyContent: "center" },
+              ]}
+              onPress={handleUpdateConnection}
+            >
+              <Text style={styles.actionPrimaryText}>⚡ UPDATE CONNECTION</Text>
+            </Pressable>
+          </View>
+
+          <View style={{ height: 1, backgroundColor: "rgba(255, 255, 255, 0.08)", marginVertical: 16 }} />
+
           {/* Runtime Settings */}
           <View style={styles.labelRow}>
             <Text style={styles.label}>Runtime Settings</Text>
@@ -285,14 +338,18 @@ export default function SettingsModal({ onClose }: Props) {
               • <Text style={styles.descCode}>TELEGRAM_*</Text>: Used for sending status notifications to Telegram.
             </Text>
             <Text style={styles.descListItem}>
-              • <Text style={styles.descCode}>OPENROUTER_API_KEY</Text>: Used by the Prompt Editor to improve prompts via AI.
+              • <Text style={styles.descCode}>OPENROUTER_API_KEY</Text>: Used by the Prompt Editor to improve prompts
+              via AI.
             </Text>
             <Text style={styles.descListItem}>
               • <Text style={styles.descCode}>AGENT_SKIP_PERMISSIONS</Text>: System flag for CLI permission bypasses.
             </Text>
             <Text style={styles.descText}>
-              All other keys added here are strictly used for overriding {'{{X_KEY}}'} template variables in your prompts.
-              <Text style={{ fontWeight: "700" }}> Note:</Text> No application-level integration is required or provided for external tools like Linear or GitHub. Your selected CLI agents must handle their own authentication and integration; these settings simply inject the plain text values into the prompt sent to the CLI.
+              All other keys added here are strictly used for overriding {"{{X_KEY}}"} template variables in your
+              prompts.
+              <Text style={{ fontWeight: "700" }}> Note:</Text> No application-level integration is required or provided
+              for external tools like Linear or GitHub. Your selected CLI agents must handle their own authentication
+              and integration; these settings simply inject the plain text values into the prompt sent to the CLI.
             </Text>
           </View>
           <ScrollView style={styles.kvList} nestedScrollEnabled={true}>
@@ -319,9 +376,7 @@ export default function SettingsModal({ onClose }: Props) {
                   onPress={() => !row.locked && removeSettingRow(row.id)}
                   disabled={row.locked}
                 >
-                  <Text style={styles.kvDelText}>
-                    {row.locked ? "LOCK" : "DEL"}
-                  </Text>
+                  <Text style={styles.kvDelText}>{row.locked ? "LOCK" : "DEL"}</Text>
                 </Pressable>
               </View>
             ))}
@@ -360,9 +415,7 @@ export default function SettingsModal({ onClose }: Props) {
                   onPress={() => !row.locked && removeSecretRow(row.id)}
                   disabled={row.locked}
                 >
-                  <Text style={styles.kvDelText}>
-                    {row.locked ? "LOCK" : "DEL"}
-                  </Text>
+                  <Text style={styles.kvDelText}>{row.locked ? "LOCK" : "DEL"}</Text>
                 </Pressable>
               </View>
             ))}
@@ -373,9 +426,7 @@ export default function SettingsModal({ onClose }: Props) {
           </Pressable>
 
           {/* CLI Tools Configuration */}
-          <Text style={[styles.label, { marginTop: 12 }]}>
-            CLI Tools Configuration
-          </Text>
+          <Text style={[styles.label, { marginTop: 12 }]}>CLI Tools Configuration</Text>
           <ScrollView style={styles.cliToolsBox} nestedScrollEnabled={true}>
             {cliTools.map((tool) => (
               <View key={tool.id} style={styles.cliToolRow}>
@@ -384,9 +435,7 @@ export default function SettingsModal({ onClose }: Props) {
                 <TextInput
                   style={styles.cliInput}
                   value={tool.defaultCommand}
-                  onChangeText={(v) =>
-                    updateCliToolCommand(tool.id, "defaultCommand", v)
-                  }
+                  onChangeText={(v) => updateCliToolCommand(tool.id, "defaultCommand", v)}
                   placeholder="cat {prompt_file} | ..."
                   placeholderTextColor="#3A4A5A"
                 />
@@ -394,9 +443,7 @@ export default function SettingsModal({ onClose }: Props) {
                 <TextInput
                   style={styles.cliInput}
                   value={tool.modelsCommand}
-                  onChangeText={(v) =>
-                    updateCliToolCommand(tool.id, "modelsCommand", v)
-                  }
+                  onChangeText={(v) => updateCliToolCommand(tool.id, "modelsCommand", v)}
                   placeholder="e.g. claude models"
                   placeholderTextColor="#3A4A5A"
                 />
@@ -406,37 +453,20 @@ export default function SettingsModal({ onClose }: Props) {
 
           {/* Action buttons */}
           {statusMsg && (
-            <Text
-              style={[
-                styles.statusText,
-                statusMsg.ok ? styles.statusOk : styles.statusErr,
-              ]}
-            >
-              {statusMsg.text}
-            </Text>
+            <Text style={[styles.statusText, statusMsg.ok ? styles.statusOk : styles.statusErr]}>{statusMsg.text}</Text>
           )}
           <View style={styles.actions}>
-            <Pressable
-              style={[styles.actionBtn, styles.actionSecondary]}
-              onPress={loadAll}
-            >
+            <Pressable style={[styles.actionBtn, styles.actionSecondary]} onPress={loadAll}>
               <Text style={styles.actionBtnText}>LOAD</Text>
             </Pressable>
-            <Pressable
-              style={[styles.actionBtn, styles.actionPrimary]}
-              onPress={handleSave}
-              disabled={saving}
-            >
+            <Pressable style={[styles.actionBtn, styles.actionPrimary]} onPress={handleSave} disabled={saving}>
               {saving ? (
                 <ActivityIndicator size="small" color={Color.bg} />
               ) : (
                 <Text style={styles.actionPrimaryText}>SAVE</Text>
               )}
             </Pressable>
-            <Pressable
-              style={[styles.actionBtn, styles.actionGhost]}
-              onPress={handleTestNotify}
-            >
+            <Pressable style={[styles.actionBtn, styles.actionGhost]} onPress={handleTestNotify}>
               <Text style={styles.actionGhostText}>TEST NOTIFY</Text>
             </Pressable>
           </View>
@@ -449,16 +479,10 @@ export default function SettingsModal({ onClose }: Props) {
             <InfoBadge size={10} />
           </View>
           <View style={styles.actions}>
-            <Pressable
-              style={[styles.actionBtn, styles.actionGhost]}
-              onPress={handleOpenInspector}
-            >
+            <Pressable style={[styles.actionBtn, styles.actionGhost]} onPress={handleOpenInspector}>
               <Text style={styles.actionGhostText}>OPEN INSPECTOR</Text>
             </Pressable>
-            <Pressable
-              style={[styles.actionBtn, styles.actionSecondary]}
-              onPress={loadAll}
-            >
+            <Pressable style={[styles.actionBtn, styles.actionSecondary]} onPress={loadAll}>
               <Text style={styles.actionBtnText}>REFRESH</Text>
             </Pressable>
           </View>
@@ -473,20 +497,14 @@ export default function SettingsModal({ onClose }: Props) {
                     <Text
                       style={[
                         styles.inspectorDbStatus,
-                        entry.db?.exists
-                          ? styles.inspectorDbOk
-                          : styles.inspectorDbErr,
+                        entry.db?.exists ? styles.inspectorDbOk : styles.inspectorDbErr,
                       ]}
                     >
                       {entry.db?.exists ? "DB OK" : "DB MISSING"}
                     </Text>
                   </View>
-                  <Text style={styles.inspectorPath}>
-                    DB: {entry.db_path || "-"}
-                  </Text>
-                  <Text style={styles.inspectorPath}>
-                    LOCK: {entry.lock_path || "-"}
-                  </Text>
+                  <Text style={styles.inspectorPath}>DB: {entry.db_path || "-"}</Text>
+                  <Text style={styles.inspectorPath}>LOCK: {entry.lock_path || "-"}</Text>
                   {entry.db?.tables && (
                     <View style={styles.inspectorTableRow}>
                       {Object.entries(entry.db.tables).map(([tbl, cnt]) => (
@@ -500,18 +518,16 @@ export default function SettingsModal({ onClose }: Props) {
                     <>
                       <Text style={styles.inspectorSubLabel}>Last Events</Text>
                       {entry.db.last_events.slice(0, 8).map((ev, i) => (
-                        <Text key={i} style={styles.inspectorEvent}>
-                          [{ev.created_at?.slice(11, 19) || "??"}]{" "}
-                          {ev.event_type} · {ev.task_title || ev.task_identifier}
+                        <Text key={`${entry.id}-${i}`} style={styles.inspectorEvent}>
+                          [{ev.created_at?.slice(11, 19) || "??"}] {ev.event_type} ·{" "}
+                          {ev.task_title || ev.task_identifier}
                         </Text>
                       ))}
                     </>
                   )}
                   <Text style={styles.inspectorSubLabel}>Lock Content</Text>
                   <Text style={styles.inspectorLockContent}>
-                    {entry.lock?.exists
-                      ? entry.lock.content || "(empty)"
-                      : "No lock file"}
+                    {entry.lock?.exists ? entry.lock.content || "(empty)" : "No lock file"}
                   </Text>
                 </View>
               ))

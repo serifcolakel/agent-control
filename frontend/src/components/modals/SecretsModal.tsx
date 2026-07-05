@@ -1,16 +1,8 @@
-import { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  ScrollView,
-  Pressable,
-  StyleSheet,
-  ActivityIndicator,
-} from "react-native";
-import { getSecrets, updateSecrets } from "@/services/api";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { getSecrets, updateSecrets } from "@/services/api";
 
 interface Props {
   data: Record<string, unknown>;
@@ -45,7 +37,7 @@ export default function SecretsModal({ onClose }: Props) {
           value,
         }));
         setSecrets(list);
-      } catch (err: any) {
+      } catch (_err: unknown) {
         setError("Failed to load secrets");
       } finally {
         setLoading(false);
@@ -72,10 +64,7 @@ export default function SecretsModal({ onClose }: Props) {
 
   const handleAddSecret = () => {
     if (!newKey.trim()) return;
-    setSecrets((prev) => [
-      ...prev,
-      { key: newKey.trim(), value: newValue.trim(), isNew: true },
-    ]);
+    setSecrets((prev) => [...prev, { key: newKey.trim(), value: newValue.trim(), isNew: true }]);
     setNewKey("");
     setNewValue("");
     setShowAddForm(false);
@@ -95,8 +84,8 @@ export default function SecretsModal({ onClose }: Props) {
         setSaved(false);
         onClose();
       }, 1000);
-    } catch (err: any) {
-      setError(err?.message || "Failed to save secrets");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to save secrets");
     } finally {
       setSaving(false);
     }
@@ -112,10 +101,7 @@ export default function SecretsModal({ onClose }: Props) {
 
   return (
     <View style={styles.container}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-      >
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {secrets.map((secret) => (
           <View key={secret.key} style={styles.row}>
             <View style={styles.rowContent}>
@@ -128,9 +114,7 @@ export default function SecretsModal({ onClose }: Props) {
                   value={secret.value}
                   secureTextEntry={false}
                   onChangeText={(text) =>
-                    setSecrets((prev) =>
-                      prev.map((s) => (s.key === secret.key ? { ...s, value: text } : s))
-                    )
+                    setSecrets((prev) => prev.map((s) => (s.key === secret.key ? { ...s, value: text } : s)))
                   }
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -141,23 +125,14 @@ export default function SecretsModal({ onClose }: Props) {
             </View>
             <View style={styles.rowActions}>
               <Pressable
-                style={({ pressed }) => [
-                  styles.iconBtn,
-                  pressed && styles.pressed,
-                ]}
+                style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
                 onPress={() => toggleReveal(secret.key)}
                 hitSlop={4}
               >
-                <Text style={styles.iconText}>
-                  {revealedKeys.has(secret.key) ? "Hide" : "Edit"}
-                </Text>
+                <Text style={styles.iconText}>{revealedKeys.has(secret.key) ? "Hide" : "Edit"}</Text>
               </Pressable>
               <Pressable
-                style={({ pressed }) => [
-                  styles.iconBtn,
-                  styles.deleteBtn,
-                  pressed && styles.pressed,
-                ]}
+                style={({ pressed }) => [styles.iconBtn, styles.deleteBtn, pressed && styles.pressed]}
                 onPress={() => handleDelete(secret.key)}
                 hitSlop={4}
               >
@@ -218,20 +193,14 @@ export default function SecretsModal({ onClose }: Props) {
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <Pressable
-        style={({ pressed }) => [
-          styles.saveBtn,
-          pressed && styles.pressed,
-          saving && { opacity: 0.8 },
-        ]}
+        style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed, saving && { opacity: 0.8 }]}
         onPress={handleSave}
         disabled={saving}
       >
         {saving ? (
           <ActivityIndicator color={Color.bg} />
         ) : (
-          <Text style={styles.saveBtnText}>
-            {saved ? "Saved" : "Save Secrets"}
-          </Text>
+          <Text style={styles.saveBtnText}>{saved ? "Saved" : "Save Secrets"}</Text>
         )}
       </Pressable>
     </View>

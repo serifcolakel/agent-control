@@ -16,6 +16,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
         <meta name="theme-color" content="#080F18" />
         <ScrollViewStyleReset />
         <style
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: NOP
           dangerouslySetInnerHTML={{
             __html: `
               html, body { margin: 0; padding: 0; background: #080F18; overflow: hidden; }

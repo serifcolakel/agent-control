@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
+import type { MMKV } from "react-native-mmkv";
 
-let mmkv: any = null;
+let mmkv: MMKV | null = null;
 let mmkvLoaded = false;
 
 function getMmkv() {
@@ -18,7 +19,9 @@ function getMmkv() {
 
 export function saveItem(key: string, value: string): void {
   if (Platform.OS === "web") {
-    try { localStorage.setItem(key, value); } catch {}
+    try {
+      localStorage.setItem(key, value);
+    } catch {}
   } else {
     const store = getMmkv();
     if (store) {
@@ -29,7 +32,11 @@ export function saveItem(key: string, value: string): void {
 
 export function getItem(key: string): string | null {
   if (Platform.OS === "web") {
-    try { return localStorage.getItem(key); } catch { return null; }
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
   } else {
     const store = getMmkv();
     if (store) {
@@ -41,18 +48,22 @@ export function getItem(key: string): string | null {
 
 export function deleteItem(key: string): void {
   if (Platform.OS === "web") {
-    try { localStorage.removeItem(key); } catch {}
+    try {
+      localStorage.removeItem(key);
+    } catch {}
   } else {
     const store = getMmkv();
     if (store) {
-      store.delete(key);
+      (store as MMKV & { delete: (key: string) => void }).delete(key);
     }
   }
 }
 
 export function clearAll(): void {
   if (Platform.OS === "web") {
-    try { localStorage.clear(); } catch {}
+    try {
+      localStorage.clear();
+    } catch {}
   } else {
     const store = getMmkv();
     if (store) {
@@ -63,7 +74,11 @@ export function clearAll(): void {
 
 export function getAllKeys(): string[] {
   if (Platform.OS === "web") {
-    try { return Object.keys(localStorage); } catch { return []; }
+    try {
+      return Object.keys(localStorage);
+    } catch {
+      return [];
+    }
   } else {
     const store = getMmkv();
     if (store) {

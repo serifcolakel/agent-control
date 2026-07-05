@@ -1,26 +1,21 @@
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  ScrollView,
-  TextInput,
   ActivityIndicator,
   Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
   useWindowDimensions,
-  Platform,
+  View,
 } from "react-native";
-import {
-  getGitProjects,
-  createGitProject,
-  deleteGitProject,
-} from "@/services/api";
-import { useUiStore } from "@/stores/uiStore";
-import { ModalType } from "@/types";
-import type { GitProject } from "@/types";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { createGitProject, deleteGitProject, getGitProjects } from "@/services/api";
+import { useUiStore } from "@/stores/uiStore";
+import type { GitProject } from "@/types";
+import { ModalType } from "@/types";
 
 interface GitProjectsModalProps {
   data: Record<string, unknown>;
@@ -76,17 +71,14 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
       if (!token) return;
 
       setLoadingRepos(true);
-      const res = await fetch(
-        "https://api.github.com/user/repos?per_page=100&sort=updated",
-        {
-          headers: {
-            Authorization: "Bearer " + token,
-            Accept: "application/vnd.github+json",
-          },
+      const res = await fetch("https://api.github.com/user/repos?per_page=100&sort=updated", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
         },
-      );
+      });
       if (!res.ok) throw new Error("GitHub API error");
-      const repos: any[] = await res.json();
+      const repos: Array<{ clone_url: string; full_name: string; private: boolean }> = await res.json();
       setGithubRepos(
         repos.map((r) => ({
           clone_url: r.clone_url,
@@ -112,7 +104,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
       if (!url) return;
       let name = url.trim().split("/").pop() || "";
       if (name.endsWith(".git")) name = name.slice(0, -4);
-      name = name.replace(/[^a-zA-Z0-9_\-]/g, "");
+      name = name.replace(/[^a-zA-Z0-9_-]/g, "");
       if (name) {
         const b = branch || "main";
         setPath(`${name}-${b}`);
@@ -135,14 +127,15 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
         branch: branch.trim() || "main",
         path: path.trim(),
       });
-      if ((res as any)?.error) throw new Error((res as any).error);
+      const errMsg = (res as { error?: string })?.error;
+      if (errMsg) throw new Error(errMsg);
       setStatusMsg("Project cloned successfully!");
       setRepo("");
       setBranch("main");
       setPath("");
       await fetchProjects();
-    } catch (err: any) {
-      setError(err?.message || "Failed to clone repository");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to clone repository");
       setStatusMsg(null);
     } finally {
       setCloning(false);
@@ -161,10 +154,11 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
         branch: project.branch,
         path: project.path,
       });
-      if ((res as any)?.error) throw new Error((res as any).error);
+      const syncErrMsg = (res as { error?: string })?.error;
+      if (syncErrMsg) throw new Error(syncErrMsg);
       await fetchProjects();
-    } catch (err: any) {
-      setError(err?.message || "Sync failed");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Sync failed");
     } finally {
       setSyncingPath(null);
     }
@@ -177,29 +171,23 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
       try {
         await deleteGitProject(project.path);
         await fetchProjects();
-      } catch (err: any) {
-        setError(err?.message || "Failed to delete project");
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Failed to delete project");
         setLoading(false);
       }
     };
 
     if (typeof window !== "undefined" && typeof window.confirm === "function") {
       if (
-        window.confirm(
-          `Delete and wipe directory: ${project.path}? This will permanently delete the folder from disk!`,
-        )
+        window.confirm(`Delete and wipe directory: ${project.path}? This will permanently delete the folder from disk!`)
       ) {
         performDelete();
       }
     } else {
-      Alert.alert(
-        "Delete Project",
-        `Delete and wipe directory: ${project.path}?`,
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "Delete", style: "destructive", onPress: performDelete },
-        ],
-      );
+      Alert.alert("Delete Project", `Delete and wipe directory: ${project.path}?`, [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: performDelete },
+      ]);
     }
   };
 
@@ -222,37 +210,19 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
           ) : (
             <>
               <Text style={styles.fieldLabel}>or select from GitHub</Text>
-              <Pressable
-                style={styles.repoDropdownBtn}
-                onPress={() => setShowRepoDropdown(!showRepoDropdown)}
-              >
-                <Text
-                  style={[
-                    styles.repoDropdownText,
-                    !repo && { color: Color.textMuted },
-                  ]}
-                  numberOfLines={1}
-                >
+              <Pressable style={styles.repoDropdownBtn} onPress={() => setShowRepoDropdown(!showRepoDropdown)}>
+                <Text style={[styles.repoDropdownText, !repo && { color: Color.textMuted }]} numberOfLines={1}>
                   {repo || "Select a repository..."}
                 </Text>
-                <Text style={styles.repoDropdownArrow}>
-                  {showRepoDropdown ? "▴" : "▾"}
-                </Text>
+                <Text style={styles.repoDropdownArrow}>{showRepoDropdown ? "▴" : "▾"}</Text>
               </Pressable>
               {showRepoDropdown && (
                 <View style={styles.repoDropdownList}>
-                  <ScrollView
-                    style={{ maxHeight: 180 }}
-                    nestedScrollEnabled
-                  >
+                  <ScrollView style={{ maxHeight: 180 }} nestedScrollEnabled>
                     {githubRepos.map((r) => (
                       <Pressable
                         key={r.clone_url}
-                        style={[
-                          styles.repoDropdownItem,
-                          repo === r.clone_url &&
-                            styles.repoDropdownItemActive,
-                        ]}
+                        style={[styles.repoDropdownItem, repo === r.clone_url && styles.repoDropdownItemActive]}
                         onPress={() => {
                           setRepo(r.clone_url);
                           setShowRepoDropdown(false);
@@ -262,9 +232,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
                         <Text style={styles.repoDropdownItemName} numberOfLines={1}>
                           {r.full_name}
                         </Text>
-                        {r.private && (
-                          <Text style={styles.repoBadge}>Private</Text>
-                        )}
+                        {r.private && <Text style={styles.repoBadge}>Private</Text>}
                       </Pressable>
                     ))}
                   </ScrollView>
@@ -322,11 +290,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
         </Pressable>
       </View>
 
-      <Pressable
-        style={[styles.cloneBtn, cloning && { opacity: 0.7 }]}
-        onPress={handleClone}
-        disabled={cloning}
-      >
+      <Pressable style={[styles.cloneBtn, cloning && { opacity: 0.7 }]} onPress={handleClone} disabled={cloning}>
         {cloning ? (
           <ActivityIndicator size="small" color={Color.bg} />
         ) : (
@@ -334,12 +298,8 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
         )}
       </Pressable>
 
-      {statusMsg && (
-        <Text style={styles.statusMessage}>{statusMsg}</Text>
-      )}
-      {error && (
-        <Text style={styles.errorText}>{error}</Text>
-      )}
+      {statusMsg && <Text style={styles.statusMessage}>{statusMsg}</Text>}
+      {error && <Text style={styles.errorText}>{error}</Text>}
     </>
   );
 
@@ -350,28 +310,15 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
           <View style={styles.gridLeft}>{formContent}</View>
           <View style={styles.gridRight}>
             <Text style={styles.listTitle}>Registered Git Projects</Text>
-            <ProjectList
-              projects={projects}
-              syncingPath={syncingPath}
-              onSync={handleSync}
-              onDelete={handleDelete}
-            />
+            <ProjectList projects={projects} syncingPath={syncingPath} onSync={handleSync} onDelete={handleDelete} />
           </View>
         </View>
       ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scroll}
-        >
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {formContent}
           <View style={styles.mobileDivider} />
           <Text style={styles.listTitle}>Registered Git Projects</Text>
-          <ProjectList
-            projects={projects}
-            syncingPath={syncingPath}
-            onSync={handleSync}
-            onDelete={handleDelete}
-          />
+          <ProjectList projects={projects} syncingPath={syncingPath} onSync={handleSync} onDelete={handleDelete} />
         </ScrollView>
       )}
     </View>
@@ -392,9 +339,7 @@ function ProjectList({
   if (projects.length === 0) {
     return (
       <View style={styles.empty}>
-        <Text style={styles.emptyText}>
-          No Git projects registered yet. Use the form to clone one.
-        </Text>
+        <Text style={styles.emptyText}>No Git projects registered yet. Use the form to clone one.</Text>
       </View>
     );
   }
@@ -434,16 +379,10 @@ function ProjectList({
               onPress={() => onSync(project)}
               disabled={syncingPath === project.path}
             >
-              <Text style={styles.syncBtnText}>
-                {syncingPath === project.path ? "Syncing..." : "SYNC"}
-              </Text>
+              <Text style={styles.syncBtnText}>{syncingPath === project.path ? "Syncing..." : "SYNC"}</Text>
             </Pressable>
             <Pressable
-              style={({ pressed }) => [
-                styles.actionBtn,
-                styles.deleteBtn,
-                pressed && { opacity: 0.8 },
-              ]}
+              style={({ pressed }) => [styles.actionBtn, styles.deleteBtn, pressed && { opacity: 0.8 }]}
               onPress={() => onDelete(project)}
             >
               <Text style={styles.deleteBtnText}>DELETE</Text>

@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
-import { useAgentStore } from "@/stores/agentStore";
-import { t } from "@/i18n";
-import { Color, FontFamily, Spacing } from "@/constants/theme";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
+import { useAgentStore } from "@/stores/agentStore";
 
 interface LogsModalProps {
   data: Record<string, unknown>;
@@ -35,7 +35,7 @@ export default function LogsModal({ data }: LogsModalProps) {
   const rawLogs = state?.logs || [];
 
   // Parse log lines: "2026-07-02 22:31:00,087 ERROR Message" or similar formats
-  const parsedLogs: LogEntry[] = rawLogs.map((line, idx) => {
+  const parsedLogs: LogEntry[] = rawLogs.map((line, _idx) => {
     try {
       // Split by spaces
       const parts = line.split(" ");
@@ -81,35 +81,22 @@ export default function LogsModal({ data }: LogsModalProps) {
   });
 
   const filtered =
-    activeFilter === "All"
-      ? parsedLogs
-      : parsedLogs.filter((log) => log.level === activeFilter.toUpperCase());
+    activeFilter === "All" ? parsedLogs : parsedLogs.filter((log) => log.level === activeFilter.toUpperCase());
 
   return (
     <View style={styles.container}>
-      <Text style={styles.agentTitle}>{t("logs.logsFor")}: {agentId || t("logs.allAgents")}</Text>
+      <Text style={styles.agentTitle}>
+        {t("logs.logsFor")}: {agentId || t("logs.allAgents")}
+      </Text>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-      >
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
         {FILTERS.map((f) => (
           <Pressable
             key={f}
-            style={({ pressed }) => [
-              styles.chip,
-              activeFilter === f && styles.chipActive,
-              pressed && { opacity: 0.8 },
-            ]}
+            style={({ pressed }) => [styles.chip, activeFilter === f && styles.chipActive, pressed && { opacity: 0.8 }]}
             onPress={() => setActiveFilter(f)}
           >
-            <Text
-              style={[
-                styles.chipText,
-                activeFilter === f && styles.chipTextActive,
-              ]}
-            >
+            <Text style={[styles.chipText, activeFilter === f && styles.chipTextActive]}>
               {t(`logs.${f.toLowerCase()}`)}
             </Text>
           </Pressable>
@@ -122,28 +109,14 @@ export default function LogsModal({ data }: LogsModalProps) {
             <View key={index} style={styles.logEntry}>
               <View style={styles.logHeader}>
                 <Text style={styles.timestamp}>{log.timestamp}</Text>
-                <View
-                  style={[
-                    styles.levelBadge,
-                    { backgroundColor: `${LEVEL_COLORS[log.level]}15` },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.levelText,
-                      { color: LEVEL_COLORS[log.level] },
-                    ]}
-                  >
-                    {log.level}
-                  </Text>
+                <View style={[styles.levelBadge, { backgroundColor: `${LEVEL_COLORS[log.level]}15` }]}>
+                  <Text style={[styles.levelText, { color: LEVEL_COLORS[log.level] }]}>{log.level}</Text>
                 </View>
               </View>
               <Text style={styles.message}>{log.message}</Text>
             </View>
           ))}
-          {filtered.length === 0 ? (
-            <Text style={styles.empty}>{t("logs.noEntries")}</Text>
-          ) : null}
+          {filtered.length === 0 ? <Text style={styles.empty}>{t("logs.noEntries")}</Text> : null}
         </View>
       </ScrollView>
     </View>
