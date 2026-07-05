@@ -15,7 +15,9 @@ env/
 
 # macOS
 .DS_Store
-
+agent-api
+agent-ctrl
+agent-office
 # IDEs
 .vscode/
 .idea/

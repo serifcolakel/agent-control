@@ -43,8 +43,8 @@ func ensurePaths() {
 			}
 			root = parent
 		}
-	ctrlPlaneDB = filepath.Join(projectRoot, "data", "agentctrl.db")
-	cliToolsCfgPth = filepath.Join(projectRoot, "data", "cli_tools.json")
+		ctrlPlaneDB = filepath.Join(projectRoot, "data", "agentctrl.db")
+		cliToolsCfgPth = filepath.Join(projectRoot, "data", "cli_tools.json")
 	})
 }
 

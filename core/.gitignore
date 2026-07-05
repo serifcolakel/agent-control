@@ -3,6 +3,7 @@ agent-runner
 agent-office
 runner
 office
+api
 bin/
 
 # Build artifacts

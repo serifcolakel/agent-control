@@ -569,9 +569,9 @@ func (rt *Router) handleResolveCliPath(w http.ResponseWriter, r *http.Request) {
 	}
 	info := provider.ToolInfoFor(tool)
 	rt.sendJSON(w, map[string]any{
-		"tool":       tool,
-		"found":      info.Installed,
-		"binary":     info.BinaryPath,
+		"tool":        tool,
+		"found":       info.Installed,
+		"binary":      info.BinaryPath,
 		"install_cmd": info.InstallCommand,
 	})
 }
@@ -679,8 +679,8 @@ func (rt *Router) handlePromptImprove(w http.ResponseWriter, r *http.Request) {
 
 	if apiKey == "" {
 		rt.sendJSON(w, map[string]any{
-			"ok":      false,
-			"error":   "OpenRouter/OpenAI API key not found. Set OPENROUTER_API_KEY or OPENAI_API_KEY env var.",
+			"ok":       false,
+			"error":    "OpenRouter/OpenAI API key not found. Set OPENROUTER_API_KEY or OPENAI_API_KEY env var.",
 			"improved": "",
 		})
 		return
