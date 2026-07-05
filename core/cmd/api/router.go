@@ -297,6 +297,11 @@ func (rt *Router) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 			json.NewDecoder(r.Body).Decode(&body)
 			action, _ := body["action"].(string)
 			result := rt.manager.PerformAction(agentID, action, body)
+			// "uninstall" should also remove from DB and reload, not just stop
+			if action == "uninstall" {
+				rt.controlPlane.DeleteAgent(agentID)
+				rt.manager.ReloadConfig()
+			}
 			rt.sendJSON(w, result)
 		case "prompt":
 			var body map[string]any
