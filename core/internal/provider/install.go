@@ -2,6 +2,7 @@ package provider
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
@@ -178,7 +179,29 @@ func ListModels(toolID string) ([]string, error) {
 	if err := cmd.Run(); err != nil {
 		return nil, fmt.Errorf("run models command: %w, stderr: %s", err, strings.TrimSpace(stderr.String()))
 	}
-	lines := strings.Split(strings.TrimSpace(stdout.String()), "\n")
+	out := strings.TrimSpace(stdout.String())
+	if out == "" {
+		return []string{}, nil
+	}
+	// Some tools (e.g. codex) return JSON: {"models":[{"slug":"gpt-5.5",...}]}
+	if strings.HasPrefix(out, "{") {
+		var parsed struct {
+			Models []struct {
+				Slug string `json:"slug"`
+			} `json:"models"`
+		}
+		if err := json.Unmarshal([]byte(out), &parsed); err == nil && len(parsed.Models) > 0 {
+			models := make([]string, 0, len(parsed.Models))
+			for _, m := range parsed.Models {
+				if m.Slug != "" {
+					models = append(models, m.Slug)
+				}
+			}
+			return models, nil
+		}
+	}
+	// Fallback: one model per line (e.g. opencode models)
+	lines := strings.Split(out, "\n")
 	var models []string
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
