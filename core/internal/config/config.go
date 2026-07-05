@@ -31,8 +31,8 @@ func ensurePaths() {
 		}
 		root := cwd
 		for {
-			// Walk upward until we find engine/ (the Python engine directory)
-			if info, err := os.Stat(filepath.Join(root, "engine")); err == nil && info.IsDir() {
+			// Walk upward until we find core/ (the Go module directory)
+			if info, err := os.Stat(filepath.Join(root, "core", "go.mod")); err == nil && !info.IsDir() {
 				projectRoot = root
 				break
 			}
@@ -43,8 +43,8 @@ func ensurePaths() {
 			}
 			root = parent
 		}
-		ctrlPlaneDB = filepath.Join(projectRoot, "engine", "data", "agentctrl.db")
-		cliToolsCfgPth = filepath.Join(projectRoot, "engine", "data", "cli_tools.json")
+	ctrlPlaneDB = filepath.Join(projectRoot, "data", "agentctrl.db")
+	cliToolsCfgPth = filepath.Join(projectRoot, "data", "cli_tools.json")
 	})
 }
 

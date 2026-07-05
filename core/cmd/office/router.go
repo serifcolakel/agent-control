@@ -749,7 +749,7 @@ func (rt *Router) handleRuntimeInspector(w http.ResponseWriter, r *http.Request)
 
 func (rt *Router) handlePrompts(w http.ResponseWriter, r *http.Request) {
 	promptDirs := []string{
-		filepath.Join(rt.projectRoot, "engine", "prompts"),
+		filepath.Join(rt.projectRoot, "prompts"),
 		filepath.Join(rt.projectRoot, "reference"),
 	}
 	var items []map[string]any

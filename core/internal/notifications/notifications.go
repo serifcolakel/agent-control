@@ -73,12 +73,5 @@ func resolveSecrets(botToken, chatID string) (string, string) {
 	if chatID == "" {
 		chatID = os.Getenv("TELEGRAM_CHAT_ID")
 	}
-	// Fallback: try loading from DB
-	if botToken == "" || chatID == "" {
-		// Simple file-based fallback
-		if data, err := os.ReadFile("engine/data/agentctrl.db"); err == nil {
-			_ = data // DB read is handled by caller
-		}
-	}
 	return strings.TrimSpace(botToken), strings.TrimSpace(chatID)
 }

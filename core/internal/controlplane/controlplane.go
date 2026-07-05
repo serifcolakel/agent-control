@@ -33,8 +33,8 @@ type ControlPlane struct {
 // NewControlPlane opens (or creates) the control-plane database and runs
 // the initial migration.
 func NewControlPlane(projectRoot string) (*ControlPlane, error) {
-	dataDir := filepath.Join(projectRoot, "engine", "data")
-	promptsDir := filepath.Join(projectRoot, "engine", "prompts")
+	dataDir := filepath.Join(projectRoot, "data")
+	promptsDir := filepath.Join(projectRoot, "prompts")
 	dbPath := filepath.Join(dataDir, "agentctrl.db")
 
 	if err := os.MkdirAll(dataDir, 0755); err != nil {

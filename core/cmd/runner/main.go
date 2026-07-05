@@ -163,7 +163,7 @@ func ensureWorkingDirectory(cfg *config.AgentConfig) {
 }
 
 func loadControlPlaneEnv(agentID string) {
-	dbPath := filepath.Join("engine", "data", "agentctrl.db")
+	dbPath := filepath.Join("data", "agentctrl.db")
 	if _, err := os.Stat(dbPath); err != nil {
 		return
 	}
@@ -463,8 +463,8 @@ func buildComponents(cfg *config.AgentConfig) *runnerComponents {
 		"runtime":     cfg.Runtime,
 	}
 
-	dbPath := filepath.Join("engine", "data", "agentctrl.db")
-	hookR, _ := hooks.NewHookRunner(dbPath, cfg.ID, cfg.TargetRepoDir, nil)
+	hooksDB := filepath.Join("data", "agentctrl.db")
+	hookR, _ := hooks.NewHookRunner(hooksDB, cfg.ID, cfg.TargetRepoDir, nil)
 
 	orch := orchestrator.NewOrchestrator(
 		cfg.ID, agentConfig,
