@@ -163,11 +163,11 @@ func ensureWorkingDirectory(cfg *config.AgentConfig) {
 }
 
 func loadControlPlaneEnv(agentID string) {
-	dbPath := filepath.Join("data", "agentctrl.db")
-	if _, err := os.Stat(dbPath); err != nil {
+	cfgDB := config.CtrlPlaneDBPath()
+	if _, err := os.Stat(cfgDB); err != nil {
 		return
 	}
-	db, err := sql.Open("sqlite", dbPath)
+	db, err := sql.Open("sqlite", cfgDB)
 	if err != nil {
 		return
 	}

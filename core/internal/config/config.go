@@ -120,10 +120,16 @@ func (a *AgentConfig) LogPath() string {
 	return resolvePath(raw)
 }
 
+// CtrlPlaneDBPath returns the absolute path to the control-plane SQLite database.
+func CtrlPlaneDBPath() string {
+	ensurePaths()
+	return ctrlPlaneDB
+}
+
 func (a *AgentConfig) DBPath() string {
 	raw, _ := a.Runtime["db"].(string)
 	if raw == "" {
-		raw = fmt.Sprintf("./%s/state.db", a.ID)
+		raw = fmt.Sprintf("core/data/agents/%s/state.db", a.ID)
 	}
 	return resolvePath(raw)
 }

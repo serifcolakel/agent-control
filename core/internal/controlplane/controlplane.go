@@ -230,7 +230,7 @@ func (cp *ControlPlane) defaultAgent(agentID string) map[string]any {
 			"lock":              fmt.Sprintf("core/data/agents/%s/.run.lock", aid),
 			"log":               fmt.Sprintf("core/data/agents/%s/%s.log", aid, aid),
 			"db":                fmt.Sprintf("core/data/agents/%s/state.db", aid),
-			"runner_path":       "core/cmd/runner/main.go",
+			"runner_path":       "",
 			"plist":             plistPath,
 		},
 		"git_config": map[string]any{
