@@ -118,7 +118,11 @@ func (r *HookRunner) runCommandHook(hook models.Hook, context map[string]any) mo
 
 	done := make(chan error, 1)
 	go func() {
-		done <- cmd.Start()
+		if err := cmd.Start(); err != nil {
+			done <- err
+			return
+		}
+		done <- cmd.Wait()
 	}()
 
 	select {
@@ -191,7 +195,9 @@ func (r *HookRunner) executeHook(hook models.Hook, context map[string]any) model
 		result = r.runCommandHook(hook, context)
 	}
 
-	slog.Info("hook finished", "id", hook.ID, "success", result.Success)
+	slog.Info("hook finished",
+		"id", hook.ID, "success", result.Success,
+		"output", result.Output, "error", result.Error)
 	return result
 }
 
