@@ -17,9 +17,8 @@ func main() {
 	flag.Parse()
 
 	projectRoot := detectProjectRoot()
-	templatePath := filepath.Join(projectRoot, "templates", "office.html")
 
-	routes := NewRouter(projectRoot, templatePath)
+	routes := NewRouter(projectRoot)
 	mux := routes.SetupRoutes()
 
 	addr := fmt.Sprintf("%s:%d", *host, *port)

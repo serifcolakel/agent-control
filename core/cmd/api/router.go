@@ -28,13 +28,12 @@ import (
 
 type Router struct {
 	projectRoot  string
-	templatePath string
 	controlPlane *controlplane.ControlPlane
 	manager      *agentmanager.AgentManager
 	startTime    time.Time
 }
 
-func NewRouter(projectRoot, templatePath string) *Router {
+func NewRouter(projectRoot string) *Router {
 	cp, err := controlplane.NewControlPlane(projectRoot)
 	if err != nil {
 		slog.Warn("failed to create control plane", "error", err)
@@ -42,7 +41,6 @@ func NewRouter(projectRoot, templatePath string) *Router {
 	}
 	return &Router{
 		projectRoot:  projectRoot,
-		templatePath: templatePath,
 		controlPlane: cp,
 		manager:      agentmanager.NewAgentManager(filepath.Join(projectRoot, "registry.json"), projectRoot),
 		startTime:    time.Now(),
@@ -79,16 +77,6 @@ func (rt *Router) SetupRoutes() http.Handler {
 
 	mux.HandleFunc("/api/agents/", rt.handleAgentByID)
 	mux.HandleFunc("/api/agent/", rt.handleAgentSingular)
-
-	// Static assets (templates/, assets/)
-	assetsDir := filepath.Join(rt.projectRoot, "assets")
-	if info, err := os.Stat(assetsDir); err == nil && info.IsDir() {
-		mux.Handle("/assets/", http.StripPrefix("/assets/", http.FileServer(http.Dir(assetsDir))))
-	}
-	templatesDir := filepath.Join(rt.projectRoot, "templates")
-	if info, err := os.Stat(templatesDir); err == nil && info.IsDir() {
-		mux.Handle("/templates/", http.StripPrefix("/templates/", http.FileServer(http.Dir(templatesDir))))
-	}
 
 	return corsMiddleware(mux)
 }
@@ -129,14 +117,8 @@ func (rt *Router) handleIndex(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data, err := os.ReadFile(rt.templatePath)
-	if err != nil {
-		w.Header().Set("Content-Type", "text/html")
-		w.Write([]byte("<h1>Agent Control Office</h1><p>Template not found</p>"))
-		return
-	}
 	w.Header().Set("Content-Type", "text/html")
-	w.Write(data)
+	w.Write([]byte("<h1>Agent Control</h1><p>Use the React Native app (frontend/) to interact with agents.</p>"))
 }
 
 // --- Health / Stream / Version / SysInfo ---
