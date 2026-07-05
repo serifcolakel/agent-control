@@ -32,7 +32,7 @@ type ControlPlane struct {
 // NewControlPlane opens (or creates) the control-plane database and runs
 // the initial migration.
 func NewControlPlane(projectRoot string) (*ControlPlane, error) {
-	dataDir := filepath.Join(projectRoot, "data")
+	dataDir := filepath.Join(projectRoot, "core", "data")
 	dbPath := filepath.Join(dataDir, "agentctrl.db")
 
 	if err := os.MkdirAll(dataDir, 0755); err != nil {
@@ -580,7 +580,7 @@ func (cp *ControlPlane) DeleteAgent(agentID string) (map[string]any, error) {
 	}
 
 	// Remove docs if in internal data dir
-	internalDocDir := filepath.Join(cp.projectRoot, "data", "agents", aid)
+	internalDocDir := filepath.Join(cp.projectRoot, "core", "data", "agents", aid)
 	if d, err := os.Stat(internalDocDir); err == nil && d.IsDir() {
 		os.RemoveAll(internalDocDir)
 	}
@@ -771,7 +771,7 @@ func (cp *ControlPlane) docsPath(agentID string) string {
 			}
 		}
 	}
-	return filepath.Join(cp.projectRoot, "data", "agents", aid, "AGENTS.md")
+	return filepath.Join(cp.projectRoot, "core", "data", "agents", aid, "AGENTS.md")
 }
 
 // ---------------------------------------------------------------------------

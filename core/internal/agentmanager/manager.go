@@ -70,7 +70,7 @@ func clearAgentRuntimeDir(agentID, projectRoot string) (map[string]any, error) {
 	if strings.TrimSpace(agentID) == "" {
 		return nil, fmt.Errorf("agent_id is required")
 	}
-	runtimeDir := filepath.Join(projectRoot, "data", "agents", agentID)
+	runtimeDir := filepath.Join(projectRoot, "core", "data", "agents", agentID)
 	if err := os.MkdirAll(runtimeDir, 0755); err != nil {
 		return nil, err
 	}
@@ -191,7 +191,7 @@ func (m *AgentManager) GetAgentDBPath(agentID string) string {
 		if a.ID == agentID {
 			return resolveExistingPath([]string{
 				a.DBPath,
-				filepath.Join(m.projectRoot, "data/agents", agentID, "state.db"),
+				filepath.Join(m.projectRoot, "core", "data", "agents", agentID, "state.db"),
 			})
 		}
 	}

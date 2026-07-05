@@ -21,7 +21,8 @@ agent-office
 # IDEs
 .vscode/
 .idea/
-data/
+/data/
+core/data/
 references/
 
 # Local agent loop state

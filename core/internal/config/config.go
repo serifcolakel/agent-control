@@ -61,8 +61,8 @@ func ensurePaths() {
 		if !found {
 			projectRoot, _ = os.Getwd()
 		}
-		ctrlPlaneDB = filepath.Join(projectRoot, "data", "agentctrl.db")
-		cliToolsCfgPth = filepath.Join(projectRoot, "data", "cli_tools.json")
+	ctrlPlaneDB = filepath.Join(projectRoot, "core", "data", "agentctrl.db")
+	cliToolsCfgPth = filepath.Join(projectRoot, "core", "data", "cli_tools.json")
 	})
 }
 
