@@ -398,8 +398,8 @@ func (o *Orchestrator) sendStartupMessageIfNeeded() {
 
 func (o *Orchestrator) gitCommitMetadata(task models.Task) {
 	result := o.runGitCommand([]string{"diff", "--cached", "--name-only"}, "metadata.staged")
-	if result != "" {
-		return // no staged changes
+	if result == "" {
+		return // nothing staged, nothing to commit
 	}
 
 	branchRes := o.runGitCommand([]string{"rev-parse", "--abbrev-ref", "HEAD"}, "metadata.branch")
