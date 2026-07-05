@@ -2,6 +2,7 @@ package config
 
 import (
 	"bufio"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,8 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+
+	_ "modernc.org/sqlite"
 )
 
 // ---------------------------------------------------------------------------
@@ -323,46 +326,39 @@ func loadEnvFile(path string) {
 // Registry loading
 // ---------------------------------------------------------------------------
 
-// LoadRegistry reads all agent configs from the control-plane SQLite database
-// (primary) or the legacy registry.json (fallback). Returns an empty slice
-// when neither source is available.
+// LoadRegistry reads all agent configs from the control-plane SQLite database.
+// Returns an empty slice when the database is not available.
 func LoadRegistry(registryPath string) ([]*AgentConfig, error) {
 	ensurePaths()
+	_ = registryPath // kept for API compatibility, data is now DB-only
 
-	// --- Primary: control-plane SQLite ---
-	// TODO: add modernc.org/sqlite path in Phase 2
-	// When ctrlPlaneDB exists, we will read:
-	//   SELECT config_json FROM agents ORDER BY id
-
-	// --- Fallback: registry.json ---
-	path := registryPath
-	if path == "" {
-		path = filepath.Join(projectRoot, "registry.json")
-	}
-
-	raw, err := os.ReadFile(path)
+	db, err := sql.Open("sqlite", ctrlPlaneDB)
 	if err != nil {
-		return nil, fmt.Errorf("read registry %s: %w", path, err)
+		return nil, fmt.Errorf("open control-plane db: %w", err)
 	}
+	defer db.Close()
 
-	var doc struct {
-		Shared map[string]any    `json:"shared"`
-		Agents []json.RawMessage `json:"agents"`
+	rows, err := db.Query("SELECT config_json FROM agents ORDER BY id")
+	if err != nil {
+		return nil, fmt.Errorf("query agents: %w", err)
 	}
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		return nil, fmt.Errorf("parse registry %s: %w", path, err)
-	}
-
-	shared := doc.Shared
-	if shared == nil {
-		shared = make(map[string]any)
-	}
+	defer rows.Close()
 
 	var configs []*AgentConfig
-	for i, r := range doc.Agents {
-		cfg, err := parseAgentJSON(r, i, shared)
+	for rows.Next() {
+		var configJSON string
+		if err := rows.Scan(&configJSON); err != nil {
+			slog.Warn("skip invalid agent row", "error", err)
+			continue
+		}
+		var raw json.RawMessage
+		if err := json.Unmarshal([]byte(configJSON), &raw); err != nil {
+			slog.Warn("skip invalid agent json", "error", err)
+			continue
+		}
+		cfg, err := parseAgentJSON(raw, 0, nil)
 		if err != nil {
-			slog.Warn("skip invalid agent entry in registry", "index", i, "error", err)
+			slog.Warn("skip invalid agent entry", "error", err)
 			continue
 		}
 		configs = append(configs, cfg)

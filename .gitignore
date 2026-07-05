@@ -23,7 +23,6 @@ agent-office
 .idea/
 data/
 references/
-registry.json
 
 # Local agent loop state
 .sisyphus/

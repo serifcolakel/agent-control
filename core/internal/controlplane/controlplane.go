@@ -145,56 +145,8 @@ func (cp *ControlPlane) migrateFromRegistryIfNeeded() error {
 	if count > 0 {
 		return nil
 	}
-
-	// Load from registry.json
-	registryPath := filepath.Join(cp.projectRoot, "registry.json")
-	cfg, err := os.ReadFile(registryPath)
-	if err != nil {
-		return nil // no registry.json, that's fine
-	}
-	var doc struct {
-		Agents []json.RawMessage `json:"agents"`
-	}
-	if err := json.Unmarshal(cfg, &doc); err != nil {
-		return nil
-	}
-
-	for _, raw := range doc.Agents {
-		var a struct {
-			ID          string `json:"id"`
-			Instruction string `json:"instruction"`
-		}
-		json.Unmarshal(raw, &a)
-
-		aid := slug(a.ID)
-		prompt := a.Instruction
-
-		cp.db.Exec(
-			`INSERT OR REPLACE INTO agents (id, config_json, prompt, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,
-			aid, string(raw), prompt)
-	}
-
-	cp.db.Exec(`INSERT OR REPLACE INTO meta(key, value) VALUES('migrated_from_registry', '1')`)
-	cp.syncRegistryFromDB()
+	// DB is empty — nothing to migrate
 	return nil
-}
-
-func (cp *ControlPlane) syncRegistryFromDB() {
-	agents := cp.listAgentConfigs()
-	data, err := os.ReadFile(filepath.Join(cp.projectRoot, "registry.json"))
-	if err != nil {
-		return
-	}
-	var doc map[string]any
-	if err := json.Unmarshal(data, &doc); err != nil {
-		return
-	}
-	doc["agents"] = agents
-	if _, ok := doc["shared"]; !ok {
-		doc["shared"] = map[string]any{}
-	}
-	out, _ := json.MarshalIndent(doc, "", "  ")
-	os.WriteFile(filepath.Join(cp.projectRoot, "registry.json"), out, 0644)
 }
 
 // ---------------------------------------------------------------------------
@@ -464,7 +416,7 @@ func (cp *ControlPlane) UpsertAgent(payload map[string]any) (map[string]any, err
 		return nil, fmt.Errorf("save agent %s: %w", aid, err)
 	}
 
-	cp.syncRegistryFromDB()
+	
 
 	// handle instruction/prompt save
 	promptValue, _ := payload["instruction"].(string)
@@ -633,7 +585,7 @@ func (cp *ControlPlane) DeleteAgent(agentID string) (map[string]any, error) {
 		os.RemoveAll(internalDocDir)
 	}
 
-	cp.syncRegistryFromDB()
+	
 	return map[string]any{"ok": true, "id": aid}, nil
 }
 
@@ -710,7 +662,7 @@ func (cp *ControlPlane) DuplicateAgent(agentID, newID string) (map[string]any, e
 		return nil, err
 	}
 
-	cp.syncRegistryFromDB()
+	
 	return map[string]any{"ok": true, "id": newAid, "agent": clone}, nil
 }
 
