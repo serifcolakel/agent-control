@@ -25,23 +25,38 @@ var (
 
 func ensurePaths() {
 	pathOnce.Do(func() {
-		cwd, err := os.Getwd()
-		if err != nil {
-			cwd = "."
+		// Try executable's own location first (works when CWD != project root)
+		startDirs := []string{}
+		if exe, err := os.Executable(); err == nil {
+			startDirs = append(startDirs, filepath.Dir(exe))
 		}
-		root := cwd
-		for {
-			// Walk upward until we find core/ (the Go module directory)
-			if info, err := os.Stat(filepath.Join(root, "core", "go.mod")); err == nil && !info.IsDir() {
-				projectRoot = root
+		cwd, err := os.Getwd()
+		if err == nil {
+			startDirs = append(startDirs, cwd)
+		}
+		startDirs = append(startDirs, ".")
+
+		found := false
+		for _, start := range startDirs {
+			root := start
+			for {
+				if info, err := os.Stat(filepath.Join(root, "core", "go.mod")); err == nil && !info.IsDir() {
+					projectRoot = root
+					found = true
+					break
+				}
+				parent := filepath.Dir(root)
+				if parent == root {
+					break
+				}
+				root = parent
+			}
+			if found {
 				break
 			}
-			parent := filepath.Dir(root)
-			if parent == root {
-				projectRoot = cwd
-				break
-			}
-			root = parent
+		}
+		if !found {
+			projectRoot, _ = os.Getwd()
 		}
 		ctrlPlaneDB = filepath.Join(projectRoot, "data", "agentctrl.db")
 		cliToolsCfgPth = filepath.Join(projectRoot, "data", "cli_tools.json")

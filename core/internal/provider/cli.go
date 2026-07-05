@@ -83,9 +83,9 @@ func (p *CliProviderAdapter) Run(task models.Task, memory models.MemoryContext, 
 	command = strings.ReplaceAll(command, "{model_arg}", modelArgValue)
 	command = strings.ReplaceAll(command, "{model}", modelValue)
 	if modelValue == "" {
-		re := regexp.MustCompile(`(^|\s)--model\s+(?=(--|$))`)
+		re := regexp.MustCompile(`(^|\s)--model\s+\S+`)
 		command = re.ReplaceAllString(command, " ")
-		re = regexp.MustCompile(`(^|\s)-m\s+(?=(--|$))`)
+		re = regexp.MustCompile(`(^|\s)-m\s+\S+`)
 		command = re.ReplaceAllString(command, " ")
 	}
 	command = regexp.MustCompile(`\s{2,}`).ReplaceAllString(strings.TrimSpace(command), " ")
@@ -315,7 +315,7 @@ func pinCliBinary(template string) string {
 	if t == "" {
 		return t
 	}
-	re := regexp.MustCompile(`^(codex|opencode|claude|gemini|copilot)(?=\s|$)`)
+	re := regexp.MustCompile(`^(codex|opencode|claude|gemini|copilot)(\s|$)`)
 	if m := re.FindString(t); m != "" {
 		if p, lookErr := exec.LookPath(m); lookErr == nil {
 			return re.ReplaceAllString(t, `"`+p+`"`)
