@@ -158,7 +158,7 @@ core/internal/servicemanager/plist.go           → plist/systemd unit/schtasks 
 core/internal/servicemanager/launchd.go         → bootstrap/bootout lifecycle
 ```
 
-### [ ] Faz 6: Entry Points + HTTP Server
+### [x] Faz 6: Entry Points + HTTP Server
 ```
 core/cmd/runner/main.go                    → CLI runner (--agent, --once, --validate)
 core/cmd/office/main.go                    → HTTP server (net/http, embed)
