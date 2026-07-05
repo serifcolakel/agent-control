@@ -26,10 +26,11 @@ function StatusDot({ color = "#FF716C" }: { color?: string }) {
   const opacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    const native = Platform.OS !== "web";
     const anim = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.2, duration: 900, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 1, duration: 900, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.2, duration: 900, useNativeDriver: native }),
+        Animated.timing(opacity, { toValue: 1, duration: 900, useNativeDriver: native }),
       ]),
     );
     anim.start();
@@ -312,8 +313,7 @@ const s = StyleSheet.create({
   diagDots: {
     flex: 1,
     height: 0,
-    borderBottomWidth: 1,
-    borderStyle: "dotted",
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "rgba(255, 255, 255, 0.06)",
   },
   diagVal: {
