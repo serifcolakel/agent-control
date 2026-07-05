@@ -151,7 +151,8 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
   const fetchModels = useCallback(async (tool: string, prov: string) => {
     try {
       const res = await getCliModels(tool, prov);
-      const items = (res.items || []) as { value: string; label: string }[];
+      const raw = (res.models || []) as string[];
+      const items = raw.map((m) => ({ value: m, label: m }));
       setAvailableModels(items);
     } catch {
       setAvailableModels([]);

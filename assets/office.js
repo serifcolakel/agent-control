@@ -2692,11 +2692,11 @@ async function updateModelSuggestions() {
 			`/api/cli-models?tool=${encodeURIComponent(tool)}&provider=${encodeURIComponent(provider)}`,
 		);
 		const data = await res.json();
-		const models = data.items || [];
+		const models = data.models || [];
 		for (const m of models) {
 			const opt = document.createElement("option");
-			opt.value = m.value;
-			opt.textContent = m.label;
+			opt.value = m;
+			opt.textContent = m;
 			datalist.appendChild(opt);
 		}
 	} catch (e) {
