@@ -1,6 +1,10 @@
-import { type AudioPlayer, createAudioPlayer } from "expo-audio";
+import { type AudioPlayer, createAudioPlayer, setIsAudioActiveAsync, setAudioModeAsync } from "expo-audio";
 
 let _enabled = true;
+
+// Activate the audio subsystem on first import so play() actually works.
+setIsAudioActiveAsync(true).catch(() => {});
+setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "mixWithOthers" }).catch(() => {});
 
 export function sfxEnabled(v: boolean) {
   _enabled = v;

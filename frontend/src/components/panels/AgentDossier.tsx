@@ -12,7 +12,7 @@ import {
 import Svg, { Path, Rect } from "react-native-svg";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
-import { deleteAgent, getAgentRuns, postAgentAction } from "@/services/api";
+import { deleteAgent, getAgentRuns, getAgents, getAgentStates, postAgentAction } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import type { RunRecord } from "@/types";
@@ -128,6 +128,13 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
         await postAgentAction(resolvedAgentId, payload);
         setActionStates((prev) => ({ ...prev, [action]: "done" }));
         setTimeout(() => setActionStates((prev) => ({ ...prev, [action]: "idle" })), 1200);
+        // Refresh agent states after action so UI updates immediately
+        try {
+          const [updatedAgents, updatedStates] = await Promise.all([getAgents(), getAgentStates().catch(() => [])]);
+          const { setAgents, setAgentStates } = useAgentStore.getState();
+          setAgents(updatedAgents);
+          setAgentStates(updatedStates);
+        } catch {}
       } catch {
         setActionStates((prev) => ({ ...prev, [action]: "err" }));
         setTimeout(() => setActionStates((prev) => ({ ...prev, [action]: "idle" })), 2000);
