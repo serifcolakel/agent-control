@@ -44,8 +44,6 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
   const [cliBinaryPath, setCliBinaryPath] = useState(agent?.cli_binary_path || "");
   const [cliTool, setCliTool] = useState(agent?.cli_tool || "opencode");
   const [cliCommand, setCliCommand] = useState(agent?.cli_command || "");
-  const [pythonBin, setPythonBin] = useState(agent?.runtime?.python_bin || "/usr/bin/python3");
-  const [runnerPath, setRunnerPath] = useState(agent?.runtime?.runner_path || "runner.py");
   const [launchdMode, setLaunchdMode] = useState(agent?.launchd?.mode || "daemon");
 
   const [runWithoutTasks, setRunWithoutTasks] = useState<boolean>(agent?.runtime?.run_without_tasks || false);
@@ -79,8 +77,6 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
         ...agent.runtime,
         working_dir: workingDir.trim() || ".",
         run_without_tasks: runWithoutTasks,
-        python_bin: pythonBin.trim() || "/usr/bin/python3",
-        runner_path: runnerPath.trim() || "runner.py",
       },
       task_source: {
         type: taskSource,
@@ -307,30 +303,6 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
                 value={cliCommand}
                 onChangeText={setCliCommand}
                 placeholder='cat "{prompt_file}" | ...'
-                placeholderTextColor="#4A5568"
-                autoCapitalize="none"
-              />
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Python Binary Path</Text>
-              <TextInput
-                style={[styles.input, styles.monoInput]}
-                value={pythonBin}
-                onChangeText={setPythonBin}
-                placeholder="/usr/bin/python3"
-                placeholderTextColor="#4A5568"
-                autoCapitalize="none"
-              />
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Runner Script Path</Text>
-              <TextInput
-                style={[styles.input, styles.monoInput]}
-                value={runnerPath}
-                onChangeText={setRunnerPath}
-                placeholder="runner.py"
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
               />

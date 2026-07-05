@@ -29,9 +29,7 @@ export type AgentStatus =
 
 export interface AgentRuntime {
 	working_dir?: string;
-	python_bin?: string;
 	run_without_tasks?: boolean;
-	runner_path?: string;
 	lock?: string;
 	log?: string;
 	db?: string;
@@ -63,8 +61,6 @@ export interface Agent {
 		lock: string;
 		log: string;
 		db: string;
-		runner_path: string;
-		python_bin: string;
 		plist: string;
 		env: Record<string, string>;
 	};

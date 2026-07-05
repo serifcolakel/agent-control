@@ -92,8 +92,6 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
   const [gitSyncStatus, setGitSyncStatus] = useState("Ready");
   const [taskSource, setTaskSource] = useState<string>("local");
   const [taskPath, setTaskPath] = useState("data/tasks");
-  const [pythonBin, setPythonBin] = useState("/usr/bin/python3");
-  const [runnerPath, setRunnerPath] = useState("runner.py");
   const [runWithoutTasks, setRunWithoutTasks] = useState(false);
   const [agentDocs, setAgentDocs_] = useState("");
   const [promptInstruction, setPromptInstruction] = useState("");
@@ -221,8 +219,6 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
     setGitSyncStatus("Ready");
     setTaskSource("local");
     setTaskPath("data/tasks");
-    setPythonBin("/usr/bin/python3");
-    setRunnerPath("runner.py");
     setRunWithoutTasks(false);
     setAgentDocs_("");
     setPromptInstruction("");
@@ -330,8 +326,6 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
       setLabelPrefix(agent.launchd?.label_prefix || "com.agentctrl");
       setTaskSource(agent.task_source?.type || "local");
       setTaskPath(agent.task_source?.type === "local" ? agent.task_source?.path || "" : agent.task_source?.repo || "");
-      setPythonBin(agent.runtime?.python_bin || "/usr/bin/python3");
-      setRunnerPath(agent.runtime?.runner_path || "runner.py");
       setRunWithoutTasks(agent.runtime?.run_without_tasks || false);
       setGitRepo(agent.git_config?.repo || "");
       setGitBranch(agent.git_config?.branch || "main");
@@ -409,8 +403,6 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
       runtime: {
         working_dir: workingDir.trim() || ".",
         run_without_tasks: runWithoutTasks,
-        python_bin: pythonBin.trim() || "/usr/bin/python3",
-        runner_path: runnerPath.trim() || "runner.py",
       },
       skills: selectedSkills,
       task_source: {
@@ -945,30 +937,6 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           </View>
         </CtrlRow>
       )}
-
-      {/* Python Bin */}
-      <CtrlRow label="Python Bin">
-        <TextInput
-          style={[styles.input, styles.mono]}
-          value={pythonBin}
-          onChangeText={setPythonBin}
-          placeholder="/usr/bin/python3"
-          placeholderTextColor="#4A5568"
-          autoCapitalize="none"
-        />
-      </CtrlRow>
-
-      {/* Runner Path */}
-      <CtrlRow label="Runner Path">
-        <TextInput
-          style={[styles.input, styles.mono]}
-          value={runnerPath}
-          onChangeText={setRunnerPath}
-          placeholder="/abs/path/runner.py"
-          placeholderTextColor="#4A5568"
-          autoCapitalize="none"
-        />
-      </CtrlRow>
 
       {/* Run Without Tasks */}
       <View style={styles.toggleRow}>
