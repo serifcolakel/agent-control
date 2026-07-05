@@ -525,6 +525,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           autoCapitalize="none"
           autoCorrect={false}
           editable={!selectedId}
+          testID="control-plane-agent-id-input"
         />
         <FieldError field="id" />
       </CtrlRow>
@@ -540,6 +541,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           }}
           placeholder="e.g. Developer Agent"
           placeholderTextColor="#4A5568"
+          testID="control-plane-agent-role-input"
         />
         <FieldError field="role" />
       </CtrlRow>
@@ -552,6 +554,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
               key={p}
               style={[styles.pill, provider === p && styles.pillActive]}
               onPress={() => setProvider(p)}
+              testID={`control-plane-provider-pill-${p}`}
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                 {getProviderIcon(p, provider === p)}
@@ -576,6 +579,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                     const generated = await generateDefaultCommand(t, model);
                     setCliCommand(generated);
                   }}
+                  testID={`control-plane-cli-tool-pill-${t}`}
                 >
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                     {getCliToolIcon(t, cliTool === t)}
@@ -609,6 +613,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           placeholder="/opt/homebrew/bin/opencode (optional)"
           placeholderTextColor="#4A5568"
           autoCapitalize="none"
+          testID="control-plane-cli-binary-path-input"
         />
       </CtrlRow>
 
@@ -632,6 +637,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                 Linking.openURL(url).catch(() => {});
               }
             }}
+            testID="control-plane-cli-command-docs-button"
           >
             <Text style={styles.docsLink}>{cliTool.toUpperCase()} DOCS ↗</Text>
           </Pressable>
@@ -647,6 +653,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
             placeholder={'codex exec "$(cat {prompt_file})"'}
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
+            testID="control-plane-cli-command-input"
           />
           <Pressable
             onPress={() => {
@@ -664,6 +671,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                 Linking.openURL(url).catch(() => {});
               }
             }}
+            testID="control-plane-model-docs-button"
           >
             <Text style={styles.docsLink}>DOCS ↗</Text>
           </Pressable>
@@ -683,9 +691,14 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
             onFocus={() => setShowModelDropdown(true)}
+            testID="control-plane-model-input"
           />
           {filteredModels.length > 0 && (
-            <Pressable style={styles.browseBtn} onPress={() => setShowModelDropdown(!showModelDropdown)}>
+            <Pressable
+              style={styles.browseBtn}
+              onPress={() => setShowModelDropdown(!showModelDropdown)}
+              testID="control-plane-model-dropdown-toggle-button"
+            >
               <Text style={styles.browseBtnText}>{showModelDropdown ? "▲" : "▼"}</Text>
             </Pressable>
           )}
@@ -700,6 +713,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                   setModel(m.value);
                   setShowModelDropdown(false);
                 }}
+                testID={`control-plane-model-suggestion-button-${m.value}`}
               >
                 <View
                   style={{ flexDirection: "row", justifyContent: "space-between", width: "100%", alignItems: "center" }}
@@ -726,6 +740,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
             placeholder="1200"
             placeholderTextColor="#4A5568"
             keyboardType="numeric"
+            testID="control-plane-timeout-input"
           />
         </View>
         <Text style={styles.mini}>
@@ -741,6 +756,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
               key={m}
               style={[styles.pill, launchdMode === m && styles.pillActive]}
               onPress={() => setLaunchdMode(m)}
+              testID={`control-plane-launchd-mode-pill-${m}`}
             >
               <Text style={[styles.pillText, launchdMode === m && styles.pillTextActive]}>{m}</Text>
             </Pressable>
@@ -757,6 +773,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
             placeholder="60"
             placeholderTextColor="#4A5568"
             keyboardType="numeric"
+            testID="control-plane-interval-input"
           />
         </CtrlRow>
       )}
@@ -770,6 +787,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
             placeholder="*/5 * * * *"
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
+            testID="control-plane-cron-expression-input"
           />
           {cronHint ? (
             <Text style={[styles.mini, { color: cronHint.includes("✓") ? Color.success : Color.error, marginTop: 2 }]}>
@@ -789,6 +807,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           placeholder="com.agentctrl"
           placeholderTextColor="#4A5568"
           autoCapitalize="none"
+          testID="control-plane-label-prefix-input"
         />
       </CtrlRow>
 
@@ -802,15 +821,24 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
             placeholder="."
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
+            testID="control-plane-working-dir-input"
           />
-          <Pressable style={styles.browseBtn} onPress={handleBrowseWorkingDir}>
+          <Pressable
+            style={styles.browseBtn}
+            onPress={handleBrowseWorkingDir}
+            testID="control-plane-working-dir-browse-button"
+          >
             <Text style={styles.browseBtnText}>BROWSE</Text>
           </Pressable>
         </View>
       </CtrlRow>
 
       {/* Git Integration Section */}
-      <Pressable style={styles.gitToggleBtn} onPress={() => setShowGitSection(!showGitSection)}>
+      <Pressable
+        style={styles.gitToggleBtn}
+        onPress={() => setShowGitSection(!showGitSection)}
+        testID="control-plane-git-toggle-button"
+      >
         <Text style={styles.gitToggleBtnText}>{showGitSection ? "− HIDE GIT SYNC" : "+ GIT SYNC"}</Text>
       </Pressable>
 
@@ -827,6 +855,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
               placeholder="git@github.com:user/repo.git"
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
+              testID="control-plane-git-repo-url-input"
             />
           </CtrlRow>
           <View style={styles.twoCol}>
@@ -839,6 +868,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                 placeholder="main"
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
+                testID="control-plane-git-branch-input"
               />
             </View>
             <View style={[styles.fieldInline, { flex: 2 }]}>
@@ -850,11 +880,16 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                 placeholder="e.g. /Users/username/Projects/my-project"
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
+                testID="control-plane-git-workspace-folder-input"
               />
             </View>
           </View>
           <View style={styles.gitActions}>
-            <Pressable style={styles.btnGitSync} onPress={() => setGitSyncStatus("Syncing...")}>
+            <Pressable
+              style={styles.btnGitSync}
+              onPress={() => setGitSyncStatus("Syncing...")}
+              testID="control-plane-git-sync-button"
+            >
               <Text style={styles.btnGitSyncText}>Clone / Sync Branch</Text>
             </Pressable>
             <Text style={styles.gitSyncStatus}>{gitSyncStatus}</Text>
@@ -877,11 +912,13 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
             <Pressable
               style={[styles.skillRow, active && styles.skillRowActive]}
               onPress={() => setExpandedSkill(isExpanded ? null : skill.name)}
+              testID={`control-plane-skill-row-${skill.name}`}
             >
               <Pressable
                 hitSlop={4}
                 onPress={() => toggleSkill(skill.name)}
                 style={[styles.skillCheck, active && styles.skillCheckActive]}
+                testID={`control-plane-skill-check-${skill.name}`}
               >
                 {active && <Text style={styles.skillCheckMark}>✓</Text>}
               </Pressable>
@@ -914,6 +951,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
               key={ts}
               style={[styles.pill, taskSource === ts && styles.pillActive]}
               onPress={() => setTaskSource(ts)}
+              testID={`control-plane-task-source-pill-${ts}`}
             >
               <Text style={[styles.pillText, taskSource === ts && styles.pillTextActive]}>{ts}</Text>
             </Pressable>
@@ -931,8 +969,13 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
               placeholder="./tasks"
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
+              testID="control-plane-task-source-folder-input"
             />
-            <Pressable style={styles.browseBtn} onPress={handleBrowseTaskDir}>
+            <Pressable
+              style={styles.browseBtn}
+              onPress={handleBrowseTaskDir}
+              testID="control-plane-task-source-folder-browse-button"
+            >
               <Text style={styles.browseBtnText}>BROWSE</Text>
             </Pressable>
           </View>
@@ -953,6 +996,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           onValueChange={setRunWithoutTasks}
           trackColor={{ false: "rgba(255,255,255,0.1)", true: "rgba(129,236,255,0.3)" }}
           thumbColor={runWithoutTasks ? Color.accent : Color.textSecondary}
+          testID="control-plane-run-without-tasks-switch"
         />
       </View>
 
@@ -984,6 +1028,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                 onSave: (val: string) => setAgentDocs_(val),
               })
             }
+            testID="control-plane-agent-docs-editor-button"
           >
             <Text style={styles.editorBtnText}>✎ EDITOR</Text>
           </Pressable>
@@ -996,6 +1041,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           placeholderTextColor="#4A5568"
           multiline
           numberOfLines={3}
+          testID="control-plane-agent-docs-input"
         />
       </View>
 
@@ -1015,6 +1061,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                 onSave: (val: string) => setPromptInstruction(val),
               })
             }
+            testID="control-plane-prompt-instruction-editor-button"
           >
             <Text style={styles.editorBtnText}>✎ EDITOR</Text>
           </Pressable>
@@ -1027,6 +1074,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           placeholderTextColor="#4A5568"
           multiline
           numberOfLines={3}
+          testID="control-plane-prompt-instruction-input"
         />
       </View>
 
@@ -1034,7 +1082,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
       <View style={styles.field}>
         <View style={styles.rowHead}>
           <Text style={styles.label}>Skills</Text>
-          <Pressable style={styles.editorBtn} onPress={loadSkills}>
+          <Pressable style={styles.editorBtn} onPress={loadSkills} testID="control-plane-skills-refresh-button">
             <Text style={styles.editorBtnText}>↺ REFRESH</Text>
           </Pressable>
         </View>
@@ -1082,7 +1130,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
 
       {/* Action Buttons */}
       <View style={styles.formActions}>
-        <Pressable style={styles.saveBtn} onPress={handleSave} disabled={saving}>
+        <Pressable style={styles.saveBtn} onPress={handleSave} disabled={saving} testID="control-plane-save-button">
           {saving ? (
             <ActivityIndicator size="small" color={Color.bg} />
           ) : (
@@ -1094,13 +1142,18 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
         </Pressable>
         {selectedId && (
           <>
-            <Pressable style={styles.dupBtn} onPress={handleDuplicate}>
+            <Pressable style={styles.dupBtn} onPress={handleDuplicate} testID="control-plane-duplicate-button">
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <DuplicateIcon size={11} color={Color.textTertiary} />
                 <Text style={styles.dupBtnText}>DUPLICATE</Text>
               </View>
             </Pressable>
-            <Pressable style={styles.delBtn} onPress={handleDelete} disabled={saving}>
+            <Pressable
+              style={styles.delBtn}
+              onPress={handleDelete}
+              disabled={saving}
+              testID="control-plane-delete-button"
+            >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <TrashIcon size={12} color={Color.error} />
                 <Text style={styles.delBtnText}>DELETE</Text>
@@ -1119,10 +1172,10 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           {/* ─── COL 1: Agent List ─── */}
           <View style={styles.col1}>
             <View style={styles.colActions}>
-              <Pressable style={styles.btnPrimary} onPress={resetForm}>
+              <Pressable style={styles.btnPrimary} onPress={resetForm} testID="control-plane-new-button">
                 <Text style={styles.btnPrimaryText}>+ NEW</Text>
               </Pressable>
-              <Pressable style={styles.btnSecondary} onPress={fetchLatestAgents}>
+              <Pressable style={styles.btnSecondary} onPress={fetchLatestAgents} testID="control-plane-refresh-button">
                 <Text style={styles.btnSecondaryText}>↺ REFRESH</Text>
               </Pressable>
             </View>
@@ -1137,6 +1190,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                     key={a.id}
                     style={[styles.agentRow, isSelected && styles.agentRowActive]}
                     onPress={() => handleSelectAgent(a.id)}
+                    testID={`control-plane-agent-list-item-${a.id}`}
                   >
                     <View style={{ flex: 1 }}>
                       <Text style={styles.agentName} numberOfLines={1}>
@@ -1190,6 +1244,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
         <Pressable
           style={[styles.mobileTabButton, mobileTab === "agents" && styles.mobileTabButtonActive]}
           onPress={() => setMobileTab("agents")}
+          testID="control-plane-mobile-tab-agents-button"
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <TerminalIcon size={12} color={mobileTab === "agents" ? Color.accent : Color.textMuted} />
@@ -1201,6 +1256,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
         <Pressable
           style={[styles.mobileTabButton, mobileTab === "config" && styles.mobileTabButtonActive]}
           onPress={() => setMobileTab("config")}
+          testID="control-plane-mobile-tab-config-button"
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <GearIcon size={12} color={mobileTab === "config" ? Color.accent : Color.textMuted} />
@@ -1212,6 +1268,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
         <Pressable
           style={[styles.mobileTabButton, mobileTab === "engine" && styles.mobileTabButtonActive]}
           onPress={() => setMobileTab("engine")}
+          testID="control-plane-mobile-tab-engine-button"
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <LightningIcon size={12} color={mobileTab === "engine" ? Color.accent : Color.textMuted} />
@@ -1233,10 +1290,15 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                   resetForm();
                   setMobileTab("config");
                 }}
+                testID="control-plane-mobile-new-button"
               >
                 <Text style={styles.btnPrimaryText}>+ NEW</Text>
               </Pressable>
-              <Pressable style={styles.btnSecondary} onPress={fetchLatestAgents}>
+              <Pressable
+                style={styles.btnSecondary}
+                onPress={fetchLatestAgents}
+                testID="control-plane-mobile-refresh-button"
+              >
                 <Text style={styles.btnSecondaryText}>↺ REFRESH</Text>
               </Pressable>
             </View>
@@ -1255,6 +1317,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
                       handleSelectAgent(a.id);
                       setMobileTab("config"); // Switch to config on select
                     }}
+                    testID={`control-plane-mobile-agent-list-item-${a.id}`}
                   >
                     <View style={{ flex: 1 }}>
                       <Text style={styles.agentName} numberOfLines={1}>

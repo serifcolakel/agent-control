@@ -25,7 +25,7 @@ export default function DeskGrid() {
   const handlePointerLeave = useCallback(() => setHoveredId(null), []);
 
   return (
-    <View className="desk-container" style={styles.grid}>
+    <View className="desk-container" style={styles.grid} testID="desk-grid-root">
       {agents.map((agent, idx) => {
         const state = agentStates.get(agent.id);
         const isActive = state?.active || false;
@@ -60,6 +60,7 @@ export default function DeskGrid() {
             onPointerLeave={Platform.OS === "web" ? handlePointerLeave : undefined}
             onPressIn={Platform.OS !== "web" ? () => handlePointerEnter(agent.id) : undefined}
             onPressOut={Platform.OS !== "web" ? handlePointerLeave : undefined}
+            testID={`desk-grid-agent-card-${agent.id}`}
           >
             {/* Hover Tooltip */}
             {showTooltip && (

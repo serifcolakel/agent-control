@@ -55,6 +55,7 @@ export default function PromptsModal({ onClose: _onClose }: Props) {
         placeholderTextColor={Color.textSecondary}
         autoCapitalize="none"
         autoCorrect={false}
+        testID="prompts-search-input"
       />
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -68,6 +69,7 @@ export default function PromptsModal({ onClose: _onClose }: Props) {
               key={prompt.id}
               style={({ pressed }) => [styles.row, isExpanded && styles.rowExpanded, pressed && styles.pressed]}
               onPress={() => setExpandedId(isExpanded ? null : prompt.id)}
+              testID={`prompts-item-expand-button-${prompt.id}`}
             >
               <View style={styles.rowHeader}>
                 <Text style={styles.filename}>{filename}</Text>

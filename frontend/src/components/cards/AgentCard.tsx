@@ -20,6 +20,7 @@ export default function AgentCard({ agent, state }: AgentCardProps) {
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       onPress={() => selectAgent(agent.id)}
+      testID={`agent-card-${agent.id}`}
     >
       <View style={styles.topRow}>
         <View style={styles.nameRow}>

@@ -12,7 +12,7 @@ import {
 import Svg, { Path, Rect } from "react-native-svg";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
-import { deleteAgent, getAgentRuns, getAgents, getAgentStates, postAgentAction } from "@/services/api";
+import { deleteAgent, getAgentRuns, getAgentStates, getAgents, postAgentAction } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import type { RunRecord } from "@/types";
@@ -194,7 +194,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
   const timelineEntries = (state?.history || []).slice(-10).reverse();
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} testID="agent-dossier-root">
       {/* ── HEADER ── */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -215,7 +215,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
             </Text>
           </View>
         </View>
-        <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
+        <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8} testID="agent-dossier-close-button">
           <Text style={styles.closeBtnText}>✕</Text>
         </Pressable>
       </View>
@@ -364,7 +364,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                 <View style={styles.sectionLine} />
                 <Text style={styles.sectionHeadingText}>RUN_HISTORY</Text>
               </View>
-              <Pressable style={styles.refreshBtn} onPress={fetchRuns}>
+              <Pressable style={styles.refreshBtn} onPress={fetchRuns} testID="agent-dossier-refresh-history-button">
                 <Text style={styles.refreshBtnText}>↻ REFRESH</Text>
               </Pressable>
             </View>
@@ -427,6 +427,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               onPress={() => {
                 openModal(ModalType.EditAgent, { id: resolvedAgentId });
               }}
+              testID="agent-dossier-edit-button"
             >
               <EditIcon color={Color.bg} />
               <Text style={styles.btnPrimaryText}>EDIT</Text>
@@ -439,6 +440,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               ]}
               disabled={actionStates.restart === "loading"}
               onPress={() => doAction("restart")}
+              testID="agent-dossier-reboot-button"
             >
               <RebootIcon color={Color.textTertiary} />
               <Text style={styles.btnDefaultText}>{btnLabel("restart", "REBOOT")}</Text>
@@ -451,6 +453,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               ]}
               disabled={actionStates.install === "loading"}
               onPress={() => doAction("install")}
+              testID="agent-dossier-install-button"
             >
               <InstallIcon color={Color.textTertiary} />
               <Text style={styles.btnDefaultText}>{btnLabel("install", "INSTALL")}</Text>
@@ -463,6 +466,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               ]}
               disabled={actionStates.clear_agent_runtime === "loading"}
               onPress={() => doAction("clear_agent_runtime")}
+              testID="agent-dossier-clear-runtime-button"
             >
               <TrashIcon color={Color.textTertiary} />
               <Text style={styles.btnDefaultText}>{btnLabel("clear_agent_runtime", "CLR RUNTIME")}</Text>
@@ -478,6 +482,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                 !isDesktop && styles.btnCompact,
               ]}
               onPress={() => setShowMoreActions((v) => !v)}
+              testID="agent-dossier-more-actions-toggle-button"
             >
               <Text style={[styles.btnDefaultText, { color: showMoreActions ? Color.accent : Color.textTertiary }]}>
                 {showMoreActions ? "LESS" : "MORE"}
@@ -491,6 +496,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                 !isDesktop && styles.btnCompact,
               ]}
               onPress={onClose}
+              testID="agent-dossier-footer-close-button"
             >
               <Text style={styles.btnPrimaryText}>CLOSE</Text>
             </Pressable>
@@ -511,6 +517,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                   ]}
                   disabled={actionStates.run_once === "loading"}
                   onPress={() => doAction("run_once")}
+                  testID="agent-dossier-run-once-button"
                 >
                   <PlayIcon color={Color.accent} />
                   <Text style={styles.btnActionText}>{btnLabel("run_once", "RUN ONCE")}</Text>
@@ -523,6 +530,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                   ]}
                   disabled={actionStates.clear_cooldown === "loading"}
                   onPress={() => doAction("clear_cooldown", state?.task_id || "")}
+                  testID="agent-dossier-clear-cooldown-button"
                 >
                   <RebootIcon color={Color.accent} />
                   <Text style={styles.btnActionText}>{btnLabel("clear_cooldown", "CLR COOLDOWN")}</Text>
@@ -535,6 +543,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                   ]}
                   disabled={actionStates.stop === "loading"}
                   onPress={() => doAction("stop")}
+                  testID="agent-dossier-halt-node-button"
                 >
                   <StopIcon color={Color.warning} />
                   <Text style={styles.btnActionText}>{btnLabel("stop", "HALT NODE")}</Text>
@@ -547,6 +556,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                   ]}
                   disabled={actionStates.uninstall === "loading"}
                   onPress={() => doAction("uninstall")}
+                  testID="agent-dossier-uninstall-button"
                 >
                   <TrashIcon color={Color.error} />
                   <Text style={styles.btnActionText}>{btnLabel("uninstall", "UNINSTALL")}</Text>
@@ -565,6 +575,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                   onPress={() =>
                     openModal(ModalType.ProviderTest, { id: resolvedAgentId, role: agent.role || agent.id })
                   }
+                  testID="agent-dossier-test-provider-button"
                 >
                   <CheckIcon color={Color.warning} />
                   <Text style={styles.btnActionText}>TEST PROVIDER</Text>
@@ -576,6 +587,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                     !isDesktop && styles.btnCompact,
                   ]}
                   onPress={() => openModal(ModalType.TaskPreview, { id: resolvedAgentId })}
+                  testID="agent-dossier-preview-tasks-button"
                 >
                   <EyeIcon color={Color.accent} />
                   <Text style={styles.btnActionText}>PREVIEW TASKS</Text>
@@ -593,6 +605,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                   ]}
                   disabled={actionStates.delete === "loading"}
                   onPress={doDelete}
+                  testID="agent-dossier-delete-agent-button"
                 >
                   <TrashIcon color={Color.error} />
                   <Text style={styles.btnDangerText}>{btnLabel("delete", "DELETE AGENT")}</Text>

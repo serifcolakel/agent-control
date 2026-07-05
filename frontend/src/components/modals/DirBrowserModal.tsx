@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { FolderIcon, FolderOpenIcon } from "@/components/icons/Icons";
+import { FolderIcon } from "@/components/icons/Icons";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
 import { getDirectories } from "@/services/api";
@@ -79,7 +79,8 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
     onClose();
   };
 
-  const labelText = target === "workingDir" ? "WORKING DIRECTORY" : target === "taskPath" ? "TASK FOLDER" : "DIRECTORY";
+  const _labelText =
+    target === "workingDir" ? "WORKING DIRECTORY" : target === "taskPath" ? "TASK FOLDER" : "DIRECTORY";
   const dirs = dirData?.items?.filter((item) => item.is_dir) ?? [];
 
   return (
@@ -93,7 +94,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
           </Text>
         </View>
         {history.length > 0 && (
-          <Pressable style={styles.backBtn} onPress={handleBack} disabled={loading}>
+          <Pressable style={styles.backBtn} onPress={handleBack} disabled={loading} testID="dir-browser-back-button">
             <Text style={styles.backBtnText}>← BACK</Text>
           </Pressable>
         )}
@@ -110,7 +111,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
           <View style={styles.errorBox}>
             <Text style={styles.errorIcon}>⚠</Text>
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={() => loadDir(currentPath)}>
+            <Pressable style={styles.retryBtn} onPress={() => loadDir(currentPath)} testID="dir-browser-retry-button">
               <Text style={styles.retryBtnText}>RETRY</Text>
             </Pressable>
           </View>
@@ -126,6 +127,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
               <Pressable
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
                 onPress={() => handleNavigate(dirData.parent as string)}
+                testID="dir-browser-parent-directory-button"
               >
                 <View style={styles.rowIconWrap}>
                   <FolderIcon size={14} color={Color.accent} />
@@ -142,6 +144,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
                 key={`${idx}-${item.name}`}
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
                 onPress={() => handleNavigate(item.path)}
+                testID={`dir-browser-item-button-${item.name}`}
               >
                 <View style={styles.rowIconWrap}>
                   <FolderIcon size={14} color={Color.textMuted} />
@@ -173,10 +176,15 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
           </Text>
         </View>
         <View style={styles.footerBtns}>
-          <Pressable style={styles.cancelBtn} onPress={onClose}>
+          <Pressable style={styles.cancelBtn} onPress={onClose} testID="dir-browser-cancel-button">
             <Text style={styles.cancelBtnText}>CANCEL</Text>
           </Pressable>
-          <Pressable style={styles.selectBtn} onPress={handleSelect} disabled={loading}>
+          <Pressable
+            style={styles.selectBtn}
+            onPress={handleSelect}
+            disabled={loading}
+            testID="dir-browser-select-button"
+          >
             <Text style={styles.selectBtnText}>✓ USE THIS</Text>
           </Pressable>
         </View>

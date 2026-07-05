@@ -51,7 +51,7 @@ export default function RuntimeInspectorModal({ onClose: _onClose }: RuntimeInsp
       <View style={styles.container}>
         <View style={styles.headerRow}>
           <Text style={styles.sectionTitle}>Runtime Inspector</Text>
-          <Pressable onPress={fetchInspector} style={styles.refreshBtn}>
+          <Pressable onPress={fetchInspector} style={styles.refreshBtn} testID="runtime-inspector-refresh-button">
             <Text style={styles.refreshBtnText}>Refresh</Text>
           </Pressable>
         </View>

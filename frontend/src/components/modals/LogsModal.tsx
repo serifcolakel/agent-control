@@ -95,6 +95,7 @@ export default function LogsModal({ data }: LogsModalProps) {
             key={f}
             style={({ pressed }) => [styles.chip, activeFilter === f && styles.chipActive, pressed && { opacity: 0.8 }]}
             onPress={() => setActiveFilter(f)}
+            testID={`logs-filter-chip-${f.toLowerCase()}`}
           >
             <Text style={[styles.chipText, activeFilter === f && styles.chipTextActive]}>
               {t(`logs.${f.toLowerCase()}`)}
@@ -106,7 +107,7 @@ export default function LogsModal({ data }: LogsModalProps) {
       <ScrollView showsVerticalScrollIndicator={false} style={styles.logScroll}>
         <View style={styles.logList}>
           {filtered.map((log, index) => (
-            <View key={index} style={styles.logEntry}>
+            <View key={`${log.timestamp}-${index}`} style={styles.logEntry}>
               <View style={styles.logHeader}>
                 <Text style={styles.timestamp}>{log.timestamp}</Text>
                 <View style={[styles.levelBadge, { backgroundColor: `${LEVEL_COLORS[log.level]}15` }]}>

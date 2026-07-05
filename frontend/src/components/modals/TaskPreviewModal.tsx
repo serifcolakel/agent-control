@@ -61,7 +61,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
     setLoading(true);
     setError(null);
     try {
-      const res = (await getAgentTaskPreview(resolvedAgentId)) as PreviewData;
+      const res = (await getAgentTaskPreview(resolvedAgentId)) as unknown as PreviewData;
       if (res?.error) {
         setError(res.error);
       } else {
@@ -155,7 +155,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
             const color = BUCKET_COLORS[t.bucket] || Color.textSecondary;
             const sizeKB = (t.size_bytes / 1024).toFixed(1);
             return (
-              <View key={i} style={styles.taskCard}>
+              <View key={`${t.id}-${i}`} style={styles.taskCard}>
                 <View style={styles.taskInfo}>
                   <Text style={styles.taskTitle}>{truncate(t.title, 60)}</Text>
                   <Text style={styles.taskMeta}>
@@ -180,11 +180,12 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
             const stateColor = t.state === "open" ? Color.success : Color.textSecondary;
             return (
               <Pressable
-                key={i}
+                key={`${t.identifier}-${i}`}
                 style={styles.issueCard}
                 onPress={() => {
                   if (t.url && typeof window !== "undefined") window.open(t.url, "_blank");
                 }}
+                testID={`task-preview-issue-card-${t.identifier || i}`}
               >
                 <View style={styles.issueHeader}>
                   <Text style={styles.issueIdentifier}>{t.identifier}</Text>
@@ -195,7 +196,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
                 {t.labels && t.labels.length > 0 && (
                   <View style={styles.labelRow}>
                     {t.labels.map((l, j) => (
-                      <View key={j} style={styles.labelPill}>
+                      <View key={`${t.identifier}-${l}-${j}`} style={styles.labelPill}>
                         <Text style={styles.labelText}>{l}</Text>
                       </View>
                     ))}
@@ -209,13 +210,14 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
       <View style={styles.footer}>
         <Text style={styles.countText}>{tasksCount} tasks found</Text>
         <View style={styles.footerActions}>
-          <Pressable style={styles.closeBtn} onPress={onClose}>
+          <Pressable style={styles.closeBtn} onPress={onClose} testID="task-preview-close-button">
             <Text style={styles.closeBtnText}>CLOSE</Text>
           </Pressable>
           <Pressable
             style={[styles.refreshBtn, loading && styles.refreshBtnDisabled]}
             onPress={fetchPreview}
             disabled={loading}
+            testID="task-preview-refresh-button"
           >
             {loading ? (
               <ActivityIndicator size="small" color={Color.bg} />

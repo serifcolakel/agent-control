@@ -363,7 +363,7 @@ export default function Dashboard() {
     connStatus === "connected" ? "Connected" : connStatus === "reconnecting" ? "Reconnecting..." : "Disconnected";
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} testID="home-screen-root">
       <Header />
 
       <View style={styles.workspace}>
@@ -376,7 +376,11 @@ export default function Dashboard() {
           <View style={styles.center}>
             <Text style={styles.errorIcon}>!</Text>
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.configureBtn} onPress={() => openModal(ModalType.Settings)}>
+            <Pressable
+              style={styles.configureBtn}
+              onPress={() => openModal(ModalType.Settings)}
+              testID="home-configure-server-link-button"
+            >
               <Text style={styles.configureBtnText}>⚙ Configure Target Server Link</Text>
             </Pressable>
             <Text style={styles.retryText} onPress={() => Platform.OS === "web" && window.location.reload()}>
@@ -411,12 +415,20 @@ export default function Dashboard() {
                             <Text style={styles.githubName}>{ghUser.name || ghUser.login}</Text>
                             <Text style={styles.githubLogin}>@{ghUser.login}</Text>
                           </View>
-                          <Pressable style={styles.githubLogoutBtn} onPress={handleGithubLogout}>
+                          <Pressable
+                            style={styles.githubLogoutBtn}
+                            onPress={handleGithubLogout}
+                            testID="home-github-logout-button"
+                          >
                             <Text style={styles.githubLogoutText}>Logout</Text>
                           </Pressable>
                         </View>
                       ) : (
-                        <Pressable style={styles.githubLoginBtn} onPress={handleGithubLogin}>
+                        <Pressable
+                          style={styles.githubLoginBtn}
+                          onPress={handleGithubLogin}
+                          testID="home-github-login-button"
+                        >
                           <GithubIcon size={16} color="#fff" />
                           <Text style={styles.githubLoginText}>Login with GitHub</Text>
                         </Pressable>
@@ -566,6 +578,7 @@ export default function Dashboard() {
                           refetchCliStatus();
                         }}
                         style={styles.sectionReloadBtn}
+                        testID="home-reload-cli-tools-button"
                       >
                         <RefreshIcon size={10} />
                       </Pressable>
@@ -584,6 +597,7 @@ export default function Dashboard() {
                                   <Pressable
                                     onPress={() => setExpandedCliTool(expandedCliTool === tool.id ? null : tool.id)}
                                     style={styles.cliInfoBtn}
+                                    testID={`home-cli-tool-expand-button-${tool.id}`}
                                   >
                                     <Text style={styles.cliInfoBtnText}>?</Text>
                                   </Pressable>
@@ -603,6 +617,7 @@ export default function Dashboard() {
                                 style={[styles.cliInstallBtn, isInstalling && { opacity: 0.5 }]}
                                 onPress={() => !isInstalling && handleInstallCli(tool.id)}
                                 disabled={isInstalling}
+                                testID={`home-cli-tool-install-button-${tool.id}`}
                               >
                                 {isInstalling ? (
                                   <ActivityIndicator size="small" color={Color.accent} />
@@ -632,6 +647,7 @@ export default function Dashboard() {
                             key={a.id}
                             style={[styles.sessionItem, isActive && styles.sessionItemActive]}
                             onPress={() => openModal(ModalType.AgentDossier, { id: a.id })}
+                            testID={`home-session-list-item-${a.id}`}
                           >
                             <Text style={styles.sessionName} numberOfLines={1}>
                               {a.id}
@@ -752,6 +768,7 @@ export default function Dashboard() {
                         className={`filter-pill ${activeLogFilter === "all" ? "active" : ""}`}
                         style={[styles.filterPill, activeLogFilter === "all" && styles.filterPillActive]}
                         onPress={() => setActiveLogFilter("all")}
+                        testID="home-log-filter-all-button"
                       >
                         <Text style={[styles.filterPillText, activeLogFilter === "all" && { color: Color.accent }]}>
                           ALL
@@ -761,6 +778,7 @@ export default function Dashboard() {
                         className={`filter-pill yellow ${activeLogFilter === "pre" ? "active" : ""}`}
                         style={[styles.filterPill, activeLogFilter === "pre" && styles.filterPillActivePre]}
                         onPress={() => setActiveLogFilter("pre")}
+                        testID="home-log-filter-pre-button"
                       >
                         <Text style={[styles.filterPillText, activeLogFilter === "pre" && { color: Color.warningAlt }]}>
                           PRE
@@ -770,6 +788,7 @@ export default function Dashboard() {
                         className={`filter-pill green ${activeLogFilter === "post" ? "active" : ""}`}
                         style={[styles.filterPill, activeLogFilter === "post" && styles.filterPillActivePost]}
                         onPress={() => setActiveLogFilter("post")}
+                        testID="home-log-filter-post-button"
                       >
                         <Text style={[styles.filterPillText, activeLogFilter === "post" && { color: Color.success }]}>
                           POST
@@ -779,6 +798,7 @@ export default function Dashboard() {
                         className={`filter-pill blue ${activeLogFilter === "sub" ? "active" : ""}`}
                         style={[styles.filterPill, activeLogFilter === "sub" && styles.filterPillActiveSub]}
                         onPress={() => setActiveLogFilter("sub")}
+                        testID="home-log-filter-agent-button"
                       >
                         <Text style={[styles.filterPillText, activeLogFilter === "sub" && { color: "#63B3ED" }]}>
                           AGENT
@@ -794,6 +814,7 @@ export default function Dashboard() {
                         placeholderTextColor="rgba(165, 171, 184, 0.4)"
                         autoCapitalize="none"
                         autoCorrect={false}
+                        testID="home-log-search-input"
                       />
                     </View>
                   </View>
@@ -904,6 +925,7 @@ export default function Dashboard() {
                           ] as StyleProp<ViewStyle>
                         }
                         onPress={() => openModal(ModalType.AgentDossier, { id: a.id })}
+                        testID={`home-agent-card-${a.id}`}
                       >
                         <View className="desk-badge" style={styles.deskBadge}>
                           <Text style={styles.deskBadgeText}>D{idx + 1}</Text>
@@ -1042,7 +1064,7 @@ export default function Dashboard() {
             </View>
             <View style={styles.footerStat}>
               <Text style={[styles.footerLabel, styles.footerLabelMobile]}>CONTACT:</Text>
-              <Pressable onPress={handleOpenEmail}>
+              <Pressable onPress={handleOpenEmail} testID="home-contact-email-button">
                 <Text
                   style={[
                     styles.footerVal,
@@ -1118,7 +1140,7 @@ export default function Dashboard() {
               <View style={styles.footerSep} />
               <View style={styles.footerStat}>
                 <Text style={styles.footerLabel}>CONTACT:</Text>
-                <Pressable onPress={handleOpenEmail}>
+                <Pressable onPress={handleOpenEmail} testID="home-contact-email-button">
                   <Text
                     style={[
                       styles.footerVal,

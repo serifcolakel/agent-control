@@ -75,6 +75,7 @@ export default function SecretsModal({ onClose }: Props) {
     setError(null);
     try {
       const payload: Record<string, string> = {};
+      // biome-ignore lint/complexity/noForEach: N/A
       secrets.forEach((s) => {
         payload[s.key] = s.value;
       });
@@ -118,6 +119,7 @@ export default function SecretsModal({ onClose }: Props) {
                   }
                   autoCapitalize="none"
                   autoCorrect={false}
+                  testID={`secrets-value-input-${secret.key}`}
                 />
               ) : (
                 <Text style={styles.valueText}>{"\u25CF".repeat(16)}</Text>
@@ -128,6 +130,7 @@ export default function SecretsModal({ onClose }: Props) {
                 style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
                 onPress={() => toggleReveal(secret.key)}
                 hitSlop={4}
+                testID={`secrets-toggle-reveal-button-${secret.key}`}
               >
                 <Text style={styles.iconText}>{revealedKeys.has(secret.key) ? "Hide" : "Edit"}</Text>
               </Pressable>
@@ -135,6 +138,7 @@ export default function SecretsModal({ onClose }: Props) {
                 style={({ pressed }) => [styles.iconBtn, styles.deleteBtn, pressed && styles.pressed]}
                 onPress={() => handleDelete(secret.key)}
                 hitSlop={4}
+                testID={`secrets-delete-button-${secret.key}`}
               >
                 <Text style={[styles.iconText, styles.deleteText]}>Del</Text>
               </Pressable>
@@ -159,6 +163,7 @@ export default function SecretsModal({ onClose }: Props) {
               onChangeText={setNewKey}
               autoCapitalize="characters"
               autoCorrect={false}
+              testID="secrets-new-key-input"
             />
             <TextInput
               style={styles.formInput}
@@ -169,12 +174,17 @@ export default function SecretsModal({ onClose }: Props) {
               secureTextEntry
               autoCapitalize="none"
               autoCorrect={false}
+              testID="secrets-new-value-input"
             />
             <View style={styles.formButtons}>
-              <Pressable style={styles.formAddBtn} onPress={handleAddSecret}>
+              <Pressable style={styles.formAddBtn} onPress={handleAddSecret} testID="secrets-new-add-button">
                 <Text style={styles.formAddText}>Add</Text>
               </Pressable>
-              <Pressable style={styles.formCancelBtn} onPress={() => setShowAddForm(false)}>
+              <Pressable
+                style={styles.formCancelBtn}
+                onPress={() => setShowAddForm(false)}
+                testID="secrets-new-cancel-button"
+              >
                 <Text style={styles.formCancelText}>Cancel</Text>
               </Pressable>
             </View>
@@ -183,6 +193,7 @@ export default function SecretsModal({ onClose }: Props) {
           <Pressable
             style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
             onPress={() => setShowAddForm(true)}
+            testID="secrets-add-secret-key-button"
           >
             <Text style={styles.addBtnIcon}>+</Text>
             <Text style={styles.addBtnText}>Add Secret Key</Text>
@@ -196,6 +207,7 @@ export default function SecretsModal({ onClose }: Props) {
         style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed, saving && { opacity: 0.8 }]}
         onPress={handleSave}
         disabled={saving}
+        testID="secrets-save-button"
       >
         {saving ? (
           <ActivityIndicator color={Color.bg} />

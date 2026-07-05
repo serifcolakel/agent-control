@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, type DimensionValue, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import {
   ChartBarsIcon,
   ClockIcon,
@@ -80,7 +80,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
               style={[
                 styles.barFill,
                 {
-                  width: `${(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%` as string,
+                  width: `${(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%` as DimensionValue,
                   backgroundColor: Color.success,
                 },
               ]}
@@ -114,7 +114,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
             const bLabel = proc.cpu > 5 ? "ACTIVE" : "IDLE";
 
             return (
-              <View key={idx} style={styles.procItem}>
+              <View key={`${proc.pid}-${proc.cmd}`} style={styles.procItem}>
                 <Text style={styles.procIcon}>{icon}</Text>
                 <View style={styles.procInfo}>
                   <Text style={styles.procName} numberOfLines={1}>
@@ -145,7 +145,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
           {(sysInfo?.native_services || []).slice(0, 4).map((srv, idx) => {
             const isActive = srv.pid !== "-";
             return (
-              <View key={idx} style={styles.procItem}>
+              <View key={`${srv.pid}-${srv.name}`} style={styles.procItem}>
                 <Text style={[styles.procBadge, isActive ? styles.procBadgeActive : styles.procBadgeIdle]}>
                   {isActive ? "RUNNING" : "STOPPED"}
                 </Text>
@@ -175,6 +175,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
               refetchCli();
             }}
             style={styles.sectionReloadBtn}
+            testID="left-panel-reload-cli-tools-button"
           >
             <RefreshIcon size={10} />
           </Pressable>
@@ -192,6 +193,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                     style={[styles.cliInstallBtn, isInstalling && { opacity: 0.5 }]}
                     onPress={() => !isInstalling && handleInstallCli(tool.id)}
                     disabled={isInstalling}
+                    testID={`left-panel-cli-tool-install-button-${tool.id}`}
                   >
                     {isInstalling ? (
                       <ActivityIndicator size="small" color={Color.accent} />
@@ -225,6 +227,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                   onClose();
                   openModal(ModalType.AgentDossier, { id: a.id });
                 }}
+                testID={`left-panel-session-list-item-${a.id}`}
               >
                 <Text style={styles.sessionName} numberOfLines={1}>
                   {a.id}
@@ -252,8 +255,8 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
           <Text style={styles.sectionLabelTitle}>Git Status</Text>
         </View>
         <View style={{ marginTop: 8 }}>
-          {gitProjects.map((proj, idx) => (
-            <View key={idx} style={styles.gitBox}>
+          {gitProjects.map((proj) => (
+            <View key={`${proj.name}-${proj.repo}`} style={styles.gitBox}>
               <Text style={styles.gitBranch}>⎇ {proj.branch || "main"}</Text>
               <Text style={styles.gitName} numberOfLines={1}>
                 {proj.name}

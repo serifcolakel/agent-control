@@ -181,6 +181,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                 <Pressable
                   style={[styles.pill, filterAgent === "" && styles.pillActive]}
                   onPress={() => setFilterAgent("")}
+                  testID="hooks-agent-pill-all"
                 >
                   <Text style={[styles.pillText, filterAgent === "" && styles.pillTextActive]}>ALL</Text>
                 </Pressable>
@@ -189,6 +190,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                     key={a.id}
                     style={[styles.pill, filterAgent === a.id && styles.pillActive]}
                     onPress={() => setFilterAgent(a.id)}
+                    testID={`hooks-agent-pill-${a.id}`}
                   >
                     <Text style={[styles.pillText, filterAgent === a.id && styles.pillTextActive]}>{a.id}</Text>
                   </Pressable>
@@ -197,7 +199,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
             </ScrollView>
           )}
         </View>
-        <Pressable style={styles.addBtn} onPress={() => openForm()}>
+        <Pressable style={styles.addBtn} onPress={() => openForm()} testID="hooks-add-hook-button">
           <Text style={styles.addBtnText}>+ Add Hook</Text>
         </Pressable>
       </View>
@@ -219,7 +221,11 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
           const hType = hook.hook_type || "command";
           return (
             <View key={hook.id} style={styles.hookItem}>
-              <Pressable style={styles.hookHeader} onPress={() => setExpandedId(isExpanded ? null : hook.id)}>
+              <Pressable
+                style={styles.hookHeader}
+                onPress={() => setExpandedId(isExpanded ? null : hook.id)}
+                testID={`hooks-list-item-toggle-${hook.id}`}
+              >
                 <Text style={styles.hookId} numberOfLines={1}>
                   {hook.id}
                 </Text>
@@ -265,15 +271,21 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                     <Pressable
                       style={[styles.miniToggle, hook.enabled !== false && styles.miniToggleOn]}
                       onPress={() => handleToggleEnabled(hook)}
+                      testID={`hooks-list-item-enabled-switch-${hook.id}`}
                     >
                       <View style={[styles.miniKnob, hook.enabled !== false && styles.miniKnobOn]} />
                     </Pressable>
-                    <Pressable style={styles.hookActionBtn} onPress={() => openForm(hook)}>
+                    <Pressable
+                      style={styles.hookActionBtn}
+                      onPress={() => openForm(hook)}
+                      testID={`hooks-list-item-edit-button-${hook.id}`}
+                    >
                       <Text style={styles.hookActionBtnText}>EDIT</Text>
                     </Pressable>
                     <Pressable
                       style={[styles.hookActionBtn, styles.hookActionBtnDanger]}
                       onPress={() => handleDelete(hook.id)}
+                      testID={`hooks-list-item-delete-button-${hook.id}`}
                     >
                       <Text style={[styles.hookActionBtnText, { color: Color.error }]}>DELETE</Text>
                     </Pressable>
@@ -296,6 +308,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                   key={a.id}
                   style={[styles.pill, agentId === a.id && styles.pillActive]}
                   onPress={() => setAgentId(a.id)}
+                  testID={`hooks-form-agent-pill-${a.id}`}
                 >
                   <Text style={[styles.pillText, agentId === a.id && styles.pillTextActive]}>{a.id}</Text>
                 </Pressable>
@@ -309,6 +322,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                   key={t}
                   style={[styles.pill, trigger === t && styles.pillActive]}
                   onPress={() => setTrigger(t)}
+                  testID={`hooks-form-trigger-pill-${t}`}
                 >
                   <Text style={[styles.pillText, trigger === t && styles.pillTextActive]}>{t.toUpperCase()}</Text>
                 </Pressable>
@@ -322,6 +336,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                   key={ht}
                   style={[styles.pill, hookType === ht && styles.pillActive]}
                   onPress={() => setHookType(ht)}
+                  testID={`hooks-form-hook-type-pill-${ht}`}
                 >
                   <Text style={[styles.pillText, hookType === ht && styles.pillTextActive]}>{ht.toUpperCase()}</Text>
                 </Pressable>
@@ -338,6 +353,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                   value={command}
                   onChangeText={setCommand}
                   autoCapitalize="none"
+                  testID="hooks-form-command-input"
                 />
               </View>
             ) : (
@@ -350,6 +366,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                   value={url}
                   onChangeText={setUrl}
                   autoCapitalize="none"
+                  testID="hooks-form-webhook-url-input"
                 />
                 <Text style={styles.formLabel}>Headers JSON</Text>
                 <TextInput
@@ -359,6 +376,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                   value={headersJson}
                   onChangeText={setHeadersJson}
                   autoCapitalize="none"
+                  testID="hooks-form-webhook-headers-input"
                 />
               </View>
             )}
@@ -371,6 +389,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
               value={timeoutSec}
               onChangeText={setTimeoutSec}
               keyboardType="numeric"
+              testID="hooks-form-timeout-input"
             />
 
             <View style={styles.formToggleRow}>
@@ -378,13 +397,14 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
               <Pressable
                 style={[styles.toggleSwitch, abortOnFail && styles.toggleSwitchOn]}
                 onPress={() => setAbortOnFail(!abortOnFail)}
+                testID="hooks-form-abort-on-fail-switch"
               >
                 <View style={[styles.toggleSwitchKnob, abortOnFail && styles.toggleSwitchKnobOn]} />
               </Pressable>
             </View>
 
             <View style={styles.formActions}>
-              <Pressable style={styles.formSaveBtn} onPress={handleSave}>
+              <Pressable style={styles.formSaveBtn} onPress={handleSave} testID="hooks-form-save-button">
                 <Text style={styles.formSaveText}>{editId ? "Save" : "Create"}</Text>
               </Pressable>
               <Pressable
@@ -394,6 +414,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                   setEditId(null);
                   setError(null);
                 }}
+                testID="hooks-form-cancel-button"
               >
                 <Text style={styles.formCancelText}>Cancel</Text>
               </Pressable>

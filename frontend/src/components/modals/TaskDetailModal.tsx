@@ -23,7 +23,7 @@ export default function TaskDetailModal({ data, onClose }: TaskDetailModalProps)
       </View>
 
       <View style={styles.footer}>
-        <Pressable style={styles.closeBtn} onPress={onClose}>
+        <Pressable style={styles.closeBtn} onPress={onClose} testID="task-detail-close-button">
           <Text style={styles.closeBtnText}>CLOSE</Text>
         </Pressable>
       </View>

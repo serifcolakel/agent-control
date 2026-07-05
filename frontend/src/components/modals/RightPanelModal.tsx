@@ -60,6 +60,7 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
                 onClose();
                 openModal(ModalType.AgentDossier, { id: a.id });
               }}
+              testID={`right-panel-agent-card-${a.id}`}
             >
               <View style={styles.deskBadge}>
                 <Text style={styles.deskBadgeText}>D{idx + 1}</Text>

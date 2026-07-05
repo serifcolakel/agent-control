@@ -108,6 +108,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
             autoCorrect={false}
+            testID="create-agent-id-input"
           />
         </View>
 
@@ -119,6 +120,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
             onChangeText={setRole}
             placeholder="e.g. Developer Agent"
             placeholderTextColor="#4A5568"
+            testID="create-agent-role-input"
           />
         </View>
 
@@ -131,6 +133,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
               onChangeText={setEmoji}
               placeholder="🤖"
               placeholderTextColor="#4A5568"
+              testID="create-agent-emoji-input"
             />
           </View>
           <View style={[styles.field, { flex: 2 }]}>
@@ -142,6 +145,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
               placeholder={Color.accent}
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
+              testID="create-agent-color-input"
             />
           </View>
         </View>
@@ -154,6 +158,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
                 key={p}
                 style={[styles.pickerOption, provider === p && styles.pickerOptionActive]}
                 onPress={() => setProvider(p)}
+                testID={`create-agent-provider-option-${p}`}
               >
                 <Text style={[styles.pickerText, provider === p && styles.pickerTextActive]}>{p}</Text>
               </Pressable>
@@ -171,6 +176,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
             autoCorrect={false}
+            testID="create-agent-model-input"
           />
         </View>
 
@@ -184,6 +190,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
             autoCorrect={false}
+            testID="create-agent-working-dir-input"
           />
         </View>
 
@@ -195,6 +202,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
                 key={ts}
                 style={[styles.pickerOption, taskSource === ts && styles.pickerOptionActive]}
                 onPress={() => setTaskSource(ts)}
+                testID={`create-agent-task-source-option-${ts}`}
               >
                 <Text style={[styles.pickerText, taskSource === ts && styles.pickerTextActive]}>
                   {ts.toUpperCase()}
@@ -221,12 +229,17 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
               autoCorrect={false}
+              testID="create-agent-task-path-input"
             />
           </View>
         )}
 
         {/* Collapsible Advanced section */}
-        <Pressable style={styles.advancedToggle} onPress={() => setShowAdvanced((v) => !v)}>
+        <Pressable
+          style={styles.advancedToggle}
+          onPress={() => setShowAdvanced((v) => !v)}
+          testID="create-agent-advanced-toggle-button"
+        >
           <Text style={styles.advancedToggleText}>
             {showAdvanced ? "▼ Hide Advanced Settings" : "▶ Show Advanced Settings"}
           </Text>
@@ -243,6 +256,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
                 placeholder="e.g. /usr/local/bin/opencode"
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
+                testID="create-agent-cli-binary-input"
               />
             </View>
 
@@ -254,6 +268,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
                     key={tool}
                     style={[styles.pickerOption, cliTool === tool && styles.pickerOptionActive]}
                     onPress={() => setCliTool(tool)}
+                    testID={`create-agent-cli-tool-option-${tool}`}
                   >
                     <Text style={[styles.pickerText, cliTool === tool && styles.pickerTextActive]}>{tool}</Text>
                   </Pressable>
@@ -270,6 +285,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
                 placeholder='cat "{prompt_file}" | ...'
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
+                testID="create-agent-cli-command-input"
               />
             </View>
 
@@ -281,6 +297,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
                     key={mode}
                     style={[styles.pickerOption, launchdMode === mode && styles.pickerOptionActive]}
                     onPress={() => setLaunchdMode(mode)}
+                    testID={`create-agent-launchd-mode-option-${mode}`}
                   >
                     <Text style={[styles.pickerText, launchdMode === mode && styles.pickerTextActive]}>{mode}</Text>
                   </Pressable>
@@ -297,6 +314,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
                 placeholder="e.g. */5 * * * *"
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
+                testID="create-agent-cron-expression-input"
               />
             </View>
 
@@ -308,6 +326,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
               <Pressable
                 style={[styles.toggle, runWithoutTasks && styles.toggleOn]}
                 onPress={() => setRunWithoutTasks((v) => !v)}
+                testID="create-agent-run-without-tasks-switch"
               >
                 <View style={[styles.toggleKnob, runWithoutTasks && styles.toggleKnobOn]} />
               </Pressable>
@@ -321,6 +340,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
           style={({ pressed }) => [styles.submitBtn, pressed && { opacity: 0.85 }, saving && { opacity: 0.8 }]}
           onPress={handleCreate}
           disabled={saving}
+          testID="create-agent-submit-button"
         >
           {saving ? <ActivityIndicator color={Color.bg} /> : <Text style={styles.submitText}>Create Agent</Text>}
         </Pressable>

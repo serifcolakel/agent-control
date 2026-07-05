@@ -7,7 +7,7 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Spacing } from "@/constants/theme";
 
-export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
+export function Collapsible({ children, title, testID }: PropsWithChildren & { title: string; testID?: string }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -15,6 +15,7 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
       <Pressable
         style={({ pressed }) => [styles.heading, pressed && styles.pressedHeading]}
         onPress={() => setIsOpen((value) => !value)}
+        testID={testID}
       >
         <ThemedView style={styles.button}>
           <SymbolView

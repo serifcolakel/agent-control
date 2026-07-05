@@ -154,6 +154,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             onChangeText={setRole}
             placeholder="e.g. Developer Agent"
             placeholderTextColor="#4A5568"
+            testID="edit-agent-role-input"
           />
         </View>
 
@@ -166,6 +167,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
               onChangeText={setEmoji}
               placeholder="🤖"
               placeholderTextColor="#4A5568"
+              testID="edit-agent-emoji-input"
             />
           </View>
           <View style={[styles.field, { flex: 2 }]}>
@@ -177,6 +179,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
               placeholder={Color.accent}
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
+              testID="edit-agent-color-input"
             />
           </View>
         </View>
@@ -189,6 +192,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
                 key={p}
                 style={[styles.pickerOption, provider === p && styles.pickerOptionActive]}
                 onPress={() => setProvider(p)}
+                testID={`edit-agent-provider-option-${p}`}
               >
                 <Text style={[styles.pickerText, provider === p && styles.pickerTextActive]}>{p}</Text>
               </Pressable>
@@ -206,6 +210,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
             autoCorrect={false}
+            testID="edit-agent-model-input"
           />
         </View>
 
@@ -219,6 +224,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
             autoCorrect={false}
+            testID="edit-agent-working-dir-input"
           />
         </View>
 
@@ -230,6 +236,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
                 key={ts}
                 style={[styles.pickerOption, taskSource === ts && styles.pickerOptionActive]}
                 onPress={() => setTaskSource(ts)}
+                testID={`edit-agent-task-source-option-${ts}`}
               >
                 <Text style={[styles.pickerText, taskSource === ts && styles.pickerTextActive]}>
                   {ts.toUpperCase()}
@@ -256,12 +263,17 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
               autoCorrect={false}
+              testID="edit-agent-task-path-input"
             />
           </View>
         )}
 
         {/* Collapsible Advanced section */}
-        <Pressable style={styles.advancedToggle} onPress={() => setShowAdvanced((v) => !v)}>
+        <Pressable
+          style={styles.advancedToggle}
+          onPress={() => setShowAdvanced((v) => !v)}
+          testID="edit-agent-advanced-toggle-button"
+        >
           <Text style={styles.advancedToggleText}>
             {showAdvanced ? "▼ Hide Advanced Settings" : "▶ Show Advanced Settings"}
           </Text>
@@ -278,6 +290,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
                 placeholder="e.g. /usr/local/bin/opencode"
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
+                testID="edit-agent-cli-binary-input"
               />
             </View>
 
@@ -289,6 +302,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
                     key={tool}
                     style={[styles.pickerOption, cliTool === tool && styles.pickerOptionActive]}
                     onPress={() => setCliTool(tool)}
+                    testID={`edit-agent-cli-tool-option-${tool}`}
                   >
                     <Text style={[styles.pickerText, cliTool === tool && styles.pickerTextActive]}>{tool}</Text>
                   </Pressable>
@@ -305,6 +319,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
                 placeholder='cat "{prompt_file}" | ...'
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
+                testID="edit-agent-cli-command-input"
               />
             </View>
 
@@ -316,6 +331,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
                     key={mode}
                     style={[styles.pickerOption, launchdMode === mode && styles.pickerOptionActive]}
                     onPress={() => setLaunchdMode(mode)}
+                    testID={`edit-agent-launchd-mode-option-${mode}`}
                   >
                     <Text style={[styles.pickerText, launchdMode === mode && styles.pickerTextActive]}>{mode}</Text>
                   </Pressable>
@@ -332,6 +348,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
                 placeholder="e.g. */5 * * * *"
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
+                testID="edit-agent-cron-expression-input"
               />
             </View>
 
@@ -343,6 +360,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
               <Pressable
                 style={[styles.toggle, runWithoutTasks && styles.toggleOn]}
                 onPress={() => setRunWithoutTasks((v) => !v)}
+                testID="edit-agent-run-without-tasks-switch"
               >
                 <View style={[styles.toggleKnob, runWithoutTasks && styles.toggleKnobOn]} />
               </Pressable>
@@ -357,6 +375,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.85 }, saving && { opacity: 0.8 }]}
             onPress={handleSave}
             disabled={saving}
+            testID="edit-agent-save-button"
           >
             {saving ? <ActivityIndicator color={Color.bg} /> : <Text style={styles.saveText}>Save Details</Text>}
           </Pressable>
@@ -364,6 +383,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.85 }, saving && { opacity: 0.8 }]}
             onPress={handleDelete}
             disabled={saving}
+            testID="edit-agent-delete-button"
           >
             <Text style={styles.deleteText}>Delete Agent</Text>
           </Pressable>

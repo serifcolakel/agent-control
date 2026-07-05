@@ -24,6 +24,7 @@ interface ModalProps {
   tooltipText?: string;
   overlay?: ReactNode;
   scrollable?: boolean;
+  testID?: string;
 }
 
 export default function Modal({
@@ -36,6 +37,7 @@ export default function Modal({
   tooltipText,
   overlay,
   scrollable = true,
+  testID,
 }: ModalProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -57,7 +59,7 @@ export default function Modal({
 
   return (
     <RNModal visible={visible} transparent animationType={isDesktop ? "fade" : "slide"} onRequestClose={onClose}>
-      <View style={[styles.overlay, isDesktop && styles.overlayDesktop]}>
+      <View style={[styles.overlay, isDesktop && styles.overlayDesktop]} testID={testID}>
         <View
           style={[
             styles.sheet,
@@ -67,6 +69,7 @@ export default function Modal({
             !isDesktop && { paddingBottom: Math.max(safeBottom, 16), flexShrink: 1 },
             !isDesktop && !scrollable && { flex: 1 },
           ]}
+          testID={testID ? `${testID}-sheet` : undefined}
         >
           {showHeader && <View style={styles.neonTop} />}
 
@@ -76,7 +79,12 @@ export default function Modal({
                 <Text style={styles.title}>{title}</Text>
                 {tooltipText && <InfoTip text={tooltipText} />}
               </View>
-              <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
+              <Pressable
+                onPress={onClose}
+                style={styles.closeBtn}
+                hitSlop={8}
+                testID={testID ? `${testID}-close-button` : undefined}
+              >
                 <Text style={styles.closeIcon}>✕</Text>
               </Pressable>
             </View>

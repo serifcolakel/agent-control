@@ -99,7 +99,8 @@ export default function ModalRenderer() {
 
     const size = getModalSize(entry.modal);
     const isLargeOrXLarge = size === "large" || size === "xlarge";
-    const isScrollable = !isLargeOrXLarge && entry.modal !== ModalType.DirBrowser && entry.modal !== ModalType.RuntimeInspector;
+    const isScrollable =
+      !isLargeOrXLarge && entry.modal !== ModalType.DirBrowser && entry.modal !== ModalType.RuntimeInspector;
 
     return (
       <Modal
@@ -109,6 +110,7 @@ export default function ModalRenderer() {
         showHeader={entry.modal !== ModalType.AgentDossier}
         size={size}
         scrollable={isScrollable}
+        testID={`modal-${entry.modal}`}
       >
         <Content data={entry.data || {}} onClose={closeModal} />
       </Modal>
@@ -123,7 +125,8 @@ export default function ModalRenderer() {
 
         const size = getModalSize(entry.modal);
         const isLargeOrXLarge = size === "large" || size === "xlarge";
-        const isScrollable = !isLargeOrXLarge && entry.modal !== ModalType.DirBrowser && entry.modal !== ModalType.RuntimeInspector;
+        const isScrollable =
+          !isLargeOrXLarge && entry.modal !== ModalType.DirBrowser && entry.modal !== ModalType.RuntimeInspector;
 
         return (
           <Modal
@@ -134,6 +137,7 @@ export default function ModalRenderer() {
             showHeader={entry.modal !== ModalType.AgentDossier}
             size={size}
             scrollable={isScrollable}
+            testID={`modal-${entry.modal}`}
           >
             <Content data={entry.data} onClose={closeModal} />
           </Modal>

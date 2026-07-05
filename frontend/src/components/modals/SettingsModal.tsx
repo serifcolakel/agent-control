@@ -298,6 +298,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
               placeholderTextColor="#3A4A5A"
               autoCapitalize="none"
               autoCorrect={false}
+              testID="settings-server-url-input"
             />
             <Text style={[styles.cliFieldLabel, { marginTop: 8 }]}>Secret Authentication Key:</Text>
             <TextInput
@@ -309,6 +310,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
               autoCapitalize="none"
               autoCorrect={false}
               secureTextEntry
+              testID="settings-secret-key-input"
             />
             <Pressable
               style={[
@@ -317,6 +319,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                 { marginTop: 12, alignItems: "center", justifyContent: "center" },
               ]}
               onPress={handleUpdateConnection}
+              testID="settings-update-connection-button"
             >
               <Text style={styles.actionPrimaryText}>⚡ UPDATE CONNECTION</Text>
             </Pressable>
@@ -363,6 +366,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   placeholder="KEY"
                   placeholderTextColor="#3A4A5A"
                   autoCapitalize="characters"
+                  testID={`settings-runtime-key-input-${row.key || row.id}`}
                 />
                 <TextInput
                   style={styles.kvValue}
@@ -370,18 +374,20 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   onChangeText={(v) => updateSettingRow(row.id, "value", v)}
                   placeholder="VALUE"
                   placeholderTextColor="#3A4A5A"
+                  testID={`settings-runtime-value-input-${row.key || row.id}`}
                 />
                 <Pressable
                   style={[styles.kvDel, row.locked && { opacity: 0.5 }]}
                   onPress={() => !row.locked && removeSettingRow(row.id)}
                   disabled={row.locked}
+                  testID={`settings-runtime-delete-button-${row.key || row.id}`}
                 >
                   <Text style={styles.kvDelText}>{row.locked ? "LOCK" : "DEL"}</Text>
                 </Pressable>
               </View>
             ))}
           </ScrollView>
-          <Pressable style={styles.addBtn} onPress={addSettingRow}>
+          <Pressable style={styles.addBtn} onPress={addSettingRow} testID="settings-add-setting-button">
             <Text style={styles.addBtnIcon}>+</Text>
             <Text style={styles.addBtnText}>ADD SETTING</Text>
           </Pressable>
@@ -402,6 +408,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   placeholder="KEY"
                   placeholderTextColor="#3A4A5A"
                   autoCapitalize="characters"
+                  testID={`settings-secrets-key-input-${row.key || row.id}`}
                 />
                 <TextInput
                   style={styles.kvValue}
@@ -409,18 +416,20 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   onChangeText={(v) => updateSecretRow(row.id, "value", v)}
                   placeholder="VALUE"
                   placeholderTextColor="#3A4A5A"
+                  testID={`settings-secrets-value-input-${row.key || row.id}`}
                 />
                 <Pressable
                   style={[styles.kvDel, row.locked && { opacity: 0.5 }]}
                   onPress={() => !row.locked && removeSecretRow(row.id)}
                   disabled={row.locked}
+                  testID={`settings-secrets-delete-button-${row.key || row.id}`}
                 >
                   <Text style={styles.kvDelText}>{row.locked ? "LOCK" : "DEL"}</Text>
                 </Pressable>
               </View>
             ))}
           </ScrollView>
-          <Pressable style={styles.addBtn} onPress={addSecretRow}>
+          <Pressable style={styles.addBtn} onPress={addSecretRow} testID="settings-add-secret-button">
             <Text style={styles.addBtnIcon}>+</Text>
             <Text style={styles.addBtnText}>ADD SECRET</Text>
           </Pressable>
@@ -438,6 +447,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   onChangeText={(v) => updateCliToolCommand(tool.id, "defaultCommand", v)}
                   placeholder="cat {prompt_file} | ..."
                   placeholderTextColor="#3A4A5A"
+                  testID={`settings-cli-tool-default-command-input-${tool.id}`}
                 />
                 <Text style={styles.cliFieldLabel}>Models Command:</Text>
                 <TextInput
@@ -446,6 +456,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   onChangeText={(v) => updateCliToolCommand(tool.id, "modelsCommand", v)}
                   placeholder="e.g. claude models"
                   placeholderTextColor="#3A4A5A"
+                  testID={`settings-cli-tool-models-command-input-${tool.id}`}
                 />
               </View>
             ))}
@@ -456,17 +467,30 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
             <Text style={[styles.statusText, statusMsg.ok ? styles.statusOk : styles.statusErr]}>{statusMsg.text}</Text>
           )}
           <View style={styles.actions}>
-            <Pressable style={[styles.actionBtn, styles.actionSecondary]} onPress={loadAll}>
+            <Pressable
+              style={[styles.actionBtn, styles.actionSecondary]}
+              onPress={loadAll}
+              testID="settings-load-button"
+            >
               <Text style={styles.actionBtnText}>LOAD</Text>
             </Pressable>
-            <Pressable style={[styles.actionBtn, styles.actionPrimary]} onPress={handleSave} disabled={saving}>
+            <Pressable
+              style={[styles.actionBtn, styles.actionPrimary]}
+              onPress={handleSave}
+              disabled={saving}
+              testID="settings-save-button"
+            >
               {saving ? (
                 <ActivityIndicator size="small" color={Color.bg} />
               ) : (
                 <Text style={styles.actionPrimaryText}>SAVE</Text>
               )}
             </Pressable>
-            <Pressable style={[styles.actionBtn, styles.actionGhost]} onPress={handleTestNotify}>
+            <Pressable
+              style={[styles.actionBtn, styles.actionGhost]}
+              onPress={handleTestNotify}
+              testID="settings-test-notify-button"
+            >
               <Text style={styles.actionGhostText}>TEST NOTIFY</Text>
             </Pressable>
           </View>
@@ -479,10 +503,18 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
             <InfoBadge size={10} />
           </View>
           <View style={styles.actions}>
-            <Pressable style={[styles.actionBtn, styles.actionGhost]} onPress={handleOpenInspector}>
+            <Pressable
+              style={[styles.actionBtn, styles.actionGhost]}
+              onPress={handleOpenInspector}
+              testID="settings-open-inspector-button"
+            >
               <Text style={styles.actionGhostText}>OPEN INSPECTOR</Text>
             </Pressable>
-            <Pressable style={[styles.actionBtn, styles.actionSecondary]} onPress={loadAll}>
+            <Pressable
+              style={[styles.actionBtn, styles.actionSecondary]}
+              onPress={loadAll}
+              testID="settings-refresh-inspector-button"
+            >
               <Text style={styles.actionBtnText}>REFRESH</Text>
             </Pressable>
           </View>

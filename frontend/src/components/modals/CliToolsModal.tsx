@@ -93,6 +93,7 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
                     style={({ pressed }) => [styles.installBtn, pressed && { opacity: 0.8 }]}
                     onPress={() => handleInstall(tool.id)}
                     disabled={installingTool !== null}
+                    testID={`cli-tools-install-button-${tool.id}`}
                   >
                     <Text style={styles.installBtnText}>Install</Text>
                   </Pressable>

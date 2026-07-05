@@ -24,7 +24,7 @@ export async function setLocale(name: string): Promise<void> {
 
   try {
     const mod = await loader();
-    currentLocale = mod.default ?? mod;
+    currentLocale = (mod.default ?? mod) as DeepRecord;
     currentLocaleName = name;
   } catch (e) {
     console.error(`[i18n] failed to load "${name}":`, e);

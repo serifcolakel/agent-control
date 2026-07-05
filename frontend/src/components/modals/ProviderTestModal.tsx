@@ -55,12 +55,12 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
         stderr?: string;
       };
       const elapsedSec = ((Date.now() - start) / 1000).toFixed(1);
-      setElapsed(parseFloat(elapsedSec));
+      setElapsed(Number.parseFloat(elapsedSec));
       if (res.error) {
         setResult({
           ok: false,
           exit_code: res.exit_code ?? null,
-          elapsed_s: res.elapsed_s ?? parseFloat(elapsedSec),
+          elapsed_s: res.elapsed_s ?? Number.parseFloat(elapsedSec),
           command: res.command || "",
           stdout: res.stdout || "",
           stderr: res.stderr || res.error || "",
@@ -68,9 +68,9 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
         });
       } else {
         setResult({
-          ok: res.ok,
+          ok: !!res.ok,
           exit_code: res.exit_code ?? null,
-          elapsed_s: res.elapsed_s ?? parseFloat(elapsedSec),
+          elapsed_s: res.elapsed_s ?? Number.parseFloat(elapsedSec),
           command: res.command || "",
           stdout: res.stdout || "",
           stderr: res.stderr || "",
@@ -169,10 +169,15 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
       </View>
 
       <View style={styles.footer}>
-        <Pressable style={styles.closeBtn} onPress={onClose}>
+        <Pressable style={styles.closeBtn} onPress={onClose} testID="provider-test-close-button">
           <Text style={styles.closeBtnText}>CLOSE</Text>
         </Pressable>
-        <Pressable style={[styles.runBtn, running && styles.runBtnDisabled]} onPress={runTest} disabled={running}>
+        <Pressable
+          style={[styles.runBtn, running && styles.runBtnDisabled]}
+          onPress={runTest}
+          disabled={running}
+          testID="provider-test-run-again-button"
+        >
           {running ? (
             <ActivityIndicator size="small" color={Color.bg} />
           ) : (

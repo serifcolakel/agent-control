@@ -12,7 +12,7 @@ export default function AppTabs() {
       <TabSlot style={{ height: "100%" }} />
       <TabList asChild>
         <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
+          <TabTrigger name="home" href="/" asChild testID="tab-button-home">
             <TabButton>Home</TabButton>
           </TabTrigger>
         </CustomTabList>
@@ -42,7 +42,7 @@ export function CustomTabList(props: TabListProps) {
         {props.children}
 
         <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
+          <Pressable style={styles.externalPressable} testID="tab-button-docs">
             <ThemedText type="link">Docs</ThemedText>
             <SymbolView tintColor="#E8EEFC" name={{ ios: "arrow.up.right.square", web: "link" }} size={12} />
           </Pressable>

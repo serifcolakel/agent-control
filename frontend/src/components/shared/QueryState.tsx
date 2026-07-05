@@ -1,13 +1,5 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  Platform,
-} from "react-native";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { Color, FontFamily, Spacing } from "@/constants/theme";
 import { font } from "@/constants/typography";
@@ -114,7 +106,7 @@ export default function QueryState({
   /* ── Loading ──────────────────────────────────────────────── */
   if (isLoading) {
     return (
-      <View style={s.center}>
+      <View style={s.center} testID="query-state-loading">
         <ActivityIndicator size="large" color={Color.accent} />
         <Text style={s.loadingText}>Loading data…</Text>
       </View>
@@ -125,7 +117,7 @@ export default function QueryState({
   if (error) {
     const msg = typeof error === "string" ? error : error.message || "Unknown error";
     return (
-      <View style={s.outer}>
+      <View style={s.outer} testID="query-state-error">
         {/* Top accent scan‑line */}
         <ScanLine color="#FF716C" />
 
@@ -145,8 +137,7 @@ export default function QueryState({
             </View>
 
             <Text style={s.desc}>
-              Control plane handshake with daemon timed out. The local agent
-              process may not be running.
+              Control plane handshake with daemon timed out. The local agent process may not be running.
             </Text>
 
             {/* Diagnostic grid */}
@@ -162,6 +153,7 @@ export default function QueryState({
                 style={[s.actionBtn, retrying && { opacity: 0.45 }]}
                 onPress={handleRetry}
                 disabled={retrying}
+                testID="query-state-retry-button"
               >
                 {retrying ? (
                   <View style={s.actionInner}>
@@ -185,7 +177,7 @@ export default function QueryState({
   /* ── Empty ────────────────────────────────────────────────── */
   if (isEmpty) {
     return (
-      <View style={s.outer}>
+      <View style={s.outer} testID="query-state-empty">
         <ScanLine color="#81ECFF" />
         <View style={s.hud}>
           <View style={s.gutter}>
@@ -331,7 +323,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 113, 108, 0.5)",
     backgroundColor: "rgba(255, 113, 108, 0.08)",
-    ...(Platform.OS === "web" ? ({ cursor: "pointer" }) : {}),
+    ...(Platform.OS === "web" ? { cursor: "pointer" } : {}),
   },
   actionInner: {
     flexDirection: "row",

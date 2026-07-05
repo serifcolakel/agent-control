@@ -210,7 +210,11 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
           ) : (
             <>
               <Text style={styles.fieldLabel}>or select from GitHub</Text>
-              <Pressable style={styles.repoDropdownBtn} onPress={() => setShowRepoDropdown(!showRepoDropdown)}>
+              <Pressable
+                style={styles.repoDropdownBtn}
+                onPress={() => setShowRepoDropdown(!showRepoDropdown)}
+                testID="git-projects-repo-dropdown-toggle-button"
+              >
                 <Text style={[styles.repoDropdownText, !repo && { color: Color.textMuted }]} numberOfLines={1}>
                   {repo || "Select a repository..."}
                 </Text>
@@ -228,6 +232,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
                           setShowRepoDropdown(false);
                           handleRepoUrlChange(r.clone_url);
                         }}
+                        testID={`git-projects-repo-dropdown-item-${r.full_name}`}
                       >
                         <Text style={styles.repoDropdownItemName} numberOfLines={1}>
                           {r.full_name}
@@ -252,6 +257,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
         onChangeText={handleRepoUrlChange}
         autoCapitalize="none"
         autoCorrect={false}
+        testID="git-projects-repo-url-input"
       />
 
       <Text style={styles.fieldLabel}>Branch</Text>
@@ -263,6 +269,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
         onChangeText={setBranch}
         autoCapitalize="none"
         autoCorrect={false}
+        testID="git-projects-branch-input"
       />
 
       <Text style={styles.fieldLabel}>Target Directory</Text>
@@ -275,6 +282,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
           onChangeText={setPath}
           autoCapitalize="none"
           autoCorrect={false}
+          testID="git-projects-target-directory-input"
         />
         <Pressable
           style={styles.browseBtn}
@@ -285,12 +293,18 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
               onSelect: (p: string) => setPath(p),
             })
           }
+          testID="git-projects-target-directory-browse-button"
         >
           <Text style={styles.browseBtnText}>BROWSE</Text>
         </Pressable>
       </View>
 
-      <Pressable style={[styles.cloneBtn, cloning && { opacity: 0.7 }]} onPress={handleClone} disabled={cloning}>
+      <Pressable
+        style={[styles.cloneBtn, cloning && { opacity: 0.7 }]}
+        onPress={handleClone}
+        disabled={cloning}
+        testID="git-projects-clone-button"
+      >
         {cloning ? (
           <ActivityIndicator size="small" color={Color.bg} />
         ) : (
@@ -378,12 +392,14 @@ function ProjectList({
               ]}
               onPress={() => onSync(project)}
               disabled={syncingPath === project.path}
+              testID={`git-projects-sync-button-${project.name}`}
             >
               <Text style={styles.syncBtnText}>{syncingPath === project.path ? "Syncing..." : "SYNC"}</Text>
             </Pressable>
             <Pressable
               style={({ pressed }) => [styles.actionBtn, styles.deleteBtn, pressed && { opacity: 0.8 }]}
               onPress={() => onDelete(project)}
+              testID={`git-projects-delete-button-${project.name}`}
             >
               <Text style={styles.deleteBtnText}>DELETE</Text>
             </Pressable>

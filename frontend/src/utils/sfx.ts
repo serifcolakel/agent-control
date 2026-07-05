@@ -1,4 +1,4 @@
-import { type AudioPlayer, createAudioPlayer, setIsAudioActiveAsync, setAudioModeAsync } from "expo-audio";
+import { type AudioPlayer, createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync } from "expo-audio";
 
 let _enabled = true;
 let _audioReady = false;

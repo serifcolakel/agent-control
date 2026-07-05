@@ -202,7 +202,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
     const item = promptLibrary[idx];
     if (!item) return;
     setSelectedLibIdx(idx);
-    setPromptText(item.content || "");
+    setPromptText(item.prompt || "");
     setPromptPath(item.path || item.name || "");
   };
 
@@ -294,6 +294,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
             previewHtml={previewHtml}
             previewLoading={previewLoading}
             error={error}
+            isMobile={!isDesktop}
           />
 
           <View style={{ width: 300 }}>
@@ -308,6 +309,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
               setImproveInstruction={setImproveInstruction}
               improving={improving}
               showDropdown={showDropdown}
+              isMobile={!isDesktop}
               setShowDropdown={setShowDropdown}
               onSelectSuggestion={selectSuggestion}
               onInsert={handleInsertSuggestion}
@@ -382,13 +384,14 @@ export default function PromptEditorModal({ data, onClose }: Props) {
 
       {/* Footer */}
       <View style={styles.footer}>
-        <Pressable style={styles.closeBtn} onPress={onClose} disabled={saving}>
+        <Pressable style={styles.closeBtn} onPress={onClose} disabled={saving} testID="prompt-editor-close-button">
           <Text style={styles.closeBtnText}>CLOSE</Text>
         </Pressable>
         <Pressable
           style={[styles.applyBtn, saving && { opacity: 0.8 }, saved && styles.applyBtnSaved]}
           onPress={handleApply}
           disabled={saving || (!selectedAgent && !data.onSave)}
+          testID="prompt-editor-apply-button"
         >
           {saving ? (
             <ActivityIndicator size="small" color={Color.bg} />
@@ -428,6 +431,7 @@ function AgentLibraryList({
             key={agent.id}
             style={[styles.listItem, styles.listItemAgent, isSel && styles.listItemActive]}
             onPress={() => onSelectAgent(agent.id)}
+            testID={`prompt-editor-agent-list-item-${agent.id}`}
           >
             <View style={styles.listItemRow}>
               <LightningIcon size={10} color={isSel ? Color.accent : Color.textSecondary} />
@@ -449,6 +453,7 @@ function AgentLibraryList({
                 key={item.path || idx}
                 style={[styles.listItem, styles.listItemFile, isSel && styles.listItemActive]}
                 onPress={() => onSelectLibrary(idx)}
+                testID={`prompt-editor-system-prompt-list-item-${item.name || idx}`}
               >
                 <View style={styles.listItemRow}>
                   <DocumentIcon size={10} color={isSel ? Color.accent : Color.textMuted} />
@@ -537,7 +542,7 @@ function EditorColumn({
                     ?.split("\n")
                     .slice(0, 20)
                     .map((line: string, i: number) => (
-                      <Text key={i} style={styles.varLine}>
+                      <Text key={`${i}-${line}`} style={styles.varLine}>
                         {line}
                       </Text>
                     )) || <Text style={styles.noVarText}>No {"{{variables}}"} detected.</Text>}
@@ -613,7 +618,7 @@ function SuggestionsColumn({
             <View style={styles.dropdown}>
               {suggestions.map((s, i: number) => (
                 <Pressable
-                  key={i}
+                  key={`${s.name}-${i}`}
                   style={[styles.dropdownItem, i === selectedSuggIdx && styles.dropdownItemActive]}
                   onPress={() => onSelectSuggestion(i)}
                 >
@@ -703,7 +708,7 @@ function SuggestionsColumn({
               <ScrollView style={{ maxHeight: 140 }} nestedScrollEnabled>
                 {suggestions.map((s, i: number) => (
                   <Pressable
-                    key={i}
+                    key={`${s.name}-${i}`}
                     style={[styles.dropdownItem, i === selectedSuggIdx && styles.dropdownItemActive]}
                     onPress={() => onSelectSuggestion(i)}
                   >

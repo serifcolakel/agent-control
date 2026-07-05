@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import type { ImageStyle } from "react-native";
 import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import {
   ChevronLeftIcon,
@@ -59,12 +58,14 @@ export default function Header() {
     onPress: () => void,
     variant: "ghost" | "secondary" = "ghost",
     tip = false,
+    testID?: string,
   ) => {
     const isGhost = variant === "ghost";
     return (
       <Pressable
         style={[styles.inlineBtn, isGhost ? styles.inlineBtnGhost : styles.inlineBtnSecondary]}
         onPress={onPress}
+        testID={testID}
       >
         <View style={styles.inlineBtnIcon}>{icon}</View>
         <Text style={[styles.inlineBtnText, { color: isGhost ? Color.accent : Color.textTertiary }]}>{label}</Text>
@@ -120,7 +121,7 @@ export default function Header() {
         <View style={[styles.actionsRow, !isDesktop && { gap: 4 }]}>
           {/* Language toggle */}
           {isDesktop && (
-            <Pressable style={styles.langBtn} onPress={toggleLanguage}>
+            <Pressable style={styles.langBtn} onPress={toggleLanguage} testID="header-language-toggle-button">
               <GlobeIcon size={10} color={Color.textTertiary} />
               <Text style={styles.langText}>{lang.toUpperCase()}</Text>
             </Pressable>
@@ -135,6 +136,7 @@ export default function Header() {
                 () => handleMenuSelect(ModalType.ControlPlane),
                 "ghost",
                 true,
+                "header-control-plane-button",
               )}
               {inlineButton(
                 <GearIcon size={10} color={Color.accent} />,
@@ -142,6 +144,7 @@ export default function Header() {
                 () => handleMenuSelect(ModalType.Settings),
                 "ghost",
                 true,
+                "header-configure-button",
               )}
               {inlineButton(
                 <EditIcon size={10} color={Color.accent} />,
@@ -149,6 +152,7 @@ export default function Header() {
                 () => handleMenuSelect(ModalType.PromptEditor),
                 "ghost",
                 true,
+                "header-prompt-editor-button",
               )}
               {inlineButton(
                 <GitProjectsIcon size={10} color={Color.accent} />,
@@ -156,18 +160,23 @@ export default function Header() {
                 () => handleMenuSelect(ModalType.GitProjects),
                 "ghost",
                 true,
+                "header-git-projects-button",
               )}
               {inlineButton(
                 <LightningIcon size={10} color={Color.textTertiary} />,
                 "Hooks",
                 () => handleMenuSelect(ModalType.Hooks),
                 "secondary",
+                false,
+                "header-hooks-button",
               )}
               {inlineButton(
                 <ResetIcon size={10} color={Color.textTertiary} />,
                 t("header.reset"),
                 handleResetDashboard,
                 "secondary",
+                false,
+                "header-reset-button",
               )}
               {inlineButton(
                 <ChevronLeftIcon size={10} color={Color.textTertiary} />,
@@ -177,6 +186,7 @@ export default function Header() {
                 },
                 "secondary",
                 false,
+                "header-left-panel-button",
               )}
               {inlineButton(
                 <ChevronRightIcon size={10} color={Color.textTertiary} />,
@@ -186,6 +196,7 @@ export default function Header() {
                 },
                 "secondary",
                 false,
+                "header-right-panel-button",
               )}
             </View>
           )}
@@ -200,55 +211,65 @@ export default function Header() {
                   Platform.OS !== "web" && { paddingHorizontal: 10, paddingVertical: 10 },
                 ]}
                 onPress={() => setDropdownOpen((v) => !v)}
+                testID="header-console-menu-button"
               >
                 <HamburgerIcon size={Platform.OS !== "web" ? 14 : 10} color={Color.textTertiary} />
-                {Platform.OS === "web" && (
-                  <Text style={styles.menuBtnText}>{t("header.consoleMenu")} ▾</Text>
-                )}
+                {Platform.OS === "web" && <Text style={styles.menuBtnText}>{t("header.consoleMenu")} ▾</Text>}
               </Pressable>
               {dropdownOpen && (
                 <>
-                  <Pressable style={styles.dropdownBackdrop} onPress={() => setDropdownOpen(false)} />
+                  <Pressable
+                    style={styles.dropdownBackdrop}
+                    onPress={() => setDropdownOpen(false)}
+                    testID="header-console-menu-backdrop"
+                  />
                   <View style={styles.dropdown}>
                     <DropdownItem
                       icon={<PlusIcon size={10} />}
                       label={t("header.controlPlane")}
                       onPress={() => handleMenuSelect(ModalType.ControlPlane)}
                       tip
+                      testID="header-dropdown-control-plane-button"
                     />
                     <DropdownItem
                       icon={<GearIcon size={10} />}
                       label={t("header.configure")}
                       onPress={() => handleMenuSelect(ModalType.Settings)}
                       tip
+                      testID="header-dropdown-configure-button"
                     />
                     <DropdownItem
                       icon={<EditIcon size={10} />}
                       label={t("header.promptEditor")}
                       onPress={() => handleMenuSelect(ModalType.PromptEditor)}
                       tip
+                      testID="header-dropdown-prompt-editor-button"
                     />
                     <DropdownItem
                       icon={<GitProjectsIcon size={10} />}
                       label={t("header.gitProjects")}
                       onPress={() => handleMenuSelect(ModalType.GitProjects)}
                       tip
+                      testID="header-dropdown-git-projects-button"
                     />
                     <DropdownItem
                       icon={<LightningIcon size={10} />}
                       label="⚡ Hooks"
                       onPress={() => handleMenuSelect(ModalType.Hooks)}
+                      testID="header-dropdown-hooks-button"
                     />
                     <DropdownItem
                       icon={<GlobeIcon size={10} color={Color.accent} />}
                       label={lang === "en" ? "TÜRKÇE'YE GEÇ" : "SWITCH TO ENGLISH"}
                       onPress={toggleLanguage}
+                      testID="header-dropdown-language-button"
                     />
                     <View style={styles.dropdownDivider} />
                     <DropdownItem
                       icon={<ResetIcon size={10} />}
                       label={t("header.reset")}
                       onPress={handleResetDashboard}
+                      testID="header-dropdown-reset-button"
                     />
                     <View style={styles.dropdownDivider} />
                     <DropdownItem
@@ -258,6 +279,7 @@ export default function Header() {
                         setDropdownOpen(false);
                         openModal(ModalType.LeftPanel);
                       }}
+                      testID="header-dropdown-left-panel-button"
                     />
                     <DropdownItem
                       icon={<ChevronRightIcon size={10} />}
@@ -266,6 +288,7 @@ export default function Header() {
                         setDropdownOpen(false);
                         openModal(ModalType.RightPanel);
                       }}
+                      testID="header-dropdown-right-panel-button"
                     />
                   </View>
                 </>
@@ -297,6 +320,7 @@ function DropdownItem({
   danger = false,
   active = false,
   tip = false,
+  testID,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -304,6 +328,7 @@ function DropdownItem({
   danger?: boolean;
   active?: boolean;
   tip?: boolean;
+  testID?: string;
 }) {
   return (
     <Pressable
@@ -313,6 +338,7 @@ function DropdownItem({
         active && styles.dropdownItemActive,
       ]}
       onPress={onPress}
+      testID={testID}
     >
       <View style={styles.dropdownIcon}>{icon}</View>
       <Text style={[styles.dropdownText, danger && styles.dropdownTextDanger, active && styles.dropdownTextActive]}>
