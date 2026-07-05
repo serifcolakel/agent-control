@@ -163,7 +163,17 @@ func (a *AgentConfig) RunnerPath() string {
 		return filepath.Join(projectRoot, raw)
 	}
 	ensurePaths()
-	return filepath.Join(projectRoot, "core", "cmd", "runner")
+	// Return path to the compiled runner binary, not source directory
+	bin := filepath.Join(projectRoot, "agent-ctrl")
+	if _, err := os.Stat(bin); err == nil {
+		return bin
+	}
+	// Fallback: check bin/darwin/agent-runner (Makefile build output)
+	alt := filepath.Join(projectRoot, "core", "bin", "darwin", "agent-runner")
+	if _, err := os.Stat(alt); err == nil {
+		return alt
+	}
+	return bin
 }
 
 // --- launchd helpers ---

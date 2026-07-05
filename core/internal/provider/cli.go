@@ -83,10 +83,9 @@ func (p *CliProviderAdapter) Run(task models.Task, memory models.MemoryContext, 
 	command = strings.ReplaceAll(command, "{model_arg}", modelArgValue)
 	command = strings.ReplaceAll(command, "{model}", modelValue)
 	if modelValue == "" {
-		re := regexp.MustCompile(`(^|\s)--model\s+\S+`)
-		command = re.ReplaceAllString(command, " ")
-		re = regexp.MustCompile(`(^|\s)-m\s+\S+`)
-		command = re.ReplaceAllString(command, " ")
+		// Remove dangling -m / --model flags (don't eat the next word)
+		command = regexp.MustCompile(`(^|\s)--model\s+`).ReplaceAllString(command, "${1}")
+		command = regexp.MustCompile(`(^|\s)-m\s+`).ReplaceAllString(command, "${1}")
 	}
 	command = regexp.MustCompile(`\s{2,}`).ReplaceAllString(strings.TrimSpace(command), " ")
 

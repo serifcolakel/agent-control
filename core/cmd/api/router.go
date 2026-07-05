@@ -568,11 +568,22 @@ func (rt *Router) handleResolveCliPath(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	info := provider.ToolInfoFor(tool)
+	// Return the tool's default command template so the frontend doesn't
+	// hardcode tool-specific flags (opencode uses "run", codex uses "exec", etc.)
+	var defaultCmd string
+	tools, _ := config.GetCliTools()
+	for _, t := range tools {
+		if t.ID == tool {
+			defaultCmd = t.DefaultCmd
+			break
+		}
+	}
 	rt.sendJSON(w, map[string]any{
 		"tool":        tool,
 		"found":       info.Installed,
 		"binary":      info.BinaryPath,
 		"install_cmd": info.InstallCommand,
+		"command":     defaultCmd,
 	})
 }
 
