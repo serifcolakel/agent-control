@@ -153,7 +153,7 @@ func (a *AgentConfig) RunnerPath() string {
 		return filepath.Join(projectRoot, raw)
 	}
 	ensurePaths()
-	return filepath.Join(projectRoot, "runner.py")
+	return filepath.Join(projectRoot, "core", "cmd", "runner")
 }
 
 // --- launchd helpers ---

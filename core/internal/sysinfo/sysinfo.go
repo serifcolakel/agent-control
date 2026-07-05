@@ -254,7 +254,7 @@ func collectPSInfo(info SystemInfo, serviceFilter, projectRoot string) SystemInf
 		return info
 	}
 
-	relatedMarkers := []string{"agent-ctrl", "office.py", "runner.py", "com.agentctrl."}
+	relatedMarkers := []string{"agent-ctrl", "agent-runner", "agent-office", "com.agentctrl."}
 	cliTools := []string{"codex", "opencode", "claude", "gemini", "copilot"}
 	projectHint := strings.ToLower(projectRoot)
 
@@ -371,7 +371,7 @@ func collectTasklistInfo(info SystemInfo, serviceFilter, projectRoot string) Sys
 		memMB := memKB / 1024
 
 		cmdLow := strings.ToLower(name)
-		relatedMarkers := []string{"agent-ctrl", "office.py", "runner.py", "com.agentctrl.", "codex", "opencode", "claude", "gemini", "copilot"}
+		relatedMarkers := []string{"agent-ctrl", "agent-runner", "agent-office", "com.agentctrl.", "codex", "opencode", "claude", "gemini", "copilot"}
 		isRelated := false
 		for _, m := range relatedMarkers {
 			if strings.Contains(cmdLow, m) {
