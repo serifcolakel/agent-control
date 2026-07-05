@@ -127,7 +127,7 @@ core/internal/memory/memory.go     → AgentMemory, runs/handoffs/cooldowns/even
 core/internal/controlplane/controlplane.go → Agent CRUD, settings, secrets, hooks
 ```
 
-### [ ] Faz 3: Provider + Tracker
+### [x] Faz 3: Provider + Tracker
 ```
 core/internal/provider/base.go     → ProviderAdapter interface
 core/internal/provider/cli.go      → CliProvider (subprocess, process group kill)
