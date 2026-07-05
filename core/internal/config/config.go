@@ -313,8 +313,8 @@ func LoadRegistry(registryPath string) ([]*AgentConfig, error) {
 	}
 
 	var doc struct {
-		Shared map[string]any     `json:"shared"`
-		Agents []json.RawMessage  `json:"agents"`
+		Shared map[string]any    `json:"shared"`
+		Agents []json.RawMessage `json:"agents"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return nil, fmt.Errorf("parse registry %s: %w", path, err)
@@ -413,33 +413,33 @@ func parseAgentJSON(raw json.RawMessage, idx int, shared map[string]any) (*Agent
 	}
 
 	cfg := &AgentConfig{
-		ID:   agentID,
-		Role: nonEmpty(a.Role, agentID),
-		Emoji: nonEmpty(a.Emoji, "🤖"),
-		Color: nonEmpty(a.Color, "#6366f1"),
-		Enabled:              boolPtrVal(a.Enabled, true),
-		AgentType:            nonEmpty(a.AgentType, "analyst"),
-		Provider:             nonEmpty(a.Provider, "claude"),
-		Model:                nonEmpty(a.Model, "haiku"),
-		TimeoutSeconds:       intPtrVal(a.TimeoutSeconds, 900),
-		MaxTasksPerCycle:     intPtrVal(a.MaxTasksPerCycle, 1),
+		ID:                    agentID,
+		Role:                  nonEmpty(a.Role, agentID),
+		Emoji:                 nonEmpty(a.Emoji, "🤖"),
+		Color:                 nonEmpty(a.Color, "#6366f1"),
+		Enabled:               boolPtrVal(a.Enabled, true),
+		AgentType:             nonEmpty(a.AgentType, "analyst"),
+		Provider:              nonEmpty(a.Provider, "claude"),
+		Model:                 nonEmpty(a.Model, "haiku"),
+		TimeoutSeconds:        intPtrVal(a.TimeoutSeconds, 900),
+		MaxTasksPerCycle:      intPtrVal(a.MaxTasksPerCycle, 1),
 		CooldownMinutesOnFail: intPtrVal(a.CooldownMinutesOnFail, 20),
-		Skills:               a.Skills,
-		TaskSource:           a.TaskSource,
-		States:               a.States,
-		Runtime:              a.Runtime,
-		Rooms:                rooms,
-		Instruction:          a.Instruction,
-		LinearAPIKey:         os.Getenv("LINEAR_API_KEY"),
-		LinearTeamName:       os.Getenv("LINEAR_TEAM_NAME"),
-		TelegramBotToken:     os.Getenv("TELEGRAM_BOT_TOKEN"),
-		TelegramChatID:       os.Getenv("TELEGRAM_CHAT_ID"),
-		TargetRepoDir:        nonEmpty(os.Getenv("TARGET_REPO_DIR"), "."),
-		AgentSkipPermissions: boolVal(os.Getenv("AGENT_SKIP_PERMISSIONS"), true),
-		StartIntervalSeconds: intPtrVal(a.StartIntervalSeconds, 0),
-		Launchd:              a.Launchd,
-		CliBinaryPath:        a.CliBinaryPath,
-		GitConfig:            a.GitConfig,
+		Skills:                a.Skills,
+		TaskSource:            a.TaskSource,
+		States:                a.States,
+		Runtime:               a.Runtime,
+		Rooms:                 rooms,
+		Instruction:           a.Instruction,
+		LinearAPIKey:          os.Getenv("LINEAR_API_KEY"),
+		LinearTeamName:        os.Getenv("LINEAR_TEAM_NAME"),
+		TelegramBotToken:      os.Getenv("TELEGRAM_BOT_TOKEN"),
+		TelegramChatID:        os.Getenv("TELEGRAM_CHAT_ID"),
+		TargetRepoDir:         nonEmpty(os.Getenv("TARGET_REPO_DIR"), "."),
+		AgentSkipPermissions:  boolVal(os.Getenv("AGENT_SKIP_PERMISSIONS"), true),
+		StartIntervalSeconds:  intPtrVal(a.StartIntervalSeconds, 0),
+		Launchd:               a.Launchd,
+		CliBinaryPath:         a.CliBinaryPath,
+		GitConfig:             a.GitConfig,
 	}
 
 	// Merge shared runtime keys (agent-level wins)

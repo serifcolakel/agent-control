@@ -201,12 +201,12 @@ func getSchtasksServices(filter string) []map[string]any {
 
 // SystemInfo holds system monitoring data.
 type SystemInfo struct {
-	Processes     []map[string]any `json:"processes"`
-	OpenCodeActive bool            `json:"opencode_active"`
-	CPUPct        float64          `json:"cpu_pct"`
-	RAMPct        float64          `json:"ram_pct"`
+	Processes      []map[string]any `json:"processes"`
+	OpenCodeActive bool             `json:"opencode_active"`
+	CPUPct         float64          `json:"cpu_pct"`
+	RAMPct         float64          `json:"ram_pct"`
 	NativeServices []map[string]any `json:"native_services"`
-	Error         string           `json:"error,omitempty"`
+	Error          string           `json:"error,omitempty"`
 }
 
 // GetSystemInfo gathers Agent Control related process info for monitoring.

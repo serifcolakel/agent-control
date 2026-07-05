@@ -18,17 +18,17 @@ import (
 
 // Orchestrator coordinates the task lifecycle: fetch, process, finalize.
 type Orchestrator struct {
-	AgentID                string
-	AgentConfig            map[string]any
-	Tracker                tracker.TrackerAdapter
-	Provider               provider.ProviderAdapter
-	Memory                 *memory.MemoryStore
-	MaxTasksPerCycle       int
-	CooldownMinutesOnFail  int
-	TargetRepoDir          string
-	PromptManager          *strategies.PromptManager
-	HookRunner             *hooks.HookRunner
-	notificationFn         func(string) // sendTelegramMessage equivalent
+	AgentID               string
+	AgentConfig           map[string]any
+	Tracker               tracker.TrackerAdapter
+	Provider              provider.ProviderAdapter
+	Memory                *memory.MemoryStore
+	MaxTasksPerCycle      int
+	CooldownMinutesOnFail int
+	TargetRepoDir         string
+	PromptManager         *strategies.PromptManager
+	HookRunner            *hooks.HookRunner
+	notificationFn        func(string) // sendTelegramMessage equivalent
 }
 
 // OrchestratorOption is a functional option for the orchestrator.

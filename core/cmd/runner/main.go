@@ -107,8 +107,6 @@ func uninstallAgent(cfg *config.AgentConfig) {
 	slog.Info("uninstalled", "agent", cfg.ID)
 }
 
-
-
 // ---------------------------------------------------------------------------
 // env setup
 // ---------------------------------------------------------------------------
@@ -431,10 +429,10 @@ func executePreflightCheck(cfg *config.AgentConfig, mem *memory.MemoryStore) boo
 // ---------------------------------------------------------------------------
 
 type runnerComponents struct {
-	lock   *lockfile.LockFile
-	mem    *memory.MemoryStore
-	orch   *orchestrator.Orchestrator
-	hookR  *hooks.HookRunner
+	lock  *lockfile.LockFile
+	mem   *memory.MemoryStore
+	orch  *orchestrator.Orchestrator
+	hookR *hooks.HookRunner
 }
 
 func buildComponents(cfg *config.AgentConfig) *runnerComponents {

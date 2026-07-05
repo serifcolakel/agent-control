@@ -14,12 +14,12 @@ import (
 
 // AgentState represents the computed state of an agent for the dashboard.
 type AgentState struct {
-	Status   string   `json:"status"`
-	Room     string   `json:"room"`
-	Task     string   `json:"task"`
-	TaskID   *string  `json:"task_id"`
-	History  []string `json:"history"`
-	Logs     []string `json:"logs"`
+	Status  string   `json:"status"`
+	Room    string   `json:"room"`
+	Task    string   `json:"task"`
+	TaskID  *string  `json:"task_id"`
+	History []string `json:"history"`
+	Logs    []string `json:"logs"`
 }
 
 func defaultState() AgentState {

@@ -406,13 +406,13 @@ func (ms *MemoryStore) GetRecentRuns(limit int) ([]map[string]string, error) {
 			continue
 		}
 		out = append(out, map[string]string{
-			"agent_id":         agentID,
-			"task_identifier":  tident,
-			"provider":         provider,
-			"status":           status,
-			"summary":          summary,
-			"started_at":       startedAt,
-			"finished_at":      finishedAt,
+			"agent_id":        agentID,
+			"task_identifier": tident,
+			"provider":        provider,
+			"status":          status,
+			"summary":         summary,
+			"started_at":      startedAt,
+			"finished_at":     finishedAt,
 		})
 	}
 	return out, nil
@@ -441,7 +441,7 @@ func (ms *MemoryStore) GetMetrics() (map[string]any, error) {
 	}
 
 	m := map[string]any{
-		"total":        total,
+		"total":         total,
 		"success_count": successCount,
 		"failed_count":  failedCount,
 	}

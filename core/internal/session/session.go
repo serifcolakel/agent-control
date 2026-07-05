@@ -21,19 +21,19 @@ type SessionFile struct {
 	Model      string         `json:"model"`
 	StartedAt  float64        `json:"startedAt"`
 	UpdatedAt  float64        `json:"updatedAt"`
-	Status     string         `json:"status"`      // idle | running | cooldown | error
+	Status     string         `json:"status"` // idle | running | cooldown | error
 	CycleCount int            `json:"cycleCount"`
 	Extra      map[string]any `json:"extra,omitempty"`
 }
 
 // SessionManager provides atomic per-agent session files (acts as lock + live state).
 type SessionManager struct {
-	agentID    string
+	agentID     string
 	sessionsDir string
-	path       string
-	fd         *os.File
-	session    *SessionFile
-	mu         sync.Mutex
+	path        string
+	fd          *os.File
+	session     *SessionFile
+	mu          sync.Mutex
 }
 
 func NewSessionManager(agentID, sessionsDir string) *SessionManager {

@@ -12,11 +12,11 @@ import (
 
 // LocalTrackerAdapter manages task files on disk in todo/in-progress/done/blocked directories.
 type LocalTrackerAdapter struct {
-	TasksDir string
-	States   map[string]any
-	todoDir string
-	inProgDir string
-	doneDir  string
+	TasksDir   string
+	States     map[string]any
+	todoDir    string
+	inProgDir  string
+	doneDir    string
 	blockedDir string
 }
 

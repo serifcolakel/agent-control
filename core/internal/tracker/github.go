@@ -13,11 +13,11 @@ import (
 
 // GitHubTrackerAdapter fetches and updates GitHub issues as tasks.
 type GitHubTrackerAdapter struct {
-	Repo   string
-	Token  string
-	States map[string]any
+	Repo    string
+	Token   string
+	States  map[string]any
 	apiBase string
-	client *http.Client
+	client  *http.Client
 	headers map[string]string
 }
 
@@ -130,14 +130,14 @@ func (t *GitHubTrackerAdapter) FetchReadyTasks(limit int) ([]models.Task, error)
 		}
 
 		tasks = append(tasks, models.Task{
-			ID:         fmt.Sprintf("%d", number),
-			Identifier: fmt.Sprintf("%s#%d", t.Repo, number),
-			Title:      title,
+			ID:          fmt.Sprintf("%d", number),
+			Identifier:  fmt.Sprintf("%s#%d", t.Repo, number),
+			Title:       title,
 			Description: body,
-			Priority:   number,
-			StateName:  "open",
-			URL:        htmlURL,
-			Labels:     labels,
+			Priority:    number,
+			StateName:   "open",
+			URL:         htmlURL,
+			Labels:      labels,
 			Metadata: map[string]any{
 				"number":  number,
 				"node_id": nodeID,

@@ -455,5 +455,3 @@ func (m *AgentManager) actionClearRuntime(a *office.DashboardAgent) map[string]a
 	result, _ := clearAgentRuntimeDir(a.ID, m.projectRoot)
 	return result
 }
-
-

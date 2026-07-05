@@ -12,11 +12,11 @@ import (
 var limits = []struct {
 	lo, hi int
 }{
-	{0, 59},  // minute
-	{0, 23},  // hour
-	{1, 31},  // day-of-month
-	{1, 12},  // month
-	{0, 7},   // day-of-week
+	{0, 59}, // minute
+	{0, 23}, // hour
+	{1, 31}, // day-of-month
+	{1, 12}, // month
+	{0, 7},  // day-of-week
 }
 
 var fieldNames = []string{"minute", "hour", "day-of-month", "month", "day-of-week"}

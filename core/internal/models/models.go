@@ -17,7 +17,7 @@ type Task struct {
 
 // ProviderResult holds the outcome of a provider (CLI agent) execution.
 type ProviderResult struct {
-	Status    string         `json:"status"`    // success, failure, error, timeout
+	Status    string         `json:"status"` // success, failure, error, timeout
 	Summary   string         `json:"summary"`
 	RawOutput string         `json:"raw_output"`
 	RunMeta   map[string]any `json:"run_meta"`
@@ -69,8 +69,8 @@ const (
 type Hook struct {
 	ID          string `json:"id"`
 	AgentID     string `json:"agent_id"`
-	Trigger     string `json:"trigger"`     // pre, post, error, watch
-	HookType    string `json:"hook_type"`   // command, webhook
+	Trigger     string `json:"trigger"`   // pre, post, error, watch
+	HookType    string `json:"hook_type"` // command, webhook
 	Command     string `json:"command"`
 	URL         string `json:"url"`
 	HeadersJSON string `json:"headers_json"`
