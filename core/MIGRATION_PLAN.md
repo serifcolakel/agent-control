@@ -139,7 +139,7 @@ core/internal/tracker/local.go     → LocalTracker (dosya bazlı todo/done)
 core/internal/tracker/github.go    → GitHubTracker (Issues API)
 ```
 
-### [ ] Faz 4: İş Mantığı
+### [x] Faz 4: İş Mantığı
 ```
 core/internal/orchestrator/orchestrator.go → ProcessCycle, RunOnce, handleTask
 core/internal/strategies/strategies.go     → PromptManager, build_prompt
