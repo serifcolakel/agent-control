@@ -246,11 +246,7 @@ func expandPath(raw string) string {
 			return filepath.Join(home, raw[2:])
 		}
 	}
-	abs, err := filepath.Abs(raw)
-	if err != nil {
-		return raw
-	}
-	return abs
+	return raw
 }
 
 func resolvePath(raw string) string {
