@@ -1,0 +1,39 @@
+# Air hot-reload config for Agent Control API Server
+# https://github.com/air-verse/air
+#
+# Usage:
+#   cd core && air
+#
+# The API starts on port 8080 by default. To use a different port:
+#   cd core && air -- --port 8081
+
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/agent-api ./cmd/api"
+  bin = "tmp/agent-api"
+  full_bin = ""
+  include_ext = ["go", "tpl", "tmpl", "html"]
+  exclude_dir = ["tmp", "bin", "data", "node_modules"]
+  exclude_regex = [".*_test.go"]
+  exclude_unchanged = true
+  follow_symlink = false
+  delay = 200  # ms
+  stop_on_error = false
+  log = "build-errors.log"
+  send_interrupt = true
+  kill_delay = 500  # ms
+
+[log]
+  main_only = false
+  time = true
+
+[color]
+  main = "magenta"
+  watcher = "cyan"
+  build = "yellow"
+  runner = "green"
+
+[misc]
+  clean_on_exit = true
