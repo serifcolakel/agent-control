@@ -22,16 +22,18 @@ import (
 
 // AgentManager manages agent lifecycle (start/stop/restart/install/uninstall).
 type AgentManager struct {
-	configPath  string
-	projectRoot string
-	mu          sync.Mutex
-	agents      []office.DashboardAgent
+	configPath      string
+	projectRoot     string
+	mu              sync.Mutex
+	agents          []office.DashboardAgent
+	activeProcesses map[string]*exec.Cmd
 }
 
 func NewAgentManager(configPath, projectRoot string) *AgentManager {
 	m := &AgentManager{
-		configPath:  configPath,
-		projectRoot: projectRoot,
+		configPath:      configPath,
+		projectRoot:     projectRoot,
+		activeProcesses: make(map[string]*exec.Cmd),
 	}
 	m.ReloadConfig()
 	return m
@@ -50,6 +52,14 @@ func (m *AgentManager) labelRunningMap() map[string]bool {
 		name, _ := s["name"].(string)
 		pid, _ := s["pid"].(string)
 		running[name] = pid != "" && pid != "-"
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for label, cmd := range m.activeProcesses {
+		if cmd != nil && cmd.Process != nil {
+			running[label] = true
+		}
 	}
 	return running
 }
@@ -311,7 +321,41 @@ func (m *AgentManager) PerformAction(agentID, action string, payload map[string]
 	}
 }
 
+func useBuiltinRunner(cfg *config.AgentConfig) bool {
+	if os.Getenv("AGENT_USE_BUILTIN_RUNNER") == "true" || os.Getenv("DAEMONLESS_MODE") == "true" {
+		return true
+	}
+	if _, err := os.Stat("/.dockerenv"); err == nil {
+		return true
+	}
+	if runtime.GOOS == "linux" {
+		cmd := exec.Command("systemctl", "--user", "status")
+		if err := cmd.Run(); err != nil {
+			return true
+		}
+	} else if runtime.GOOS == "darwin" {
+		cmd := exec.Command("launchctl", "print", "gui")
+		if err := cmd.Run(); err != nil {
+			return true
+		}
+	} else if runtime.GOOS != "windows" {
+		return true
+	}
+	return false
+}
+
 func (m *AgentManager) actionStop(a *office.DashboardAgent) map[string]any {
+	m.mu.Lock()
+	cmd, isBuiltin := m.activeProcesses[a.Label]
+	if isBuiltin {
+		delete(m.activeProcesses, a.Label)
+	}
+	m.mu.Unlock()
+
+	if isBuiltin && cmd != nil {
+		terminateProcessGroup(cmd)
+	}
+
 	cfg, err := config.LoadAgentConfig(a.ID, m.configPath)
 	if err == nil {
 		servicemanager.Bootout(cfg.LaunchdLabel())
@@ -326,13 +370,57 @@ func (m *AgentManager) actionStart(a *office.DashboardAgent) map[string]any {
 	if a.LockPath != "" {
 		os.Remove(a.LockPath)
 	}
-	if a.PlistPath != "" {
-		cfg, err := config.LoadAgentConfig(a.ID, m.configPath)
-		if err == nil {
-			content := servicemanager.RenderPlist(cfg)
-			servicemanager.WritePlist(cfg.PlistPath(), content)
-			servicemanager.Bootstrap(cfg.PlistPath(), cfg.LaunchdLabel())
+
+	cfg, err := config.LoadAgentConfig(a.ID, m.configPath)
+	if err != nil {
+		return map[string]any{"error": err.Error()}
+	}
+
+	if useBuiltinRunner(cfg) {
+		runnerPath := cfg.RunnerPath()
+		cmd := exec.Command(runnerPath, "--agent", cfg.ID)
+		cmd.Dir = m.projectRoot
+
+		logPath := cfg.LogPath()
+		os.MkdirAll(filepath.Dir(logPath), 0755)
+		logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+		if err != nil {
+			slog.Error("failed to open log file for background agent", "agent", cfg.ID, "path", logPath, "error", err)
+			return map[string]any{"error": err.Error()}
 		}
+		cmd.Stdout = logFile
+		cmd.Stderr = logFile
+
+		if err := cmd.Start(); err != nil {
+			logFile.Close()
+			slog.Error("failed to start built-in background runner", "agent", cfg.ID, "error", err)
+			return map[string]any{"error": err.Error()}
+		}
+
+		m.mu.Lock()
+		if m.activeProcesses == nil {
+			m.activeProcesses = make(map[string]*exec.Cmd)
+		}
+		m.activeProcesses[a.Label] = cmd
+		m.mu.Unlock()
+
+		go func(label string, c *exec.Cmd, f *os.File) {
+			defer f.Close()
+			c.Wait()
+			m.mu.Lock()
+			if m.activeProcesses[label] == c {
+				delete(m.activeProcesses, label)
+			}
+			m.mu.Unlock()
+		}(a.Label, cmd, logFile)
+
+		return map[string]any{"ok": true}
+	}
+
+	if a.PlistPath != "" {
+		content := servicemanager.RenderPlist(cfg)
+		servicemanager.WritePlist(cfg.PlistPath(), content)
+		servicemanager.Bootstrap(cfg.PlistPath(), cfg.LaunchdLabel())
 	} else if len(a.Command) > 0 {
 		cmd := exec.Command(a.Command[0], a.Command[1:]...)
 		cmd.Run()
@@ -341,32 +429,9 @@ func (m *AgentManager) actionStart(a *office.DashboardAgent) map[string]any {
 }
 
 func (m *AgentManager) actionRestart(a *office.DashboardAgent) map[string]any {
-	cfg, err := config.LoadAgentConfig(a.ID, m.configPath)
-	if err == nil {
-		servicemanager.Bootout(cfg.LaunchdLabel())
-	}
-	if a.LockPath != "" {
-		os.Remove(a.LockPath)
-	}
-	if a.PlistPath != "" {
-		if err == nil {
-			content := servicemanager.RenderPlist(cfg)
-			servicemanager.WritePlist(cfg.PlistPath(), content)
-			servicemanager.Bootstrap(cfg.PlistPath(), cfg.LaunchdLabel())
-		}
-	} else if len(a.Command) > 0 {
-		cmd := exec.Command(a.Command[0], a.Command[1:]...)
-		if err := cmd.Start(); err == nil {
-			done := make(chan error, 1)
-			go func() { done <- cmd.Wait() }()
-			select {
-			case <-time.After(30 * time.Second):
-				terminateProcessGroup(cmd)
-			case <-done:
-			}
-		}
-	}
-	return map[string]any{"ok": true}
+	m.actionStop(a)
+	time.Sleep(300 * time.Millisecond)
+	return m.actionStart(a)
 }
 
 func (m *AgentManager) actionInstall(a *office.DashboardAgent) map[string]any {

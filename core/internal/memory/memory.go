@@ -88,6 +88,12 @@ func (ms *MemoryStore) migrate() error {
 			return err
 		}
 	}
+	if err := ms.addColumnIfMissing("runs", "session_id", "TEXT"); err != nil {
+		return err
+	}
+	if err := ms.addColumnIfMissing("runs", "run_meta", "TEXT"); err != nil {
+		return err
+	}
 	return ms.addColumnIfMissing("agent_events", "payload_json", "TEXT")
 }
 
@@ -203,11 +209,25 @@ func (ms *MemoryStore) SaveRun(agentID string, task models.Task, provider string
 	ms.mu.Lock()
 	defer ms.mu.Unlock()
 
+	var sessionID string
+	if result.RunMeta != nil {
+		if sid, ok := result.RunMeta["session_id"].(string); ok {
+			sessionID = sid
+		}
+	}
+	var runMetaJSON string
+	if result.RunMeta != nil {
+		if data, err := json.Marshal(result.RunMeta); err == nil {
+			runMetaJSON = string(data)
+		}
+	}
+
 	_, err := ms.db.Exec(
-		`INSERT INTO runs(agent_id, task_id, task_identifier, provider, status, summary, error_text, started_at, finished_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO runs(agent_id, task_id, task_identifier, provider, status, summary, error_text, started_at, finished_at, session_id, run_meta)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		agentID, task.ID, task.Identifier, provider, result.Status, result.Summary, errorText,
 		startedAt.UTC().Format(time.RFC3339), finishedAt.UTC().Format(time.RFC3339),
+		sessionID, runMetaJSON,
 	)
 	if err != nil {
 		return err
@@ -392,7 +412,7 @@ func (ms *MemoryStore) GetRecentRuns(limit int) ([]map[string]string, error) {
 	defer ms.mu.Unlock()
 
 	rows, err := ms.db.Query(
-		`SELECT agent_id, task_identifier, provider, status, summary, started_at, finished_at
+		`SELECT agent_id, task_identifier, provider, status, summary, started_at, finished_at, COALESCE(session_id, ''), COALESCE(run_meta, '')
 		 FROM runs ORDER BY id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
@@ -401,8 +421,8 @@ func (ms *MemoryStore) GetRecentRuns(limit int) ([]map[string]string, error) {
 
 	var out []map[string]string
 	for rows.Next() {
-		var agentID, tident, provider, status, summary, startedAt, finishedAt string
-		if err := rows.Scan(&agentID, &tident, &provider, &status, &summary, &startedAt, &finishedAt); err != nil {
+		var agentID, tident, provider, status, summary, startedAt, finishedAt, sessionID, runMeta string
+		if err := rows.Scan(&agentID, &tident, &provider, &status, &summary, &startedAt, &finishedAt, &sessionID, &runMeta); err != nil {
 			continue
 		}
 		out = append(out, map[string]string{
@@ -413,6 +433,8 @@ func (ms *MemoryStore) GetRecentRuns(limit int) ([]map[string]string, error) {
 			"summary":         summary,
 			"started_at":      startedAt,
 			"finished_at":     finishedAt,
+			"session_id":      sessionID,
+			"run_meta":        runMeta,
 		})
 	}
 	return out, nil

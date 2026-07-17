@@ -1,3 +1,4 @@
+import * as WebBrowser from "expo-web-browser";
 import type { Widget } from "expo-widgets";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DimensionValue, StyleProp, ViewStyle } from "react-native";
@@ -45,7 +46,7 @@ import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import { ModalType } from "@/types";
 import { sfx } from "@/utils/sfx";
-import { getItem } from "@/utils/storage";
+import { deleteItem, getItem, saveItem } from "@/utils/storage";
 import type { AgentStatusProps } from "@/widgets/AgentStatusWidget";
 
 let AgentStatusWidget: Widget<AgentStatusProps, undefined> | null = null;
@@ -154,6 +155,13 @@ export default function Dashboard() {
       } catch (e) {
         console.warn("Failed to parse github_user cookie", e);
       }
+    } else {
+      const stored =  getItem("github_user");
+      if (stored) {
+        try {
+          setGhUser(JSON.parse(stored));
+        } catch {}
+      }
     }
   }, []);
 
@@ -233,12 +241,95 @@ export default function Dashboard() {
     window.addEventListener("mouseup", onUp);
   };
 
+  const base64Decode = (str: string): string => {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const lookup = new Uint8Array(256);
+    for (let i = 0; i < chars.length; i++) {
+      lookup[chars.charCodeAt(i)] = i;
+    }
+    const buffer = str.replace(/=+$/, "");
+    const len = buffer.length;
+    let bytes = "";
+    for (let i = 0; i < len; i += 4) {
+      const chunk = [
+        buffer.charCodeAt(i) || 0,
+        buffer.charCodeAt(i + 1) || 0,
+        buffer.charCodeAt(i + 2) || 0,
+        buffer.charCodeAt(i + 3) || 0,
+      ];
+      const w = lookup[chunk[0]];
+      const x = lookup[chunk[1]];
+      const y = lookup[chunk[2]];
+      const z = lookup[chunk[3]];
+      const val = (w << 18) | (x << 12) | (y << 6) | z;
+      bytes += String.fromCharCode((val >> 16) & 255);
+      if (i + 2 < len) {
+        bytes += String.fromCharCode((val >> 8) & 255);
+      }
+      if (i + 3 < len) {
+        bytes += String.fromCharCode(val & 255);
+      }
+    }
+    try {
+      return decodeURIComponent(escape(bytes));
+    } catch {
+      return bytes;
+    }
+  };
+
+  const handleDeepLink = async (url: string) => {
+    if (!url) return;
+    try {
+      const match = url.match(/user=([^&]+)/);
+      if (match?.[1]) {
+        const userBase64 = decodeURIComponent(match[1]);
+        const rawJson = base64Decode(userBase64);
+        const user = JSON.parse(rawJson);
+        setGhUser(user);
+        saveItem("github_user", JSON.stringify(user));
+      }
+    } catch (e) {
+      console.warn("Failed to parse deep link URL", e);
+    }
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: NOP
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+
+    const handleUrlEvent = (event: { url: string }) => {
+      handleDeepLink(event.url);
+    };
+
+    const sub = Linking.addEventListener("url", handleUrlEvent);
+    Linking.getInitialURL().then((url) => {
+      if (url) {
+        handleDeepLink(url);
+      }
+    });
+
+    return () => {
+      sub.remove();
+    };
+  }, []);
+
   const handleGithubLogin = async () => {
     const storedUrl = await getItem("server_url");
     const base = storedUrl || "http://localhost:8080";
-    const authUrl = `${base.endsWith("/") ? base.slice(0, -1) : base}/auth/github`;
+
     if (Platform.OS === "web") {
+      const authUrl = `${base.endsWith("/") ? base.slice(0, -1) : base}/auth/github`;
       window.location.href = authUrl;
+    } else {
+      const authUrl = `${base.endsWith("/") ? base.slice(0, -1) : base}/auth/github?platform=mobile`;
+      try {
+        const result = await WebBrowser.openAuthSessionAsync(authUrl, "agent-control://auth-callback");
+        if (result.type === "success" && result.url) {
+          handleDeepLink(result.url);
+        }
+      } catch (error) {
+        console.warn("Failed to open auth session", error);
+      }
     }
   };
 
@@ -246,6 +337,10 @@ export default function Dashboard() {
     const storedUrl = await getItem("server_url");
     const base = storedUrl || "http://localhost:8080";
     const logoutUrl = `${base.endsWith("/") ? base.slice(0, -1) : base}/auth/logout`;
+
+    setGhUser(null);
+    deleteItem("github_user");
+
     if (Platform.OS === "web") {
       window.location.href = logoutUrl;
     }

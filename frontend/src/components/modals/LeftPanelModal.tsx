@@ -104,7 +104,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
           />
         </View>
         <View style={{ marginTop: 8 }}>
-          {(sysInfo?.processes || []).slice(0, 4).map((proc, idx) => {
+          {(sysInfo?.processes || []).slice(0, 4).map((proc, _idx) => {
             const cmdLower = (proc.cmd || "").toLowerCase();
             const isOC = cmdLower.includes("opencode") || cmdLower.includes("codex");
             const isSupv =
@@ -142,7 +142,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
           <Text style={styles.sectionLabelTitle}>Native Services</Text>
         </View>
         <View style={{ marginTop: 8 }}>
-          {(sysInfo?.native_services || []).slice(0, 4).map((srv, idx) => {
+          {(sysInfo?.native_services || []).slice(0, 4).map((srv, _idx) => {
             const isActive = srv.pid !== "-";
             return (
               <View key={`${srv.pid}-${srv.name}`} style={styles.procItem}>

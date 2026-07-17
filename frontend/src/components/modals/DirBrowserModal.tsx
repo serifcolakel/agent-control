@@ -48,25 +48,22 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
   const pathRef = useRef(currentPath);
   pathRef.current = currentPath;
 
-  const loadDir = useCallback(
-    async (p: string, pushHistory = false) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await getDirectories(p);
-        if (pushHistory) {
-          setHistory((prev) => [...prev, pathRef.current]);
-        }
-        setDirData(res);
-        setCurrentPath(res.path || p);
-      } catch {
-        setError("Failed to read directory on server.");
-      } finally {
-        setLoading(false);
+  const loadDir = useCallback(async (p: string, pushHistory = false) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await getDirectories(p);
+      if (pushHistory) {
+        setHistory((prev) => [...prev, pathRef.current]);
       }
-    },
-    [],
-  );
+      setDirData(res);
+      setCurrentPath(res.path || p);
+    } catch {
+      setError("Failed to read directory on server.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: NOP
   useEffect(() => {

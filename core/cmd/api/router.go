@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -77,6 +78,11 @@ func (rt *Router) SetupRoutes() http.Handler {
 
 	mux.HandleFunc("/api/agents/", rt.handleAgentByID)
 	mux.HandleFunc("/api/agent/", rt.handleAgentSingular)
+
+	// GitHub OAuth endpoints
+	mux.HandleFunc("/auth/github", rt.handleAuthGithub)
+	mux.HandleFunc("/auth/github/callback", rt.handleAuthGithubCallback)
+	mux.HandleFunc("/auth/logout", rt.handleAuthLogout)
 
 	return corsMiddleware(mux)
 }
@@ -370,7 +376,8 @@ func (rt *Router) handleAgentRuns(w http.ResponseWriter, agentID string) {
 	rows, err := db.Query(`
 		SELECT task_identifier, provider, status, summary, COALESCE(error_text,''),
 		       started_at, finished_at,
-		       ROUND((julianday(finished_at) - julianday(started_at)) * 86400, 1) AS duration_s
+		       ROUND((julianday(finished_at) - julianday(started_at)) * 86400, 1) AS duration_s,
+		       COALESCE(session_id, ''), COALESCE(run_meta, '')
 		FROM runs WHERE agent_id = ?
 		ORDER BY id DESC LIMIT 30`, agentID)
 	if err != nil {
@@ -381,9 +388,13 @@ func (rt *Router) handleAgentRuns(w http.ResponseWriter, agentID string) {
 
 	var items []map[string]any
 	for rows.Next() {
-		var tident, provider, status, summary, errorText, startedAt, finishedAt string
+		var tident, provider, status, summary, errorText, startedAt, finishedAt, sessionID, runMeta string
 		var duration float64
-		if err := rows.Scan(&tident, &provider, &status, &summary, &errorText, &startedAt, &finishedAt, &duration); err == nil {
+		if err := rows.Scan(&tident, &provider, &status, &summary, &errorText, &startedAt, &finishedAt, &duration, &sessionID, &runMeta); err == nil {
+			var parsedMeta map[string]any
+			if runMeta != "" {
+				json.Unmarshal([]byte(runMeta), &parsedMeta)
+			}
 			items = append(items, map[string]any{
 				"task_identifier": tident,
 				"provider":        provider,
@@ -393,6 +404,8 @@ func (rt *Router) handleAgentRuns(w http.ResponseWriter, agentID string) {
 				"started_at":      startedAt,
 				"finished_at":     finishedAt,
 				"duration_s":      duration,
+				"session_id":      sessionID,
+				"run_meta":        parsedMeta,
 			})
 		}
 	}
@@ -987,4 +1000,186 @@ func (rt *Router) handlePrompts(w http.ResponseWriter, r *http.Request) {
 
 func (rt *Router) handleRuntimeInspector(w http.ResponseWriter, r *http.Request) {
 	rt.sendJSON(w, rt.manager.GetRuntimeInspector())
+}
+
+// --- GitHub OAuth Authentication ---
+
+func (rt *Router) getSecret(key string) string {
+	if val := os.Getenv(key); val != "" {
+		return val
+	}
+	if rt.controlPlane != nil {
+		secrets, _ := rt.controlPlane.GetSecrets(true)
+		if items, ok := secrets["items"].(map[string]string); ok {
+			return items[key]
+		}
+	}
+	return ""
+}
+
+func (rt *Router) handleAuthGithub(w http.ResponseWriter, r *http.Request) {
+	clientID := rt.getSecret("GITHUB_CLIENT_ID")
+	if clientID == "" {
+		rt.sendError(w, 500, "GITHUB_CLIENT_ID not configured")
+		return
+	}
+
+	platform := r.URL.Query().Get("platform")
+	if platform == "" {
+		platform = "web"
+	}
+	redirectURI := r.URL.Query().Get("redirect_uri")
+	state := fmt.Sprintf("platform=%s&redirect_uri=%s", platform, redirectURI)
+
+	authURL := fmt.Sprintf("https://github.com/login/oauth/authorize?client_id=%s&scope=read:user,repo&state=%s",
+		clientID, state)
+
+	http.Redirect(w, r, authURL, http.StatusTemporaryRedirect)
+}
+
+func (rt *Router) handleAuthGithubCallback(w http.ResponseWriter, r *http.Request) {
+	code := r.URL.Query().Get("code")
+	state := r.URL.Query().Get("state")
+	if code == "" {
+		rt.sendError(w, 400, "code parameter is missing")
+		return
+	}
+
+	platform := "web"
+	reqRedirectURI := ""
+	if state != "" {
+		parts := strings.Split(state, "&")
+		for _, part := range parts {
+			kv := strings.SplitN(part, "=", 2)
+			if len(kv) == 2 {
+				if kv[0] == "platform" {
+					platform = kv[1]
+				} else if kv[0] == "redirect_uri" {
+					reqRedirectURI = kv[1]
+				}
+			}
+		}
+	}
+
+	clientID := rt.getSecret("GITHUB_CLIENT_ID")
+	clientSecret := rt.getSecret("GITHUB_CLIENT_SECRET")
+	if clientID == "" || clientSecret == "" {
+		rt.sendError(w, 500, "GitHub OAuth credentials not configured")
+		return
+	}
+
+	tokenReqBody, _ := json.Marshal(map[string]string{
+		"client_id":     clientID,
+		"client_secret": clientSecret,
+		"code":          code,
+	})
+
+	req, err := http.NewRequest("POST", "https://github.com/login/oauth/access_token", bytes.NewBuffer(tokenReqBody))
+	if err != nil {
+		rt.sendError(w, 500, err.Error())
+		return
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		rt.sendError(w, 500, "failed to contact GitHub: "+err.Error())
+		return
+	}
+	defer resp.Body.Close()
+
+	var tokenResp struct {
+		AccessToken string `json:"access_token"`
+		Error       string `json:"error"`
+		ErrorDesc   string `json:"error_description"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
+		rt.sendError(w, 500, "failed to decode token response: "+err.Error())
+		return
+	}
+
+	if tokenResp.Error != "" {
+		rt.sendError(w, 400, "GitHub OAuth error: "+tokenResp.ErrorDesc)
+		return
+	}
+
+	userReq, _ := http.NewRequest("GET", "https://api.github.com/user", nil)
+	userReq.Header.Set("Authorization", "Bearer "+tokenResp.AccessToken)
+	userReq.Header.Set("Accept", "application/vnd.github+json")
+
+	userResp, err := client.Do(userReq)
+	if err != nil {
+		rt.sendError(w, 500, "failed to get user details: "+err.Error())
+		return
+	}
+	defer userResp.Body.Close()
+
+	var ghUser map[string]any
+	if err := json.NewDecoder(userResp.Body).Decode(&ghUser); err != nil {
+		rt.sendError(w, 500, "failed to decode user details: "+err.Error())
+		return
+	}
+
+	login, _ := ghUser["login"].(string)
+	if login == "" {
+		rt.sendError(w, 500, "failed to fetch GitHub login username")
+		return
+	}
+
+	name, _ := ghUser["name"].(string)
+	avatar, _ := ghUser["avatar_url"].(string)
+
+	profile := map[string]string{
+		"login":  login,
+		"name":   name,
+		"avatar": avatar,
+		"token":  tokenResp.AccessToken,
+	}
+
+	profileJSON, _ := json.Marshal(profile)
+	b64Profile := base64.StdEncoding.EncodeToString(profileJSON)
+
+	if platform == "mobile" {
+		targetURL := fmt.Sprintf("agent-control://auth-callback?user=%s", b64Profile)
+		http.Redirect(w, r, targetURL, http.StatusTemporaryRedirect)
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:    "github_user",
+		Value:   b64Profile,
+		Path:    "/",
+		Expires: time.Now().Add(30 * 24 * time.Hour),
+		MaxAge:  86400 * 30,
+	})
+
+	frontendURL := reqRedirectURI
+	if frontendURL == "" {
+		frontendURL = "http://localhost:8081"
+		if strings.Contains(r.Host, "localhost:8080") || strings.Contains(r.Host, "127.0.0.1:8080") {
+			frontendURL = "/"
+		}
+	}
+	http.Redirect(w, r, frontendURL, http.StatusTemporaryRedirect)
+}
+
+func (rt *Router) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name:    "github_user",
+		Value:   "",
+		Path:    "/",
+		Expires: time.Unix(0, 0),
+		MaxAge:  -1,
+	})
+
+	redirectURI := r.URL.Query().Get("redirect_uri")
+	if redirectURI == "" {
+		redirectURI = "http://localhost:8081"
+		if strings.Contains(r.Host, "localhost:8080") || strings.Contains(r.Host, "127.0.0.1:8080") {
+			redirectURI = "/"
+		}
+	}
+	http.Redirect(w, r, redirectURI, http.StatusTemporaryRedirect)
 }
