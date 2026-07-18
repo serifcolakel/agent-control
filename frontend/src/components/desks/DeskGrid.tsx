@@ -3,6 +3,7 @@ import type { StyleProp, ViewStyle } from "react-native";
 import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import { ModalType } from "@/types";
@@ -31,12 +32,12 @@ export default function DeskGrid() {
         const isActive = state?.active || false;
         const color = agent.color || Color.accent;
         const rgb = hexToRgb(color);
-        const status = (state?.status || "Offline").toUpperCase();
+        const status = (state?.status || t("deskGrid.offlineFallback")).toUpperCase();
         const showTooltip = hoveredId === agent.id;
 
         const screenLines = isActive
-          ? [`▶ ${agent.id}`, "▸ WORKING", state?.task_id || "SYS_OK"]
-          : [`■ ${agent.id}`, "  STANDBY", "-------"];
+          ? [`▶ ${agent.id}`, t("deskGrid.working"), state?.task_id || t("deskGrid.sysOk")]
+          : [`■ ${agent.id}`, t("deskGrid.standby"), t("deskGrid.separator")];
 
         const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/png?seed=${encodeURIComponent(
           agent.id,
@@ -66,12 +67,12 @@ export default function DeskGrid() {
             {showTooltip && (
               <View style={styles.tooltip}>
                 <Text style={styles.tooltipTag}>
-                  {isActive ? "■ ACTIVE NODE" : "□ STANDBY"} · DESK {idx + 1}
+                  {isActive ? t("deskGrid.activeNode") : t("deskGrid.standbyNode")} · {t("deskGrid.desk", { number: idx + 1 })}
                 </Text>
                 <Text style={styles.tooltipTask} numberOfLines={3}>
-                  {state?.task || "Awaiting directives..."}
+                  {state?.task || t("deskGrid.awaitingDirectives")}
                 </Text>
-                {state?.task_id ? <Text style={styles.tooltipId}>&gt;_ {state.task_id}</Text> : null}
+                {state?.task_id ? <Text style={styles.tooltipId}>{t("deskGrid.promptPrefix")}{state.task_id}</Text> : null}
                 <View style={styles.tooltipStatusRow}>
                   <View
                     style={[
@@ -85,7 +86,7 @@ export default function DeskGrid() {
                   <Text style={[styles.tooltipStatusText, { color: isActive ? color : Color.textSecondary }]}>
                     {status}
                   </Text>
-                  <Text style={styles.tooltipDone}>{(state?.history || []).length} done</Text>
+                  <Text style={styles.tooltipDone}>{t("deskGrid.done", { count: (state?.history || []).length })}</Text>
                 </View>
                 <View style={styles.tooltipArrow} />
               </View>
@@ -165,7 +166,7 @@ export default function DeskGrid() {
             {/* Stats row */}
             <View style={styles.statusRow}>
               <Text style={[styles.statusText, { color: isActive ? color : Color.textSecondary }]}>{status}</Text>
-              <Text style={styles.tasksCount}>{(state?.history || []).length} done</Text>
+              <Text style={styles.tasksCount}>{t("deskGrid.done", { count: (state?.history || []).length })}</Text>
             </View>
           </Pressable>
         );

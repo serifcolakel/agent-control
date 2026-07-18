@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -47,6 +46,7 @@ import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import type { Skill, ToolStatus } from "@/types";
 import { ModalType } from "@/types";
+import InfoBanner from "../shared/InfoBanner";
 
 interface ControlPlaneModalProps {
   data: Record<string, unknown>;
@@ -623,23 +623,11 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           <Text style={styles.label}>CLI Command</Text>
           <Pressable
             onPress={() => {
-              const urls: Record<string, string> = {
-                codex: "https://developers.openai.com/codex/cli/reference",
-                opencode: "https://opencode.ai/docs/cli/",
-                claude: "https://code.claude.com/docs/en/cli-reference",
-                gemini: "https://geminicli.com/docs/reference/commands/",
-                copilot: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
-              };
-              const url = urls[cliTool] || urls.codex;
-              if (Platform.OS === "web") {
-                window.open(url, "_blank");
-              } else {
-                Linking.openURL(url).catch(() => {});
-              }
+              openModal(ModalType.CliDocsHelp, { currentTool: cliTool });
             }}
             testID="control-plane-cli-command-docs-button"
           >
-            <Text style={styles.docsLink}>{cliTool.toUpperCase()} DOCS ↗</Text>
+            <Text style={styles.docsLink}>{cliTool.toUpperCase()} CLI DOCS & EXAMPLES ↗</Text>
           </Pressable>
         </View>
         <View style={styles.inputRow}>
@@ -655,26 +643,6 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
             autoCapitalize="none"
             testID="control-plane-cli-command-input"
           />
-          <Pressable
-            onPress={() => {
-              const urls: Record<string, string> = {
-                codex: "https://developers.openai.com/codex/cli/reference",
-                opencode: "https://opencode.ai/docs/cli/",
-                claude: "https://code.claude.com/docs/en/cli-reference",
-                gemini: "https://geminicli.com/docs/reference/commands/",
-                copilot: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
-              };
-              const url = urls[cliTool] || urls.codex;
-              if (Platform.OS === "web") {
-                window.open(url, "_blank");
-              } else {
-                Linking.openURL(url).catch(() => {});
-              }
-            }}
-            testID="control-plane-model-docs-button"
-          >
-            <Text style={styles.docsLink}>DOCS ↗</Text>
-          </Pressable>
         </View>
         <Text style={styles.mini}>{"{prompt_file}"} is required</Text>
         <FieldError field="cliCommand" />
@@ -1167,8 +1135,9 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
 
   if (isDesktop) {
     return (
-      <View style={{ flex: 1 }}>
-        <View style={styles.ctrlGrid}>
+      <View style={{ flex: 1, padding: 14 }}>
+        <InfoBanner title={t("infoBanners.controlPlane.title")} desc={t("infoBanners.controlPlane.desc")} />
+        <View style={[styles.ctrlGrid, { marginTop: 8 }]}>
           {/* ─── COL 1: Agent List ─── */}
           <View style={styles.col1}>
             <View style={styles.colActions}>
@@ -1239,6 +1208,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
+      <InfoBanner title={t("infoBanners.controlPlane.title")} desc={t("infoBanners.controlPlane.desc")} />
       {/* Sleek Tab Bar */}
       <View style={styles.mobileTabBar}>
         <Pressable
@@ -1368,10 +1338,17 @@ const styles = StyleSheet.create({
     minHeight: 0,
   },
   col1: {
-    flex: 0.32,
+    flex: 0.5,
     padding: 14,
     borderRightWidth: 1,
     borderRightColor: "rgba(255,255,255,0.05)",
+    ...Platform.select({
+      web: {
+        position: "sticky",
+        top: 0,
+        maxHeight: "100%",
+      },
+    }),
   },
   colFull: {
     width: "100%",
@@ -1380,13 +1357,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   col2: {
-    flex: 1,
+    flex: 1.3,
     padding: 14,
     borderRightWidth: 1,
     borderRightColor: "rgba(255, 255, 255, 0.05)",
   },
   col3: {
-    flex: 1,
+    flex: 1.3,
     padding: 14,
   },
   colActions: {
@@ -1562,10 +1539,11 @@ const styles = StyleSheet.create({
     fontSize: font.xs,
     color: Color.textSecondary,
     fontFamily: FontFamily.mono,
+    fontWeight: "600",
   },
   pillTextActive: {
     color: Color.accent,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   rowWithBadge: {
     flexDirection: "row",

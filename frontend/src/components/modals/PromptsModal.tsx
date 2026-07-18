@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { getPrompts } from "@/services/api";
 import type { PromptData } from "@/types";
 
@@ -23,7 +24,7 @@ export default function PromptsModal({ onClose: _onClose }: Props) {
         const data = await getPrompts();
         setPrompts(data || []);
       } catch (_err: unknown) {
-        setError("Failed to load prompt templates");
+        setError(t("prompts.errors.load"));
       } finally {
         setLoading(false);
       }
@@ -51,7 +52,7 @@ export default function PromptsModal({ onClose: _onClose }: Props) {
         style={styles.searchInput}
         value={search}
         onChangeText={setSearch}
-        placeholder="Search prompts..."
+        placeholder={t("prompts.searchPlaceholder")}
         placeholderTextColor={Color.textSecondary}
         autoCapitalize="none"
         autoCorrect={false}
@@ -87,7 +88,7 @@ export default function PromptsModal({ onClose: _onClose }: Props) {
 
         {filtered.length === 0 && (
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No prompts match "{search}"</Text>
+            <Text style={styles.emptyText}>{t("prompts.noPromptsMatch", { search })}</Text>
           </View>
         )}
       </ScrollView>

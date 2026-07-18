@@ -3,6 +3,7 @@ import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, Vie
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { Color, FontFamily, Spacing } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 
 interface QueryStateProps {
   isLoading?: boolean;
@@ -85,7 +86,7 @@ export default function QueryState({
   isLoading,
   error,
   isEmpty,
-  emptyMessage = "No items found",
+  emptyMessage = t("queryState.noItemsFound"),
   onRetry,
   children,
 }: QueryStateProps) {
@@ -108,14 +109,14 @@ export default function QueryState({
     return (
       <View style={s.center} testID="query-state-loading">
         <ActivityIndicator size="large" color={Color.accent} />
-        <Text style={s.loadingText}>Loading data…</Text>
+        <Text style={s.loadingText}>{t("queryState.loading")}</Text>
       </View>
     );
   }
 
   /* ── Error ────────────────────────────────────────────────── */
   if (error) {
-    const msg = typeof error === "string" ? error : error.message || "Unknown error";
+    const msg = typeof error === "string" ? error : error.message || t("queryState.unknownError");
     return (
       <View style={s.outer} testID="query-state-error">
         {/* Top accent scan‑line */}
@@ -133,18 +134,18 @@ export default function QueryState({
             {/* Header row */}
             <View style={s.headerRow}>
               <StatusDot />
-              <Text style={s.headerLabel}>SYSTEM_LINK_OFFLINE</Text>
+              <Text style={s.headerLabel}>{t("queryState.systemLinkOffline")}</Text>
             </View>
 
             <Text style={s.desc}>
-              Control plane handshake with daemon timed out. The local agent process may not be running.
+              {t("queryState.desc")}
             </Text>
 
             {/* Diagnostic grid */}
             <View style={s.diagGrid}>
-              <DiagRow label="ERR" value={msg} accent />
-              <DiagRow label="ADDR" value="127.0.0.1:8080" />
-              <DiagRow label="STATUS" value="CONN_TIMEOUT" accent />
+              <DiagRow label={t("queryState.diagErr")} value={msg} accent />
+              <DiagRow label={t("queryState.diagAddr")} value="127.0.0.1:8080" />
+              <DiagRow label={t("queryState.diagStatus")} value={t("queryState.connTimeout")} accent />
             </View>
 
             {/* Action */}
@@ -158,10 +159,10 @@ export default function QueryState({
                 {retrying ? (
                   <View style={s.actionInner}>
                     <ActivityIndicator size="small" color="#FF716C" />
-                    <Text style={s.actionText}>CONNECTING…</Text>
+                    <Text style={s.actionText}>{t("queryState.connecting")}</Text>
                   </View>
                 ) : (
-                  <Text style={s.actionText}>▸ RE-ESTABLISH LINK</Text>
+                  <Text style={s.actionText}>{t("queryState.reEstablishLink")}</Text>
                 )}
               </Pressable>
             ) : null}
@@ -187,7 +188,7 @@ export default function QueryState({
           <View style={s.body}>
             <View style={s.headerRow}>
               <StatusDot color="#81ECFF" />
-              <Text style={[s.headerLabel, { color: "#81ECFF" }]}>DATA_SET_EMPTY</Text>
+              <Text style={[s.headerLabel, { color: "#81ECFF" }]}>{t("queryState.dataSetEmpty")}</Text>
             </View>
             <Text style={s.desc}>{emptyMessage}</Text>
           </View>

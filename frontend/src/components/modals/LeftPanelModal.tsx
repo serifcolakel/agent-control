@@ -12,6 +12,7 @@ import {
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
 import { useCliInstallStatusQuery, useGitProjectsQuery, useSysInfoQuery } from "@/hooks/useQueries";
+import { t } from "@/i18n";
 import { installCliTool } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -50,11 +51,11 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
       <View style={styles.sidebarSection}>
         <View style={styles.sectionLabel}>
           <ChartBarsIcon size={12} />
-          <Text style={styles.sectionLabelTitle}>System Monitor</Text>
+          <Text style={styles.sectionLabelTitle}>{t("leftPanel.systemMonitor")}</Text>
         </View>
         <View style={{ marginTop: 8 }}>
           <View style={styles.monitorRow}>
-            <Text style={styles.monitorKey}>RAM</Text>
+            <Text style={styles.monitorKey}>{t("leftPanel.ram")}</Text>
             <Text style={styles.monitorValue}>{sysInfo?.ram_pct || 0}%</Text>
           </View>
           <View style={styles.barTrack}>
@@ -70,7 +71,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
           </View>
 
           <View style={[styles.monitorRow, { marginTop: 8 }]}>
-            <Text style={styles.monitorKey}>CPU</Text>
+            <Text style={styles.monitorKey}>{t("leftPanel.cpu")}</Text>
             <Text style={[styles.monitorValue, { color: Color.success }]}>
               {(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%
             </Text>
@@ -93,7 +94,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
       <View style={styles.sidebarSectionAlt}>
         <View style={styles.sectionLabel}>
           <CodeBracketsIcon size={12} />
-          <Text style={styles.sectionLabelTitle}>Agent Processes</Text>
+          <Text style={styles.sectionLabelTitle}>{t("leftPanel.agentProcesses")}</Text>
           <View
             style={[
               styles.ocIndicator,
@@ -111,7 +112,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
               cmdLower.includes("supervisor") || cmdLower.includes("office.py") || cmdLower.includes("main.py");
             const icon = isOC ? "🤖" : isSupv ? "🔧" : "⚙️";
             const bClass = proc.cpu > 5 ? "active" : "idle";
-            const bLabel = proc.cpu > 5 ? "ACTIVE" : "IDLE";
+            const bLabel = proc.cpu > 5 ? t("leftPanel.badgeActive") : t("leftPanel.badgeIdle");
 
             return (
               <View key={`${proc.pid}-${proc.cmd}`} style={styles.procItem}>
@@ -121,8 +122,11 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                     {proc.cmd}
                   </Text>
                   <Text style={styles.procCpu}>
-                    PID:{proc.pid} · CPU:{(Number(proc.cpu) || 0).toFixed(1)}% · MEM:
-                    {(Number(proc.mem) || 0).toFixed(1)}%
+                    {t("leftPanel.pidCpuMem", {
+                      pid: proc.pid,
+                      cpu: (Number(proc.cpu) || 0).toFixed(1),
+                      mem: (Number(proc.mem) || 0).toFixed(1),
+                    })}
                   </Text>
                 </View>
                 <Text style={[styles.procBadge, bClass === "active" ? styles.procBadgeActive : styles.procBadgeIdle]}>
@@ -131,7 +135,9 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
               </View>
             );
           })}
-          {(sysInfo?.processes || []).length === 0 && <Text style={styles.emptyText}>No running processes found</Text>}
+          {(sysInfo?.processes || []).length === 0 && (
+            <Text style={styles.emptyText}>{t("leftPanel.noProcesses")}</Text>
+          )}
         </View>
       </View>
 
@@ -139,7 +145,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
       <View style={styles.sidebarSection}>
         <View style={styles.sectionLabel}>
           <LightningIcon size={12} />
-          <Text style={styles.sectionLabelTitle}>Native Services</Text>
+          <Text style={styles.sectionLabelTitle}>{t("leftPanel.nativeServices")}</Text>
         </View>
         <View style={{ marginTop: 8 }}>
           {(sysInfo?.native_services || []).slice(0, 4).map((srv, _idx) => {
@@ -147,19 +153,23 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
             return (
               <View key={`${srv.pid}-${srv.name}`} style={styles.procItem}>
                 <Text style={[styles.procBadge, isActive ? styles.procBadgeActive : styles.procBadgeIdle]}>
-                  {isActive ? "RUNNING" : "STOPPED"}
+                  {isActive ? t("leftPanel.statusRunning") : t("leftPanel.statusStopped")}
                 </Text>
                 <View style={styles.procInfo}>
                   <Text style={styles.procName} numberOfLines={1}>
                     {srv.name}
                   </Text>
-                  <Text style={styles.procCpu}>{isActive ? `PID: ${srv.pid}` : `Exit Code: ${srv.status}`}</Text>
+                  <Text style={styles.procCpu}>
+                    {isActive
+                      ? t("leftPanel.pidLabel", { pid: srv.pid })
+                      : t("leftPanel.exitCodeLabel", { code: srv.status })}
+                  </Text>
                 </View>
               </View>
             );
           })}
           {(sysInfo?.native_services || []).length === 0 && (
-            <Text style={styles.emptyText}>No Agent Control services found.</Text>
+            <Text style={styles.emptyText}>{t("leftPanel.noServices")}</Text>
           )}
         </View>
       </View>
@@ -168,7 +178,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
       <View style={styles.sidebarSectionAlt}>
         <View style={styles.sectionLabel}>
           <DocumentIcon size={12} />
-          <Text style={styles.sectionLabelTitle}>CLI Tools</Text>
+          <Text style={styles.sectionLabelTitle}>{t("leftPanel.cliTools")}</Text>
           <Pressable
             onPress={() => {
               refetchSysInfo();
@@ -198,7 +208,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                     {isInstalling ? (
                       <ActivityIndicator size="small" color={Color.accent} />
                     ) : (
-                      <Text style={styles.cliInstallBtnText}>INSTALL</Text>
+                      <Text style={styles.cliInstallBtnText}>{t("leftPanel.install")}</Text>
                     )}
                   </Pressable>
                 )}
@@ -212,7 +222,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
       <View style={styles.sidebarSection}>
         <View style={styles.sectionLabel}>
           <ClockIcon size={12} />
-          <Text style={styles.sectionLabelTitle}>Sessions</Text>
+          <Text style={styles.sectionLabelTitle}>{t("leftPanel.sessions")}</Text>
           <Text style={styles.sectionLabelBadge}>({agents.length})</Text>
         </View>
         <View style={{ marginTop: 8 }}>
@@ -236,15 +246,17 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                   {state?.task_id || `${a.id.slice(0, 12)}...`}
                 </Text>
                 <View style={styles.sessionMeta}>
-                  <Text style={styles.sessionMetaText}>{(state?.history || []).length} events</Text>
+                  <Text style={styles.sessionMetaText}>
+                    {t("leftPanel.events", { count: (state?.history || []).length })}
+                  </Text>
                   <Text style={[styles.sessionMetaText, { color: isActive ? Color.success : Color.textSecondary }]}>
-                    {isActive ? "active" : "idle"}
+                    {isActive ? t("leftPanel.sessionActive") : t("leftPanel.sessionIdle")}
                   </Text>
                 </View>
               </Pressable>
             );
           })}
-          {agents.length === 0 && <Text style={styles.emptyText}>No active sessions</Text>}
+          {agents.length === 0 && <Text style={styles.emptyText}>{t("leftPanel.noSessions")}</Text>}
         </View>
       </View>
 
@@ -252,7 +264,7 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
       <View style={styles.sidebarSectionAlt}>
         <View style={styles.sectionLabel}>
           <GitBranchIcon size={12} />
-          <Text style={styles.sectionLabelTitle}>Git Status</Text>
+          <Text style={styles.sectionLabelTitle}>{t("leftPanel.gitStatus")}</Text>
         </View>
         <View style={{ marginTop: 8 }}>
           {gitProjects.map((proj) => (
@@ -262,15 +274,15 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
                 {proj.name}
               </Text>
               <View style={styles.gitStatRow}>
-                <Text style={styles.gitStat}>CHANGED</Text>
-                <Text style={[styles.gitStat, { color: Color.success }]}>synced</Text>
+                <Text style={styles.gitStat}>{t("leftPanel.changed")}</Text>
+                <Text style={[styles.gitStat, { color: Color.success }]}>{t("leftPanel.synced")}</Text>
               </View>
               <Text style={styles.gitPath} numberOfLines={1}>
                 {proj.repo}
               </Text>
             </View>
           ))}
-          {gitProjects.length === 0 && <Text style={styles.emptyText}>No workspaces registered</Text>}
+          {gitProjects.length === 0 && <Text style={styles.emptyText}>{t("leftPanel.noWorkspaces")}</Text>}
         </View>
       </View>
     </ScrollView>

@@ -4,6 +4,8 @@ import Modal from "@/components/shared/Modal";
 import { t } from "@/i18n";
 import { useUiStore } from "@/stores/uiStore";
 import { ModalType } from "@/types";
+import AnalyticsModal from "./AnalyticsModal";
+import CliDocsHelpModal from "./CliDocsHelpModal";
 import CliToolsModal from "./CliToolsModal";
 import ControlPlaneModal from "./ControlPlaneModal";
 import DirBrowserModal from "./DirBrowserModal";
@@ -11,6 +13,7 @@ import GitProjectsModal from "./GitProjectsModal";
 import HooksModal from "./HooksModal";
 import LeftPanelModal from "./LeftPanelModal";
 import LogsModal from "./LogsModal";
+import PipelinesModal from "./PipelinesModal";
 import PromptEditorModal from "./PromptEditorModal";
 import PromptsModal from "./PromptsModal";
 import ProviderTestModal from "./ProviderTestModal";
@@ -22,6 +25,9 @@ import TaskDetailModal from "./TaskDetailModal";
 import TaskPreviewModal from "./TaskPreviewModal";
 
 const MODAL_TITLE_KEYS: Record<ModalType, string> = {
+  [ModalType.CliDocsHelp]: "modal.cliDocsHelp",
+  [ModalType.Analytics]: "modal.analytics",
+  [ModalType.Pipelines]: "modal.pipelines",
   [ModalType.Settings]: "modal.settings",
   [ModalType.Secrets]: "modal.secrets",
   [ModalType.Prompts]: "modal.prompts",
@@ -66,6 +72,9 @@ const MODALS: Record<ModalType, React.ComponentType<{ data: Record<string, unkno
     data: Record<string, unknown>;
     onClose: () => void;
   }>,
+  [ModalType.Analytics]: AnalyticsModal,
+  [ModalType.Pipelines]: PipelinesModal,
+  [ModalType.CliDocsHelp]: CliDocsHelpModal,
 };
 
 const XLARGE_MODALS = new Set([ModalType.ControlPlane, ModalType.AgentDossier, ModalType.PromptEditor]);
@@ -78,6 +87,8 @@ const LARGE_MODALS = new Set([
   ModalType.Hooks,
   ModalType.LeftPanel,
   ModalType.RightPanel,
+  ModalType.Pipelines,
+  ModalType.CliDocsHelp,
 ]);
 
 function getModalSize(modal: ModalType): "medium" | "large" | "xlarge" {

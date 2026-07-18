@@ -12,6 +12,7 @@ import {
 import Svg, { Path, Rect } from "react-native-svg";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { deleteAgent, getAgentRuns, getAgentStates, getAgents, postAgentAction } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -157,9 +158,9 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
 
   const btnLabel = (key: string, label: string) => {
     const st = actionStates[key];
-    if (st === "loading") return "...";
-    if (st === "done") return "DONE";
-    if (st === "err") return "ERR";
+    if (st === "loading") return t("agentDossier.btnLoading");
+    if (st === "done") return t("agentDossier.btnDone");
+    if (st === "err") return t("agentDossier.btnErr");
     return label;
   };
 
@@ -169,20 +170,22 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
   const status = (state?.status || "Offline").toLowerCase();
   const avatarUrl = `https://api.dicebear.com/9.x/bottts-neutral/png?seed=${encodeURIComponent(agent.id)}&backgroundColor=0a1520&radius=4&size=80`;
 
-  let statusLabel = "STANDBY";
+  let statusLabel: string;
   let badgeColor: string = Color.warning;
   if (!isActive) {
-    statusLabel = "OFFLINE";
+    statusLabel = t("agentDossier.statusOffline");
     badgeColor = Color.textSecondary;
   } else if (status === "working" || status === "executing") {
-    statusLabel = "WORKING";
+    statusLabel = t("agentDossier.statusWorking");
     badgeColor = Color.success;
   } else if (status === "blocked") {
-    statusLabel = "BLOCKED";
+    statusLabel = t("agentDossier.statusBlocked");
     badgeColor = Color.error;
   } else if (isActive) {
-    statusLabel = "ACTIVE";
+    statusLabel = t("agentDossier.statusActive");
     badgeColor = Color.accent;
+  } else {
+    statusLabel = t("agentDossier.statusStandby");
   }
 
   const isBlocked = status === "blocked";
@@ -226,19 +229,19 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
         <View style={[styles.statsGrid, !isDesktop && styles.statsGridMobile]}>
           <View style={styles.statBox}>
             <Text style={styles.statBg}>✓</Text>
-            <Text style={styles.statLabel}>Tasks Completed</Text>
+            <Text style={styles.statLabel}>{t("agentDossier.tasksCompleted")}</Text>
             <Text style={styles.statVal}>{tasksDone}</Text>
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statBg}>◎</Text>
-            <Text style={styles.statLabel}>Current Status</Text>
+            <Text style={styles.statLabel}>{t("agentDossier.currentStatus")}</Text>
             <Text style={[styles.statVal, { color: badgeColor }]}>{statusLabel}</Text>
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statBg}>⚡</Text>
-            <Text style={styles.statLabel}>Node State</Text>
+            <Text style={styles.statLabel}>{t("agentDossier.nodeState")}</Text>
             <Text style={[styles.statVal, { color: isActive ? Color.accent : Color.warning }]}>
-              {isActive ? "ACTIVE" : "HALTED"}
+              {isActive ? t("agentDossier.nodeActive") : t("agentDossier.nodeHalted")}
             </Text>
           </View>
         </View>
@@ -246,9 +249,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
         {/* WARNING BANNER */}
         {isBlocked && (
           <View style={styles.warningBanner}>
-            <Text style={styles.warningText}>
-              ⚠️ AGENT IS IN BLOCKED STATE — manual intervention may be required to resolve the current operation.
-            </Text>
+            <Text style={styles.warningText}>{t("agentDossier.blockedWarning")}</Text>
           </View>
         )}
 
@@ -258,13 +259,13 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
           <View style={[styles.gridColLeft, !isDesktop && { width: "100%", flex: 1.2, minHeight: 120 }]}>
             <View style={styles.sectionHeading}>
               <View style={styles.sectionLine} />
-              <Text style={styles.sectionHeadingText}>OPERATION_LOG_SEQUENCE</Text>
+              <Text style={styles.sectionHeadingText}>{t("agentDossier.operationLogSequence")}</Text>
             </View>
             <View style={styles.timelineWrap}>
               <ScrollView contentContainerStyle={{ flexDirection: "column" }} showsVerticalScrollIndicator={false}>
                 <View style={styles.timelineRail} />
                 {timelineEntries.length === 0 ? (
-                  <Text style={styles.emptyText}>No operation log entries recorded yet.</Text>
+                  <Text style={styles.emptyText}>{t("agentDossier.noLogEntries")}</Text>
                 ) : (
                   timelineEntries.map((entry, idx) => {
                     const isErr =
@@ -299,7 +300,11 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                                 { color: isInProgress ? Color.warning : isErr ? Color.error : Color.accent },
                               ]}
                             >
-                              {isInProgress ? "IN PROGRESS" : isErr ? "ERROR" : "COMPLETED"}
+                              {isInProgress
+                                ? t("agentDossier.inProgress")
+                                : isErr
+                                  ? t("agentDossier.error")
+                                  : t("agentDossier.completed")}
                             </Text>
                           </View>
                         </View>
@@ -315,7 +320,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
           <View style={[styles.gridColRight, !isDesktop && { flex: 1.8, minHeight: 180 }]}>
             <View style={styles.sectionHeading}>
               <View style={styles.sectionLine} />
-              <Text style={styles.sectionHeadingText}>LIVE_TERMINAL_FEED</Text>
+              <Text style={styles.sectionHeadingText}>{t("agentDossier.liveTerminalFeed")}</Text>
             </View>
             <ScrollView
               ref={terminalRef}
@@ -324,27 +329,27 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               onContentSizeChange={() => terminalRef.current?.scrollToEnd({ animated: true })}
             >
               {logs.length === 0 ? (
-                <Text style={styles.emptyText}>Waiting for log output...</Text>
+                <Text style={styles.emptyText}>{t("agentDossier.waitingLogOutput")}</Text>
               ) : (
                 logs.slice(-20).map((line, idx) => {
                   const msg = String(line);
                   let col: string = Color.textTertiary;
-                  let label = "LOG";
+                  let label = t("agentDossier.labelLog");
                   if (msg.toLowerCase().includes("error") || msg.toLowerCase().includes("fail")) {
                     col = Color.error;
-                    label = "WARN";
+                    label = t("agentDossier.labelWarn");
                   } else if (msg.toLowerCase().includes("processing") || msg.toLowerCase().includes("task")) {
                     col = Color.accent;
-                    label = "TASK";
+                    label = t("agentDossier.labelTask");
                   } else if (msg.toLowerCase().includes("complet") || msg.toLowerCase().includes("success")) {
                     col = Color.success;
-                    label = "OK";
+                    label = t("agentDossier.labelOk");
                   }
 
                   const key = `${idx}-${msg}`;
                   return (
                     <View key={key} style={styles.termLine}>
-                      <Text style={styles.termTs}>[SYS]</Text>
+                      <Text style={styles.termTs}>{t("agentDossier.sysTag")}</Text>
                       <Text style={[styles.termLabel, { color: col }]}>{label}:</Text>
                       <Text style={styles.termMsg} numberOfLines={2}>
                         {msg}
@@ -362,10 +367,10 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
             <View style={styles.runHistHead}>
               <View style={styles.sectionHeading}>
                 <View style={styles.sectionLine} />
-                <Text style={styles.sectionHeadingText}>RUN_HISTORY</Text>
+                <Text style={styles.sectionHeadingText}>{t("agentDossier.runHistory")}</Text>
               </View>
               <Pressable style={styles.refreshBtn} onPress={fetchRuns} testID="agent-dossier-refresh-history-button">
-                <Text style={styles.refreshBtnText}>↻ REFRESH</Text>
+                <Text style={styles.refreshBtnText}>{t("agentDossier.refresh")}</Text>
               </Pressable>
             </View>
             <ScrollView
@@ -375,7 +380,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               {loading ? (
                 <ActivityIndicator size="small" color={Color.accent} style={{ marginVertical: 10 }} />
               ) : runs.length === 0 ? (
-                <Text style={styles.emptyText}>No run history available.</Text>
+                <Text style={styles.emptyText}>{t("agentDossier.noRunHistory")}</Text>
               ) : (
                 runs.slice(0, 10).map((r, idx) => {
                   const isOk = ["success", "completed"].includes((r.status || "").toLowerCase());
@@ -389,7 +394,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                       <View style={styles.runItemRow}>
                         <Text style={[styles.runStatus, { color: rCol }]}>{(r.status || "").toUpperCase()}</Text>
                         <Text style={styles.runTaskId} numberOfLines={1}>
-                          {r.task_identifier || "SYS_CYCLE"}
+                          {r.task_identifier || t("agentDossier.sysCycle")}
                         </Text>
                         <Text style={styles.runDur}>{dur}</Text>
                       </View>
@@ -430,7 +435,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               testID="agent-dossier-edit-button"
             >
               <EditIcon color={Color.bg} />
-              <Text style={styles.btnPrimaryText}>EDIT</Text>
+              <Text style={styles.btnPrimaryText}>{t("agentDossier.edit")}</Text>
             </Pressable>
             <Pressable
               style={({ pressed }) => [
@@ -485,7 +490,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               testID="agent-dossier-more-actions-toggle-button"
             >
               <Text style={[styles.btnDefaultText, { color: showMoreActions ? Color.accent : Color.textTertiary }]}>
-                {showMoreActions ? "LESS" : "MORE"}
+                {showMoreActions ? t("agentDossier.less") : t("agentDossier.more")}
               </Text>
               <Text style={[styles.btnDefaultText, { color: Color.textMuted, marginLeft: 4 }]}>▸</Text>
             </Pressable>
@@ -498,7 +503,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               onPress={onClose}
               testID="agent-dossier-footer-close-button"
             >
-              <Text style={styles.btnPrimaryText}>CLOSE</Text>
+              <Text style={styles.btnPrimaryText}>{t("agentDossier.close")}</Text>
             </Pressable>
           </View>
         </View>
@@ -507,7 +512,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
         {showMoreActions && (
           <View style={[styles.morePanel, !isDesktop && styles.morePanelMobile]}>
             <View style={styles.morePanelSection}>
-              <Text style={styles.morePanelSectionLabel}>CONTROL</Text>
+              <Text style={styles.morePanelSectionLabel}>{t("agentDossier.control")}</Text>
               <View style={[styles.morePanelRow, !isDesktop && styles.morePanelRowMobile]}>
                 <Pressable
                   style={({ pressed }) => [
@@ -564,7 +569,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
               </View>
             </View>
             <View style={styles.morePanelSection}>
-              <Text style={styles.morePanelSectionLabel}>DIAGNOSTICS</Text>
+              <Text style={styles.morePanelSectionLabel}>{t("agentDossier.diagnostics")}</Text>
               <View style={[styles.morePanelRow, !isDesktop && styles.morePanelRowMobile]}>
                 <Pressable
                   style={({ pressed }) => [
@@ -578,7 +583,7 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                   testID="agent-dossier-test-provider-button"
                 >
                   <CheckIcon color={Color.warning} />
-                  <Text style={styles.btnActionText}>TEST PROVIDER</Text>
+                  <Text style={styles.btnActionText}>{t("agentDossier.testProvider")}</Text>
                 </Pressable>
                 <Pressable
                   style={({ pressed }) => [
@@ -590,12 +595,12 @@ export default function AgentDossier({ agentId, data, onClose }: AgentDossierPro
                   testID="agent-dossier-preview-tasks-button"
                 >
                   <EyeIcon color={Color.accent} />
-                  <Text style={styles.btnActionText}>PREVIEW TASKS</Text>
+                  <Text style={styles.btnActionText}>{t("agentDossier.previewTasks")}</Text>
                 </Pressable>
               </View>
             </View>
             <View style={styles.morePanelSection}>
-              <Text style={[styles.morePanelSectionLabel, { color: Color.error }]}>DANGER ZONE</Text>
+              <Text style={[styles.morePanelSectionLabel, { color: Color.error }]}>{t("agentDossier.dangerZone")}</Text>
               <View style={[styles.morePanelRow, !isDesktop && styles.morePanelRowMobile]}>
                 <Pressable
                   style={({ pressed }) => [

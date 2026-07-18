@@ -12,10 +12,12 @@ import {
 } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { createGitProject, deleteGitProject, getGitProjects } from "@/services/api";
 import { useUiStore } from "@/stores/uiStore";
 import type { GitProject } from "@/types";
 import { ModalType } from "@/types";
+import InfoBanner from "../shared/InfoBanner";
 
 interface GitProjectsModalProps {
   data: Record<string, unknown>;
@@ -319,6 +321,7 @@ export default function GitProjectsModal({ onClose: _onClose }: GitProjectsModal
 
   return (
     <View style={styles.container}>
+      <InfoBanner title={t("infoBanners.gitProjects.title")} desc={t("infoBanners.gitProjects.desc")} />
       {isDesktop ? (
         <View style={styles.grid}>
           <View style={styles.gridLeft}>{formContent}</View>

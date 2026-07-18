@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { getSecrets, updateSecrets } from "@/services/api";
 
 interface Props {
@@ -38,7 +39,7 @@ export default function SecretsModal({ onClose }: Props) {
         }));
         setSecrets(list);
       } catch (_err: unknown) {
-        setError("Failed to load secrets");
+        setError(t("secrets.errors.load"));
       } finally {
         setLoading(false);
       }
@@ -86,7 +87,7 @@ export default function SecretsModal({ onClose }: Props) {
         onClose();
       }, 1000);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to save secrets");
+      setError(err instanceof Error ? err.message : t("secrets.errors.save"));
     } finally {
       setSaving(false);
     }
@@ -107,7 +108,7 @@ export default function SecretsModal({ onClose }: Props) {
           <View key={secret.key} style={styles.row}>
             <View style={styles.rowContent}>
               <Text style={styles.keyText}>
-                {secret.key} {secret.isNew ? <Text style={styles.newBadge}>[NEW]</Text> : null}
+                {secret.key} {secret.isNew ? <Text style={styles.newBadge}>{t("secrets.newBadge")}</Text> : null}
               </Text>
               {revealedKeys.has(secret.key) ? (
                 <TextInput
@@ -132,7 +133,9 @@ export default function SecretsModal({ onClose }: Props) {
                 hitSlop={4}
                 testID={`secrets-toggle-reveal-button-${secret.key}`}
               >
-                <Text style={styles.iconText}>{revealedKeys.has(secret.key) ? "Hide" : "Edit"}</Text>
+                <Text style={styles.iconText}>
+                  {revealedKeys.has(secret.key) ? t("secrets.hide") : t("secrets.edit")}
+                </Text>
               </Pressable>
               <Pressable
                 style={({ pressed }) => [styles.iconBtn, styles.deleteBtn, pressed && styles.pressed]}
@@ -140,7 +143,7 @@ export default function SecretsModal({ onClose }: Props) {
                 hitSlop={4}
                 testID={`secrets-delete-button-${secret.key}`}
               >
-                <Text style={[styles.iconText, styles.deleteText]}>Del</Text>
+                <Text style={[styles.iconText, styles.deleteText]}>{t("secrets.del")}</Text>
               </Pressable>
             </View>
           </View>
@@ -148,16 +151,16 @@ export default function SecretsModal({ onClose }: Props) {
 
         {secrets.length === 0 && !showAddForm && (
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No secrets configured</Text>
+            <Text style={styles.emptyText}>{t("secrets.noSecrets")}</Text>
           </View>
         )}
 
         {showAddForm ? (
           <View style={styles.addForm}>
-            <Text style={styles.formTitle}>New Secret</Text>
+            <Text style={styles.formTitle}>{t("secrets.newSecret")}</Text>
             <TextInput
               style={styles.formInput}
-              placeholder="SECRET_KEY"
+              placeholder={t("secrets.keyPlaceholder")}
               placeholderTextColor={Color.textSecondary}
               value={newKey}
               onChangeText={setNewKey}
@@ -167,7 +170,7 @@ export default function SecretsModal({ onClose }: Props) {
             />
             <TextInput
               style={styles.formInput}
-              placeholder="Value"
+              placeholder={t("secrets.valuePlaceholder")}
               placeholderTextColor={Color.textSecondary}
               value={newValue}
               onChangeText={setNewValue}
@@ -178,14 +181,14 @@ export default function SecretsModal({ onClose }: Props) {
             />
             <View style={styles.formButtons}>
               <Pressable style={styles.formAddBtn} onPress={handleAddSecret} testID="secrets-new-add-button">
-                <Text style={styles.formAddText}>Add</Text>
+                <Text style={styles.formAddText}>{t("secrets.add")}</Text>
               </Pressable>
               <Pressable
                 style={styles.formCancelBtn}
                 onPress={() => setShowAddForm(false)}
                 testID="secrets-new-cancel-button"
               >
-                <Text style={styles.formCancelText}>Cancel</Text>
+                <Text style={styles.formCancelText}>{t("modal.cancel")}</Text>
               </Pressable>
             </View>
           </View>
@@ -196,7 +199,7 @@ export default function SecretsModal({ onClose }: Props) {
             testID="secrets-add-secret-key-button"
           >
             <Text style={styles.addBtnIcon}>+</Text>
-            <Text style={styles.addBtnText}>Add Secret Key</Text>
+            <Text style={styles.addBtnText}>{t("secrets.addSecretKey")}</Text>
           </Pressable>
         )}
       </ScrollView>
@@ -212,7 +215,7 @@ export default function SecretsModal({ onClose }: Props) {
         {saving ? (
           <ActivityIndicator color={Color.bg} />
         ) : (
-          <Text style={styles.saveBtnText}>{saved ? "Saved" : "Save Secrets"}</Text>
+          <Text style={styles.saveBtnText}>{saved ? t("secrets.saved") : t("secrets.saveSecrets")}</Text>
         )}
       </Pressable>
     </View>

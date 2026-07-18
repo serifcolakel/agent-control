@@ -40,7 +40,8 @@ import {
   useGitProjectsQuery,
   useSysInfoQuery,
 } from "@/hooks/useQueries";
-import { installCliTool, setApiBaseUrl } from "@/services/api";
+import { t } from "@/i18n";
+import { getPendingApprovals, installCliTool, respondToApproval, setApiBaseUrl } from "@/services/api";
 import { sseClient } from "@/services/sse";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -57,6 +58,16 @@ interface GitHubUser {
   login: string;
   name?: string;
   avatar?: string;
+}
+
+interface Approval {
+  id: string;
+  agent_id: string;
+  task_id: string;
+  task_identifier: string;
+  task_title: string;
+  status: string;
+  created_at: string;
 }
 
 interface UnifiedLog {
@@ -92,6 +103,22 @@ export default function Dashboard() {
   const prevStatesRef = useRef<Record<string, { active?: boolean; task_id?: string }>>({});
 
   const [ghUser, setGhUser] = useState<GitHubUser | null>(null);
+  const [pendingApprovals, setPendingApprovals] = useState<Approval[]>([]);
+
+  useEffect(() => {
+    const fetchApprovals = async () => {
+      try {
+        const list = await getPendingApprovals();
+        setPendingApprovals((list as Approval[]) || []);
+      } catch (e) {
+        console.warn("Failed to fetch pending approvals", e);
+      }
+    };
+
+    fetchApprovals();
+    const interval = setInterval(fetchApprovals, 4000);
+    return () => clearInterval(interval);
+  }, []);
 
   const { data: sysInfo, refetch: refetchSysInfo, error: sysInfoError, isLoading: sysInfoLoading } = useSysInfoQuery();
   const { data: cliStatus = [], refetch: refetchCliStatus } = useCliInstallStatusQuery();
@@ -156,7 +183,7 @@ export default function Dashboard() {
         console.warn("Failed to parse github_user cookie", e);
       }
     } else {
-      const stored =  getItem("github_user");
+      const stored = getItem("github_user");
       if (stored) {
         try {
           setGhUser(JSON.parse(stored));
@@ -369,10 +396,10 @@ export default function Dashboard() {
         refetchSysInfo();
         refetchCliStatus();
       } else {
-        alert(`Failed to install: ${(res as { error?: string })?.error || "unknown error"}`);
+        alert(t("dashboard.failedToInstall", { error: (res as { error?: string })?.error || "unknown error" }));
       }
     } catch (err: unknown) {
-      alert(`Error: ${err instanceof Error ? err.message : String(err)}`);
+      alert(t("dashboard.errorMsg", { message: err instanceof Error ? err.message : String(err) }));
     } finally {
       setInstallingToolId(null);
     }
@@ -385,7 +412,7 @@ export default function Dashboard() {
     const classifyLog = (m: string) => {
       const low = m.toLowerCase();
       if (low.includes("[task_start]") || low.includes("processing ") || low.includes("command started for")) {
-        return { tagClass: "pre", tagText: "[TASK START]" };
+        return { tagClass: "pre", tagText: t("dashboard.logTagTaskStart") };
       }
       if (
         low.includes("[task_done]") ||
@@ -394,18 +421,18 @@ export default function Dashboard() {
         low.includes("completed with status=completed") ||
         low.includes("completed with status=success")
       ) {
-        return { tagClass: "post", tagText: "[TASK DONE]" };
+        return { tagClass: "post", tagText: t("dashboard.logTagTaskDone") };
       }
       if (low.includes("[task_blocked]") || low.includes(" status=blocked") || low.includes(" blocked:")) {
-        return { tagClass: "post", tagText: "[TASK BLOCKED]" };
+        return { tagClass: "post", tagText: t("dashboard.logTagTaskBlocked") };
       }
       if (low.includes("[task_failed]") || low.includes(" status=failed") || low.includes("error")) {
-        return { tagClass: "post", tagText: "[TASK ERROR]" };
+        return { tagClass: "post", tagText: t("dashboard.logTagTaskError") };
       }
       if (low.includes("spawn") || low.includes("subagent")) {
-        return { tagClass: "sub", tagText: "[SUBAGENT]" };
+        return { tagClass: "sub", tagText: t("dashboard.logTagSubagent") };
       }
-      return { tagClass: "agent", tagText: "[AGENT LOG]" };
+      return { tagClass: "agent", tagText: t("dashboard.logTagAgentLog") };
     };
 
     // biome-ignore lint/complexity/noForEach: NOP
@@ -448,14 +475,23 @@ export default function Dashboard() {
   ).length;
   const blockedCount = agents.filter((a) => (agentStates.get(a.id)?.status || "").toLowerCase() === "blocked").length;
   const eventsCount = agents.reduce((acc, a) => acc + (agentStates.get(a.id)?.logs || []).length, 0);
-  const health = blockedCount > 0 ? "DEGRADED" : workingCount > 0 ? "BUSY" : "OPTIMAL";
-  const threatLevel = blockedCount > 0 ? "CRITICAL" : "MINIMAL";
+  const health =
+    blockedCount > 0
+      ? t("dashboard.healthDegraded")
+      : workingCount > 0
+        ? t("dashboard.healthBusy")
+        : t("dashboard.healthOptimal");
+  const threatLevel = blockedCount > 0 ? t("dashboard.threatCritical") : t("dashboard.threatMinimal");
 
   const _connColor =
     connStatus === "connected" ? Color.success : connStatus === "reconnecting" ? Color.warning : Color.error;
 
   const _connLabel =
-    connStatus === "connected" ? "Connected" : connStatus === "reconnecting" ? "Reconnecting..." : "Disconnected";
+    connStatus === "connected"
+      ? t("dashboard.connConnected")
+      : connStatus === "reconnecting"
+        ? t("dashboard.connReconnecting")
+        : t("dashboard.connDisconnected");
 
   return (
     <SafeAreaView style={styles.container} testID="home-screen-root">
@@ -465,7 +501,7 @@ export default function Dashboard() {
         {loading && agents.length === 0 ? (
           <View style={styles.center}>
             <ActivityIndicator size="large" color={Color.accent} />
-            <Text style={styles.loadingText}>Connecting to system plane...</Text>
+            <Text style={styles.loadingText}>{t("dashboard.connectingSystem")}</Text>
           </View>
         ) : error && agents.length === 0 ? (
           <View style={styles.center}>
@@ -476,10 +512,10 @@ export default function Dashboard() {
               onPress={() => openModal(ModalType.Settings)}
               testID="home-configure-server-link-button"
             >
-              <Text style={styles.configureBtnText}>⚙ Configure Target Server Link</Text>
+              <Text style={styles.configureBtnText}>{t("dashboard.configureBtn")}</Text>
             </Pressable>
             <Text style={styles.retryText} onPress={() => Platform.OS === "web" && window.location.reload()}>
-              Tap to retry connection
+              {t("dashboard.retryConnection")}
             </Text>
           </View>
         ) : (
@@ -497,7 +533,7 @@ export default function Dashboard() {
                   <View style={styles.sidebarSectionAlt}>
                     <View style={styles.sectionLabel}>
                       <GlobeIcon size={12} />
-                      <Text style={styles.sectionLabelTitle}>Authentication</Text>
+                      <Text style={styles.sectionLabelTitle}>{t("dashboard.authTitle")}</Text>
                     </View>
                     <View style={styles.authBody}>
                       {ghUser ? (
@@ -515,7 +551,7 @@ export default function Dashboard() {
                             onPress={handleGithubLogout}
                             testID="home-github-logout-button"
                           >
-                            <Text style={styles.githubLogoutText}>Logout</Text>
+                            <Text style={styles.githubLogoutText}>{t("dashboard.logout")}</Text>
                           </Pressable>
                         </View>
                       ) : (
@@ -525,7 +561,7 @@ export default function Dashboard() {
                           testID="home-github-login-button"
                         >
                           <GithubIcon size={16} color="#fff" />
-                          <Text style={styles.githubLoginText}>Login with GitHub</Text>
+                          <Text style={styles.githubLoginText}>{t("dashboard.loginWithGitHub")}</Text>
                         </Pressable>
                       )}
                     </View>
@@ -534,11 +570,11 @@ export default function Dashboard() {
                   <View style={styles.sidebarSection}>
                     <View style={styles.sectionLabel}>
                       <ChartBarsIcon size={12} />
-                      <Text style={styles.sectionLabelTitle}>System Monitor</Text>
+                      <Text style={styles.sectionLabelTitle}>{t("leftPanel.systemMonitor")}</Text>
                     </View>
                     <View style={{ marginTop: 8 }}>
                       <View style={styles.monitorRow}>
-                        <Text style={styles.monitorKey}>RAM</Text>
+                        <Text style={styles.monitorKey}>{t("leftPanel.ram")}</Text>
                         <Text style={styles.monitorValue}>{(Number(sysInfo?.ram_pct) || 0).toFixed(1)}%</Text>
                       </View>
                       <View style={styles.barTrack}>
@@ -554,7 +590,7 @@ export default function Dashboard() {
                       </View>
 
                       <View style={[styles.monitorRow, { marginTop: 8 }]}>
-                        <Text style={styles.monitorKey}>CPU</Text>
+                        <Text style={styles.monitorKey}>{t("leftPanel.cpu")}</Text>
                         <Text style={[styles.monitorValue, { color: Color.success }]}>
                           {(Number(sysInfo?.cpu_pct) || 0).toFixed(1)}%
                         </Text>
@@ -576,7 +612,7 @@ export default function Dashboard() {
                   <View style={styles.sidebarSectionAlt}>
                     <View style={styles.sectionLabel}>
                       <CodeBracketsIcon size={12} />
-                      <Text style={styles.sectionLabelTitle}>Agent Processes</Text>
+                      <Text style={styles.sectionLabelTitle}>{t("leftPanel.agentProcesses")}</Text>
                       <View
                         style={[
                           styles.ocIndicator,
@@ -596,7 +632,7 @@ export default function Dashboard() {
                           cmdLower.includes("main.py");
                         const icon = isOC ? "🤖" : isSupv ? "🔧" : "⚙️";
                         const bClass = proc.cpu > 5 ? "active" : "idle";
-                        const bLabel = proc.cpu > 5 ? "ACTIVE" : "IDLE";
+                        const bLabel = proc.cpu > 5 ? t("leftPanel.badgeActive") : t("leftPanel.badgeIdle");
 
                         return (
                           <View key={`${proc.cmd}-${idx}`} className="proc-item" style={styles.procItem}>
@@ -608,8 +644,7 @@ export default function Dashboard() {
                                 {proc.cmd}
                               </Text>
                               <Text className="proc-cpu" style={styles.procCpu}>
-                                PID:{proc.pid} · CPU:{(Number(proc.cpu) || 0).toFixed(1)}% · MEM:
-                                {(Number(proc.mem) || 0).toFixed(1)}%
+                                {t("leftPanel.pidCpuMem", { pid: proc.pid, cpu: (Number(proc.cpu) || 0).toFixed(1), mem: (Number(proc.mem) || 0).toFixed(1) })}
                               </Text>
                             </View>
                             <Text
@@ -625,7 +660,7 @@ export default function Dashboard() {
                         );
                       })}
                       {(sysInfo?.processes || []).length === 0 && (
-                        <Text style={styles.emptyText}>No running processes found</Text>
+                        <Text style={styles.emptyText}>{t("leftPanel.noProcesses")}</Text>
                       )}
                     </View>
                   </View>
@@ -633,7 +668,7 @@ export default function Dashboard() {
                   <View style={styles.sidebarSection}>
                     <View style={styles.sectionLabel}>
                       <LightningIcon size={12} />
-                      <Text style={styles.sectionLabelTitle}>Native Services</Text>
+                      <Text style={styles.sectionLabelTitle}>{t("leftPanel.nativeServices")}</Text>
                     </View>
                     <View className="proc-list" style={{ marginTop: 8 }}>
                       {(sysInfo?.native_services || []).slice(0, 4).map((srv, idx) => {
@@ -644,21 +679,21 @@ export default function Dashboard() {
                               className={`proc-badge ${isActive ? "active" : "idle"}`}
                               style={[styles.procBadge, isActive ? styles.procBadgeActive : styles.procBadgeIdle]}
                             >
-                              {isActive ? "RUNNING" : "STOPPED"}
+                              {isActive ? t("leftPanel.statusRunning") : t("leftPanel.statusStopped")}
                             </Text>
                             <View className="proc-info" style={styles.procInfo}>
                               <Text className="proc-name" style={styles.procName} numberOfLines={1}>
                                 {srv.name}
                               </Text>
                               <Text className="proc-cpu" style={styles.procCpu}>
-                                {isActive ? `PID: ${srv.pid}` : `Exit Code: ${srv.status}`}
+                                {isActive ? t("leftPanel.pidLabel", { pid: srv.pid }) : t("leftPanel.exitCodeLabel", { code: srv.status })}
                               </Text>
                             </View>
                           </View>
                         );
                       })}
                       {(sysInfo?.native_services || []).length === 0 && (
-                        <Text style={styles.emptyText}>No Agent Control services found.</Text>
+                        <Text style={styles.emptyText}>{t("leftPanel.noServices")}</Text>
                       )}
                     </View>
                   </View>
@@ -666,7 +701,7 @@ export default function Dashboard() {
                   <View style={styles.sidebarSectionAlt}>
                     <View style={styles.sectionLabel}>
                       <DocumentIcon size={12} />
-                      <Text style={styles.sectionLabelTitle}>CLI Tools</Text>
+                      <Text style={styles.sectionLabelTitle}>{t("leftPanel.cliTools")}</Text>
                       <Pressable
                         onPress={() => {
                           refetchSysInfo();
@@ -717,7 +752,7 @@ export default function Dashboard() {
                                 {isInstalling ? (
                                   <ActivityIndicator size="small" color={Color.accent} />
                                 ) : (
-                                  <Text style={styles.cliInstallBtnText}>INSTALL</Text>
+                                  <Text style={styles.cliInstallBtnText}>{t("leftPanel.install")}</Text>
                                 )}
                               </Pressable>
                             )}
@@ -730,7 +765,7 @@ export default function Dashboard() {
                   <View style={styles.sidebarSection}>
                     <View style={styles.sectionLabel}>
                       <ClockIcon size={12} />
-                      <Text style={styles.sectionLabelTitle}>Sessions</Text>
+                      <Text style={styles.sectionLabelTitle}>{t("leftPanel.sessions")}</Text>
                       <Text style={styles.sectionLabelBadge}>({agents.length})</Text>
                     </View>
                     <View style={{ marginTop: 8 }}>
@@ -751,27 +786,27 @@ export default function Dashboard() {
                               {state?.task_id || `${a.id.slice(0, 12)}...`}
                             </Text>
                             <View style={styles.sessionMeta}>
-                              <Text style={styles.sessionMetaText}>{(state?.history || []).length} events</Text>
+                              <Text style={styles.sessionMetaText}>{t("leftPanel.events", { count: (state?.history || []).length })}</Text>
                               <Text
                                 style={[
                                   styles.sessionMetaText,
                                   { color: isActive ? Color.success : Color.textSecondary },
                                 ]}
                               >
-                                {isActive ? "active" : "idle"}
+                                {isActive ? t("leftPanel.sessionActive") : t("leftPanel.sessionIdle")}
                               </Text>
                             </View>
                           </Pressable>
                         );
                       })}
-                      {agents.length === 0 && <Text style={styles.emptyText}>No active sessions</Text>}
+                      {agents.length === 0 && <Text style={styles.emptyText}>{t("leftPanel.noSessions")}</Text>}
                     </View>
                   </View>
 
                   <View style={styles.sidebarSectionAlt}>
                     <View style={styles.sectionLabel}>
                       <GitBranchIcon size={12} />
-                      <Text style={styles.sectionLabelTitle}>Git Status</Text>
+                      <Text style={styles.sectionLabelTitle}>{t("leftPanel.gitStatus")}</Text>
                     </View>
                     <View style={{ marginTop: 8 }}>
                       {gitProjects.map((proj, idx) => (
@@ -781,15 +816,15 @@ export default function Dashboard() {
                             {proj.name}
                           </Text>
                           <View style={styles.gitStatRow}>
-                            <Text style={styles.gitStat}>CHANGED</Text>
-                            <Text style={[styles.gitStat, { color: Color.success }]}>synced</Text>
+                            <Text style={styles.gitStat}>{t("leftPanel.changed")}</Text>
+                            <Text style={[styles.gitStat, { color: Color.success }]}>{t("leftPanel.synced")}</Text>
                           </View>
                           <Text style={styles.gitPath} numberOfLines={1}>
                             {proj.repo}
                           </Text>
                         </View>
                       ))}
-                      {gitProjects.length === 0 && <Text style={styles.emptyText}>No workspaces registered</Text>}
+                      {gitProjects.length === 0 && <Text style={styles.emptyText}>{t("leftPanel.noWorkspaces")}</Text>}
                     </View>
                   </View>
                 </QueryState>
@@ -813,7 +848,7 @@ export default function Dashboard() {
                 isLoading={agentsLoading || statesLoading}
                 error={agentsError || statesError}
                 isEmpty={agents.length === 0}
-                emptyMessage="No agents connected to the control plane"
+                emptyMessage={t("dashboard.noAgentsConnected")}
                 onRetry={() => {
                   refetchSysInfo();
                   refetchCliStatus();
@@ -826,28 +861,69 @@ export default function Dashboard() {
 
                   <View className="sys-badge" style={styles.sysActiveBadge}>
                     <View style={styles.pulseDot} />
-                    <Text style={styles.sysActiveLabel}>SYS_ACTIVE</Text>
-                    <Text style={styles.sysActiveValue}>: TRUE</Text>
+                    <Text style={styles.sysActiveLabel}>{t("dashboard.sysActive")}</Text>
+                    <Text style={styles.sysActiveValue}>{t("dashboard.sysTrue")}</Text>
                   </View>
 
                   <View className="clock-widget" style={styles.clockWidget}>
-                    <Text style={styles.clockLabel}>UTC TIME</Text>
+                    <Text style={styles.clockLabel}>{t("dashboard.utcTime")}</Text>
                     <Text style={[styles.clockTime, isMobile && { fontSize: font.xl }]}>{utcTime || "00:00:00"}</Text>
                     <Text style={styles.clockDate}>{utcDate || "---"}</Text>
                   </View>
 
                   <ScrollView
                     className="desk-scroll-wrapper"
-                    contentContainerStyle={{ paddingBottom: 64, paddingTop: 80 }}
+                    contentContainerStyle={{ paddingBottom: 64, paddingTop: 80, paddingHorizontal: 16 }}
                     showsHorizontalScrollIndicator={false}
                   >
+                    {pendingApprovals.map((app) => (
+                      <View key={app.id} style={styles.approvalCard}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.approvalTitle}>{t("dashboard.approvalRequired")}</Text>
+                          <Text style={styles.approvalText}>
+                            {t("dashboard.approvalAgentDesc", { agentId: app.agent_id })}
+                          </Text>
+                          <Text style={styles.approvalTaskName}>
+                            {app.task_title} ({app.task_identifier})
+                          </Text>
+                        </View>
+                        <View style={styles.approvalActions}>
+                          <Pressable
+                            style={[styles.approvalBtn, styles.approveBtn]}
+                            onPress={async () => {
+                              try {
+                                await respondToApproval(app.id, "approve");
+                                setPendingApprovals((prev) => prev.filter((a) => a.id !== app.id));
+                              } catch (e) {
+                                console.warn("Failed to approve", e);
+                              }
+                            }}
+                          >
+                            <Text style={styles.approvalBtnText}>{t("dashboard.approve")}</Text>
+                          </Pressable>
+                          <Pressable
+                            style={[styles.approvalBtn, styles.rejectBtn]}
+                            onPress={async () => {
+                              try {
+                                await respondToApproval(app.id, "reject");
+                                setPendingApprovals((prev) => prev.filter((a) => a.id !== app.id));
+                              } catch (e) {
+                                console.warn("Failed to reject", e);
+                              }
+                            }}
+                          >
+                            <Text style={styles.approvalBtnText}>{t("dashboard.reject")}</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    ))}
                     <DeskGrid />
                   </ScrollView>
 
                   <View className="rest-area" style={styles.restArea}>
                     <Text style={styles.plant}>🌿</Text>
                     <View className="couch" style={styles.couch} />
-                    <Text style={styles.breakZoneText}>BREAK ZONE</Text>
+                    <Text style={styles.breakZoneText}>{t("dashboard.breakZone")}</Text>
                   </View>
                 </View>
 
@@ -855,8 +931,8 @@ export default function Dashboard() {
                   <View className="log-header" style={styles.logHeader}>
                     <View className="log-title" style={styles.logTitle}>
                       <Text style={{ color: Color.accent, marginRight: 6 }}>⚡</Text>
-                      <Text style={styles.logTitleText}>Event Log</Text>
-                      <Text style={styles.logCountText}>{filteredLogs.length} events</Text>
+                      <Text style={styles.logTitleText}>{t("dashboard.eventLog")}</Text>
+                      <Text style={styles.logCountText}>{t("dashboard.eventCount", { count: filteredLogs.length })}</Text>
                     </View>
                     <View className="log-controls" style={styles.logControls}>
                       <Pressable
@@ -866,7 +942,7 @@ export default function Dashboard() {
                         testID="home-log-filter-all-button"
                       >
                         <Text style={[styles.filterPillText, activeLogFilter === "all" && { color: Color.accent }]}>
-                          ALL
+                          {t("dashboard.filterAll")}
                         </Text>
                       </Pressable>
                       <Pressable
@@ -876,7 +952,7 @@ export default function Dashboard() {
                         testID="home-log-filter-pre-button"
                       >
                         <Text style={[styles.filterPillText, activeLogFilter === "pre" && { color: Color.warningAlt }]}>
-                          PRE
+                          {t("dashboard.filterPre")}
                         </Text>
                       </Pressable>
                       <Pressable
@@ -886,7 +962,7 @@ export default function Dashboard() {
                         testID="home-log-filter-post-button"
                       >
                         <Text style={[styles.filterPillText, activeLogFilter === "post" && { color: Color.success }]}>
-                          POST
+                          {t("dashboard.filterPost")}
                         </Text>
                       </Pressable>
                       <Pressable
@@ -896,7 +972,7 @@ export default function Dashboard() {
                         testID="home-log-filter-agent-button"
                       >
                         <Text style={[styles.filterPillText, activeLogFilter === "sub" && { color: "#63B3ED" }]}>
-                          AGENT
+                          {t("dashboard.filterAgent")}
                         </Text>
                       </Pressable>
 
@@ -905,7 +981,7 @@ export default function Dashboard() {
                         style={styles.logSearchInput}
                         value={logSearch}
                         onChangeText={setLogSearch}
-                        placeholder="🔍 filter logs..."
+                        placeholder={t("dashboard.filterLogsPlaceholder")}
                         placeholderTextColor="rgba(165, 171, 184, 0.4)"
                         autoCapitalize="none"
                         autoCorrect={false}
@@ -941,7 +1017,7 @@ export default function Dashboard() {
                       );
                     })}
                     {filteredLogs.length === 0 && (
-                      <Text style={styles.emptyText}>No matching log event data stream</Text>
+                      <Text style={styles.emptyText}>{t("dashboard.noMatchingLogs")}</Text>
                     )}
                   </ScrollView>
                 </View>
@@ -971,11 +1047,11 @@ export default function Dashboard() {
                 <View className="agent-panel-header" style={styles.rightSidebarHeader}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <LightningIcon size={12} />
-                    <Text style={styles.rightSidebarTitle}>Agent State</Text>
+                    <Text style={styles.rightSidebarTitle}>{t("rightPanel.agentState")}</Text>
                   </View>
-                  <Text style={styles.rightSidebarActiveCount}>
-                    <Text style={{ color: Color.accent }}>{activeCount}</Text> active
-                  </Text>
+                    <Text style={styles.rightSidebarActiveCount}>
+                      <Text style={{ color: Color.accent }}>{activeCount}</Text> {t("rightPanel.activeCount", { count: activeCount }).replace(String(activeCount), "").trim()}
+                    </Text>
                 </View>
                 <ScrollView
                   className="agents-list"
@@ -985,22 +1061,22 @@ export default function Dashboard() {
                   {agents.map((a, idx) => {
                     const state = agentStates.get(a.id);
                     const isActive = state?.active || false;
-                    const status = (state?.status || "Offline").toLowerCase();
+                    const status = (state?.status || t("rightPanel.offline")).toLowerCase();
                     const _color = a.color || Color.accent;
 
-                    let statusLabel = "STANDBY";
-                    let badgeColor: string = Color.textMuted;
+                    let statusLabel: string;
+                    let badgeColor: string;
                     if (!isActive) {
-                      statusLabel = "OFFLINE";
+                      statusLabel = t("rightPanel.offlineStatus");
                       badgeColor = Color.error;
                     } else if (status === "working" || status === "executing") {
-                      statusLabel = "WORKING";
+                      statusLabel = t("rightPanel.working");
                       badgeColor = Color.accent;
                     } else if (status === "blocked") {
-                      statusLabel = "BLOCKED";
+                      statusLabel = t("rightPanel.blocked");
                       badgeColor = "#f4a261";
-                    } else if (isActive) {
-                      statusLabel = "STANDBY";
+                    } else {
+                      statusLabel = t("rightPanel.standby");
                       badgeColor = Color.textMuted;
                     }
 
@@ -1023,7 +1099,7 @@ export default function Dashboard() {
                         testID={`home-agent-card-${a.id}`}
                       >
                         <View className="desk-badge" style={styles.deskBadge}>
-                          <Text style={styles.deskBadgeText}>D{idx + 1}</Text>
+                          <Text style={styles.deskBadgeText}>{t("dashboard.deskNumber", { number: idx + 1 })}</Text>
                         </View>
                         <View style={styles.cardInner}>
                           <View style={styles.cardTop}>
@@ -1031,7 +1107,7 @@ export default function Dashboard() {
                             <View style={styles.cardInfo}>
                               <Text style={styles.cardName}>{a.id}</Text>
                               <Text style={styles.cardRole} numberOfLines={1}>
-                                {a.role || "Agent"}
+                                {a.role || t("rightPanel.agent")}
                               </Text>
                               <View
                                 style={[
@@ -1048,19 +1124,19 @@ export default function Dashboard() {
                           <View style={styles.cardTask}>
                             <Text style={styles.cardTaskText} numberOfLines={2}>
                               <Text style={styles.cardArrow}>▹</Text>
-                              {state?.task || "Awaiting directives..."}
+                              {state?.task || t("rightPanel.awaitingDirectives")}
                             </Text>
                           </View>
                           {isActive && state?.task_id ? (
                             <View style={styles.cardFile}>
-                              <Text style={styles.cardFileText}>&gt;_ {state.task_id}</Text>
+                              <Text style={styles.cardFileText}>{t("dashboard.promptPrefix")}{state.task_id}</Text>
                             </View>
                           ) : null}
                           <View style={styles.cardIconRow}>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                               <GlobeIcon size={8} color={isActive ? Color.success : Color.textMuted} />
                               <Text style={[styles.iconStat, isActive && { color: Color.success }]}>
-                                {isActive ? "ACTIVE" : "OFFLINE"}
+                                {isActive ? t("rightPanel.activeStatus") : t("rightPanel.offlineStatus")}
                               </Text>
                             </View>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
@@ -1071,19 +1147,19 @@ export default function Dashboard() {
                               <Text
                                 style={[styles.iconStat, (state?.history || []).length > 0 && { color: Color.success }]}
                               >
-                                {(state?.history || []).length} done
+                                {t("rightPanel.done", { count: (state?.history || []).length })}
                               </Text>
                             </View>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                               <LockIcon size={8} color={isActive ? Color.warningAlt : Color.textMuted} />
                               <Text style={[styles.iconStat, isActive && { color: Color.warningAlt }]}>
-                                {isActive ? "LOCK_OK" : "UNSECURED"}
+                                {isActive ? t("rightPanel.lockOk") : t("rightPanel.unsecured")}
                               </Text>
                             </View>
                           </View>
                           <View style={styles.cardMetaRow}>
-                            <Text style={styles.cardMetaText}>ROOM: {(state?.room || "WORKSPACE").toUpperCase()}</Text>
-                            <Text style={styles.cardMetaText}>CMD: {(state?.status || "OFFLINE").toUpperCase()}</Text>
+                            <Text style={styles.cardMetaText}>{t("rightPanel.roomLabel", { room: (state?.room || t("rightPanel.workspace")).toUpperCase() })}</Text>
+                            <Text style={styles.cardMetaText}>{t("rightPanel.cmdLabel", { cmd: (state?.status || t("rightPanel.offlineStatus")).toUpperCase() })}</Text>
                           </View>
                         </View>
                       </Pressable>
@@ -1100,11 +1176,11 @@ export default function Dashboard() {
         {isMobile ? (
           <View style={styles.footerMobileContainer}>
             <View style={styles.footerStat}>
-              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>HEALTH:</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>{t("dashboard.footerHealth")}</Text>
               <Text
                 style={[
                   styles.footerVal,
-                  health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow,
+                  health === t("dashboard.healthOptimal") ? styles.footerValGreen : styles.footerValYellow,
                   styles.footerValMobile,
                 ]}
               >
@@ -1112,35 +1188,35 @@ export default function Dashboard() {
               </Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>ACTIVE:</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>{t("dashboard.footerActive")}</Text>
               <Text style={[styles.footerVal, styles.footerValCyan, styles.footerValMobile]}>{activeCount}</Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>WORKING:</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>{t("dashboard.footerWorking")}</Text>
               <Text style={[styles.footerVal, styles.footerValWhite, styles.footerValMobile]}>{workingCount}</Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>BLOCKED:</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>{t("dashboard.footerBlocked")}</Text>
               <Text style={[styles.footerVal, styles.footerValWhite, styles.footerValMobile]}>{blockedCount}</Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>EVENTS:</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>{t("dashboard.footerEvents")}</Text>
               <Text style={[styles.footerVal, styles.footerValCyan, styles.footerValMobile]}>{eventsCount}</Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>THREAT:</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>{t("dashboard.footerThreat")}</Text>
               <View style={styles.threatBars}>
                 <View
                   style={[
                     styles.threatBar,
                     styles.threatBarOn,
-                    threatLevel === "CRITICAL" && { backgroundColor: Color.error },
+                    threatLevel === t("dashboard.threatCritical") && { backgroundColor: Color.error },
                   ]}
                 />
                 <View
                   style={[
                     styles.threatBar,
-                    threatLevel === "CRITICAL"
+                    threatLevel === t("dashboard.threatCritical")
                       ? [styles.threatBarOn, { backgroundColor: Color.error }]
                       : styles.threatBarOff,
                   ]}
@@ -1150,7 +1226,7 @@ export default function Dashboard() {
               <Text
                 style={[
                   styles.footerVal,
-                  threatLevel === "CRITICAL" ? styles.footerValRed : styles.footerValGreen,
+                  threatLevel === t("dashboard.threatCritical") ? styles.footerValRed : styles.footerValGreen,
                   styles.footerValMobile,
                 ]}
               >
@@ -1158,7 +1234,7 @@ export default function Dashboard() {
               </Text>
             </View>
             <View style={styles.footerStat}>
-              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>CONTACT:</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>{t("dashboard.footerContact")}</Text>
               <Pressable onPress={handleOpenEmail} testID="home-contact-email-button">
                 <Text
                   style={[
@@ -1168,12 +1244,12 @@ export default function Dashboard() {
                     { textDecorationLine: "underline", textDecorationColor: "rgba(255,255,255,0.3)" },
                   ]}
                 >
-                  serifcolakel0@gmail.com
+                  {t("dashboard.contactEmail")}
                 </Text>
               </Pressable>
             </View>
             <View style={styles.footerStat}>
-              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>UTC:</Text>
+              <Text style={[styles.footerLabel, styles.footerLabelMobile]}>{t("dashboard.footerUtc")}</Text>
               <Text style={[styles.footerVal, styles.footerValWhite, styles.footerValMobile]}>
                 {utcTime || "00:00:00"}
               </Text>
@@ -1183,43 +1259,43 @@ export default function Dashboard() {
           <>
             <View style={styles.footerRow}>
               <View style={styles.footerStat}>
-                <Text style={styles.footerLabel}>HEALTH:</Text>
-                <Text style={[styles.footerVal, health === "OPTIMAL" ? styles.footerValGreen : styles.footerValYellow]}>
+                <Text style={styles.footerLabel}>{t("dashboard.footerHealth")}</Text>
+                <Text style={[styles.footerVal, health === t("dashboard.healthOptimal") ? styles.footerValGreen : styles.footerValYellow]}>
                   {health}
                 </Text>
               </View>
               <View style={styles.footerStat}>
-                <Text style={styles.footerLabel}>ACTIVE:</Text>
+                <Text style={styles.footerLabel}>{t("dashboard.footerActive")}</Text>
                 <Text style={[styles.footerVal, styles.footerValCyan]}>{activeCount}</Text>
               </View>
               <View style={styles.footerStat}>
-                <Text style={styles.footerLabel}>WORKING:</Text>
+                <Text style={styles.footerLabel}>{t("dashboard.footerWorking")}</Text>
                 <Text style={[styles.footerVal, styles.footerValWhite]}>{workingCount}</Text>
               </View>
               <View style={styles.footerStat}>
-                <Text style={styles.footerLabel}>BLOCKED:</Text>
+                <Text style={styles.footerLabel}>{t("dashboard.footerBlocked")}</Text>
                 <Text style={[styles.footerVal, styles.footerValWhite]}>{blockedCount}</Text>
               </View>
               <View style={styles.footerStat}>
-                <Text style={styles.footerLabel}>EVENTS:</Text>
+                <Text style={styles.footerLabel}>{t("dashboard.footerEvents")}</Text>
                 <Text style={[styles.footerVal, styles.footerValCyan]}>{eventsCount}</Text>
               </View>
             </View>
             <View style={styles.footerRow}>
               <View style={styles.footerStat}>
-                <Text style={styles.footerLabel}>THREAT:</Text>
+                <Text style={styles.footerLabel}>{t("dashboard.footerThreat")}</Text>
                 <View style={styles.threatBars}>
                   <View
                     style={[
                       styles.threatBar,
                       styles.threatBarOn,
-                      threatLevel === "CRITICAL" && { backgroundColor: Color.error },
+                      threatLevel === t("dashboard.threatCritical") && { backgroundColor: Color.error },
                     ]}
                   />
                   <View
                     style={[
                       styles.threatBar,
-                      threatLevel === "CRITICAL"
+                      threatLevel === t("dashboard.threatCritical")
                         ? [styles.threatBarOn, { backgroundColor: Color.error }]
                         : styles.threatBarOff,
                     ]}
@@ -1227,14 +1303,14 @@ export default function Dashboard() {
                   <View style={[styles.threatBar, styles.threatBarOff]} />
                 </View>
                 <Text
-                  style={[styles.footerVal, threatLevel === "CRITICAL" ? styles.footerValRed : styles.footerValGreen]}
+                  style={[styles.footerVal, threatLevel === t("dashboard.threatCritical") ? styles.footerValRed : styles.footerValGreen]}
                 >
                   {threatLevel}
                 </Text>
               </View>
               <View style={styles.footerSep} />
               <View style={styles.footerStat}>
-                <Text style={styles.footerLabel}>CONTACT:</Text>
+                <Text style={styles.footerLabel}>{t("dashboard.footerContact")}</Text>
                 <Pressable onPress={handleOpenEmail} testID="home-contact-email-button">
                   <Text
                     style={[
@@ -1243,13 +1319,13 @@ export default function Dashboard() {
                       { textDecorationLine: "underline", textDecorationColor: "rgba(255,255,255,0.3)" },
                     ]}
                   >
-                    serifcolakel0@gmail.com
+                    {t("dashboard.contactEmail")}
                   </Text>
                 </Pressable>
               </View>
               <View style={styles.footerSep} />
               <View style={styles.footerStat}>
-                <Text style={styles.footerLabel}>UTC:</Text>
+                <Text style={styles.footerLabel}>{t("dashboard.footerUtc")}</Text>
                 <Text style={[styles.footerVal, styles.footerValWhite]}>{utcTime || "00:00:00"}</Text>
               </View>
             </View>
@@ -2241,5 +2317,55 @@ const styles = StyleSheet.create({
   footerValMobile: {
     fontSize: font.xs,
     marginLeft: 4,
+  },
+  approvalCard: {
+    backgroundColor: "rgba(255, 165, 0, 0.08)",
+    borderColor: "rgba(255, 165, 0, 0.35)",
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+  },
+  approvalTitle: {
+    color: Color.warning,
+    fontSize: font.base,
+    fontWeight: "bold",
+    fontFamily: FontFamily.mono,
+    marginBottom: 4,
+  },
+  approvalText: {
+    color: Color.textSecondary,
+    fontSize: font.sm,
+    marginBottom: 2,
+  },
+  approvalTaskName: {
+    color: Color.text,
+    fontSize: font.sm,
+    fontWeight: "600",
+    fontFamily: FontFamily.mono,
+  },
+  approvalActions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  approvalBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  approveBtn: {
+    backgroundColor: Color.success,
+  },
+  rejectBtn: {
+    backgroundColor: Color.error,
+  },
+  approvalBtnText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: font.xs,
   },
 });

@@ -241,4 +241,7 @@ export enum ModalType {
   LeftPanel = "left-panel",
   RightPanel = "right-panel",
   DirBrowser = "dir-browser",
+  Analytics = "analytics",
+  Pipelines = "pipelines",
+  CliDocsHelp = "cli-docs-help",
 }

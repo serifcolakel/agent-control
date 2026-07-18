@@ -12,55 +12,24 @@ import {
 import { DocumentIcon, LightningIcon } from "@/components/icons/Icons";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { getAgentPrompt, getAgentPromptPreview, getPrompts, setAgentDocs, setAgentPrompt } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
+import InfoBanner from "../shared/InfoBanner";
 
-const DEFAULT_IMPROVE_INSTRUCTION =
-  "Improve the following system/developer prompt for autonomous coding agents. " +
-  "Keep intent unchanged, make it clearer, more testable, and robust for non-interactive execution. " +
-  "Return only improved prompt text.";
+const DEFAULT_IMPROVE_INSTRUCTION = t("promptEditor.defaultImproveInstruction");
 
-const DEFAULT_PROMPT_SUGGESTIONS = [
-  {
-    name: "Dev - Strict Workflow",
-    text: "Follow mandatory git workflow and include concrete commands run. If structured output is needed, define it explicitly in the prompt.",
-  },
-  {
-    name: "Dev - Lint Fix",
-    text: "Fix only lint errors for the task scope. Avoid formatter noise. Run lint command and report result with exact command and exit code.",
-  },
-  {
-    name: "Dev - Bugfix Minimal",
-    text: "Apply minimal fix with smallest safe diff. Keep existing architecture/patterns. Add focused tests only where behavior changed.",
-  },
-  {
-    name: "Dev - Refactor Safe",
-    text: "Refactor for duplication reduction without behavior change. Preserve public contracts and add regression checks.",
-  },
-  {
-    name: "Reviewer - Code Review",
-    text: "Review by severity first. Report only concrete issues with file references and risk impact. If no issue, say explicitly.",
-  },
-  {
-    name: "QA - Regression Check",
-    text: "List test scenarios with preconditions, steps, expected result, and edge cases. Mark untestable areas explicitly.",
-  },
-  {
-    name: "PO - Technical Analysis",
-    text: "Produce technical impact analysis in Turkish: Yapılan Değişiklikler, Etkilenen Alanlar, Riskler & Regresyon, Test Senaryoları.",
-  },
-  {
-    name: "Git Blocker Handling",
-    text: "If git/permissions block mandatory workflow, return status=blocked with exact stderr and next actionable remediation.",
-  },
-  {
-    name: "Non-interactive CLI",
-    text: "Never request interactive confirmations. Operate non-interactive and return structured output deterministically.",
-  },
-  {
-    name: "PR Completion",
-    text: "Ensure commit message follows conventional format, push branch, create PR to feature, include PR link in final summary.",
-  },
+const DEFAULT_PROMPT_SUGGESTIONS: { name: string; text: string }[] = [
+  { name: t("promptEditor.suggestion0Name"), text: t("promptEditor.suggestion0Text") },
+  { name: t("promptEditor.suggestion1Name"), text: t("promptEditor.suggestion1Text") },
+  { name: t("promptEditor.suggestion2Name"), text: t("promptEditor.suggestion2Text") },
+  { name: t("promptEditor.suggestion3Name"), text: t("promptEditor.suggestion3Text") },
+  { name: t("promptEditor.suggestion4Name"), text: t("promptEditor.suggestion4Text") },
+  { name: t("promptEditor.suggestion5Name"), text: t("promptEditor.suggestion5Text") },
+  { name: t("promptEditor.suggestion6Name"), text: t("promptEditor.suggestion6Text") },
+  { name: t("promptEditor.suggestion7Name"), text: t("promptEditor.suggestion7Text") },
+  { name: t("promptEditor.suggestion8Name"), text: t("promptEditor.suggestion8Text") },
+  { name: t("promptEditor.suggestion9Name"), text: t("promptEditor.suggestion9Text") },
 ];
 
 interface Props {
@@ -114,7 +83,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
       setPromptText(res.prompt || "");
       setPromptPath(res.path || "");
     } catch {
-      setError(`Failed to load prompt for agent: ${id}`);
+      setError(t("promptEditor.loadError", { id }));
       setPromptText("");
       setPromptPath("");
     } finally {
@@ -125,7 +94,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
   useEffect(() => {
     if (data.text !== undefined) {
       setPromptText(String(data.text));
-      setPromptPath(String(data.path || "Unsaved Buffer"));
+      setPromptPath(String(data.path || t("promptEditor.unsavedBuffer")));
     } else {
       fetchAgentPrompt(selectedAgent);
     }
@@ -225,7 +194,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to save prompt");
+      setError(err instanceof Error ? err.message : t("promptEditor.saveError"));
     } finally {
       setSaving(false);
     }
@@ -244,10 +213,10 @@ export default function PromptEditorModal({ data, onClose }: Props) {
         setPreviewHtml(
           (preview as { rendered?: string; preview?: string })?.rendered ||
             (preview as { rendered?: string; preview?: string })?.preview ||
-            "No preview available",
+            t("promptEditor.noPreview"),
         );
       } catch {
-        setPreviewHtml("Preview unavailable");
+        setPreviewHtml(t("promptEditor.previewUnavailable"));
       } finally {
         setPreviewLoading(false);
       }
@@ -257,21 +226,22 @@ export default function PromptEditorModal({ data, onClose }: Props) {
   if (agents.length === 0 && !data.onSave) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>No agents registered to edit prompts.</Text>
+        <Text style={styles.errorText}>{t("promptEditor.noAgents")}</Text>
       </View>
     );
   }
 
   return (
     <View style={styles.wrapper}>
+      <InfoBanner title={t("infoBanners.promptEditor.title")} desc={t("infoBanners.promptEditor.desc")} />
       {isDesktop ? (
         /* Desktop: 3-column row layout */
         <View style={styles.gridRow}>
           {!data.onSave && (
             <View style={styles.colLeft}>
               <ScrollView contentContainerStyle={{ gap: 8 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
-                <Text style={styles.ctrlLabel}>EXISTING PROMPT FILES</Text>
-                <Text style={styles.ctrlMini}>Select a prompt to load into the editor.</Text>
+                <Text style={styles.ctrlLabel}>{t("promptEditor.existingPromptFiles")}</Text>
+                <Text style={styles.ctrlMini}>{t("promptEditor.selectPrompt")}</Text>
                 <AgentLibraryList
                   agents={agents}
                   selectedAgent={selectedAgent}
@@ -329,8 +299,8 @@ export default function PromptEditorModal({ data, onClose }: Props) {
         >
           {!data.onSave && (
             <View style={styles.mobileSection}>
-              <Text style={styles.ctrlLabel}>EXISTING PROMPT FILES</Text>
-              <Text style={styles.ctrlMini}>Select a prompt to load into the editor.</Text>
+              <Text style={styles.ctrlLabel}>{t("promptEditor.existingPromptFiles")}</Text>
+              <Text style={styles.ctrlMini}>{t("promptEditor.selectPrompt")}</Text>
               <AgentLibraryList
                 agents={agents}
                 selectedAgent={selectedAgent}
@@ -385,7 +355,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
       {/* Footer */}
       <View style={styles.footer}>
         <Pressable style={styles.closeBtn} onPress={onClose} disabled={saving} testID="prompt-editor-close-button">
-          <Text style={styles.closeBtnText}>CLOSE</Text>
+          <Text style={styles.closeBtnText}>{t("promptEditor.closeButton")}</Text>
         </Pressable>
         <Pressable
           style={[styles.applyBtn, saving && { opacity: 0.8 }, saved && styles.applyBtnSaved]}
@@ -396,7 +366,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
           {saving ? (
             <ActivityIndicator size="small" color={Color.bg} />
           ) : (
-            <Text style={styles.applyBtnText}>{saved ? "APPLIED" : "APPLY"}</Text>
+            <Text style={styles.applyBtnText}>{saved ? t("promptEditor.applied") : t("promptEditor.apply")}</Text>
           )}
         </Pressable>
       </View>
@@ -423,7 +393,7 @@ function AgentLibraryList({
 }) {
   return (
     <View style={{ flexShrink: 1 }}>
-      <Text style={[styles.ctrlLabel, { marginTop: 8, fontSize: 8 }]}>AGENT PROMPTS</Text>
+      <Text style={[styles.ctrlLabel, { marginTop: 8, fontSize: 8 }]}>{t("promptEditor.agentPrompts")}</Text>
       {agents.map((agent) => {
         const isSel = selectedAgent === agent.id && selectedLibIdx === null;
         return (
@@ -437,7 +407,7 @@ function AgentLibraryList({
               <LightningIcon size={10} color={isSel ? Color.accent : Color.textSecondary} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.listItemName, isSel && styles.textActive]}>{agent.id}</Text>
-                <Text style={[styles.listItemSub, isSel && styles.textActive]}>{agent.role || "No Role"}</Text>
+                <Text style={[styles.listItemSub, isSel && styles.textActive]}>{agent.role || t("promptEditor.noRole")}</Text>
               </View>
             </View>
           </Pressable>
@@ -445,7 +415,7 @@ function AgentLibraryList({
       })}
       {promptLibrary.length > 0 && (
         <>
-          <Text style={[styles.ctrlLabel, { marginTop: 12, fontSize: 8 }]}>SYSTEM PROMPTS</Text>
+          <Text style={[styles.ctrlLabel, { marginTop: 12, fontSize: 8 }]}>{t("promptEditor.systemPrompts")}</Text>
           {promptLibrary.map((item, idx: number) => {
             const isSel = selectedLibIdx === idx;
             return (
@@ -498,19 +468,19 @@ function EditorColumn({
     <View style={isMobile ? styles.colMidMobile : styles.colMid}>
       <View style={styles.editorHead}>
         <View style={styles.editorLabelRow}>
-          <Text style={styles.ctrlLabel}>EDITOR</Text>
+          <Text style={styles.ctrlLabel}>{t("promptEditor.editor")}</Text>
           <View style={styles.infoTipWrap}>
             <Text style={styles.infoTipIcon}>?</Text>
           </View>
         </View>
         <Pressable style={styles.ghostBtn} onPress={togglePreview}>
-          <Text style={styles.ghostBtnText}>⬡ {showPreview ? "HIDE PREVIEW" : "VAR PREVIEW"}</Text>
+          <Text style={styles.ghostBtnText}>{showPreview ? t("promptEditor.hidePreview") : t("promptEditor.varPreview")}</Text>
         </Pressable>
       </View>
       {loading ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator size="small" color={Color.accent} />
-          <Text style={styles.loadingText}>Loading prompt...</Text>
+          <Text style={styles.loadingText}>{t("promptEditor.loading")}</Text>
         </View>
       ) : (
         <>
@@ -521,13 +491,13 @@ function EditorColumn({
             onChangeText={setPromptText}
             multiline
             textAlignVertical="top"
-            placeholder="Enter prompt here..."
+            placeholder={t("promptEditor.promptPlaceholder")}
             placeholderTextColor="#3A4A5A"
           />
           {showPreview && (
             <View style={styles.previewPanel}>
               <View style={styles.previewHead}>
-                <Text style={styles.sectionHeading}>VARIABLE RESOLUTION</Text>
+                <Text style={styles.sectionHeading}>{t("promptEditor.variableResolution")}</Text>
                 <Pressable style={styles.ghostBtn}>
                   <Text style={styles.ghostBtnText}>↻</Text>
                 </Pressable>
@@ -545,12 +515,12 @@ function EditorColumn({
                       <Text key={`${i}-${line}`} style={styles.varLine}>
                         {line}
                       </Text>
-                    )) || <Text style={styles.noVarText}>No {"{{variables}}"} detected.</Text>}
+                    )) || <Text style={styles.noVarText}>{t("promptEditor.noVariables")}</Text>}
                 </View>
               )}
-              <Text style={[styles.sectionHeading, { marginTop: 8 }]}>RENDERED PREVIEW</Text>
+              <Text style={[styles.sectionHeading, { marginTop: 8 }]}>{t("promptEditor.renderedPreview")}</Text>
               <View style={styles.renderedPreview}>
-                <Text style={styles.varLine}>{previewHtml || "(no variables)"}</Text>
+                <Text style={styles.varLine}>{previewHtml || t("promptEditor.noVariablesFallback")}</Text>
               </View>
             </View>
           )}
@@ -604,12 +574,12 @@ function SuggestionsColumn({
     <View style={isMobile ? styles.colRightMobile : styles.colRight}>
       {isMobile ? (
         <>
-          <Text style={styles.ctrlLabel}>SUGGESTIONS POOL</Text>
-          <Text style={styles.ctrlMini}>Select a suggestion, edit text, save or improve with AI.</Text>
+          <Text style={styles.ctrlLabel}>{t("promptEditor.suggestionsPool")}</Text>
+          <Text style={styles.ctrlMini}>{t("promptEditor.suggestionsHint")}</Text>
           <View style={styles.selectWrap}>
             <Pressable style={styles.selectBox} onPress={() => setShowDropdown(!showDropdown)}>
               <Text style={styles.selectText} numberOfLines={1}>
-                {suggestions[selectedSuggIdx]?.name || "Select..."}
+                {suggestions[selectedSuggIdx]?.name || t("promptEditor.selectSuggestion")}
               </Text>
               <Text style={styles.selectArrow}>{showDropdown ? "▴" : "▾"}</Text>
             </Pressable>
@@ -631,36 +601,36 @@ function SuggestionsColumn({
           )}
           <View style={styles.suggActions}>
             <Pressable style={styles.suggBtn}>
-              <Text style={styles.suggBtnLabel}>+ NEW</Text>
+              <Text style={styles.suggBtnLabel}>{t("promptEditor.new")}</Text>
             </Pressable>
             <Pressable style={styles.suggBtn} onPress={onSaveItem}>
-              <Text style={styles.suggBtnLabel}>✓ SAVE ITEM</Text>
+              <Text style={styles.suggBtnLabel}>{t("promptEditor.saveItem")}</Text>
             </Pressable>
             <Pressable style={styles.suggBtn} onPress={onDeleteItem}>
-              <Text style={[styles.suggBtnLabel, { color: Color.error }]}>🗑 DELETE</Text>
+              <Text style={[styles.suggBtnLabel, { color: Color.error }]}>{t("promptEditor.delete")}</Text>
             </Pressable>
           </View>
-          <Text style={styles.fieldLabel}>SUGGESTION NAME</Text>
+          <Text style={styles.fieldLabel}>{t("promptEditor.suggestionName")}</Text>
           <TextInput
             style={styles.fieldInput}
             value={suggName}
             onChangeText={setSuggName}
-            placeholder="Suggestion name"
+            placeholder={t("promptEditor.suggestionNamePlaceholder")}
             placeholderTextColor="#3A4A5A"
           />
           <View style={styles.actionRow}>
             <Pressable style={styles.ghostCompactBtn} onPress={onInsert}>
-              <Text style={styles.ghostCompactBtnText}>+ INSERT</Text>
+              <Text style={styles.ghostCompactBtnText}>{t("promptEditor.insert")}</Text>
             </Pressable>
             <Pressable style={styles.ghostCompactBtn} onPress={onReplace}>
-              <Text style={styles.ghostCompactBtnText}>≡ REPLACE</Text>
+              <Text style={styles.ghostCompactBtnText}>{t("promptEditor.replace")}</Text>
             </Pressable>
             <Pressable style={styles.primaryCompactBtn} onPress={onImprove} disabled={improving}>
-              <Text style={styles.primaryCompactBtnText}>{improving ? "..." : "★ IMPROVE (AI)"}</Text>
+              <Text style={styles.primaryCompactBtnText}>{improving ? "..." : t("promptEditor.improveAi")}</Text>
             </Pressable>
           </View>
-          <Text style={styles.fieldLabel}>SUGGESTION PREVIEW</Text>
-          <Text style={styles.fieldHint}>Edit the suggestion text directly above.</Text>
+          <Text style={styles.fieldLabel}>{t("promptEditor.suggestionPreview")}</Text>
+          <Text style={styles.fieldHint}>{t("promptEditor.suggestionPreviewHint")}</Text>
           <TextInput
             style={[
               styles.fieldInput,
@@ -669,21 +639,21 @@ function SuggestionsColumn({
             value={suggPreview}
             onChangeText={setSuggPreview}
             multiline
-            placeholder="Suggestion preview..."
+            placeholder={t("promptEditor.suggestionPreviewPlaceholder")}
             placeholderTextColor="#3A4A5A"
             textAlignVertical="top"
           />
-          <Text style={styles.fieldLabel}>IMPROVE INSTRUCTION</Text>
+          <Text style={styles.fieldLabel}>{t("promptEditor.improveInstruction")}</Text>
           <TextInput
             style={[styles.fieldInput, { minHeight: 50, textAlignVertical: "top" }]}
             value={improveInstruction}
             onChangeText={setImproveInstruction}
             multiline
-            placeholder="AI improvement instruction..."
+            placeholder={t("promptEditor.improveInstructionPlaceholder")}
             placeholderTextColor="#3A4A5A"
             textAlignVertical="top"
           />
-          <Text style={styles.fieldHelp}>Sent as system instruction to AI improvement call.</Text>
+          <Text style={styles.fieldHelp}>{t("promptEditor.improveInstructionHint")}</Text>
         </>
       ) : (
         <ScrollView
@@ -692,13 +662,13 @@ function SuggestionsColumn({
           showsVerticalScrollIndicator={false}
           nestedScrollEnabled
         >
-          <Text style={styles.ctrlLabel}>SUGGESTIONS POOL</Text>
-          <Text style={styles.ctrlMini}>Select a suggestion, edit text, save or improve with AI.</Text>
+          <Text style={styles.ctrlLabel}>{t("promptEditor.suggestionsPool")}</Text>
+          <Text style={styles.ctrlMini}>{t("promptEditor.suggestionsHint")}</Text>
 
           <View style={styles.selectWrap}>
             <Pressable style={styles.selectBox} onPress={() => setShowDropdown(!showDropdown)}>
               <Text style={styles.selectText} numberOfLines={1}>
-                {suggestions[selectedSuggIdx]?.name || "Select..."}
+                {suggestions[selectedSuggIdx]?.name || t("promptEditor.selectSuggestion")}
               </Text>
               <Text style={styles.selectArrow}>{showDropdown ? "▴" : "▾"}</Text>
             </Pressable>
@@ -723,39 +693,39 @@ function SuggestionsColumn({
 
           <View style={styles.suggActions}>
             <Pressable style={styles.suggBtn}>
-              <Text style={styles.suggBtnLabel}>+ NEW</Text>
+              <Text style={styles.suggBtnLabel}>{t("promptEditor.new")}</Text>
             </Pressable>
             <Pressable style={styles.suggBtn} onPress={onSaveItem}>
-              <Text style={styles.suggBtnLabel}>✓ SAVE ITEM</Text>
+              <Text style={styles.suggBtnLabel}>{t("promptEditor.saveItem")}</Text>
             </Pressable>
             <Pressable style={styles.suggBtn} onPress={onDeleteItem}>
-              <Text style={[styles.suggBtnLabel, { color: Color.error }]}>🗑 DELETE</Text>
+              <Text style={[styles.suggBtnLabel, { color: Color.error }]}>{t("promptEditor.delete")}</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.fieldLabel}>SUGGESTION NAME</Text>
+          <Text style={styles.fieldLabel}>{t("promptEditor.suggestionName")}</Text>
           <TextInput
             style={styles.fieldInput}
             value={suggName}
             onChangeText={setSuggName}
-            placeholder="Suggestion name"
+            placeholder={t("promptEditor.suggestionNamePlaceholder")}
             placeholderTextColor="#3A4A5A"
           />
 
           <View style={styles.actionRow}>
             <Pressable style={styles.ghostCompactBtn} onPress={onInsert}>
-              <Text style={styles.ghostCompactBtnText}>+ INSERT</Text>
+              <Text style={styles.ghostCompactBtnText}>{t("promptEditor.insert")}</Text>
             </Pressable>
             <Pressable style={styles.ghostCompactBtn} onPress={onReplace}>
-              <Text style={styles.ghostCompactBtnText}>≡ REPLACE</Text>
+              <Text style={styles.ghostCompactBtnText}>{t("promptEditor.replace")}</Text>
             </Pressable>
             <Pressable style={styles.primaryCompactBtn} onPress={onImprove} disabled={improving}>
-              <Text style={styles.primaryCompactBtnText}>{improving ? "..." : "★ IMPROVE (AI)"}</Text>
+              <Text style={styles.primaryCompactBtnText}>{improving ? "..." : t("promptEditor.improveAi")}</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.fieldLabel}>SUGGESTION PREVIEW</Text>
-          <Text style={styles.fieldHint}>Edit the suggestion text directly above.</Text>
+          <Text style={styles.fieldLabel}>{t("promptEditor.suggestionPreview")}</Text>
+          <Text style={styles.fieldHint}>{t("promptEditor.suggestionPreviewHint")}</Text>
           <TextInput
             style={[
               styles.fieldInput,
@@ -764,22 +734,22 @@ function SuggestionsColumn({
             value={suggPreview}
             onChangeText={setSuggPreview}
             multiline
-            placeholder="Suggestion preview..."
+            placeholder={t("promptEditor.suggestionPreviewPlaceholder")}
             placeholderTextColor="#3A4A5A"
             textAlignVertical="top"
           />
 
-          <Text style={styles.fieldLabel}>IMPROVE INSTRUCTION</Text>
+          <Text style={styles.fieldLabel}>{t("promptEditor.improveInstruction")}</Text>
           <TextInput
             style={[styles.fieldInput, { minHeight: 50, textAlignVertical: "top" }]}
             value={improveInstruction}
             onChangeText={setImproveInstruction}
             multiline
-            placeholder="AI improvement instruction..."
+            placeholder={t("promptEditor.improveInstructionPlaceholder")}
             placeholderTextColor="#3A4A5A"
             textAlignVertical="top"
           />
-          <Text style={styles.fieldHelp}>Sent as system instruction to AI improvement call.</Text>
+          <Text style={styles.fieldHelp}>{t("promptEditor.improveInstructionHint")}</Text>
         </ScrollView>
       )}
     </View>

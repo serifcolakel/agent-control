@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"database/sql"
 	"encoding/base64"
@@ -83,6 +84,23 @@ func (rt *Router) SetupRoutes() http.Handler {
 	mux.HandleFunc("/auth/github", rt.handleAuthGithub)
 	mux.HandleFunc("/auth/github/callback", rt.handleAuthGithubCallback)
 	mux.HandleFunc("/auth/logout", rt.handleAuthLogout)
+
+	// Approvals endpoints
+	mux.HandleFunc("/api/approvals", rt.handleGetApprovals)
+	mux.HandleFunc("/api/approvals/", rt.handleRespondApproval)
+
+	// Analytics endpoint
+	mux.HandleFunc("/api/analytics", rt.handleGetAnalytics)
+
+	// Pipelines endpoints
+	mux.HandleFunc("/api/pipelines", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			rt.handleCreatePipeline(w, r)
+		} else {
+			rt.handleGetPipelines(w, r)
+		}
+	})
+	mux.HandleFunc("/api/pipelines/", rt.handleStartPipelineRun)
 
 	return corsMiddleware(mux)
 }
@@ -261,6 +279,8 @@ func (rt *Router) handleAgentByID(w http.ResponseWriter, r *http.Request) {
 			rt.sendJSON(w, tasks)
 		case "runs":
 			rt.handleAgentRuns(w, agentID)
+		case "logstream":
+			rt.handleAgentLogStream(w, r)
 		case "preview-prompt":
 			rt.handleAgentPreviewPrompt(w, agentID)
 		case "task-preview":
@@ -1182,4 +1202,386 @@ func (rt *Router) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	http.Redirect(w, r, redirectURI, http.StatusTemporaryRedirect)
+}
+
+func (rt *Router) handleGetApprovals(w http.ResponseWriter, r *http.Request) {
+	if rt.controlPlane == nil {
+		rt.sendError(w, 500, "Control plane database not initialized")
+		return
+	}
+	list, err := rt.controlPlane.GetPendingApprovals()
+	if err != nil {
+		rt.sendError(w, 500, "failed to query pending approvals: "+err.Error())
+		return
+	}
+	rt.sendJSON(w, list)
+}
+
+func (rt *Router) handleRespondApproval(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		rt.sendError(w, 405, "Method not allowed")
+		return
+	}
+	path := strings.TrimPrefix(r.URL.Path, "/api/approvals/")
+	parts := strings.Split(path, "/")
+	if len(parts) == 0 || parts[0] == "" {
+		rt.sendError(w, 400, "Missing approval ID")
+		return
+	}
+	approvalID := parts[0]
+
+	var body struct {
+		Action string `json:"action"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		rt.sendError(w, 400, "Invalid JSON body: "+err.Error())
+		return
+	}
+
+	if rt.controlPlane == nil {
+		rt.sendError(w, 500, "Control plane database not initialized")
+		return
+	}
+
+	err := rt.controlPlane.RespondToApproval(approvalID, body.Action)
+	if err != nil {
+		rt.sendError(w, 500, "failed to respond to approval: "+err.Error())
+		return
+	}
+
+	rt.sendJSON(w, map[string]any{"success": true})
+}
+
+func (rt *Router) handleAgentLogStream(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimPrefix(r.URL.Path, "/api/agents/")
+	parts := strings.Split(path, "/")
+	if len(parts) < 2 || parts[1] != "logstream" {
+		rt.sendError(w, 400, "Invalid route")
+		return
+	}
+	agentID := parts[0]
+
+	logPath := rt.manager.GetAgentLogPath(agentID)
+	if logPath == "" {
+		rt.sendError(w, 404, "Agent log path not found")
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "Streaming unsupported", http.StatusInternalServerError)
+		return
+	}
+
+	var file *os.File
+	var err error
+	file, err = os.Open(logPath)
+	if err != nil {
+		fmt.Fprintf(w, "data: \"Log file not found. Waiting for agent execution...\"\n\n")
+		flusher.Flush()
+	} else {
+		defer file.Close()
+		stat, err := file.Stat()
+		if err == nil {
+			if stat.Size() > 5000 {
+				file.Seek(-5000, io.SeekEnd)
+			}
+		}
+	}
+
+	var reader *bufio.Reader
+	if file != nil {
+		reader = bufio.NewReader(file)
+	}
+
+	ticker := time.NewTicker(300 * time.Millisecond)
+	defer ticker.Stop()
+	flusher.Flush()
+
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-ticker.C:
+			if file == nil {
+				file, err = os.Open(logPath)
+				if err != nil {
+					continue
+				}
+				reader = bufio.NewReader(file)
+			}
+
+			for {
+				line, err := reader.ReadString('\n')
+				if err != nil {
+					if err == io.EOF {
+						break
+					}
+					break
+				}
+				line = strings.TrimRight(line, "\r\n")
+				jsonBytes, _ := json.Marshal(line)
+				fmt.Fprintf(w, "data: %s\n\n", string(jsonBytes))
+				flusher.Flush()
+			}
+		}
+	}
+}
+
+func (rt *Router) handleGetAnalytics(w http.ResponseWriter, r *http.Request) {
+	db, err := sql.Open("sqlite", config.CtrlPlaneDBPath())
+	if err != nil {
+		rt.sendError(w, 500, "failed to open database: "+err.Error())
+		return
+	}
+	defer db.Close()
+
+	rows, err := db.Query(`
+		SELECT status, agent_id, run_meta
+		FROM runs`)
+	if err != nil {
+		rt.sendError(w, 500, "failed to query runs for analytics: "+err.Error())
+		return
+	}
+	defer rows.Close()
+
+	totalRuns := 0
+	statusCounts := make(map[string]int)
+	agentCounts := make(map[string]int)
+	var totalPrompt, totalCompletion, totalTokens int
+	var totalCost float64
+
+	for rows.Next() {
+		var status, agentID, runMeta string
+		if err := rows.Scan(&status, &agentID, &runMeta); err == nil {
+			totalRuns++
+			statusCounts[status]++
+			agentCounts[agentID]++
+
+			if runMeta != "" {
+				var meta map[string]any
+				if err := json.Unmarshal([]byte(runMeta), &meta); err == nil {
+					var pt, ct, tt int
+					if val, ok := meta["prompt_tokens"].(float64); ok {
+						pt = int(val)
+					}
+					if val, ok := meta["completion_tokens"].(float64); ok {
+						ct = int(val)
+					}
+					if val, ok := meta["total_tokens"].(float64); ok {
+						tt = int(val)
+					}
+					model, _ := meta["model"].(string)
+
+					totalPrompt += pt
+					totalCompletion += ct
+					totalTokens += tt
+
+					if pt > 0 || ct > 0 {
+						totalCost += estimateCost(model, pt, ct)
+					} else if tt > 0 {
+						totalCost += estimateCost(model, tt/2, tt/2)
+					}
+				}
+			}
+		}
+	}
+
+	rt.sendJSON(w, map[string]any{
+		"total_runs":               totalRuns,
+		"status_counts":            statusCounts,
+		"runs_by_agent":            agentCounts,
+		"total_prompt_tokens":      totalPrompt,
+		"total_completion_tokens":  totalCompletion,
+		"total_tokens":             totalTokens,
+		"total_estimated_cost_usd": totalCost,
+	})
+}
+
+func estimateCost(model string, inputTokens, outputTokens int) float64 {
+	model = strings.ToLower(model)
+	var inputRate, outputRate float64
+	if strings.Contains(model, "sonnet") || strings.Contains(model, "claude-3-5") {
+		inputRate = 3.0 / 1_000_000
+		outputRate = 15.0 / 1_000_000
+	} else if strings.Contains(model, "haiku") {
+		inputRate = 0.25 / 1_000_000
+		outputRate = 1.25 / 1_000_000
+	} else if strings.Contains(model, "gpt-4o-mini") {
+		inputRate = 0.15 / 1_000_000
+		outputRate = 0.60 / 1_000_000
+	} else if strings.Contains(model, "gpt-4o") {
+		inputRate = 2.50 / 1_000_000
+		outputRate = 10.00 / 1_000_000
+	} else {
+		inputRate = 1.50 / 1_000_000
+		outputRate = 5.00 / 1_000_000
+	}
+	return (float64(inputTokens) * inputRate) + (float64(outputTokens) * outputRate)
+}
+
+func (rt *Router) handleGetPipelines(w http.ResponseWriter, r *http.Request) {
+	db, err := sql.Open("sqlite", config.CtrlPlaneDBPath())
+	if err != nil {
+		rt.sendError(w, 500, err.Error())
+		return
+	}
+	defer db.Close()
+
+	rows, err := db.Query("SELECT id, name, description, steps_json, created_at FROM pipelines ORDER BY created_at DESC")
+	if err != nil {
+		rt.sendError(w, 500, "query pipelines: "+err.Error())
+		return
+	}
+	defer rows.Close()
+
+	var list []map[string]any
+	for rows.Next() {
+		var id, name, description, stepsJSON, createdAt string
+		if err := rows.Scan(&id, &name, &description, &stepsJSON, &createdAt); err == nil {
+			var steps []any
+			json.Unmarshal([]byte(stepsJSON), &steps)
+			list = append(list, map[string]any{
+				"id":          id,
+				"name":        name,
+				"description": description,
+				"steps":       steps,
+				"created_at":  createdAt,
+			})
+		}
+	}
+	rt.sendJSON(w, list)
+}
+
+func (rt *Router) handleCreatePipeline(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		rt.sendError(w, 405, "Method not allowed")
+		return
+	}
+
+	var body struct {
+		Name        string           `json:"name"`
+		Description string           `json:"description"`
+		Steps       []map[string]any `json:"steps"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		rt.sendError(w, 400, "invalid JSON: "+err.Error())
+		return
+	}
+
+	if body.Name == "" || len(body.Steps) == 0 {
+		rt.sendError(w, 400, "name and steps are required")
+		return
+	}
+
+	if rt.controlPlane == nil {
+		rt.sendError(w, 500, "Control plane not available")
+		return
+	}
+
+	id, err := rt.controlPlane.CreatePipeline(body.Name, body.Description, body.Steps)
+	if err != nil {
+		rt.sendError(w, 500, "failed to create pipeline: "+err.Error())
+		return
+	}
+
+	rt.sendJSON(w, map[string]any{"id": id, "success": true})
+}
+
+func (rt *Router) handleStartPipelineRun(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		rt.sendError(w, 405, "Method not allowed")
+		return
+	}
+
+	path := strings.TrimPrefix(r.URL.Path, "/api/pipelines/")
+	parts := strings.Split(path, "/")
+	if len(parts) < 2 || parts[1] != "run" {
+		rt.sendError(w, 400, "Invalid route")
+		return
+	}
+	pipelineID := parts[0]
+
+	var body struct {
+		TaskTitle       string `json:"task_title"`
+		TaskDescription string `json:"task_description"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		rt.sendError(w, 400, "invalid JSON: "+err.Error())
+		return
+	}
+
+	db, err := sql.Open("sqlite", config.CtrlPlaneDBPath())
+	if err != nil {
+		rt.sendError(w, 500, err.Error())
+		return
+	}
+	defer db.Close()
+
+	var stepsJSON string
+	err = db.QueryRow("SELECT steps_json FROM pipelines WHERE id = ?", pipelineID).Scan(&stepsJSON)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			rt.sendError(w, 404, "pipeline not found")
+		} else {
+			rt.sendError(w, 500, "query pipeline: "+err.Error())
+		}
+		return
+	}
+
+	var steps []map[string]any
+	if err := json.Unmarshal([]byte(stepsJSON), &steps); err != nil || len(steps) == 0 {
+		rt.sendError(w, 500, "invalid pipeline steps")
+		return
+	}
+
+	firstAgentID, _ := steps[0]["agent_id"].(string)
+	if firstAgentID == "" {
+		rt.sendError(w, 500, "invalid first step agent ID")
+		return
+	}
+
+	runID := "pr_" + randHex(12)
+	agentsDir := filepath.Join(rt.projectRoot, "data", "agents")
+	firstTasksDir := filepath.Join(agentsDir, firstAgentID, "tasks", "todo")
+	os.MkdirAll(firstTasksDir, 0755)
+
+	newTaskPath := filepath.Join(firstTasksDir, fmt.Sprintf("pl-%s-step-1.md", runID))
+	newTaskContent := fmt.Sprintf(`---
+id: pl-%s-step-1
+title: %s (Pipeline Step 1)
+---
+%s
+`, runID, body.TaskTitle, body.TaskDescription)
+
+	if err := os.WriteFile(newTaskPath, []byte(newTaskContent), 0644); err != nil {
+		rt.sendError(w, 500, "failed to create task file: "+err.Error())
+		return
+	}
+
+	_, err = db.Exec(`
+		INSERT INTO pipeline_runs (id, pipeline_id, status, current_step, task_id)
+		VALUES (?, ?, 'running', 1, ?)`,
+		runID, pipelineID, newTaskPath)
+	if err != nil {
+		rt.sendError(w, 500, "failed to record pipeline run: "+err.Error())
+		return
+	}
+
+	rt.sendJSON(w, map[string]any{"run_id": runID, "success": true})
+}
+
+const hexChars = "0123456789abcdef"
+
+func randHex(n int) string {
+	b := make([]byte, n)
+	for i := range b {
+		b[i] = hexChars[(time.Now().UnixNano()+int64(i))%int64(len(hexChars))]
+	}
+	return string(b)
 }

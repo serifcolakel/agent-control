@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { getAgentTaskPreview } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 
@@ -68,7 +69,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
         setPreview(res);
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to fetch task preview");
+      setError(e instanceof Error ? e.message : t("taskPreview.failedToFetch"));
     } finally {
       setLoading(false);
     }
@@ -93,36 +94,32 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
 
   return (
     <View style={styles.container}>
-      <Text style={styles.agentLabel}>AGENT — {agent?.role || agentId || "— —"}</Text>
+      <Text style={styles.agentLabel}>{t("taskPreview.agentLabel", { role: agent?.role || agentId || "— —" })}</Text>
 
       <View style={styles.statusRow}>
         <Text style={[styles.statusIcon, { color: loading ? Color.accent : error ? Color.error : Color.success }]}>
           {loading ? "▶" : error ? "✖" : "●"}
         </Text>
         <Text style={[styles.statusText, { color: loading ? Color.accent : error ? Color.error : Color.success }]}>
-          {loading
-            ? "Fetching active task queue..."
-            : error
-              ? `Error: ${error}`
-              : "Active tasks retrieved successfully."}
+          {loading ? t("taskPreview.fetching") : error ? `${t("common.error")}: ${error}` : t("taskPreview.success")}
         </Text>
       </View>
 
       {preview && !error && (
         <View style={styles.detailsBox}>
           <Text style={styles.detailsText}>
-            <Text style={styles.detailsLabel}>Source Type: </Text>
+            <Text style={styles.detailsLabel}>{t("taskPreview.sourceType")}</Text>
             {(preview.source || "").toUpperCase()}
             {preview.source === "local" && preview.path ? (
               <Text>
                 {" "}
-                | <Text style={styles.detailsLabel}>Path: </Text>
+                | <Text style={styles.detailsLabel}>{t("taskPreview.path")}</Text>
                 {preview.path}
               </Text>
             ) : preview.source === "github" && preview.repo ? (
               <Text>
                 {" "}
-                | <Text style={styles.detailsLabel}>Repository: </Text>
+                | <Text style={styles.detailsLabel}>{t("taskPreview.repository")}</Text>
                 {preview.repo}
               </Text>
             ) : null}
@@ -134,7 +131,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
         {loading && (
           <View style={styles.center}>
             <ActivityIndicator size="small" color={Color.accent} />
-            <Text style={styles.loadingText}>Querying task tracker adapter...</Text>
+            <Text style={styles.loadingText}>{t("taskPreview.querying")}</Text>
           </View>
         )}
 
@@ -145,58 +142,58 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
         )}
 
         {!loading && !error && preview?.source === "local" && allLocalTasks.length === 0 && (
-          <Text style={styles.emptyText}>No task files (*.md) found in local directories.</Text>
+          <Text style={styles.emptyText}>{t("taskPreview.noTaskFiles")}</Text>
         )}
 
         {!loading &&
           !error &&
           preview?.source === "local" &&
-          allLocalTasks.map((t, i) => {
-            const color = BUCKET_COLORS[t.bucket] || Color.textSecondary;
-            const sizeKB = (t.size_bytes / 1024).toFixed(1);
+          allLocalTasks.map((task, i) => {
+            const color = BUCKET_COLORS[task.bucket] || Color.textSecondary;
+            const sizeKB = (task.size_bytes / 1024).toFixed(1);
             return (
-              <View key={`${t.id}-${i}`} style={styles.taskCard}>
+              <View key={`${task.id}-${i}`} style={styles.taskCard}>
                 <View style={styles.taskInfo}>
-                  <Text style={styles.taskTitle}>{truncate(t.title, 60)}</Text>
-                  <Text style={styles.taskMeta}>
-                    File: {t.id}.md ({sizeKB} KB)
-                  </Text>
+                  <Text style={styles.taskTitle}>{truncate(task.title, 60)}</Text>
+                  <Text style={styles.taskMeta}>{t("taskPreview.fileLabel", { id: task.id, size: sizeKB })}</Text>
                 </View>
                 <View style={[styles.bucketBadge, { borderColor: `${color}33` }]}>
-                  <Text style={[styles.bucketText, { color }]}>{t.bucket}</Text>
+                  <Text style={[styles.bucketText, { color }]}>{task.bucket}</Text>
                 </View>
               </View>
             );
           })}
 
         {!loading && !error && preview?.source === "github" && (preview.items || []).length === 0 && (
-          <Text style={styles.emptyText}>No open issues found matching task criteria.</Text>
+          <Text style={styles.emptyText}>{t("taskPreview.noOpenIssues")}</Text>
         )}
 
         {!loading &&
           !error &&
           preview?.source === "github" &&
-          (preview.items || []).map((t, i) => {
-            const stateColor = t.state === "open" ? Color.success : Color.textSecondary;
+          (preview.items || []).map((issue, i) => {
+            const stateColor = issue.state === "open" ? Color.success : Color.textSecondary;
             return (
               <Pressable
-                key={`${t.identifier}-${i}`}
+                key={`${issue.identifier}-${i}`}
                 style={styles.issueCard}
                 onPress={() => {
-                  if (t.url && typeof window !== "undefined") window.open(t.url, "_blank");
+                  if (issue.url && typeof window !== "undefined") window.open(issue.url, "_blank");
                 }}
-                testID={`task-preview-issue-card-${t.identifier || i}`}
+                testID={`task-preview-issue-card-${issue.identifier || i}`}
               >
                 <View style={styles.issueHeader}>
-                  <Text style={styles.issueIdentifier}>{t.identifier}</Text>
-                  <Text style={[styles.issueState, { color: stateColor }]}>{(t.state || "").toUpperCase()}</Text>
+                  <Text style={styles.issueIdentifier}>{issue.identifier}</Text>
+                  <Text style={[styles.issueState, { color: stateColor }]}>{(issue.state || "").toUpperCase()}</Text>
                 </View>
-                <Text style={styles.issueTitle}>{t.title}</Text>
-                {t.description_preview && <Text style={styles.issueDesc}>{truncate(t.description_preview, 120)}</Text>}
-                {t.labels && t.labels.length > 0 && (
+                <Text style={styles.issueTitle}>{issue.title}</Text>
+                {issue.description_preview && (
+                  <Text style={styles.issueDesc}>{truncate(issue.description_preview, 120)}</Text>
+                )}
+                {issue.labels && issue.labels.length > 0 && (
                   <View style={styles.labelRow}>
-                    {t.labels.map((l, j) => (
-                      <View key={`${t.identifier}-${l}-${j}`} style={styles.labelPill}>
+                    {issue.labels.map((l, j) => (
+                      <View key={`${issue.identifier}-${l}-${j}`} style={styles.labelPill}>
                         <Text style={styles.labelText}>{l}</Text>
                       </View>
                     ))}
@@ -208,10 +205,10 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
       </ScrollView>
 
       <View style={styles.footer}>
-        <Text style={styles.countText}>{tasksCount} tasks found</Text>
+        <Text style={styles.countText}>{t("taskPreview.tasksFound", { count: tasksCount })}</Text>
         <View style={styles.footerActions}>
           <Pressable style={styles.closeBtn} onPress={onClose} testID="task-preview-close-button">
-            <Text style={styles.closeBtnText}>CLOSE</Text>
+            <Text style={styles.closeBtnText}>{t("taskPreview.close")}</Text>
           </Pressable>
           <Pressable
             style={[styles.refreshBtn, loading && styles.refreshBtnDisabled]}
@@ -222,7 +219,7 @@ export default function TaskPreviewModal({ data, onClose }: TaskPreviewModalProp
             {loading ? (
               <ActivityIndicator size="small" color={Color.bg} />
             ) : (
-              <Text style={styles.refreshBtnText}>↻ REFRESH</Text>
+              <Text style={styles.refreshBtnText}>{t("taskPreview.refresh")}</Text>
             )}
           </Pressable>
         </View>

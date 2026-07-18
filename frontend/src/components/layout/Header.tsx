@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import {
+  ChartBarsIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CodeBracketsIcon,
   EditIcon,
   GearIcon,
   GitProjectsIcon,
@@ -33,16 +35,10 @@ export default function Header() {
   const toggleRightSidebar = useUiStore((s) => s.toggleRightSidebar);
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [logoUrl, setLogoUrl] = useState("http://127.0.0.1:8080/assets/logo.ico");
   const [lang, setLang] = useState("en");
 
   useEffect(() => {
     async function initSettings() {
-      const storedUrl = await getItem("server_url");
-      if (storedUrl) {
-        const base = storedUrl.endsWith("/") ? storedUrl.slice(0, -1) : storedUrl;
-        setLogoUrl(`${base}/assets/logo.ico`);
-      }
       const storedLang = await getItem("ac_lang");
       if (storedLang) {
         setLang(storedLang);
@@ -102,7 +98,7 @@ export default function Header() {
       <View style={styles.left}>
         <View style={[styles.brandIconWrap, !isDesktop && { width: 24, height: 24, marginRight: 6 }]}>
           <Image
-            source={{ uri: logoUrl }}
+            source={require("@/assets/images/icon.png")}
             style={[styles.brandIcon, !isDesktop && { width: 18, height: 18 }]}
             resizeMode="contain"
           />
@@ -161,6 +157,22 @@ export default function Header() {
                 "ghost",
                 true,
                 "header-git-projects-button",
+              )}
+              {inlineButton(
+                <ChartBarsIcon size={10} color={Color.accent} />,
+                "Analytics",
+                () => handleMenuSelect(ModalType.Analytics),
+                "secondary",
+                false,
+                "header-analytics-button",
+              )}
+              {inlineButton(
+                <CodeBracketsIcon size={10} color={Color.accent} />,
+                "Pipelines",
+                () => handleMenuSelect(ModalType.Pipelines),
+                "secondary",
+                false,
+                "header-pipelines-button",
               )}
               {inlineButton(
                 <LightningIcon size={10} color={Color.textTertiary} />,
@@ -251,6 +263,18 @@ export default function Header() {
                       onPress={() => handleMenuSelect(ModalType.GitProjects)}
                       tip
                       testID="header-dropdown-git-projects-button"
+                    />
+                    <DropdownItem
+                      icon={<ChartBarsIcon size={10} />}
+                      label="Analytics"
+                      onPress={() => handleMenuSelect(ModalType.Analytics)}
+                      testID="header-dropdown-analytics-button"
+                    />
+                    <DropdownItem
+                      icon={<CodeBracketsIcon size={10} />}
+                      label="Pipelines"
+                      onPress={() => handleMenuSelect(ModalType.Pipelines)}
+                      testID="header-dropdown-pipelines-button"
                     />
                     <DropdownItem
                       icon={<LightningIcon size={10} />}
@@ -379,19 +403,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   brandIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 4,
-    padding: 2,
-    backgroundColor: "rgba(129, 236, 255, 0.25)",
-    boxShadow: "0px 0px 10px rgba(129, 236, 255, 0.25)",
-    marginRight: 8,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    padding: 6,
+    backgroundColor: "rgba(129, 236, 255, 0.08)",
+    borderColor: "rgba(129, 236, 255, 0.2)",
+    borderWidth: 1,
+    marginRight: 10,
     justifyContent: "center",
     alignItems: "center",
   },
   brandIcon: {
-    width: 32,
-    height: 32,
+    width: 26,
+    height: 26,
   },
   brandName: {
     fontSize: font.xl,

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
 import { t } from "@/i18n";
 import { useAgentStore } from "@/stores/agentStore";
+import { getItem } from "@/utils/storage";
 
 interface LogsModalProps {
   data: Record<string, unknown>;
@@ -30,9 +31,80 @@ export default function LogsModal({ data }: LogsModalProps) {
   const agentId = String(data.id || data.agentId || "");
   const agentStates = useAgentStore((s) => s.agentStates);
   const [activeFilter, setActiveFilter] = useState<string>("All");
+  const [liveLines, setLiveLines] = useState<string[]>([]);
+  const [isStreaming, setIsStreaming] = useState(false);
+
+  useEffect(() => {
+    let abortController: AbortController | null = null;
+    let active = true;
+
+    async function startStream() {
+      const storedUrl = getItem("server_url") || "http://localhost:8080";
+      const url = `${storedUrl.endsWith("/") ? storedUrl.slice(0, -1) : storedUrl}/api/agents/${agentId}/logstream`;
+
+      abortController = new AbortController();
+      setIsStreaming(true);
+
+      try {
+        const response = await fetch(url, {
+          signal: abortController.signal,
+          headers: {
+            Accept: "text/event-stream",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const body = response.body;
+        if (body && typeof body.getReader === "function") {
+          const reader = body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+
+          while (active) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const parts = buffer.split("\n\n");
+            buffer = parts.pop() || "";
+
+            for (const part of parts) {
+              if (!active) break;
+              if (part.startsWith("data: ")) {
+                const raw = part.slice(6).trim();
+                if (!raw) continue;
+                try {
+                  const line = JSON.parse(raw);
+                  setLiveLines((prev) => [...prev, line].slice(-200));
+                } catch {}
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("Log stream error", err);
+      } finally {
+        if (active) {
+          setIsStreaming(false);
+        }
+      }
+    }
+
+    startStream();
+
+    return () => {
+      active = false;
+      if (abortController) {
+        abortController.abort();
+      }
+    };
+  }, [agentId]);
 
   const state = agentStates.get(agentId);
-  const rawLogs = state?.logs || [];
+  const rawLogs = liveLines.length > 0 ? liveLines : state?.logs || [];
 
   // Parse log lines: "2026-07-02 22:31:00,087 ERROR Message" or similar formats
   const parsedLogs: LogEntry[] = rawLogs.map((line, _idx) => {
@@ -85,9 +157,17 @@ export default function LogsModal({ data }: LogsModalProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.agentTitle}>
-        {t("logs.logsFor")}: {agentId || t("logs.allAgents")}
-      </Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text style={styles.agentTitle}>
+          {t("logs.logsFor")}: {agentId || t("logs.allAgents")}
+        </Text>
+        {isStreaming && (
+          <View style={styles.liveBadge}>
+            <View style={styles.liveDot} />
+            <Text style={styles.liveText}>LIVE</Text>
+          </View>
+        )}
+      </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
         {FILTERS.map((f) => (
@@ -207,5 +287,26 @@ const styles = StyleSheet.create({
     color: Color.textSecondary,
     textAlign: "center",
     paddingVertical: 24,
+  },
+  liveBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(46, 204, 113, 0.15)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    gap: 5,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#2ecc71",
+  },
+  liveText: {
+    fontSize: font.mini,
+    color: "#2ecc71",
+    fontWeight: "700",
+    fontFamily: FontFamily.mono,
   },
 });

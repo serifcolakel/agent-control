@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { deleteAgent, getAgents, updateAgent } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -56,7 +57,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
 
   const handleSave = async () => {
     if (!role.trim()) {
-      setError("Role is required");
+      setError(t("editAgent.errors.roleRequired"));
       return;
     }
 
@@ -99,7 +100,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
       setAgents(updated);
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to update agent");
+      setError(err instanceof Error ? err.message : t("editAgent.errors.failedToUpdate"));
     } finally {
       setSaving(false);
     }
@@ -116,19 +117,19 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
         setAgents(updated);
         onClose();
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Failed to delete agent");
+        setError(err instanceof Error ? err.message : t("editAgent.errors.failedToDelete"));
         setSaving(false);
       }
     };
 
     if (typeof window !== "undefined" && typeof window.confirm === "function") {
-      if (window.confirm(`Are you sure you want to delete agent: ${agentId}?`)) {
+      if (window.confirm(t("editAgent.deleteAlert.confirmMessage", { agentId }))) {
         performDelete();
       }
     } else {
-      Alert.alert("Delete Agent", `Are you sure you want to delete agent: ${agentId}?`, [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: performDelete },
+      Alert.alert(t("editAgent.deleteAlert.title"), t("editAgent.deleteAlert.confirmMessage", { agentId }), [
+        { text: t("modal.cancel"), style: "cancel" },
+        { text: t("common.delete"), style: "destructive", onPress: performDelete },
       ]);
     }
   };
@@ -137,7 +138,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
     <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 520 }}>
       <View style={styles.form}>
         <View style={styles.field}>
-          <Text style={styles.label}>Agent ID (Immutable)</Text>
+          <Text style={styles.label}>{t("editAgent.fieldLabels.agentIdImmutable")}</Text>
           <TextInput
             style={[styles.input, styles.monoInput, styles.inputDisabled]}
             value={agentId}
@@ -147,12 +148,12 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Role</Text>
+          <Text style={styles.label}>{t("editAgent.fieldLabels.role")}</Text>
           <TextInput
             style={styles.input}
             value={role}
             onChangeText={setRole}
-            placeholder="e.g. Developer Agent"
+            placeholder={t("editAgent.placeholders.role")}
             placeholderTextColor="#4A5568"
             testID="edit-agent-role-input"
           />
@@ -160,7 +161,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
 
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={[styles.field, { flex: 1 }]}>
-            <Text style={styles.label}>Emoji</Text>
+            <Text style={styles.label}>{t("editAgent.fieldLabels.emoji")}</Text>
             <TextInput
               style={styles.input}
               value={emoji}
@@ -171,7 +172,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             />
           </View>
           <View style={[styles.field, { flex: 2 }]}>
-            <Text style={styles.label}>Color Glow</Text>
+            <Text style={styles.label}>{t("editAgent.fieldLabels.colorGlow")}</Text>
             <TextInput
               style={styles.input}
               value={color}
@@ -185,7 +186,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Provider</Text>
+          <Text style={styles.label}>{t("editAgent.fieldLabels.provider")}</Text>
           <View style={styles.pickerRow}>
             {PROVIDERS.map((p) => (
               <Pressable
@@ -201,12 +202,12 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Model</Text>
+          <Text style={styles.label}>{t("editAgent.fieldLabels.model")}</Text>
           <TextInput
             style={styles.input}
             value={model}
             onChangeText={setModel}
-            placeholder="e.g. gemini-2.5-flash"
+            placeholder={t("editAgent.placeholders.model")}
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
             autoCorrect={false}
@@ -215,7 +216,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Working Directory</Text>
+          <Text style={styles.label}>{t("editAgent.fieldLabels.workingDirectory")}</Text>
           <TextInput
             style={[styles.input, styles.monoInput]}
             value={workingDir}
@@ -229,7 +230,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Task Source Type</Text>
+          <Text style={styles.label}>{t("editAgent.fieldLabels.taskSourceType")}</Text>
           <View style={styles.pickerRow}>
             {TASK_SOURCES.map((ts) => (
               <Pressable
@@ -250,16 +251,16 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
           <View style={styles.field}>
             <Text style={styles.label}>
               {taskSource === "local"
-                ? "Task Folder Path"
+                ? t("editAgent.fieldLabels.taskFolderPath")
                 : taskSource === "github"
-                  ? "Repository (owner/repo)"
-                  : "Linear Team Identifier"}
+                  ? t("editAgent.fieldLabels.repositoryOwnerRepo")
+                  : t("editAgent.fieldLabels.linearTeamIdentifier")}
             </Text>
             <TextInput
               style={[styles.input, styles.monoInput]}
               value={taskPath}
               onChangeText={setTaskPath}
-              placeholder="e.g. data/tasks"
+              placeholder={t("editAgent.placeholders.taskPath")}
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
               autoCorrect={false}
@@ -275,19 +276,19 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
           testID="edit-agent-advanced-toggle-button"
         >
           <Text style={styles.advancedToggleText}>
-            {showAdvanced ? "▼ Hide Advanced Settings" : "▶ Show Advanced Settings"}
+            {showAdvanced ? t("editAgent.toggle.hideAdvanced") : t("editAgent.toggle.showAdvanced")}
           </Text>
         </Pressable>
 
         {showAdvanced && (
           <View style={styles.advancedBlock}>
             <View style={styles.field}>
-              <Text style={styles.label}>CLI Binary Path</Text>
+              <Text style={styles.label}>{t("editAgent.fieldLabels.cliBinaryPath")}</Text>
               <TextInput
                 style={[styles.input, styles.monoInput]}
                 value={cliBinaryPath}
                 onChangeText={setCliBinaryPath}
-                placeholder="e.g. /usr/local/bin/opencode"
+                placeholder={t("editAgent.placeholders.cliBinaryPath")}
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
                 testID="edit-agent-cli-binary-input"
@@ -295,7 +296,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>CLI Tool Type</Text>
+              <Text style={styles.label}>{t("editAgent.fieldLabels.cliToolType")}</Text>
               <View style={styles.pickerRow}>
                 {["opencode", "codex", "custom"].map((tool) => (
                   <Pressable
@@ -311,12 +312,12 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>CLI Command Template</Text>
+              <Text style={styles.label}>{t("editAgent.fieldLabels.cliCommandTemplate")}</Text>
               <TextInput
                 style={[styles.input, styles.monoInput]}
                 value={cliCommand}
                 onChangeText={setCliCommand}
-                placeholder='cat "{prompt_file}" | ...'
+                placeholder={t("editAgent.placeholders.cliCommand")}
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
                 testID="edit-agent-cli-command-input"
@@ -324,7 +325,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>Launchd Exec Mode</Text>
+              <Text style={styles.label}>{t("editAgent.fieldLabels.launchdExecMode")}</Text>
               <View style={styles.pickerRow}>
                 {["daemon", "agent"].map((mode) => (
                   <Pressable
@@ -340,12 +341,12 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>Cron Expression (launchd)</Text>
+              <Text style={styles.label}>{t("editAgent.fieldLabels.cronExpression")}</Text>
               <TextInput
                 style={[styles.input, styles.monoInput]}
                 value={cronExpression}
                 onChangeText={setCronExpression}
-                placeholder="e.g. */5 * * * *"
+                placeholder={t("editAgent.placeholders.cronExpression")}
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
                 testID="edit-agent-cron-expression-input"
@@ -354,8 +355,8 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
 
             <View style={styles.toggleRow}>
               <View>
-                <Text style={styles.label}>Run Without Tasks</Text>
-                <Text style={styles.hint}>Allow loop cycle execution with empty queues</Text>
+                <Text style={styles.label}>{t("editAgent.fieldLabels.runWithoutTasks")}</Text>
+                <Text style={styles.hint}>{t("editAgent.hints.runWithoutTasks")}</Text>
               </View>
               <Pressable
                 style={[styles.toggle, runWithoutTasks && styles.toggleOn]}
@@ -377,7 +378,11 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             disabled={saving}
             testID="edit-agent-save-button"
           >
-            {saving ? <ActivityIndicator color={Color.bg} /> : <Text style={styles.saveText}>Save Details</Text>}
+            {saving ? (
+              <ActivityIndicator color={Color.bg} />
+            ) : (
+              <Text style={styles.saveText}>{t("editAgent.buttons.saveDetails")}</Text>
+            )}
           </Pressable>
           <Pressable
             style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.85 }, saving && { opacity: 0.8 }]}
@@ -385,7 +390,7 @@ export default function EditAgentModal({ data, onClose }: EditAgentModalProps) {
             disabled={saving}
             testID="edit-agent-delete-button"
           >
-            <Text style={styles.deleteText}>Delete Agent</Text>
+            <Text style={styles.deleteText}>{t("editAgent.buttons.deleteAgent")}</Text>
           </Pressable>
         </View>
       </View>

@@ -103,6 +103,44 @@ func (cp *ControlPlane) initDB() error {
 			created_at TEXT DEFAULT CURRENT_TIMESTAMP,
 			updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 		)`,
+		`CREATE TABLE IF NOT EXISTS approvals (
+			id TEXT PRIMARY KEY,
+			agent_id TEXT NOT NULL,
+			task_id TEXT NOT NULL,
+			task_identifier TEXT NOT NULL,
+			task_title TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'pending',
+			created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+			updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS pipelines (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			description TEXT NOT NULL,
+			steps_json TEXT NOT NULL,
+			created_at TEXT DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS pipeline_runs (
+			id TEXT PRIMARY KEY,
+			pipeline_id TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'running',
+			current_step INTEGER NOT NULL DEFAULT 1,
+			task_id TEXT NOT NULL,
+			created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+			updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`CREATE TABLE IF NOT EXISTS runs (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			agent_id TEXT NOT NULL DEFAULT 'unknown',
+			task_identifier TEXT NOT NULL,
+			task_title TEXT NOT NULL,
+			provider TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL,
+			summary TEXT NOT NULL DEFAULT '',
+			run_meta TEXT NOT NULL DEFAULT '',
+			started_at TEXT NOT NULL DEFAULT '',
+			finished_at TEXT NOT NULL DEFAULT ''
+		)`,
 	}
 	for _, s := range stmts {
 		if _, err := cp.db.Exec(s); err != nil {
@@ -1189,4 +1227,161 @@ func randHex(n int) string {
 		b[i] = hexChars[(os.Getpid()+i)%len(hexChars)]
 	}
 	return string(b)
+}
+
+// --- approvals ---
+
+func (cp *ControlPlane) CreateApproval(agentID, taskID, taskIdent, taskTitle string) (string, error) {
+	id := "app_" + randHex(12)
+	_, err := cp.db.Exec(`
+		INSERT INTO approvals (id, agent_id, task_id, task_identifier, task_title, status)
+		VALUES (?, ?, ?, ?, ?, 'pending')`,
+		id, agentID, taskID, taskIdent, taskTitle)
+	if err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+func (cp *ControlPlane) GetPendingApprovals() ([]map[string]any, error) {
+	rows, err := cp.db.Query(`
+		SELECT id, agent_id, task_id, task_identifier, task_title, status, created_at
+		FROM approvals WHERE status = 'pending' ORDER BY created_at DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []map[string]any
+	for rows.Next() {
+		var id, agentID, taskID, taskIdent, taskTitle, status, createdAt string
+		if err := rows.Scan(&id, &agentID, &taskID, &taskIdent, &taskTitle, &status, &createdAt); err == nil {
+			out = append(out, map[string]any{
+				"id":              id,
+				"agent_id":        agentID,
+				"task_id":         taskID,
+				"task_identifier": taskIdent,
+				"task_title":      taskTitle,
+				"status":          status,
+				"created_at":      createdAt,
+			})
+		}
+	}
+	return out, nil
+}
+
+func (cp *ControlPlane) RespondToApproval(approvalID, action string) error {
+	status := "pending"
+	if action == "approve" {
+		status = "approved"
+	} else if action == "reject" {
+		status = "rejected"
+	} else {
+		return fmt.Errorf("invalid action: %s", action)
+	}
+
+	_, err := cp.db.Exec(`
+		UPDATE approvals SET status = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?`, status, approvalID)
+	return err
+}
+
+func (cp *ControlPlane) CheckApprovalStatus(approvalID string) (string, error) {
+	var status string
+	err := cp.db.QueryRow("SELECT status FROM approvals WHERE id = ?", approvalID).Scan(&status)
+	if err != nil {
+		return "", err
+	}
+	return status, nil
+}
+
+// --- pipelines ---
+
+func (cp *ControlPlane) CreatePipeline(name, description string, steps []map[string]any) (string, error) {
+	id := "pl_" + randHex(12)
+	stepsJSON, err := json.Marshal(steps)
+	if err != nil {
+		return "", err
+	}
+	_, err = cp.db.Exec(`
+		INSERT INTO pipelines (id, name, description, steps_json)
+		VALUES (?, ?, ?, ?)`,
+		id, name, description, string(stepsJSON))
+	if err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+func (cp *ControlPlane) CreatePipelineRun(pipelineID, taskID string) (string, error) {
+	id := "pr_" + randHex(12)
+	_, err := cp.db.Exec(`
+		INSERT INTO pipeline_runs (id, pipeline_id, status, current_step, task_id)
+		VALUES (?, ?, 'running', 1, ?)`,
+		id, pipelineID, taskID)
+	if err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+func (cp *ControlPlane) GetActivePipelineRun(taskID string) (map[string]any, error) {
+	var runID, pipelineID, status string
+	var currentStep int
+	err := cp.db.QueryRow(`
+		SELECT id, pipeline_id, status, current_step 
+		FROM pipeline_runs 
+		WHERE task_id = ? AND status = 'running'`, taskID).Scan(&runID, &pipelineID, &status, &currentStep)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	var stepsJSON string
+	err = cp.db.QueryRow("SELECT steps_json FROM pipelines WHERE id = ?", pipelineID).Scan(&stepsJSON)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]any{
+		"id":           runID,
+		"pipeline_id":  pipelineID,
+		"status":       status,
+		"current_step": currentStep,
+		"steps_json":   stepsJSON,
+	}, nil
+}
+
+func (cp *ControlPlane) AdvancePipelineRun(runID string, nextStep int, newTaskID string) error {
+	_, err := cp.db.Exec(`
+		UPDATE pipeline_runs 
+		SET current_step = ?, task_id = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?`, nextStep, newTaskID, runID)
+	return err
+}
+
+func (cp *ControlPlane) CompletePipelineRun(runID string, status string) error {
+	_, err := cp.db.Exec(`
+		UPDATE pipeline_runs 
+		SET status = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?`, status, runID)
+	return err
+}
+
+// RecordRun saves agent execution metadata into the control-plane runs table
+// so analytics can aggregate across all agents without scanning per-agent state DBs.
+func RecordRun(dbPath string, agentID, taskIdentifier, taskTitle, provider, status, summary, runMetaJSON, startedAt, finishedAt string) error {
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	_, err = db.Exec(
+		`INSERT INTO runs(agent_id, task_identifier, task_title, provider, status, summary, run_meta, started_at, finished_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		agentID, taskIdentifier, taskTitle, provider, status, summary, runMetaJSON, startedAt, finishedAt,
+	)
+	return err
 }

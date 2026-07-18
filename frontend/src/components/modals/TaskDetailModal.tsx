@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 
 interface TaskDetailModalProps {
   data: Record<string, unknown>;
@@ -8,7 +9,7 @@ interface TaskDetailModalProps {
 }
 
 export default function TaskDetailModal({ data, onClose }: TaskDetailModalProps) {
-  const taskId = String(data?.id || "TASK_DETAIL_VIEW");
+  const taskId = String(data?.id || t("taskDetail.defaultTitle"));
 
   return (
     <View style={styles.container}>
@@ -17,14 +18,14 @@ export default function TaskDetailModal({ data, onClose }: TaskDetailModalProps)
       </View>
 
       <View style={styles.body}>
-        <Text style={styles.bodyIcon}>ISSUE: {taskId}</Text>
-        <Text style={styles.bodyText}>Task detail viewer not available — Linear integration has been removed.</Text>
+        <Text style={styles.bodyIcon}>{t("taskDetail.issue", { taskId })}</Text>
+        <Text style={styles.bodyText}>{t("taskDetail.notAvailable")}</Text>
         <Text style={styles.cursor}>_</Text>
       </View>
 
       <View style={styles.footer}>
         <Pressable style={styles.closeBtn} onPress={onClose} testID="task-detail-close-button">
-          <Text style={styles.closeBtnText}>CLOSE</Text>
+          <Text style={styles.closeBtnText}>{t("taskDetail.close")}</Text>
         </Pressable>
       </View>
     </View>

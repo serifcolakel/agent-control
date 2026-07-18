@@ -2,12 +2,18 @@ package orchestrator
 
 import (
 	"bytes"
+	"database/sql"
+	"encoding/json"
 	"fmt"
 	"log/slog"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/serifcolakel/agent-control/core/internal/config"
+	"github.com/serifcolakel/agent-control/core/internal/controlplane"
 	"github.com/serifcolakel/agent-control/core/internal/hooks"
 	"github.com/serifcolakel/agent-control/core/internal/memory"
 	"github.com/serifcolakel/agent-control/core/internal/models"
@@ -227,6 +233,25 @@ func (o *Orchestrator) processTask(task models.Task) bool {
 	startedAt := time.Now().UTC()
 	slog.Info("processing task", "agent", o.AgentID, "task", task.Identifier, "title", task.Title)
 
+	// HITL Approval check
+	if reqApproval, ok := o.AgentConfig["require_approval"].(bool); ok && reqApproval {
+		approved, err := o.askForApproval(task)
+		if err != nil {
+			slog.Error("approval check failed", "agent", o.AgentID, "task", task.Identifier, "error", err)
+			return false
+		}
+		if !approved {
+			slog.Info("task rejected by user, aborting processTask", "agent", o.AgentID, "task", task.Identifier)
+			o.Memory.RecordEvent(o.AgentID, "task_blocked", task.Identifier, task.Title, map[string]any{"reason": "rejected by user"})
+			result := models.ProviderResult{
+				Status:  "blocked",
+				Summary: "Task rejected by user approval gate.",
+			}
+			o.finalizeTask(task, result, startedAt, time.Now().UTC(), "Rejected by user approval gate.")
+			return false
+		}
+	}
+
 	o.Memory.RecordEvent(o.AgentID, "task_start", task.Identifier, task.Title, nil)
 
 	var result models.ProviderResult
@@ -344,6 +369,17 @@ func (o *Orchestrator) finalizeTask(
 		slog.Warn("failed to save run", "error", err)
 	}
 
+	// Also record in control-plane DB for cross-agent analytics.
+	runMetaJSON, _ := json.Marshal(result.RunMeta)
+	_ = controlplane.RecordRun(
+		config.CtrlPlaneDBPath(),
+		o.AgentID, task.Identifier, task.Title,
+		providerName, result.Status, result.Summary,
+		string(runMetaJSON),
+		startedAt.UTC().Format(time.RFC3339),
+		finishedAt.UTC().Format(time.RFC3339),
+	)
+
 	err = o.Memory.SaveHandoff(task, result)
 	if err != nil {
 		slog.Warn("failed to save handoff", "error", err)
@@ -360,6 +396,10 @@ func (o *Orchestrator) finalizeTask(
 		if err := o.Tracker.MoveAfterResult(task, result); err != nil {
 			slog.Warn("tracker state update failed", "task", task.Identifier, "error", err)
 		}
+	}
+
+	if result.Status == "completed" && !synthetic {
+		o.checkAndAdvancePipeline(task, result)
 	}
 
 	switch result.Status {
@@ -432,4 +472,150 @@ func (o *Orchestrator) notify(msg string) {
 	if o.notificationFn != nil {
 		o.notificationFn(msg)
 	}
+}
+
+const hexChars = "0123456789abcdef"
+
+func randHex(n int) string {
+	b := make([]byte, n)
+	for i := range b {
+		b[i] = hexChars[(time.Now().UnixNano()+int64(i))%int64(len(hexChars))]
+	}
+	return string(b)
+}
+
+func (o *Orchestrator) askForApproval(task models.Task) (bool, error) {
+	cfgDB := config.CtrlPlaneDBPath()
+	db, err := sql.Open("sqlite", cfgDB)
+	if err != nil {
+		return false, fmt.Errorf("open control plane db: %w", err)
+	}
+	defer db.Close()
+
+	appID := "app_" + randHex(12)
+	_, err = db.Exec(`
+		INSERT INTO approvals (id, agent_id, task_id, task_identifier, task_title, status)
+		VALUES (?, ?, ?, ?, ?, 'pending')`,
+		appID, o.AgentID, task.ID, task.Identifier, task.Title)
+	if err != nil {
+		return false, fmt.Errorf("create approval record: %w", err)
+	}
+
+	o.notify(fmt.Sprintf("⚠️ *[Approval Needed]* Agent *%s* is waiting for permission to run task %s: _%s_", o.AgentID, task.Identifier, task.Title))
+	slog.Info("task paused waiting for approval", "agent", o.AgentID, "task", task.Identifier, "approval_id", appID)
+
+	timeout := time.After(10 * time.Minute)
+	ticker := time.NewTicker(3 * time.Second)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-timeout:
+			db.Exec("UPDATE approvals SET status = 'rejected' WHERE id = ?", appID)
+			return false, fmt.Errorf("approval timed out after 10 minutes")
+		case <-ticker.C:
+			var status string
+			err := db.QueryRow("SELECT status FROM approvals WHERE id = ?", appID).Scan(&status)
+			if err != nil {
+				slog.Warn("failed to query approval status", "error", err)
+				continue
+			}
+			if status == "approved" {
+				slog.Info("task approval GRANTED", "agent", o.AgentID, "task", task.Identifier)
+				return true, nil
+			} else if status == "rejected" {
+				slog.Info("task approval DENIED", "agent", o.AgentID, "task", task.Identifier)
+				return false, nil
+			}
+		}
+	}
+}
+
+func (o *Orchestrator) checkAndAdvancePipeline(task models.Task, result models.ProviderResult) {
+	cfgDB := config.CtrlPlaneDBPath()
+	db, err := sql.Open("sqlite", cfgDB)
+	if err != nil {
+		slog.Error("pipeline advance: failed to open control plane db", "error", err)
+		return
+	}
+	defer db.Close()
+
+	var runID, pipelineID, status string
+	var currentStep int
+	err = db.QueryRow(`
+		SELECT id, pipeline_id, status, current_step 
+		FROM pipeline_runs 
+		WHERE task_id = ? AND status = 'running'`, task.ID).Scan(&runID, &pipelineID, &status, &currentStep)
+	if err != nil {
+		if err != sql.ErrNoRows {
+			slog.Error("pipeline advance: query run error", "error", err)
+		}
+		return
+	}
+
+	var stepsJSON string
+	err = db.QueryRow("SELECT steps_json FROM pipelines WHERE id = ?", pipelineID).Scan(&stepsJSON)
+	if err != nil {
+		slog.Error("pipeline advance: query steps error", "error", err)
+		return
+	}
+
+	var steps []map[string]any
+	if err := json.Unmarshal([]byte(stepsJSON), &steps); err != nil {
+		slog.Error("pipeline advance: unmarshal steps error", "error", err)
+		return
+	}
+
+	nextStep := currentStep + 1
+	var nextAgentID string
+	for _, s := range steps {
+		stepVal, _ := s["step"].(float64)
+		if int(stepVal) == nextStep {
+			nextAgentID, _ = s["agent_id"].(string)
+			break
+		}
+	}
+
+	if nextAgentID == "" {
+		_, err = db.Exec("UPDATE pipeline_runs SET status = 'completed', updated_at = CURRENT_TIMESTAMP WHERE id = ?", runID)
+		if err != nil {
+			slog.Error("pipeline advance: complete run error", "error", err)
+			return
+		}
+		o.notify(fmt.Sprintf("🎉 *[Pipeline Complete]* Run *%s* finished successfully!", runID))
+		return
+	}
+
+	agentsDir := filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(task.ID))))
+	nextTasksDir := filepath.Join(agentsDir, nextAgentID, "tasks", "todo")
+	os.MkdirAll(nextTasksDir, 0755)
+
+	newFilename := fmt.Sprintf("pl-%s-step-%d.md", runID, nextStep)
+	newTaskPath := filepath.Join(nextTasksDir, newFilename)
+
+	newTaskContent := fmt.Sprintf(`---
+id: pl-%s-step-%d
+title: %s (Pipeline Step %d)
+---
+### Previous Step Summary (%s)
+%s
+`, runID, nextStep, task.Title, nextStep, o.AgentID, result.Summary)
+
+	err = os.WriteFile(newTaskPath, []byte(newTaskContent), 0644)
+	if err != nil {
+		slog.Error("pipeline advance: failed to write task file", "path", newTaskPath, "error", err)
+		return
+	}
+
+	_, err = db.Exec(`
+		UPDATE pipeline_runs 
+		SET current_step = ?, task_id = ?, updated_at = CURRENT_TIMESTAMP
+		WHERE id = ?`, nextStep, newTaskPath, runID)
+	if err != nil {
+		slog.Error("pipeline advance: update run error", "error", err)
+		return
+	}
+
+	o.notify(fmt.Sprintf("🔗 *[Pipeline Step Completed]* Handed off from *%s* to *%s* for step %d.", o.AgentID, nextAgentID, nextStep))
+	slog.Info("pipeline advanced", "run", runID, "next_step", nextStep, "next_agent", nextAgentID)
 }

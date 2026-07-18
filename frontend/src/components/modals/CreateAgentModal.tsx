@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { createAgent, getAgents } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 
@@ -40,7 +41,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
 
   const handleCreate = async () => {
     if (!agentId.trim() || !role.trim()) {
-      setError("Agent ID and Role are required");
+      setError(t("createAgent.errors.idAndRoleRequired"));
       return;
     }
 
@@ -89,7 +90,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
       setAgents(updated);
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create agent");
+      setError(err instanceof Error ? err.message : t("createAgent.errors.failedToCreate"));
     } finally {
       setSaving(false);
     }
@@ -99,12 +100,12 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
     <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 520 }}>
       <View style={styles.form}>
         <View style={styles.field}>
-          <Text style={styles.label}>Agent ID</Text>
+          <Text style={styles.label}>{t("createAgent.fieldLabels.agentId")}</Text>
           <TextInput
             style={[styles.input, styles.monoInput]}
             value={agentId}
             onChangeText={setAgentId}
-            placeholder="e.g. dev-agent"
+            placeholder={t("createAgent.placeholders.agentId")}
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
             autoCorrect={false}
@@ -113,12 +114,12 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Role</Text>
+          <Text style={styles.label}>{t("createAgent.fieldLabels.role")}</Text>
           <TextInput
             style={styles.input}
             value={role}
             onChangeText={setRole}
-            placeholder="e.g. Developer Agent"
+            placeholder={t("createAgent.placeholders.role")}
             placeholderTextColor="#4A5568"
             testID="create-agent-role-input"
           />
@@ -126,7 +127,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
 
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={[styles.field, { flex: 1 }]}>
-            <Text style={styles.label}>Emoji</Text>
+            <Text style={styles.label}>{t("createAgent.fieldLabels.emoji")}</Text>
             <TextInput
               style={styles.input}
               value={emoji}
@@ -137,7 +138,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
             />
           </View>
           <View style={[styles.field, { flex: 2 }]}>
-            <Text style={styles.label}>Color Glow (Hex)</Text>
+            <Text style={styles.label}>{t("createAgent.fieldLabels.colorGlowHex")}</Text>
             <TextInput
               style={styles.input}
               value={color}
@@ -151,7 +152,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Provider</Text>
+          <Text style={styles.label}>{t("createAgent.fieldLabels.provider")}</Text>
           <View style={styles.pickerRow}>
             {PROVIDERS.map((p) => (
               <Pressable
@@ -167,12 +168,12 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Model</Text>
+          <Text style={styles.label}>{t("createAgent.fieldLabels.model")}</Text>
           <TextInput
             style={styles.input}
             value={model}
             onChangeText={setModel}
-            placeholder="e.g. gemini-2.5-flash"
+            placeholder={t("createAgent.placeholders.model")}
             placeholderTextColor="#4A5568"
             autoCapitalize="none"
             autoCorrect={false}
@@ -181,7 +182,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Working Directory</Text>
+          <Text style={styles.label}>{t("createAgent.fieldLabels.workingDirectory")}</Text>
           <TextInput
             style={[styles.input, styles.monoInput]}
             value={workingDir}
@@ -195,7 +196,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Task Source Type</Text>
+          <Text style={styles.label}>{t("createAgent.fieldLabels.taskSourceType")}</Text>
           <View style={styles.pickerRow}>
             {TASK_SOURCES.map((ts) => (
               <Pressable
@@ -216,16 +217,16 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
           <View style={styles.field}>
             <Text style={styles.label}>
               {taskSource === "local"
-                ? "Task Folder Path"
+                ? t("createAgent.fieldLabels.taskFolderPath")
                 : taskSource === "github"
-                  ? "Repository (owner/repo)"
-                  : "Linear Team Identifier"}
+                  ? t("createAgent.fieldLabels.repositoryOwnerRepo")
+                  : t("createAgent.fieldLabels.linearTeamIdentifier")}
             </Text>
             <TextInput
               style={[styles.input, styles.monoInput]}
               value={taskPath}
               onChangeText={setTaskPath}
-              placeholder="e.g. data/tasks"
+              placeholder={t("createAgent.placeholders.taskPath")}
               placeholderTextColor="#4A5568"
               autoCapitalize="none"
               autoCorrect={false}
@@ -241,19 +242,19 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
           testID="create-agent-advanced-toggle-button"
         >
           <Text style={styles.advancedToggleText}>
-            {showAdvanced ? "▼ Hide Advanced Settings" : "▶ Show Advanced Settings"}
+            {showAdvanced ? t("createAgent.toggle.hideAdvanced") : t("createAgent.toggle.showAdvanced")}
           </Text>
         </Pressable>
 
         {showAdvanced && (
           <View style={styles.advancedBlock}>
             <View style={styles.field}>
-              <Text style={styles.label}>CLI Binary Path</Text>
+              <Text style={styles.label}>{t("createAgent.fieldLabels.cliBinaryPath")}</Text>
               <TextInput
                 style={[styles.input, styles.monoInput]}
                 value={cliBinaryPath}
                 onChangeText={setCliBinaryPath}
-                placeholder="e.g. /usr/local/bin/opencode"
+                placeholder={t("createAgent.placeholders.cliBinaryPath")}
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
                 testID="create-agent-cli-binary-input"
@@ -261,7 +262,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>CLI Tool Type</Text>
+              <Text style={styles.label}>{t("createAgent.fieldLabels.cliToolType")}</Text>
               <View style={styles.pickerRow}>
                 {["opencode", "codex", "custom"].map((tool) => (
                   <Pressable
@@ -277,12 +278,12 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>CLI Command Template</Text>
+              <Text style={styles.label}>{t("createAgent.fieldLabels.cliCommandTemplate")}</Text>
               <TextInput
                 style={[styles.input, styles.monoInput]}
                 value={cliCommand}
                 onChangeText={setCliCommand}
-                placeholder='cat "{prompt_file}" | ...'
+                placeholder={t("createAgent.placeholders.cliCommand")}
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
                 testID="create-agent-cli-command-input"
@@ -290,7 +291,7 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>Launchd Exec Mode</Text>
+              <Text style={styles.label}>{t("createAgent.fieldLabels.launchdExecMode")}</Text>
               <View style={styles.pickerRow}>
                 {["daemon", "agent"].map((mode) => (
                   <Pressable
@@ -306,12 +307,12 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.label}>Cron Expression (launchd)</Text>
+              <Text style={styles.label}>{t("createAgent.fieldLabels.cronExpression")}</Text>
               <TextInput
                 style={[styles.input, styles.monoInput]}
                 value={cronExpression}
                 onChangeText={setCronExpression}
-                placeholder="e.g. */5 * * * *"
+                placeholder={t("createAgent.placeholders.cronExpression")}
                 placeholderTextColor="#4A5568"
                 autoCapitalize="none"
                 testID="create-agent-cron-expression-input"
@@ -320,8 +321,8 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
 
             <View style={styles.toggleRow}>
               <View>
-                <Text style={styles.label}>Run Without Tasks</Text>
-                <Text style={styles.hint}>Allow loop cycle execution with empty queues</Text>
+                <Text style={styles.label}>{t("createAgent.fieldLabels.runWithoutTasks")}</Text>
+                <Text style={styles.hint}>{t("createAgent.hints.runWithoutTasks")}</Text>
               </View>
               <Pressable
                 style={[styles.toggle, runWithoutTasks && styles.toggleOn]}
@@ -342,7 +343,11 @@ export default function CreateAgentModal({ onClose }: CreateAgentModalProps) {
           disabled={saving}
           testID="create-agent-submit-button"
         >
-          {saving ? <ActivityIndicator color={Color.bg} /> : <Text style={styles.submitText}>Create Agent</Text>}
+          {saving ? (
+            <ActivityIndicator color={Color.bg} />
+          ) : (
+            <Text style={styles.submitText}>{t("createAgent.submitButton")}</Text>
+          )}
         </Pressable>
       </View>
     </ScrollView>

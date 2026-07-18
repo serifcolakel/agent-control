@@ -208,6 +208,22 @@ func (m *AgentManager) GetAgentDBPath(agentID string) string {
 	return ""
 }
 
+func (m *AgentManager) GetAgentLogPath(agentID string) string {
+	m.mu.Lock()
+	snapshot := make([]office.DashboardAgent, len(m.agents))
+	copy(snapshot, m.agents)
+	m.mu.Unlock()
+	for _, a := range snapshot {
+		if a.ID == agentID {
+			return resolveExistingPath([]string{
+				a.LogPath,
+				filepath.Join(m.projectRoot, "data/agents", agentID, agentID+".log"),
+			})
+		}
+	}
+	return filepath.Join(m.projectRoot, "data/agents", agentID, agentID+".log")
+}
+
 // GetRuntimeInspector returns detailed runtime info for all agents.
 func (m *AgentManager) GetRuntimeInspector() map[string]any {
 	m.mu.Lock()

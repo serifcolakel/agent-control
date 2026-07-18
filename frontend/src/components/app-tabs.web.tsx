@@ -2,6 +2,7 @@ import { TabList, type TabListProps, TabSlot, Tabs, TabTrigger, type TabTriggerS
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MaxContentWidth, Spacing } from "@/constants/theme";
+import { t } from "@/i18n";
 import { ExternalLink } from "./external-link";
 import { ThemedText } from "./themed-text";
 import { ThemedView } from "./themed-view";
@@ -13,7 +14,7 @@ export default function AppTabs() {
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="home" href="/" asChild testID="tab-button-home">
-            <TabButton>Home</TabButton>
+            <TabButton>{t("tabs.home")}</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -36,14 +37,14 @@ export function CustomTabList(props: TabListProps) {
     <View {...props} style={styles.tabListContainer}>
       <ThemedView style={styles.innerContainer}>
         <ThemedText type="small" style={styles.brandText}>
-          Expo Starter
+          {t("tabs.brand")}
         </ThemedText>
 
         {props.children}
 
         <ExternalLink href="https://docs.expo.dev" asChild>
           <Pressable style={styles.externalPressable} testID="tab-button-docs">
-            <ThemedText type="link">Docs</ThemedText>
+            <ThemedText type="link">{t("tabs.docs")}</ThemedText>
             <SymbolView tintColor="#E8EEFC" name={{ ios: "arrow.up.right.square", web: "link" }} size={12} />
           </Pressable>
         </ExternalLink>

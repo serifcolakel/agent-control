@@ -1,13 +1,3 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-venv/
-.venv/
-env/
-.env
-.env*
-
 # Supervisor state and logs
 *.db
 *.log
@@ -18,6 +8,7 @@ env/
 agent-api
 agent-ctrl
 agent-office
+
 # IDEs
 .vscode/
 .idea/
@@ -28,4 +19,3 @@ references/
 # Local agent loop state
 .sisyphus/
 .playwright-mcp/
-*.txt

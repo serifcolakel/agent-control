@@ -12,6 +12,7 @@ import {
 import { InfoBadge } from "@/components/icons/Icons";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import {
   getCliTools,
   getRuntimeInspector,
@@ -28,6 +29,7 @@ import { useUiStore } from "@/stores/uiStore";
 import type { CliTool, RuntimeInspectEntry } from "@/types";
 import { ModalType } from "@/types";
 import { getItem, saveItem } from "@/utils/storage";
+import InfoBanner from "../shared/InfoBanner";
 
 interface Props {
   data: Record<string, unknown>;
@@ -124,10 +126,10 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
       await saveItem("server_secret_key", clientSecretKey);
       setApiBaseUrl(clientServerUrl);
       sseClient.setApiBaseUrl(clientServerUrl);
-      showStatus("Connection settings saved!", true);
+      showStatus(t("settings.connection.saved"), true);
       loadAll();
     } catch (e) {
-      showStatus(`Failed to save: ${e}`, false);
+      showStatus(t("settings.connection.failedToSave", { error: String(e) }), false);
     }
   };
 
@@ -167,7 +169,10 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
             : [];
       setInspectorData(inspEntries);
     } catch (err: unknown) {
-      showStatus(`Failed to load config: ${err instanceof Error ? err.message : "unknown"}`, false);
+      showStatus(
+        t("settings.statusMessages.loadError", { error: err instanceof Error ? err.message : "unknown" }),
+        false,
+      );
     } finally {
       setLoading(false);
     }
@@ -223,9 +228,12 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
         });
       }
       await loadAll();
-      showStatus("Runtime config saved", true);
+      showStatus(t("settings.actions.runtimeConfigSaved"), true);
     } catch (err: unknown) {
-      showStatus(`Save error: ${err instanceof Error ? err.message : "unknown"}`, false);
+      showStatus(
+        t("settings.statusMessages.saveError", { error: err instanceof Error ? err.message : "unknown" }),
+        false,
+      );
     } finally {
       setSaving(false);
     }
@@ -235,11 +243,16 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
     try {
       const res = await testNotification();
       showStatus(
-        (res as { ok?: boolean })?.ok ? "Notification sent" : "Notification error",
+        (res as { ok?: boolean })?.ok
+          ? t("settings.actions.notificationSent")
+          : t("settings.actions.notificationError"),
         (res as { ok?: boolean })?.ok ?? false,
       );
     } catch (err: unknown) {
-      showStatus(`Notification error: ${err instanceof Error ? err.message : "unknown"}`, false);
+      showStatus(
+        t("settings.statusMessages.notificationError", { error: err instanceof Error ? err.message : "unknown" }),
+        false,
+      );
     }
   };
 
@@ -257,13 +270,14 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={Color.accent} />
-        <Text style={styles.loadingText}>Loading configuration...</Text>
+        <Text style={styles.loadingText}>{t("settings.loading")}</Text>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
+      <InfoBanner title={t("infoBanners.configuration.title")} desc={t("infoBanners.configuration.desc")} />
       <View style={[styles.grid, !isDesktop && styles.gridMobile]}>
         {/* ─── Left Column ─── */}
         <ScrollView
@@ -280,32 +294,30 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
         >
           {/* Connection Settings */}
           <View style={styles.labelRow}>
-            <Text style={styles.label}>Connection Settings</Text>
+            <Text style={styles.label}>{t("settings.connection.title")}</Text>
             <InfoBadge size={10} />
           </View>
           <View style={styles.desc}>
-            <Text style={styles.descText}>
-              Configure the connection parameters to the agent control backend server. These are stored locally.
-            </Text>
+            <Text style={styles.descText}>{t("settings.connection.description")}</Text>
           </View>
           <View style={{ marginBottom: 16 }}>
-            <Text style={styles.cliFieldLabel}>Server Base URL:</Text>
+            <Text style={styles.cliFieldLabel}>{t("settings.connection.serverUrlLabel")}</Text>
             <TextInput
               style={styles.cliInput}
               value={clientServerUrl}
               onChangeText={setClientServerUrl}
-              placeholder="e.g. http://localhost:8080"
+              placeholder={t("settings.connection.serverUrlPlaceholder")}
               placeholderTextColor="#3A4A5A"
               autoCapitalize="none"
               autoCorrect={false}
               testID="settings-server-url-input"
             />
-            <Text style={[styles.cliFieldLabel, { marginTop: 8 }]}>Secret Authentication Key:</Text>
+            <Text style={[styles.cliFieldLabel, { marginTop: 8 }]}>{t("settings.connection.secretKeyLabel")}</Text>
             <TextInput
               style={styles.cliInput}
               value={clientSecretKey}
               onChangeText={setClientSecretKey}
-              placeholder="X-Agent-Control-Secret-Key header value"
+              placeholder={t("settings.connection.secretKeyPlaceholder")}
               placeholderTextColor="#3A4A5A"
               autoCapitalize="none"
               autoCorrect={false}
@@ -321,7 +333,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
               onPress={handleUpdateConnection}
               testID="settings-update-connection-button"
             >
-              <Text style={styles.actionPrimaryText}>⚡ UPDATE CONNECTION</Text>
+              <Text style={styles.actionPrimaryText}>{t("settings.connection.updateButton")}</Text>
             </Pressable>
           </View>
 
@@ -329,30 +341,27 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
 
           {/* Runtime Settings */}
           <View style={styles.labelRow}>
-            <Text style={styles.label}>Runtime Settings</Text>
+            <Text style={styles.label}>{t("settings.runtime.title")}</Text>
             <InfoBadge size={10} />
           </View>
           <View style={styles.desc}>
-            <Text style={styles.descText}>Only the following core settings are used internally by the system:</Text>
+            <Text style={styles.descText}>{t("settings.runtime.descIntro")}</Text>
             <Text style={styles.descListItem}>
-              • <Text style={styles.descCode}>TARGET_REPO_DIR</Text>: Determines the working directory for agents.
+              • <Text style={styles.descCode}>TARGET_REPO_DIR</Text>: {t("settings.runtime.targetRepoDesc")}
             </Text>
             <Text style={styles.descListItem}>
-              • <Text style={styles.descCode}>TELEGRAM_*</Text>: Used for sending status notifications to Telegram.
+              • <Text style={styles.descCode}>TELEGRAM_*</Text>: {t("settings.runtime.telegramDesc")}
             </Text>
             <Text style={styles.descListItem}>
-              • <Text style={styles.descCode}>OPENROUTER_API_KEY</Text>: Used by the Prompt Editor to improve prompts
-              via AI.
+              • <Text style={styles.descCode}>OPENROUTER_API_KEY</Text>: {t("settings.runtime.openrouterDesc")}
             </Text>
             <Text style={styles.descListItem}>
-              • <Text style={styles.descCode}>AGENT_SKIP_PERMISSIONS</Text>: System flag for CLI permission bypasses.
+              • <Text style={styles.descCode}>AGENT_SKIP_PERMISSIONS</Text>: {t("settings.runtime.agentSkipDesc")}
             </Text>
             <Text style={styles.descText}>
-              All other keys added here are strictly used for overriding {"{{X_KEY}}"} template variables in your
-              prompts.
-              <Text style={{ fontWeight: "700" }}> Note:</Text> No application-level integration is required or provided
-              for external tools like Linear or GitHub. Your selected CLI agents must handle their own authentication
-              and integration; these settings simply inject the plain text values into the prompt sent to the CLI.
+              {t("settings.runtime.extraDesc")}
+              <Text style={{ fontWeight: "700" }}> {t("settings.runtime.extraDescNote")}</Text>
+              {t("settings.runtime.extraDescCont")}
             </Text>
           </View>
           <ScrollView style={styles.kvList} nestedScrollEnabled={true}>
@@ -363,7 +372,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   value={row.key}
                   onChangeText={(v) => updateSettingRow(row.id, "key", v)}
                   editable={!row.locked}
-                  placeholder="KEY"
+                  placeholder={t("settings.runtime.keyPlaceholder")}
                   placeholderTextColor="#3A4A5A"
                   autoCapitalize="characters"
                   testID={`settings-runtime-key-input-${row.key || row.id}`}
@@ -372,7 +381,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   style={styles.kvValue}
                   value={row.value}
                   onChangeText={(v) => updateSettingRow(row.id, "value", v)}
-                  placeholder="VALUE"
+                  placeholder={t("settings.runtime.valuePlaceholder")}
                   placeholderTextColor="#3A4A5A"
                   testID={`settings-runtime-value-input-${row.key || row.id}`}
                 />
@@ -382,19 +391,21 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   disabled={row.locked}
                   testID={`settings-runtime-delete-button-${row.key || row.id}`}
                 >
-                  <Text style={styles.kvDelText}>{row.locked ? "LOCK" : "DEL"}</Text>
+                  <Text style={styles.kvDelText}>
+                    {row.locked ? t("settings.runtime.lockedLabel") : t("settings.runtime.delLabel")}
+                  </Text>
                 </Pressable>
               </View>
             ))}
           </ScrollView>
           <Pressable style={styles.addBtn} onPress={addSettingRow} testID="settings-add-setting-button">
             <Text style={styles.addBtnIcon}>+</Text>
-            <Text style={styles.addBtnText}>ADD SETTING</Text>
+            <Text style={styles.addBtnText}>{t("settings.runtime.addButton")}</Text>
           </Pressable>
 
           {/* Secrets */}
           <View style={[styles.labelRow, { marginTop: 12 }]}>
-            <Text style={styles.label}>Secrets</Text>
+            <Text style={styles.label}>{t("settings.secrets.title")}</Text>
             <InfoBadge size={10} />
           </View>
           <ScrollView style={styles.kvList} nestedScrollEnabled={true}>
@@ -405,7 +416,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   value={row.key}
                   onChangeText={(v) => updateSecretRow(row.id, "key", v)}
                   editable={!row.locked}
-                  placeholder="KEY"
+                  placeholder={t("settings.secrets.keyPlaceholder")}
                   placeholderTextColor="#3A4A5A"
                   autoCapitalize="characters"
                   testID={`settings-secrets-key-input-${row.key || row.id}`}
@@ -414,7 +425,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   style={styles.kvValue}
                   value={row.value ? maskSecret(row.value) : row.value}
                   onChangeText={(v) => updateSecretRow(row.id, "value", v)}
-                  placeholder="VALUE"
+                  placeholder={t("settings.secrets.valuePlaceholder")}
                   placeholderTextColor="#3A4A5A"
                   testID={`settings-secrets-value-input-${row.key || row.id}`}
                 />
@@ -424,37 +435,39 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   disabled={row.locked}
                   testID={`settings-secrets-delete-button-${row.key || row.id}`}
                 >
-                  <Text style={styles.kvDelText}>{row.locked ? "LOCK" : "DEL"}</Text>
+                  <Text style={styles.kvDelText}>
+                    {row.locked ? t("settings.secrets.lockedLabel") : t("settings.secrets.delLabel")}
+                  </Text>
                 </Pressable>
               </View>
             ))}
           </ScrollView>
           <Pressable style={styles.addBtn} onPress={addSecretRow} testID="settings-add-secret-button">
             <Text style={styles.addBtnIcon}>+</Text>
-            <Text style={styles.addBtnText}>ADD SECRET</Text>
+            <Text style={styles.addBtnText}>{t("settings.secrets.addButton")}</Text>
           </Pressable>
 
           {/* CLI Tools Configuration */}
-          <Text style={[styles.label, { marginTop: 12 }]}>CLI Tools Configuration</Text>
+          <Text style={[styles.label, { marginTop: 12 }]}>{t("settings.cliTools.title")}</Text>
           <ScrollView style={styles.cliToolsBox} nestedScrollEnabled={true}>
             {cliTools.map((tool) => (
               <View key={tool.id} style={styles.cliToolRow}>
                 <Text style={styles.cliToolName}>{tool.name}</Text>
-                <Text style={styles.cliFieldLabel}>Default Command:</Text>
+                <Text style={styles.cliFieldLabel}>{t("settings.cliTools.defaultCommandLabel")}</Text>
                 <TextInput
                   style={styles.cliInput}
                   value={tool.defaultCommand}
                   onChangeText={(v) => updateCliToolCommand(tool.id, "defaultCommand", v)}
-                  placeholder="cat {prompt_file} | ..."
+                  placeholder={t("settings.cliTools.defaultCommandPlaceholder")}
                   placeholderTextColor="#3A4A5A"
                   testID={`settings-cli-tool-default-command-input-${tool.id}`}
                 />
-                <Text style={styles.cliFieldLabel}>Models Command:</Text>
+                <Text style={styles.cliFieldLabel}>{t("settings.cliTools.modelsCommandLabel")}</Text>
                 <TextInput
                   style={styles.cliInput}
                   value={tool.modelsCommand}
                   onChangeText={(v) => updateCliToolCommand(tool.id, "modelsCommand", v)}
-                  placeholder="e.g. claude models"
+                  placeholder={t("settings.cliTools.modelsCommandPlaceholder")}
                   placeholderTextColor="#3A4A5A"
                   testID={`settings-cli-tool-models-command-input-${tool.id}`}
                 />
@@ -472,7 +485,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
               onPress={loadAll}
               testID="settings-load-button"
             >
-              <Text style={styles.actionBtnText}>LOAD</Text>
+              <Text style={styles.actionBtnText}>{t("settings.actions.load")}</Text>
             </Pressable>
             <Pressable
               style={[styles.actionBtn, styles.actionPrimary]}
@@ -483,7 +496,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
               {saving ? (
                 <ActivityIndicator size="small" color={Color.bg} />
               ) : (
-                <Text style={styles.actionPrimaryText}>SAVE</Text>
+                <Text style={styles.actionPrimaryText}>{t("settings.actions.save")}</Text>
               )}
             </Pressable>
             <Pressable
@@ -491,7 +504,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
               onPress={handleTestNotify}
               testID="settings-test-notify-button"
             >
-              <Text style={styles.actionGhostText}>TEST NOTIFY</Text>
+              <Text style={styles.actionGhostText}>{t("settings.actions.testNotify")}</Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -499,7 +512,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
         {/* ─── Right Column ─── */}
         <View style={[styles.col, styles.colRight, !isDesktop && { borderLeftWidth: 0 }]}>
           <View style={styles.labelRow}>
-            <Text style={styles.label}>Runtime Inspector</Text>
+            <Text style={styles.label}>{t("settings.inspector.title")}</Text>
             <InfoBadge size={10} />
           </View>
           <View style={styles.actions}>
@@ -508,19 +521,19 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
               onPress={handleOpenInspector}
               testID="settings-open-inspector-button"
             >
-              <Text style={styles.actionGhostText}>OPEN INSPECTOR</Text>
+              <Text style={styles.actionGhostText}>{t("settings.actions.openInspector")}</Text>
             </Pressable>
             <Pressable
               style={[styles.actionBtn, styles.actionSecondary]}
               onPress={loadAll}
               testID="settings-refresh-inspector-button"
             >
-              <Text style={styles.actionBtnText}>REFRESH</Text>
+              <Text style={styles.actionBtnText}>{t("settings.actions.refresh")}</Text>
             </Pressable>
           </View>
           <ScrollView style={styles.inspectorBox}>
             {inspectorData.length === 0 ? (
-              <Text style={styles.inspectorEmpty}>No data</Text>
+              <Text style={styles.inspectorEmpty}>{t("settings.inspector.noData")}</Text>
             ) : (
               inspectorData.map((entry) => (
                 <View key={entry.id} style={styles.inspectorEntry}>
@@ -532,11 +545,15 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                         entry.db?.exists ? styles.inspectorDbOk : styles.inspectorDbErr,
                       ]}
                     >
-                      {entry.db?.exists ? "DB OK" : "DB MISSING"}
+                      {entry.db?.exists ? t("settings.inspector.dbOk") : t("settings.inspector.dbMissing")}
                     </Text>
                   </View>
-                  <Text style={styles.inspectorPath}>DB: {entry.db_path || "-"}</Text>
-                  <Text style={styles.inspectorPath}>LOCK: {entry.lock_path || "-"}</Text>
+                  <Text style={styles.inspectorPath}>
+                    {t("settings.inspector.dbLabel", { path: entry.db_path || "-" })}
+                  </Text>
+                  <Text style={styles.inspectorPath}>
+                    {t("settings.inspector.lockLabel", { path: entry.lock_path || "-" })}
+                  </Text>
                   {entry.db?.tables && (
                     <View style={styles.inspectorTableRow}>
                       {Object.entries(entry.db.tables).map(([tbl, cnt]) => (
@@ -548,7 +565,7 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                   )}
                   {entry.db?.last_events && entry.db.last_events.length > 0 && (
                     <>
-                      <Text style={styles.inspectorSubLabel}>Last Events</Text>
+                      <Text style={styles.inspectorSubLabel}>{t("settings.inspector.lastEvents")}</Text>
                       {entry.db.last_events.slice(0, 8).map((ev, i) => (
                         <Text key={`${entry.id}-${i}`} style={styles.inspectorEvent}>
                           [{ev.created_at?.slice(11, 19) || "??"}] {ev.event_type} ·{" "}
@@ -557,9 +574,11 @@ export default function SettingsModal({ onClose: _onClose }: Props) {
                       ))}
                     </>
                   )}
-                  <Text style={styles.inspectorSubLabel}>Lock Content</Text>
+                  <Text style={styles.inspectorSubLabel}>{t("settings.inspector.lockContent")}</Text>
                   <Text style={styles.inspectorLockContent}>
-                    {entry.lock?.exists ? entry.lock.content || "(empty)" : "No lock file"}
+                    {entry.lock?.exists
+                      ? entry.lock.content || t("settings.inspector.lockEmpty")
+                      : t("settings.inspector.noLockFile")}
                   </Text>
                 </View>
               ))

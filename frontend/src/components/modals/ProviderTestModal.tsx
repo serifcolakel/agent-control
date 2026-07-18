@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { testProvider } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 
@@ -77,7 +78,7 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
         });
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Request failed");
+      setError(e instanceof Error ? e.message : t("providerTest.errors.requestFailed"));
     } finally {
       setRunning(false);
     }
@@ -100,14 +101,14 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
           : Color.textSecondary;
 
   const statusText = running
-    ? "Running provider test..."
+    ? t("providerTest.running")
     : error
-      ? `Error: ${error}`
+      ? `${t("providerTest.errorPrefix")}${error}`
       : result?.ok
-        ? "Provider responded successfully"
+        ? t("providerTest.success")
         : result
-          ? "Provider exited with non-zero code"
-          : "Awaiting test run...";
+          ? t("providerTest.nonZero")
+          : t("providerTest.awaiting");
 
   const exitCodeColor =
     result?.exit_code === 0 ? Color.success : result?.exit_code != null ? Color.error : Color.textSecondary;
@@ -116,7 +117,10 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
 
   return (
     <View style={styles.container}>
-      <Text style={styles.agentLabel}>AGENT — {agentLabel}</Text>
+      <Text style={styles.agentLabel}>
+        {t("providerTest.agentPrefix")}
+        {agentLabel}
+      </Text>
 
       <View style={styles.statusRow}>
         <Text style={[styles.statusIcon, { color: statusColor }]}>{statusIcon}</Text>
@@ -125,27 +129,27 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
 
       <View style={styles.statsGrid}>
         <View style={styles.statBox}>
-          <Text style={styles.statLabel}>EXIT CODE</Text>
+          <Text style={styles.statLabel}>{t("providerTest.exitCode")}</Text>
           <Text style={[styles.statVal, { color: exitCodeColor }]}>
             {running ? "…" : result?.exit_code != null ? String(result.exit_code) : "—"}
           </Text>
         </View>
         <View style={styles.statBox}>
-          <Text style={styles.statLabel}>ELAPSED</Text>
+          <Text style={styles.statLabel}>{t("providerTest.elapsed")}</Text>
           <Text style={[styles.statVal, { color: Color.textSecondary }]}>
             {running ? "…" : elapsed != null ? `${elapsed}s` : "—"}
           </Text>
         </View>
         <View style={styles.statBox}>
-          <Text style={styles.statLabel}>RESULT</Text>
+          <Text style={styles.statLabel}>{t("providerTest.result")}</Text>
           <Text style={[styles.statVal, { color: resultColor }]}>
-            {running ? "…" : result?.ok ? "PASS" : result ? "FAIL" : "—"}
+            {running ? "…" : result?.ok ? t("providerTest.pass") : result ? t("providerTest.fail") : "—"}
           </Text>
         </View>
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>COMMAND</Text>
+        <Text style={styles.sectionLabel}>{t("providerTest.command")}</Text>
         <View style={styles.commandBox}>
           <Text style={styles.commandText} numberOfLines={3}>
             {result?.command || "—"}
@@ -155,22 +159,22 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
 
       <View style={styles.outputGrid}>
         <View style={styles.outputCol}>
-          <Text style={styles.sectionLabel}>STDOUT</Text>
+          <Text style={styles.sectionLabel}>{t("providerTest.stdout")}</Text>
           <ScrollView style={styles.outputBox}>
-            <Text style={styles.stdoutText}>{result?.stdout || (running ? "…" : "(empty)")}</Text>
+            <Text style={styles.stdoutText}>{result?.stdout || (running ? "…" : t("providerTest.empty"))}</Text>
           </ScrollView>
         </View>
         <View style={styles.outputCol}>
-          <Text style={styles.sectionLabel}>STDERR</Text>
+          <Text style={styles.sectionLabel}>{t("providerTest.stderr")}</Text>
           <ScrollView style={styles.outputBox}>
-            <Text style={styles.stderrText}>{result?.stderr || (running ? "…" : "(empty)")}</Text>
+            <Text style={styles.stderrText}>{result?.stderr || (running ? "…" : t("providerTest.empty"))}</Text>
           </ScrollView>
         </View>
       </View>
 
       <View style={styles.footer}>
         <Pressable style={styles.closeBtn} onPress={onClose} testID="provider-test-close-button">
-          <Text style={styles.closeBtnText}>CLOSE</Text>
+          <Text style={styles.closeBtnText}>{t("providerTest.close")}</Text>
         </Pressable>
         <Pressable
           style={[styles.runBtn, running && styles.runBtnDisabled]}
@@ -181,7 +185,7 @@ export default function ProviderTestModal({ data, onClose }: ProviderTestModalPr
           {running ? (
             <ActivityIndicator size="small" color={Color.bg} />
           ) : (
-            <Text style={styles.runBtnText}>RUN AGAIN</Text>
+            <Text style={styles.runBtnText}>{t("providerTest.runAgain")}</Text>
           )}
         </Pressable>
       </View>

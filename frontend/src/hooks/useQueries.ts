@@ -1,61 +1,67 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { getAgentStates, getAgents, getCliInstallStatus, getGitProjects, getSysInfo } from "@/services/api";
+import {
+	getAgentStates,
+	getAgents,
+	getCliInstallStatus,
+	getGitProjects,
+	getSysInfo,
+} from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 
 export function useSysInfoQuery() {
-  return useQuery({
-    queryKey: ["sysInfo"],
-    queryFn: () => getSysInfo(),
-    refetchInterval: 5000,
-  });
+	return useQuery({
+		queryKey: ["sysInfo"],
+		queryFn: () => getSysInfo(),
+		refetchInterval: 5000,
+	});
 }
 
 export function useCliInstallStatusQuery() {
-  return useQuery({
-    queryKey: ["cliInstallStatus"],
-    queryFn: () => getCliInstallStatus(),
-    refetchInterval: 5000,
-  });
+	return useQuery({
+		queryKey: ["cliInstallStatus"],
+		queryFn: () => getCliInstallStatus(),
+		refetchInterval: 5000,
+	});
 }
 
 export function useGitProjectsQuery() {
-  return useQuery({
-    queryKey: ["gitProjects"],
-    queryFn: () => getGitProjects(),
-  });
+	return useQuery({
+		queryKey: ["gitProjects"],
+		queryFn: () => getGitProjects(),
+	});
 }
 
 export function useAgentsQuery() {
-  const { setAgents } = useAgentStore();
-  const query = useQuery({
-    queryKey: ["agents"],
-    queryFn: () => getAgents(),
-    refetchInterval: 15000,
-  });
+	const { setAgents } = useAgentStore();
+	const query = useQuery({
+		queryKey: ["agents"],
+		queryFn: () => getAgents(),
+		refetchInterval: 15000,
+	});
 
-  useEffect(() => {
-    if (query.data) {
-      setAgents(query.data);
-    }
-  }, [query.data, setAgents]);
+	useEffect(() => {
+		if (query.data) {
+			setAgents(query.data);
+		}
+	}, [query.data, setAgents]);
 
-  return query;
+	return query;
 }
 
 export function useAgentStatesQuery() {
-  const { setAgentStates } = useAgentStore();
-  const query = useQuery({
-    queryKey: ["agentStates"],
-    queryFn: () => getAgentStates(),
-    refetchInterval: 15000,
-  });
+	const { setAgentStates } = useAgentStore();
+	const query = useQuery({
+		queryKey: ["agentStates"],
+		queryFn: () => getAgentStates(),
+		refetchInterval: 15000,
+	});
 
-  useEffect(() => {
-    if (query.data) {
-      setAgentStates(query.data);
-    }
-  }, [query.data, setAgentStates]);
+	useEffect(() => {
+		if (query.data) {
+			setAgentStates(query.data);
+		}
+	}, [query.data, setAgentStates]);
 
-  return query;
+	return query;
 }

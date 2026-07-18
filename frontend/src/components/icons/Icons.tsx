@@ -281,3 +281,20 @@ export function FolderOpenIcon({ size = 12, color = Color.accent as string }) {
     </Svg>
   );
 }
+
+// Link Icon
+export function LinkIcon({ size = 12, color = Color.accent as string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2">
+      <Path
+        d="M10 13a2 2 0 003 3l3-3a2 2 0 00-3-3m-4-4l3-3a2 2 0 003 3l-3 3m0-6l6-6 6 6m-6-6l-6 6 6 6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+// Ready-made Font Icons (Lucide)
+import LucideIconSet from "@react-native-vector-icons/lucide";
+export const Lucide = LucideIconSet;

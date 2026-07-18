@@ -12,6 +12,12 @@
     "systemOnline": "System Online",
     "server": "Server"
   },
+  "tabs": {
+    "home": "Home",
+    "explore": "Explore",
+    "brand": "Expo Starter",
+    "docs": "Docs"
+  },
   "agent": {
     "noAgents": "No Agents Connected",
     "noAgentsDesc": "Agent cards will appear here once connected to the control plane.",
@@ -26,6 +32,9 @@
     "settings": "CONFIGURATION",
     "secrets": "SECRETS",
     "prompts": "PROMPTS",
+    "analytics": "ANALYTICS & COST MONITOR",
+    "pipelines": "PIPELINE ORCHESTRATOR",
+    "cliDocsHelp": "CLI CHEAT SHEET & REFERENCE",
     "hooks": "HOOKS",
     "createAgent": "CREATE AGENT",
     "editAgent": "EDIT AGENT",
@@ -71,6 +80,250 @@
     "logsFor": "Logs for",
     "allAgents": "All Agents"
   },
+  "hooks": {
+    "agent": "AGENT",
+    "allAgents": "All Agents",
+    "all": "ALL",
+    "addHook": "+ Add Hook",
+    "noHooksConfigured": "No hooks configured.",
+    "commandUrl": "Command / URL",
+    "timeout": "Timeout",
+    "abortOnFail": "Abort on fail",
+    "editHook": "Edit Hook",
+    "addHookTitle": "Add Hook",
+    "trigger": "Trigger",
+    "hookType": "Hook Type",
+    "shellCommand": "Shell Command",
+    "shellCommandPlaceholder": "bash scripts/alert.sh",
+    "webhookUrl": "Webhook URL",
+    "webhookUrlPlaceholder": "https://hooks.example.com/...",
+    "headersJson": "Headers JSON",
+    "headersJsonPlaceholder": "{\"Content-Type\": \"application/json\"}",
+    "timeoutSeconds": "Timeout (seconds)",
+    "timeoutPlaceholder": "30",
+    "create": "Create",
+    "edit": "EDIT",
+    "delete": "DELETE",
+    "errors": {
+      "fetch": "Failed to fetch hooks",
+      "update": "Failed to update hook",
+      "delete": "Failed to delete hook",
+      "agentRequired": "Agent is required",
+      "commandRequired": "Command is required",
+      "webhookUrlRequired": "Webhook URL is required",
+      "save": "Failed to save hook"
+    }
+  },
+  "secrets": {
+    "newBadge": "[NEW]",
+    "hide": "Hide",
+    "edit": "Edit",
+    "del": "Del",
+    "noSecrets": "No secrets configured",
+    "newSecret": "New Secret",
+    "keyPlaceholder": "SECRET_KEY",
+    "valuePlaceholder": "Value",
+    "add": "Add",
+    "addSecretKey": "Add Secret Key",
+    "saved": "Saved",
+    "saveSecrets": "Save Secrets",
+    "errors": {
+      "load": "Failed to load secrets",
+      "save": "Failed to save secrets"
+    }
+  },
+  "prompts": {
+    "searchPlaceholder": "Search prompts...",
+    "noPromptsMatch": "No prompts match \"{search}\"",
+    "errors": {
+      "load": "Failed to load prompt templates"
+    }
+  },
+  "cliTools": {
+    "installed": "Installed",
+    "notInstalled": "Not Installed",
+    "install": "Install",
+    "pathPrefix": "Path: ",
+    "installing": "Installing {toolId}...",
+    "installedSuccess": "Successfully installed {toolId}!",
+    "errors": {
+      "fetch": "Failed to fetch CLI tools installation status",
+      "install": "Failed to install {toolId}"
+    }
+  },
+  "providerTest": {
+    "agentPrefix": "AGENT — ",
+    "running": "Running provider test...",
+    "errorPrefix": "Error: ",
+    "success": "Provider responded successfully",
+    "nonZero": "Provider exited with non-zero code",
+    "awaiting": "Awaiting test run...",
+    "exitCode": "EXIT CODE",
+    "elapsed": "ELAPSED",
+    "result": "RESULT",
+    "pass": "PASS",
+    "fail": "FAIL",
+    "command": "COMMAND",
+    "stdout": "STDOUT",
+    "stderr": "STDERR",
+    "empty": "(empty)",
+    "close": "CLOSE",
+    "runAgain": "RUN AGAIN",
+    "errors": {
+      "requestFailed": "Request failed"
+    }
+  },
+  "promptEditor": {
+    "defaultImproveInstruction": "Improve the following system/developer prompt for autonomous coding agents. Keep intent unchanged, make it clearer, more testable, and robust for non-interactive execution. Return only improved prompt text.",
+    "suggestion0Name": "Dev - Strict Workflow",
+    "suggestion0Text": "Follow mandatory git workflow and include concrete commands run. If structured output is needed, define it explicitly in the prompt.",
+    "suggestion1Name": "Dev - Lint Fix",
+    "suggestion1Text": "Fix only lint errors for the task scope. Avoid formatter noise. Run lint command and report result with exact command and exit code.",
+    "suggestion2Name": "Dev - Bugfix Minimal",
+    "suggestion2Text": "Apply minimal fix with smallest safe diff. Keep existing architecture/patterns. Add focused tests only where behavior changed.",
+    "suggestion3Name": "Dev - Refactor Safe",
+    "suggestion3Text": "Refactor for duplication reduction without behavior change. Preserve public contracts and add regression checks.",
+    "suggestion4Name": "Reviewer - Code Review",
+    "suggestion4Text": "Review by severity first. Report only concrete issues with file references and risk impact. If no issue, say explicitly.",
+    "suggestion5Name": "QA - Regression Check",
+    "suggestion5Text": "List test scenarios with preconditions, steps, expected result, and edge cases. Mark untestable areas explicitly.",
+    "suggestion6Name": "PO - Technical Analysis",
+    "suggestion6Text": "Produce technical impact analysis in Turkish: Yapılan Değişiklikler, Etkilenen Alanlar, Riskler & Regresyon, Test Senaryoları.",
+    "suggestion7Name": "Git Blocker Handling",
+    "suggestion7Text": "If git/permissions block mandatory workflow, return status=blocked with exact stderr and next actionable remediation.",
+    "suggestion8Name": "Non-interactive CLI",
+    "suggestion8Text": "Never request interactive confirmations. Operate non-interactive and return structured output deterministically.",
+    "suggestion9Name": "PR Completion",
+    "suggestion9Text": "Ensure commit message follows conventional format, push branch, create PR to feature, include PR link in final summary.",
+    "noAgents": "No agents registered to edit prompts.",
+    "existingPromptFiles": "EXISTING PROMPT FILES",
+    "selectPrompt": "Select a prompt to load into the editor.",
+    "agentPrompts": "AGENT PROMPTS",
+    "noRole": "No Role",
+    "systemPrompts": "SYSTEM PROMPTS",
+    "editor": "EDITOR",
+    "hidePreview": "⬡ HIDE PREVIEW",
+    "varPreview": "⬡ VAR PREVIEW",
+    "loading": "Loading prompt...",
+    "promptPlaceholder": "Enter prompt here...",
+    "variableResolution": "VARIABLE RESOLUTION",
+    "noVariables": "No {{variables}} detected.",
+    "renderedPreview": "RENDERED PREVIEW",
+    "noVariablesFallback": "(no variables)",
+    "loadError": "Failed to load prompt for agent: {id}",
+    "unsavedBuffer": "Unsaved Buffer",
+    "saveError": "Failed to save prompt",
+    "noPreview": "No preview available",
+    "previewUnavailable": "Preview unavailable",
+    "applied": "APPLIED",
+    "apply": "APPLY",
+    "closeButton": "CLOSE",
+    "suggestionsPool": "SUGGESTIONS POOL",
+    "suggestionsHint": "Select a suggestion, edit text, save or improve with AI.",
+    "selectSuggestion": "Select...",
+    "new": "+ NEW",
+    "saveItem": "✓ SAVE ITEM",
+    "delete": "🗑 DELETE",
+    "suggestionName": "SUGGESTION NAME",
+    "suggestionNamePlaceholder": "Suggestion name",
+    "insert": "+ INSERT",
+    "replace": "≡ REPLACE",
+    "improveAi": "★ IMPROVE (AI)",
+    "suggestionPreview": "SUGGESTION PREVIEW",
+    "suggestionPreviewHint": "Edit the suggestion text directly above.",
+    "suggestionPreviewPlaceholder": "Suggestion preview...",
+    "improveInstruction": "IMPROVE INSTRUCTION",
+    "improveInstructionPlaceholder": "AI improvement instruction...",
+    "improveInstructionHint": "Sent as system instruction to AI improvement call."
+  },
+  "leftPanel": {
+    "systemMonitor": "System Monitor",
+    "ram": "RAM",
+    "cpu": "CPU",
+    "agentProcesses": "Agent Processes",
+    "badgeActive": "ACTIVE",
+    "badgeIdle": "IDLE",
+    "noProcesses": "No running processes found",
+    "nativeServices": "Native Services",
+    "statusRunning": "RUNNING",
+    "statusStopped": "STOPPED",
+    "noServices": "No Agent Control services found.",
+    "pidLabel": "PID: {pid}",
+    "exitCodeLabel": "Exit Code: {code}",
+    "pidCpuMem": "PID:{pid} · CPU:{cpu}% · MEM:{mem}%",
+    "cliTools": "CLI Tools",
+    "install": "INSTALL",
+    "sessions": "Sessions",
+    "events": "{count} events",
+    "sessionActive": "active",
+    "sessionIdle": "idle",
+    "noSessions": "No active sessions",
+    "gitStatus": "Git Status",
+    "changed": "CHANGED",
+    "synced": "synced",
+    "noWorkspaces": "No workspaces registered"
+  },
+  "rightPanel": {
+    "agentState": "Agent State",
+    "activeCount": "{count} active",
+    "offline": "Offline",
+    "standby": "STANDBY",
+    "offlineStatus": "OFFLINE",
+    "working": "WORKING",
+    "blocked": "BLOCKED",
+    "agent": "Agent",
+    "awaitingDirectives": "Awaiting directives...",
+    "activeStatus": "ACTIVE",
+    "done": "{count} done",
+    "lockOk": "LOCK_OK",
+    "unsecured": "UNSECURED",
+    "workspace": "WORKSPACE",
+    "roomLabel": "ROOM: {room}",
+    "cmdLabel": "CMD: {cmd}"
+  },
+  "analytics": {
+    "loadError": "Failed to load analytics data.",
+    "noData": "No data available.",
+    "emptyTitle": "No Runs Yet",
+    "emptyDesc": "Agent execution data will appear here once your agents start processing tasks.",
+    "totalRuns": "Total Runs",
+    "estimatedCost": "Estimated Cost",
+    "tokenConsumption": "Token Consumption",
+    "promptTokens": "Prompt (Input) Tokens",
+    "completionTokens": "Completion (Output) Tokens",
+    "totalTokens": "Total Tokens",
+    "runStates": "Run States",
+    "noExecutions": "No executions recorded.",
+    "runsPerAgent": "Runs per Agent",
+    "noActiveAgents": "No active agents found."
+  },
+  "pipelines": {
+    "loadError": "Failed to load pipelines.",
+    "runStarted": "Successfully started run: {runId}",
+    "runFailed": "Failed to start pipeline run.",
+    "runError": "Error triggering pipeline execution.",
+    "configurator": "Pipeline Configurator",
+    "executionSteps": "Execution Steps ({count})",
+    "agentLabel": "Agent: {agentId}",
+    "requiresApproval": "Requires Approval",
+    "queueTask": "Queue Executable Task",
+    "taskTitlePlaceholder": "Task Title",
+    "taskDescPlaceholder": "Task Description",
+    "launching": "Launching...",
+    "runWorkflow": "⚡ Run Pipeline Workflow",
+    "noPipelines": "No pipeline configurations registered in the database.",
+    "emptyTitle": "No Pipelines Configured",
+    "emptyDesc": "Create multi-agent pipelines in the control plane database to orchestrate sequential agent workflows.",
+    "emptyHint": "pipelines table → steps_json → agent handoff chain",
+    "defaultRunTitle": "Pipeline Run Task",
+    "defaultRunDesc": "Executing sequential pipeline workflow steps."
+  },
+  "taskDetail": {
+    "issue": "ISSUE: {taskId}",
+    "notAvailable": "Task detail viewer not available — Linear integration has been removed.",
+    "close": "CLOSE",
+    "defaultTitle": "TASK_DETAIL_VIEW"
+  },
   "header": {
     "operationsConsole": "Operations Console",
     "consoleMenu": "CONSOLE MENU",
@@ -85,5 +338,582 @@
     "connected": "CONNECTED",
     "ai": "AI",
     "on": "ON"
+  },
+  "cliDocs": {
+    "tabs": {
+      "opencode": "OPENCODE",
+      "codex": "CODEX",
+      "claude": "CLAUDE",
+      "gemini": "GEMINI",
+      "copilot": "COPILOT"
+    },
+    "sectionTitles": {
+      "defaultTemplate": "Default Template Pattern",
+      "flags": "Available Orchestration Flags",
+      "usagePatterns": "Common Usage Patterns"
+    },
+    "officialRef": "Official Reference",
+    "opencode": {
+      "title": "OpenCode CLI Engine",
+      "desc": "OpenCode is the primary multi-agent orkestration CLI runtime designed for autonomous developer agent deployments. It supports native sandboxing, active session attachments, and strict execution isolation.",
+      "defaultCmd": "opencode task {prompt_file} --agent {agent_id} --session {session_id} --workspace ./",
+      "flags": [
+        {
+          "name": "--agent <id>",
+          "desc": "Attaches a specific agent persona/ruleset configuration to the execution context.",
+          "example": "--agent dev-agent-v2"
+        },
+        {
+          "name": "--sandbox",
+          "desc": "Forces the CLI commands and script generations to execute in a secure isolated Docker container.",
+          "example": "--sandbox"
+        },
+        {
+          "name": "--session <id>",
+          "desc": "Binds the run outputs and interactive prompts to a session ID for live stream logging.",
+          "example": "--session sess_82f1bc20"
+        },
+        {
+          "name": "--workspace <dir>",
+          "desc": "Sets the directory path where file writes and reads will be restricted.",
+          "example": "--workspace ./src"
+        },
+        {
+          "name": "--cd <dir>",
+          "desc": "Changes the active directory inside the container prior to execution.",
+          "example": "--cd ./packages/core"
+        },
+        {
+          "name": "--env <K=V>",
+          "desc": "Passes custom environment variables to the sandbox process context.",
+          "example": "--env NODE_ENV=production"
+        },
+        {
+          "name": "--timeout <sec>",
+          "desc": "Enforces a hard limit on task duration to prevent running infinite loops.",
+          "example": "--timeout 600"
+        }
+      ],
+      "examples": [
+        {
+          "title": "Standard Agent Task",
+          "cmd": "opencode task {prompt_file} --agent refactor-bot --session {session_id}",
+          "usage": "Use this template for basic code modifications and analysis."
+        },
+        {
+          "title": "Secure Isolated Execution",
+          "cmd": "opencode task {prompt_file} --agent security-audit --sandbox --workspace ./core --cd ./core/api",
+          "usage": "Recommended for reviewing untrusted code changes or running system level tests."
+        }
+      ]
+    },
+    "codex": {
+      "title": "OpenAI Codex CLI Reference",
+      "desc": "Codex CLI handles automatic command generation, script refactoring, and code translations using OpenAI API backends.",
+      "defaultCmd": "codex run {prompt_file} --model code-davinci-002 --temperature 0.2",
+      "flags": [
+        {
+          "name": "--model <name>",
+          "desc": "Specifies which Codex LLM engine model variant to target.",
+          "example": "--model code-davinci-002"
+        },
+        {
+          "name": "--temperature <val>",
+          "desc": "Controls LLM response randomness. Lower values provide deterministic code outputs.",
+          "example": "--temperature 0.0"
+        },
+        {
+          "name": "--max-tokens <num>",
+          "desc": "Sets the maximum length limit of generated code blocks.",
+          "example": "--max-tokens 2048"
+        },
+        {
+          "name": "--workdir <path>",
+          "desc": "Specifies the local directory context for parsing project files.",
+          "example": "--workdir /Users/serif/workspace"
+        },
+        {
+          "name": "--cd <path>",
+          "desc": "Navigates to a specific subdirectory prior to launching the query evaluation.",
+          "example": "--cd ./src/components"
+        }
+      ],
+      "examples": [
+        {
+          "title": "Deterministic Refactoring",
+          "cmd": "codex run {prompt_file} --model gpt-4-coder --temperature 0.0 --cd ./src",
+          "usage": "Best for styling, formatting and strict syntax conversions."
+        }
+      ]
+    },
+    "claude": {
+      "title": "Claude Code CLI Console",
+      "desc": "Claude Code CLI interacts directly with Anthropic's Claude models to complete complex structural refactorings and workspace terminal commands.",
+      "defaultCmd": "claude code --prompt-file {prompt_file} --non-interactive --yes",
+      "flags": [
+        {
+          "name": "--prompt-file <path>",
+          "desc": "Provides path to the task instruction file.",
+          "example": "--prompt-file task.md"
+        },
+        {
+          "name": "--non-interactive",
+          "desc": "Prevents Claude from stopping and asking for human confirmation prompts.",
+          "example": "--non-interactive"
+        },
+        {
+          "name": "--yes",
+          "desc": "Automatically approves safety validations and file modifications.",
+          "example": "--yes"
+        },
+        {
+          "name": "--cd <dir>",
+          "desc": "Sets the target active directory context for executing terminal tools.",
+          "example": "--cd ./frontend"
+        },
+        {
+          "name": "--env-file <path>",
+          "desc": "Loads workspace credentials and configuration from a specific env file.",
+          "example": "--env-file .env.production"
+        },
+        {
+          "name": "--verbose",
+          "desc": "Enables detailed logging output for prompt sequences and token transactions.",
+          "example": "--verbose"
+        }
+      ],
+      "examples": [
+        {
+          "title": "Automatic Headless Execution",
+          "cmd": "claude code --prompt-file {prompt_file} --non-interactive --yes --cd ./core",
+          "usage": "Mandatory configuration for background workers and daemon runners."
+        }
+      ]
+    },
+    "gemini": {
+      "title": "Gemini CLI Controller",
+      "desc": "Gemini CLI accesses Google's Gemini models for code reasoning, documentation writing, and multimodal analyses.",
+      "defaultCmd": "gemini run {prompt_file} --output json --api-key $GEMINI_API_KEY",
+      "flags": [
+        {
+          "name": "--output <format>",
+          "desc": "Sets output formatting style. Options: markdown, json, plain.",
+          "example": "--output json"
+        },
+        {
+          "name": "--api-key <key>",
+          "desc": "Overrides system API keys with task-specific credentials.",
+          "example": "--api-key AIzaSy..."
+        },
+        {
+          "name": "--cd <dir>",
+          "desc": "Changes workspace context directory prior to evaluation.",
+          "example": "--cd ./backend"
+        },
+        {
+          "name": "--system-instruction <file>",
+          "desc": "Loads system developer instructions and formatting restrictions from a file.",
+          "example": "--system-instruction system.txt"
+        },
+        {
+          "name": "--context-window <num>",
+          "desc": "Limits maximum context tokens loaded from git diff history.",
+          "example": "--context-window 16000"
+        }
+      ],
+      "examples": [
+        {
+          "title": "Structured JSON Output",
+          "cmd": "gemini run {prompt_file} --output json --cd ./db",
+          "usage": "Useful for parsing results directly via parent scripting systems."
+        }
+      ]
+    },
+    "copilot": {
+      "title": "GitHub Copilot CLI",
+      "desc": "GitHub Copilot CLI helps explain commands, generate scripts, and perform VCS checkouts from within shell environments.",
+      "defaultCmd": "gh copilot explain \"{prompt_file}\"",
+      "flags": [
+        {
+          "name": "explain <query>",
+          "desc": "Returns a clear markdown explanation of a terminal command query.",
+          "example": "gh copilot explain \"tar -xzf archive.tar.gz\""
+        },
+        {
+          "name": "suggest <query>",
+          "desc": "Suggests shell commands to achieve a specific goal.",
+          "example": "gh copilot suggest \"find files larger than 100MB\""
+        },
+        {
+          "name": "--workdir <dir>",
+          "desc": "Specifies the target repository context directory.",
+          "example": "--workdir ./frontend"
+        },
+        {
+          "name": "--cd <dir>",
+          "desc": "Sets active command execution directory.",
+          "example": "--cd ./scripts"
+        },
+        {
+          "name": "--shell <name>",
+          "desc": "Customizes suggestions for specific terminal shell syntax (zsh, bash, fish).",
+          "example": "--shell zsh"
+        }
+      ],
+      "examples": [
+        {
+          "title": "Explain Complex Commands",
+          "cmd": "gh copilot explain \"find . -name '*.go' | xargs grep 'http'\"",
+          "usage": "Helps users understand existing legacy CLI configurations."
+        }
+      ]
+    }
+  },
+  "taskPreview": {
+    "agentLabel": "AGENT — {role}",
+    "fetching": "Fetching active task queue...",
+    "success": "Active tasks retrieved successfully.",
+    "failedToFetch": "Failed to fetch task preview",
+    "sourceType": "Source Type: ",
+    "path": "Path: ",
+    "repository": "Repository: ",
+    "querying": "Querying task tracker adapter...",
+    "noTaskFiles": "No task files (*.md) found in local directories.",
+    "noOpenIssues": "No open issues found matching task criteria.",
+    "fileLabel": "File: {id}.md ({size} KB)",
+    "tasksFound": "{count} tasks found",
+    "close": "CLOSE",
+    "refresh": "↻ REFRESH"
+  },
+  "dirBrowser": {
+    "serverPath": "SERVER PATH",
+    "back": "← BACK",
+    "reading": "Reading server filesystem…",
+    "retry": "RETRY",
+    "parentDirectory": "Parent Directory",
+    "directory": "Directory",
+    "noSubdirectories": "No subdirectories found",
+    "noChildDirectories": "This folder has no child directories.",
+    "currentSelection": "CURRENT SELECTION",
+    "cancel": "CANCEL",
+    "useThis": "✓ USE THIS",
+    "failedToRead": "Failed to read directory on server."
+  },
+  "agentDossier": {
+    "btnLoading": "...",
+    "btnDone": "DONE",
+    "btnErr": "ERR",
+    "statusStandby": "STANDBY",
+    "statusOffline": "OFFLINE",
+    "statusWorking": "WORKING",
+    "statusBlocked": "BLOCKED",
+    "statusActive": "ACTIVE",
+    "tasksCompleted": "Tasks Completed",
+    "currentStatus": "Current Status",
+    "nodeState": "Node State",
+    "nodeActive": "ACTIVE",
+    "nodeHalted": "HALTED",
+    "blockedWarning": "⚠️ AGENT IS IN BLOCKED STATE — manual intervention may be required to resolve the current operation.",
+    "operationLogSequence": "OPERATION_LOG_SEQUENCE",
+    "noLogEntries": "No operation log entries recorded yet.",
+    "inProgress": "IN PROGRESS",
+    "error": "ERROR",
+    "completed": "COMPLETED",
+    "liveTerminalFeed": "LIVE_TERMINAL_FEED",
+    "waitingLogOutput": "Waiting for log output...",
+    "sysTag": "[SYS]",
+    "labelLog": "LOG",
+    "labelWarn": "WARN",
+    "labelTask": "TASK",
+    "labelOk": "OK",
+    "runHistory": "RUN_HISTORY",
+    "refresh": "↻ REFRESH",
+    "noRunHistory": "No run history available.",
+    "edit": "EDIT",
+    "reboot": "REBOOT",
+    "install": "INSTALL",
+    "clrRuntime": "CLR RUNTIME",
+    "less": "LESS",
+    "more": "MORE",
+    "close": "CLOSE",
+    "sysCycle": "SYS_CYCLE",
+    "control": "CONTROL",
+    "runOnce": "RUN ONCE",
+    "clrCooldown": "CLR COOLDOWN",
+    "haltNode": "HALT NODE",
+    "uninstall": "UNINSTALL",
+    "diagnostics": "DIAGNOSTICS",
+    "testProvider": "TEST PROVIDER",
+    "previewTasks": "PREVIEW TASKS",
+    "dangerZone": "DANGER ZONE",
+    "deleteAgent": "DELETE AGENT"
+  },
+  "deskGrid": {
+    "offlineFallback": "Offline",
+    "working": "▸ WORKING",
+    "standby": "  STANDBY",
+    "sysOk": "SYS_OK",
+    "separator": "-------",
+    "activeNode": "■ ACTIVE NODE",
+    "standbyNode": "□ STANDBY",
+    "desk": "DESK {number}",
+    "awaitingDirectives": "Awaiting directives...",
+    "promptPrefix": ">_ ",
+    "done": "{count} done"
+  },
+  "queryState": {
+    "loading": "Loading data…",
+    "unknownError": "Unknown error",
+    "systemLinkOffline": "SYSTEM_LINK_OFFLINE",
+    "desc": "Control plane handshake with daemon timed out. The local agent process may not be running.",
+    "diagErr": "ERR",
+    "diagAddr": "ADDR",
+    "diagStatus": "STATUS",
+    "connTimeout": "CONN_TIMEOUT",
+    "connecting": "CONNECTING…",
+    "reEstablishLink": "▸ RE-ESTABLISH LINK",
+    "dataSetEmpty": "DATA_SET_EMPTY",
+    "noItemsFound": "No items found"
+  },
+  "createAgent": {
+    "errors": {
+      "idAndRoleRequired": "Agent ID and Role are required",
+      "failedToCreate": "Failed to create agent"
+    },
+    "fieldLabels": {
+      "agentId": "Agent ID",
+      "role": "Role",
+      "emoji": "Emoji",
+      "colorGlowHex": "Color Glow (Hex)",
+      "provider": "Provider",
+      "model": "Model",
+      "workingDirectory": "Working Directory",
+      "taskSourceType": "Task Source Type",
+      "taskFolderPath": "Task Folder Path",
+      "repositoryOwnerRepo": "Repository (owner/repo)",
+      "linearTeamIdentifier": "Linear Team Identifier",
+      "cliBinaryPath": "CLI Binary Path",
+      "cliToolType": "CLI Tool Type",
+      "cliCommandTemplate": "CLI Command Template",
+      "launchdExecMode": "Launchd Exec Mode",
+      "cronExpression": "Cron Expression (launchd)",
+      "runWithoutTasks": "Run Without Tasks"
+    },
+    "placeholders": {
+      "agentId": "e.g. dev-agent",
+      "role": "e.g. Developer Agent",
+      "model": "e.g. gemini-2.5-flash",
+      "workingDirectory": ".",
+      "taskPath": "e.g. data/tasks",
+      "cliBinaryPath": "e.g. /usr/local/bin/opencode",
+      "cliCommand": "cat \"{prompt_file}\" | ...",
+      "cronExpression": "e.g. */5 * * * *"
+    },
+    "hints": {
+      "runWithoutTasks": "Allow loop cycle execution with empty queues"
+    },
+    "toggle": {
+      "hideAdvanced": "\u25bc Hide Advanced Settings",
+      "showAdvanced": "\u25b6 Show Advanced Settings"
+    },
+    "submitButton": "Create Agent"
+  },
+  "editAgent": {
+    "errors": {
+      "roleRequired": "Role is required",
+      "failedToUpdate": "Failed to update agent",
+      "failedToDelete": "Failed to delete agent"
+    },
+    "fieldLabels": {
+      "agentIdImmutable": "Agent ID (Immutable)",
+      "role": "Role",
+      "emoji": "Emoji",
+      "colorGlow": "Color Glow",
+      "provider": "Provider",
+      "model": "Model",
+      "workingDirectory": "Working Directory",
+      "taskSourceType": "Task Source Type",
+      "taskFolderPath": "Task Folder Path",
+      "repositoryOwnerRepo": "Repository (owner/repo)",
+      "linearTeamIdentifier": "Linear Team Identifier",
+      "cliBinaryPath": "CLI Binary Path",
+      "cliToolType": "CLI Tool Type",
+      "cliCommandTemplate": "CLI Command Template",
+      "launchdExecMode": "Launchd Exec Mode",
+      "cronExpression": "Cron Expression (launchd)",
+      "runWithoutTasks": "Run Without Tasks"
+    },
+    "placeholders": {
+      "role": "e.g. Developer Agent",
+      "model": "e.g. gemini-2.5-flash",
+      "workingDirectory": ".",
+      "taskPath": "e.g. data/tasks",
+      "cliBinaryPath": "e.g. /usr/local/bin/opencode",
+      "cliCommand": "cat \"{prompt_file}\" | ...",
+      "cronExpression": "e.g. */5 * * * *"
+    },
+    "hints": {
+      "runWithoutTasks": "Allow loop cycle execution with empty queues"
+    },
+    "toggle": {
+      "hideAdvanced": "\u25bc Hide Advanced Settings",
+      "showAdvanced": "\u25b6 Show Advanced Settings"
+    },
+    "buttons": {
+      "saveDetails": "Save Details",
+      "deleteAgent": "Delete Agent"
+    },
+    "deleteAlert": {
+      "title": "Delete Agent",
+      "confirmMessage": "Are you sure you want to delete agent: {agentId}?"
+    }
+  },
+  "settings": {
+    "loading": "Loading configuration...",
+    "connection": {
+      "title": "Connection Settings",
+      "description": "Configure the connection parameters to the agent control backend server. These are stored locally.",
+      "serverUrlLabel": "Server Base URL:",
+      "serverUrlPlaceholder": "e.g. http://localhost:8080",
+      "secretKeyLabel": "Secret Authentication Key:",
+      "secretKeyPlaceholder": "X-Agent-Control-Secret-Key header value",
+      "updateButton": "\u26a1 UPDATE CONNECTION",
+      "saved": "Connection settings saved!",
+      "failedToSave": "Failed to save: {error}"
+    },
+    "runtime": {
+      "title": "Runtime Settings",
+      "descIntro": "Only the following core settings are used internally by the system:",
+      "targetRepoDesc": "Determines the working directory for agents.",
+      "telegramDesc": "Used for sending status notifications to Telegram.",
+      "openrouterDesc": "Used by the Prompt Editor to improve prompts via AI.",
+      "agentSkipDesc": "System flag for CLI permission bypasses.",
+      "extraDesc": "All other keys added here are strictly used for overriding {{X_KEY}} template variables in your prompts.",
+      "extraDescNote": "Note:",
+      "extraDescCont": "No application-level integration is required or provided for external tools like Linear or GitHub. Your selected CLI agents must handle their own authentication and integration; these settings simply inject the plain text values into the prompt sent to the CLI.",
+      "keyPlaceholder": "KEY",
+      "valuePlaceholder": "VALUE",
+      "lockedLabel": "LOCK",
+      "delLabel": "DEL",
+      "addButton": "ADD SETTING"
+    },
+    "secrets": {
+      "title": "Secrets",
+      "keyPlaceholder": "KEY",
+      "valuePlaceholder": "VALUE",
+      "lockedLabel": "LOCK",
+      "delLabel": "DEL",
+      "addButton": "ADD SECRET"
+    },
+    "cliTools": {
+      "title": "CLI Tools Configuration",
+      "defaultCommandLabel": "Default Command:",
+      "defaultCommandPlaceholder": "cat {prompt_file} | ...",
+      "modelsCommandLabel": "Models Command:",
+      "modelsCommandPlaceholder": "e.g. claude models"
+    },
+    "actions": {
+      "load": "LOAD",
+      "save": "SAVE",
+      "testNotify": "TEST NOTIFY",
+      "notificationSent": "Notification sent",
+      "notificationError": "Notification error",
+      "runtimeConfigSaved": "Runtime config saved",
+      "openInspector": "OPEN INSPECTOR",
+      "refresh": "REFRESH"
+    },
+    "inspector": {
+      "title": "Runtime Inspector",
+      "noData": "No data",
+      "dbOk": "DB OK",
+      "dbMissing": "DB MISSING",
+      "dbLabel": "DB: {path}",
+      "lockLabel": "LOCK: {path}",
+      "lastEvents": "Last Events",
+      "lockContent": "Lock Content",
+      "lockEmpty": "(empty)",
+      "noLockFile": "No lock file"
+    },
+    "statusMessages": {
+      "notificationError": "Notification error: {error}",
+      "saveError": "Save error: {error}",
+      "loadError": "Failed to load config: {error}"
+    }
+  },
+  "dashboard": {
+    "connectingSystem": "Connecting to system plane...",
+    "configureBtn": "\u2699 Configure Target Server Link",
+    "retryConnection": "Tap to retry connection",
+    "authTitle": "Authentication",
+    "logout": "Logout",
+    "loginWithGitHub": "Login with GitHub",
+    "healthOptimal": "OPTIMAL",
+    "healthBusy": "BUSY",
+    "healthDegraded": "DEGRADED",
+    "threatCritical": "CRITICAL",
+    "threatMinimal": "MINIMAL",
+    "connConnected": "Connected",
+    "connReconnecting": "Reconnecting...",
+    "connDisconnected": "Disconnected",
+    "sysActive": "SYS_ACTIVE",
+    "sysTrue": ": TRUE",
+    "utcTime": "UTC TIME",
+    "approvalRequired": "\u26a0\ufe0f Approval Required",
+    "approvalAgentDesc": "Agent {agentId} is waiting to run task:",
+    "approve": "Approve",
+    "reject": "Reject",
+    "breakZone": "BREAK ZONE",
+    "eventLog": "Event Log",
+    "eventCount": "{count} events",
+    "filterAll": "ALL",
+    "filterPre": "PRE",
+    "filterPost": "POST",
+    "filterAgent": "AGENT",
+    "filterLogsPlaceholder": "\ud83d\udd0d filter logs...",
+    "noMatchingLogs": "No matching log event data stream",
+    "footerHealth": "HEALTH:",
+    "footerActive": "ACTIVE:",
+    "footerWorking": "WORKING:",
+    "footerBlocked": "BLOCKED:",
+    "footerEvents": "EVENTS:",
+    "footerThreat": "THREAT:",
+    "footerContact": "CONTACT:",
+    "footerUtc": "UTC:",
+    "contactEmail": "serifcolakel0@gmail.com",
+    "noAgentsConnected": "No agents connected to the control plane",
+    "logTagTaskStart": "[TASK START]",
+    "logTagTaskDone": "[TASK DONE]",
+    "logTagTaskBlocked": "[TASK BLOCKED]",
+    "logTagTaskError": "[TASK ERROR]",
+    "logTagSubagent": "[SUBAGENT]",
+    "logTagAgentLog": "[AGENT LOG]",
+    "failedToInstall": "Failed to install: {error}",
+    "errorMsg": "Error: {message}",
+    "roleFallback": "Agent",
+    "deskNumber": "D{number}",
+    "promptPrefix": ">_ "
+  },
+  "infoBanners": {
+    "controlPlane": {
+      "title": "AGENT CONTROL PLANE",
+      "desc": "Create, modify, and delete developer agent executors. Configure runtime commands, select provider backends (CLI, Claude, custom), manage auto-start scheduling intervals (cron/watch), and toggle specific agent skills."
+    },
+    "configuration": {
+      "title": "SYSTEM CONFIGURATION",
+      "desc": "Manage connections to the system runtime, set base URLs, override environment secret keys, configure system parameters, and load global variables dynamically into agent prompt templates."
+    },
+    "promptEditor": {
+      "title": "PROMPT TEMPLATE EDITOR",
+      "desc": "Edit and optimize prompts for individual agents. Preview live variable resolution, pull patterns from the Suggestions Pool, and enhance prompts using OpenAI/OpenRouter AI integration."
+    },
+    "gitProjects": {
+      "title": "GIT PROJECTS MANAGER",
+      "desc": "Connect and clone git repositories into the runner workspace. Manage active branches, check pull status, and set target directory scopes for agent command execution."
+    },
+    "hooks": {
+      "title": "LIFECYCLE EXECUTION HOOKS",
+      "desc": "Hooks are custom event triggers running shell commands or HTTP webhooks during agent runs (pre-execution, post-success, or error failure). Similar to Git Hooks, they enable pipeline checks and notification alerts.",
+      "linkText": "Hooks"
+    }
   }
 }

@@ -12,6 +12,7 @@ import {
 import { FolderIcon } from "@/components/icons/Icons";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { getDirectories } from "@/services/api";
 
 interface DirEntry {
@@ -59,7 +60,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
       setDirData(res);
       setCurrentPath(res.path || p);
     } catch {
-      setError("Failed to read directory on server.");
+      setError(t("dirBrowser.failedToRead"));
     } finally {
       setLoading(false);
     }
@@ -94,14 +95,14 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
       {/* Path bar */}
       <View style={styles.pathBar}>
         <View style={styles.pathBarLeft}>
-          <Text style={styles.pathBarLabel}>SERVER PATH</Text>
+          <Text style={styles.pathBarLabel}>{t("dirBrowser.serverPath")}</Text>
           <Text style={styles.pathBarValue} numberOfLines={1} ellipsizeMode="middle">
             {currentPath}
           </Text>
         </View>
         {history.length > 0 && (
           <Pressable style={styles.backBtn} onPress={handleBack} disabled={loading} testID="dir-browser-back-button">
-            <Text style={styles.backBtnText}>← BACK</Text>
+            <Text style={styles.backBtnText}>{t("dirBrowser.back")}</Text>
           </Pressable>
         )}
       </View>
@@ -111,14 +112,14 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
         {loading ? (
           <View style={styles.loadingBox}>
             <ActivityIndicator size="small" color={Color.accent} />
-            <Text style={styles.loadingText}>Reading server filesystem…</Text>
+            <Text style={styles.loadingText}>{t("dirBrowser.reading")}</Text>
           </View>
         ) : error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorIcon}>⚠</Text>
             <Text style={styles.errorText}>{error}</Text>
             <Pressable style={styles.retryBtn} onPress={() => loadDir(currentPath)} testID="dir-browser-retry-button">
-              <Text style={styles.retryBtnText}>RETRY</Text>
+              <Text style={styles.retryBtnText}>{t("dirBrowser.retry")}</Text>
             </Pressable>
           </View>
         ) : (
@@ -140,7 +141,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
                 </View>
                 <View style={styles.rowText}>
                   <Text style={styles.rowNameParent}>..</Text>
-                  <Text style={styles.rowHint}>Parent Directory</Text>
+                  <Text style={styles.rowHint}>{t("dirBrowser.parentDirectory")}</Text>
                 </View>
                 <Text style={styles.rowChevron}>›</Text>
               </Pressable>
@@ -157,7 +158,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
                 </View>
                 <View style={styles.rowText}>
                   <Text style={styles.rowName}>{item.name}</Text>
-                  <Text style={styles.rowHint}>Directory</Text>
+                  <Text style={styles.rowHint}>{t("dirBrowser.directory")}</Text>
                 </View>
                 <Text style={styles.rowChevron}>›</Text>
               </Pressable>
@@ -165,8 +166,8 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
             {dirs.length === 0 && !dirData?.parent && (
               <View style={styles.emptyBox}>
                 <Text style={styles.emptyIcon}>∅</Text>
-                <Text style={styles.emptyText}>No subdirectories found</Text>
-                <Text style={styles.emptyHint}>This folder has no child directories.</Text>
+                <Text style={styles.emptyText}>{t("dirBrowser.noSubdirectories")}</Text>
+                <Text style={styles.emptyHint}>{t("dirBrowser.noChildDirectories")}</Text>
               </View>
             )}
           </ScrollView>
@@ -176,14 +177,14 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
       {/* Footer actions */}
       <View style={styles.footer}>
         <View style={styles.footerInfo}>
-          <Text style={styles.footerLabel}>CURRENT SELECTION</Text>
+          <Text style={styles.footerLabel}>{t("dirBrowser.currentSelection")}</Text>
           <Text style={styles.footerPath} numberOfLines={1} ellipsizeMode="middle">
             {currentPath}
           </Text>
         </View>
         <View style={styles.footerBtns}>
           <Pressable style={styles.cancelBtn} onPress={onClose} testID="dir-browser-cancel-button">
-            <Text style={styles.cancelBtnText}>CANCEL</Text>
+            <Text style={styles.cancelBtnText}>{t("dirBrowser.cancel")}</Text>
           </Pressable>
           <Pressable
             style={styles.selectBtn}
@@ -191,7 +192,7 @@ export default function DirBrowserModal({ onClose, data }: DirBrowserModalProps)
             disabled={loading}
             testID="dir-browser-select-button"
           >
-            <Text style={styles.selectBtnText}>✓ USE THIS</Text>
+            <Text style={styles.selectBtnText}>{t("dirBrowser.useThis")}</Text>
           </Pressable>
         </View>
       </View>

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -356,6 +357,9 @@ var runMetaPatterns = map[string]*regexp.Regexp{
 	"approval":         regexp.MustCompile(`(?i)approval:\s*([^\n\r]+)`),
 	"sandbox":          regexp.MustCompile(`(?i)sandbox:\s*([^\n\r]+)`),
 	"reasoning_effort": regexp.MustCompile(`(?i)reasoning effort:\s*([^\n\r]+)`),
+	"prompt_tokens":     regexp.MustCompile(`(?i)(?:prompt|input)[ _]tokens:\s*(\d+)`),
+	"completion_tokens": regexp.MustCompile(`(?i)(?:completion|output)[ _]tokens:\s*(\d+)`),
+	"total_tokens":      regexp.MustCompile(`(?i)total[ _]tokens:\s*(\d+)`),
 }
 
 func extractRunMeta(text string) map[string]any {
@@ -365,7 +369,21 @@ func extractRunMeta(text string) map[string]any {
 	}
 	for key, re := range runMetaPatterns {
 		if m := re.FindStringSubmatch(text); len(m) > 1 {
-			meta[key] = strings.TrimSpace(m[1])
+			valStr := strings.TrimSpace(m[1])
+			if strings.HasSuffix(key, "tokens") {
+				if valInt, err := strconv.Atoi(valStr); err == nil {
+					meta[key] = valInt
+					continue
+				}
+			}
+			meta[key] = valStr
+		}
+	}
+	if _, hasTotal := meta["total_tokens"]; !hasTotal {
+		pt, ok1 := meta["prompt_tokens"].(int)
+		ct, ok2 := meta["completion_tokens"].(int)
+		if ok1 && ok2 {
+			meta["total_tokens"] = pt + ct
 		}
 	}
 	return meta

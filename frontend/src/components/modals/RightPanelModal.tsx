@@ -2,6 +2,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { DocumentIcon, GlobeIcon, LightningIcon, LockIcon } from "@/components/icons/Icons";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
 import { ModalType } from "@/types";
@@ -22,29 +23,29 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
       <View style={styles.rightSidebarHeader}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <LightningIcon size={12} />
-          <Text style={styles.rightSidebarTitle}>Agent State</Text>
+          <Text style={styles.rightSidebarTitle}>{t("rightPanel.agentState")}</Text>
         </View>
         <Text style={styles.rightSidebarActiveCount}>
-          <Text style={{ color: Color.accent }}>{activeCount}</Text> active
+          <Text style={{ color: Color.accent }}>{activeCount}</Text> {t("rightPanel.active")}
         </Text>
       </View>
       <ScrollView style={styles.rightSidebarList} showsVerticalScrollIndicator={false}>
         {agents.map((a, idx) => {
           const state = agentStates.get(a.id);
           const isActive = state?.active || false;
-          const status = (state?.status || "Offline").toLowerCase();
+          const status = (state?.status || t("rightPanel.offline")).toLowerCase();
           const _color = a.color || Color.accent;
 
-          let statusLabel = "STANDBY";
+          let statusLabel = t("rightPanel.standby");
           let badgeColor: string = Color.warning; // yellow
           if (!isActive) {
-            statusLabel = "OFFLINE";
+            statusLabel = t("rightPanel.offlineStatus");
             badgeColor = Color.error;
           } else if (status === "working") {
-            statusLabel = "WORKING";
+            statusLabel = t("rightPanel.working");
             badgeColor = Color.success;
           } else if (status === "blocked") {
-            statusLabel = "BLOCKED";
+            statusLabel = t("rightPanel.blocked");
             badgeColor = Color.error;
           }
 
@@ -71,7 +72,7 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
                   <View style={styles.cardInfo}>
                     <Text style={styles.cardName}>{a.id}</Text>
                     <Text style={styles.cardRole} numberOfLines={1}>
-                      {a.role || "Agent"}
+                      {a.role || t("rightPanel.agent")}
                     </Text>
                     <View
                       style={[
@@ -89,7 +90,7 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
                 <View style={styles.cardTask}>
                   <Text style={styles.cardTaskText} numberOfLines={2}>
                     <Text style={styles.cardArrow}>▹</Text>
-                    {state?.task || "Awaiting directives..."}
+                    {state?.task || t("rightPanel.awaitingDirectives")}
                   </Text>
                 </View>
                 {isActive && state?.task_id ? (
@@ -101,7 +102,7 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                     <GlobeIcon size={8} color={isActive ? Color.success : Color.textMuted} />
                     <Text style={[styles.iconStat, isActive && { color: Color.success }]}>
-                      {isActive ? "ACTIVE" : "OFFLINE"}
+                      {isActive ? t("rightPanel.activeStatus") : t("rightPanel.offlineStatus")}
                     </Text>
                   </View>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
@@ -110,19 +111,23 @@ export default function RightPanelModal({ onClose }: RightPanelModalProps) {
                       color={(state?.history || []).length > 0 ? Color.success : Color.textMuted}
                     />
                     <Text style={[styles.iconStat, (state?.history || []).length > 0 && { color: Color.success }]}>
-                      {(state?.history || []).length} done
+                      {t("rightPanel.done", { count: (state?.history || []).length })}
                     </Text>
                   </View>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                     <LockIcon size={8} color={isActive ? Color.warningAlt : Color.textMuted} />
                     <Text style={[styles.iconStat, isActive && { color: Color.warningAlt }]}>
-                      {isActive ? "LOCK_OK" : "UNSECURED"}
+                      {isActive ? t("rightPanel.lockOk") : t("rightPanel.unsecured")}
                     </Text>
                   </View>
                 </View>
                 <View style={styles.cardMetaRow}>
-                  <Text style={styles.cardMetaText}>ROOM: {(state?.room || "WORKSPACE").toUpperCase()}</Text>
-                  <Text style={styles.cardMetaText}>CMD: {(state?.status || "OFFLINE").toUpperCase()}</Text>
+                  <Text style={styles.cardMetaText}>
+                    {t("rightPanel.roomLabel", { room: (state?.room || t("rightPanel.workspace")).toUpperCase() })}
+                  </Text>
+                  <Text style={styles.cardMetaText}>
+                    {t("rightPanel.cmdLabel", { cmd: (state?.status || t("rightPanel.offlineStatus")).toUpperCase() })}
+                  </Text>
                 </View>
               </View>
             </Pressable>

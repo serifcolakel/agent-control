@@ -11,9 +11,11 @@ import {
 } from "react-native";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
+import { t } from "@/i18n";
 import { createHook, deleteHook, getHooks, updateHook } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import type { Hook } from "@/types";
+import InfoBanner from "../shared/InfoBanner";
 
 interface Props {
   data: Record<string, unknown>;
@@ -52,7 +54,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
       const data = await getHooks(agent || undefined);
       setHooks(data || []);
     } catch {
-      setError("Failed to fetch hooks");
+      setError(t("hooks.errors.fetch"));
     } finally {
       setLoading(false);
     }
@@ -67,7 +69,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
       await updateHook(hook.id, { enabled: !hook.enabled });
       await fetchHooks(filterAgent);
     } catch {
-      setError("Failed to update hook");
+      setError(t("hooks.errors.update"));
     }
   };
 
@@ -77,7 +79,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
       if (expandedId === id) setExpandedId(null);
       await fetchHooks(filterAgent);
     } catch {
-      setError("Failed to delete hook");
+      setError(t("hooks.errors.delete"));
     }
   };
 
@@ -109,15 +111,15 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
 
   const handleSave = async () => {
     if (!agentId) {
-      setError("Agent is required");
+      setError(t("hooks.errors.agentRequired"));
       return;
     }
     if (hookType === "command" && !command.trim()) {
-      setError("Command is required");
+      setError(t("hooks.errors.commandRequired"));
       return;
     }
     if (hookType === "webhook" && !url.trim()) {
-      setError("Webhook URL is required");
+      setError(t("hooks.errors.webhookUrlRequired"));
       return;
     }
 
@@ -128,7 +130,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
       command: hookType === "command" ? command.trim() : "",
       url: hookType === "webhook" ? url.trim() : "",
       headers_json: hookType === "webhook" ? headersJson.trim() : "{}",
-      timeout: parseInt(timeoutSec, 10) || 30,
+      timeout: Number.parseInt(timeoutSec, 10) || 30,
       enabled: true,
       abort_on_fail: abortOnFail,
     };
@@ -143,7 +145,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
       setEditId(null);
       await fetchHooks(filterAgent);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to save hook");
+      setError(err instanceof Error ? err.message : t("hooks.errors.save"));
     }
   };
 
@@ -157,18 +159,24 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
 
   return (
     <View style={styles.container}>
+      <InfoBanner
+        title={t("infoBanners.hooks.title")}
+        desc={t("infoBanners.hooks.desc")}
+        linkText={t("infoBanners.hooks.linkText")}
+        linkUrl="https://code.claude.com/docs/en/hooks"
+      />
       {/* Filter row */}
       <View style={styles.filterRow}>
         {/* Agent selector */}
         <View style={styles.agentSelector}>
-          <Text style={styles.filterLabel}>AGENT</Text>
+          <Text style={styles.filterLabel}>{t("hooks.agent")}</Text>
           {isDesktop ? (
             <select
               style={styles.select as Record<string, string | number>}
               value={filterAgent}
               onChange={(e: { target: { value: string } }) => setFilterAgent(e.target.value)}
             >
-              <option value="">All Agents</option>
+              <option value="">{t("hooks.allAgents")}</option>
               {agents.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.id}
@@ -183,7 +191,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                   onPress={() => setFilterAgent("")}
                   testID="hooks-agent-pill-all"
                 >
-                  <Text style={[styles.pillText, filterAgent === "" && styles.pillTextActive]}>ALL</Text>
+                  <Text style={[styles.pillText, filterAgent === "" && styles.pillTextActive]}>{t("hooks.all")}</Text>
                 </Pressable>
                 {agents.map((a) => (
                   <Pressable
@@ -200,7 +208,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
           )}
         </View>
         <Pressable style={styles.addBtn} onPress={() => openForm()} testID="hooks-add-hook-button">
-          <Text style={styles.addBtnText}>+ Add Hook</Text>
+          <Text style={styles.addBtnText}>{t("hooks.addHook")}</Text>
         </Pressable>
       </View>
 
@@ -212,7 +220,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
       >
         {hooks.length === 0 && !showForm && (
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No hooks configured.</Text>
+            <Text style={styles.emptyText}>{t("hooks.noHooksConfigured")}</Text>
           </View>
         )}
 
@@ -252,19 +260,19 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
               {isExpanded && (
                 <View style={styles.hookBody}>
                   <View style={styles.hookDetail}>
-                    <Text style={styles.detailLabel}>Command / URL</Text>
+                    <Text style={styles.detailLabel}>{t("hooks.commandUrl")}</Text>
                     <Text style={styles.detailValue} numberOfLines={2}>
                       {hook.command || hook.url || "—"}
                     </Text>
                   </View>
                   <View style={styles.hookDetailRow}>
                     <View style={styles.hookDetail}>
-                      <Text style={styles.detailLabel}>Timeout</Text>
+                      <Text style={styles.detailLabel}>{t("hooks.timeout")}</Text>
                       <Text style={styles.detailValue}>{hook.timeout ?? 30}s</Text>
                     </View>
                     <View style={styles.hookDetail}>
-                      <Text style={styles.detailLabel}>Abort on fail</Text>
-                      <Text style={styles.detailValue}>{hook.abort_on_fail ? "Yes" : "No"}</Text>
+                      <Text style={styles.detailLabel}>{t("hooks.abortOnFail")}</Text>
+                      <Text style={styles.detailValue}>{hook.abort_on_fail ? t("common.yes") : t("common.no")}</Text>
                     </View>
                   </View>
                   <View style={styles.hookActions}>
@@ -280,14 +288,14 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                       onPress={() => openForm(hook)}
                       testID={`hooks-list-item-edit-button-${hook.id}`}
                     >
-                      <Text style={styles.hookActionBtnText}>EDIT</Text>
+                      <Text style={styles.hookActionBtnText}>{t("hooks.edit")}</Text>
                     </Pressable>
                     <Pressable
                       style={[styles.hookActionBtn, styles.hookActionBtnDanger]}
                       onPress={() => handleDelete(hook.id)}
                       testID={`hooks-list-item-delete-button-${hook.id}`}
                     >
-                      <Text style={[styles.hookActionBtnText, { color: Color.error }]}>DELETE</Text>
+                      <Text style={[styles.hookActionBtnText, { color: Color.error }]}>{t("hooks.delete")}</Text>
                     </Pressable>
                   </View>
                 </View>
@@ -299,9 +307,9 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
         {/* Hook form */}
         {showForm && (
           <View style={styles.form}>
-            <Text style={styles.formTitle}>{editId ? "Edit Hook" : "Add Hook"}</Text>
+            <Text style={styles.formTitle}>{editId ? t("hooks.editHook") : t("hooks.addHookTitle")}</Text>
 
-            <Text style={styles.formLabel}>Agent</Text>
+            <Text style={styles.formLabel}>{t("hooks.agent")}</Text>
             <View style={styles.pillRow}>
               {agents.map((a) => (
                 <Pressable
@@ -315,7 +323,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
               ))}
             </View>
 
-            <Text style={styles.formLabel}>Trigger</Text>
+            <Text style={styles.formLabel}>{t("hooks.trigger")}</Text>
             <View style={styles.pillRow}>
               {TRIGGERS.map((t) => (
                 <Pressable
@@ -329,7 +337,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
               ))}
             </View>
 
-            <Text style={styles.formLabel}>Hook Type</Text>
+            <Text style={styles.formLabel}>{t("hooks.hookType")}</Text>
             <View style={styles.pillRow}>
               {HOOK_TYPES.map((ht) => (
                 <Pressable
@@ -345,10 +353,10 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
 
             {hookType === "command" ? (
               <View>
-                <Text style={styles.formLabel}>Shell Command</Text>
+                <Text style={styles.formLabel}>{t("hooks.shellCommand")}</Text>
                 <TextInput
                   style={styles.formInput}
-                  placeholder="bash scripts/alert.sh"
+                  placeholder={t("hooks.shellCommandPlaceholder")}
                   placeholderTextColor={Color.textSecondary}
                   value={command}
                   onChangeText={setCommand}
@@ -358,20 +366,20 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
               </View>
             ) : (
               <View>
-                <Text style={styles.formLabel}>Webhook URL</Text>
+                <Text style={styles.formLabel}>{t("hooks.webhookUrl")}</Text>
                 <TextInput
                   style={styles.formInput}
-                  placeholder="https://hooks.example.com/..."
+                  placeholder={t("hooks.webhookUrlPlaceholder")}
                   placeholderTextColor={Color.textSecondary}
                   value={url}
                   onChangeText={setUrl}
                   autoCapitalize="none"
                   testID="hooks-form-webhook-url-input"
                 />
-                <Text style={styles.formLabel}>Headers JSON</Text>
+                <Text style={styles.formLabel}>{t("hooks.headersJson")}</Text>
                 <TextInput
                   style={styles.formInput}
-                  placeholder='{"Content-Type": "application/json"}'
+                  placeholder={t("hooks.headersJsonPlaceholder")}
                   placeholderTextColor={Color.textSecondary}
                   value={headersJson}
                   onChangeText={setHeadersJson}
@@ -381,10 +389,10 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
               </View>
             )}
 
-            <Text style={styles.formLabel}>Timeout (seconds)</Text>
+            <Text style={styles.formLabel}>{t("hooks.timeoutSeconds")}</Text>
             <TextInput
               style={styles.formInput}
-              placeholder="30"
+              placeholder={t("hooks.timeoutPlaceholder")}
               placeholderTextColor={Color.textSecondary}
               value={timeoutSec}
               onChangeText={setTimeoutSec}
@@ -393,7 +401,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
             />
 
             <View style={styles.formToggleRow}>
-              <Text style={styles.formLabel}>Abort on fail</Text>
+              <Text style={styles.formLabel}>{t("hooks.abortOnFail")}</Text>
               <Pressable
                 style={[styles.toggleSwitch, abortOnFail && styles.toggleSwitchOn]}
                 onPress={() => setAbortOnFail(!abortOnFail)}
@@ -405,7 +413,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
 
             <View style={styles.formActions}>
               <Pressable style={styles.formSaveBtn} onPress={handleSave} testID="hooks-form-save-button">
-                <Text style={styles.formSaveText}>{editId ? "Save" : "Create"}</Text>
+                <Text style={styles.formSaveText}>{editId ? t("modal.save") : t("hooks.create")}</Text>
               </Pressable>
               <Pressable
                 style={styles.formCancelBtn}
@@ -416,7 +424,7 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
                 }}
                 testID="hooks-form-cancel-button"
               >
-                <Text style={styles.formCancelText}>Cancel</Text>
+                <Text style={styles.formCancelText}>{t("modal.cancel")}</Text>
               </Pressable>
             </View>
           </View>

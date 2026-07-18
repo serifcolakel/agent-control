@@ -362,3 +362,43 @@ export function deleteAgent(id: string, signal?: AbortSignal): Promise<ApiOk> {
 export function deleteGitProject(path: string, signal?: AbortSignal): Promise<ApiOk> {
   return request<ApiOk>("DELETE", "/api/git/projects", undefined, { path }, signal);
 }
+
+/* ─── Approvals ─── */
+export function getPendingApprovals(signal?: AbortSignal): Promise<unknown[]> {
+  return request<unknown[]>("GET", "/api/approvals", undefined, undefined, signal);
+}
+
+export function respondToApproval(id: string, action: "approve" | "reject", signal?: AbortSignal): Promise<ApiOk> {
+  return request<ApiOk>("POST", `/api/approvals/${encodeURIComponent(id)}/respond`, { action }, undefined, signal);
+}
+
+/* ─── Analytics ─── */
+export function getAnalytics(signal?: AbortSignal): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>("GET", "/api/analytics", undefined, undefined, signal);
+}
+
+/* ─── Pipelines ─── */
+export function getPipelines(signal?: AbortSignal): Promise<unknown[]> {
+  return request<unknown[]>("GET", "/api/pipelines", undefined, undefined, signal);
+}
+
+export function createPipeline(
+  data: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<{ id: string; success: boolean }> {
+  return request<{ id: string; success: boolean }>("POST", "/api/pipelines", data, undefined, signal);
+}
+
+export function startPipelineRun(
+  pipelineId: string,
+  data: { task_title: string; task_description: string },
+  signal?: AbortSignal,
+): Promise<{ run_id: string; success: boolean }> {
+  return request<{ run_id: string; success: boolean }>(
+    "POST",
+    `/api/pipelines/${encodeURIComponent(pipelineId)}/run`,
+    data,
+    undefined,
+    signal,
+  );
+}
