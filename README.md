@@ -406,6 +406,18 @@ bun run web
 | **Node.js**               | 20+ (for Expo)                              |
 | **At least one CLI tool** | Codex, Claude, OpenCode, Gemini, or Copilot |
 
+### CLI Tool Setup
+
+Agent Control orchestrates your existing CLI tools — it doesn't replace their setup. Before running agents, make sure each CLI tool is properly configured:
+
+- **AGENTS.md** — Repository-level instructions that define how the AI should behave in your codebase
+- **Skills** — Loaded capabilities for Project Folder (domain expertise, patterns, testing frameworks, etc.)
+- **MCP Servers** — Model Context Protocol servers with proper access permissions (linear, jira, filesystem, database, API, etc.)
+- **Extra Tools** — Custom CLI tools like `rtk`, `gh`, codebase-memory-mcp, and any other tooling your agents rely on
+- **Authentication** — API keys, tokens, and credentials configured for each CLI tool
+
+Agent Control takes this existing setup and automates the workflow loop on top of it. If your CLI tools aren't working standalone, they won't work orchestrated either.
+
 ### Binary Output
 
 | Platform      | Binary                                                   |
