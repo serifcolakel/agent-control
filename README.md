@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./frontend/assets/images/icon.png" alt="Agent Control" width="120">
+</p>
+
 # Agent Control
 
 **Give your AI coding agents a job board.** Turn Claude Code, Codex, OpenCode, and any CLI-based AI tool into an autonomous software team — with task routing, memory sharing, and human-in-the-loop approval — all orchestrated from a single dashboard.
