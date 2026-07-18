@@ -6,8 +6,12 @@
 [![Go Version](https://img.shields.io/badge/go-1.25%2B-00ADD8.svg)](https://go.dev/)
 [![Expo SDK](https://img.shields.io/badge/expo-57-000020.svg)](https://expo.dev/)
 
-<image src="./assets/dashboard_overview_web.png" alt="Dashboard WEB" style="height:200px">
-<image src="./assets/dashboard_overview_mobile.png" alt="Dashboard Mobile" style="height:200px">
+<table>
+  <tr>
+    <td><image src="./assets/dashboard_overview_web.png" alt="Dashboard WEB" style="height:200px"></td>
+    <td><image src="./assets/dashboard_overview_mobile.png" alt="Dashboard Mobile" style="height:200px"></td>
+  </tr>
+</table>
 
 ---
 
@@ -182,8 +186,12 @@ Any CLI tool that reads stdin and produces output is a provider. The bridge:
 
 **Supported CLI tools:** Codex, Claude, OpenCode, Gemini, Copilot — add new ones by editing `cli_tools.json`.
 
-<image src="./assets/cli_ref_web.png" alt="CLI REF WEB" style="height:200px">
-<image src="./assets/cli_ref_mobile.png" alt="CLI REF Mobile" style="height:200px">
+<table>
+  <tr>
+    <td><image src="./assets/cli_ref_web.png" alt="CLI REF WEB" style="height:200px"></td>
+    <td><image src="./assets/cli_ref_mobile.png" alt="CLI REF Mobile" style="height:200px"></td>
+  </tr>
+</table>
 
 ### 4. Smart Model Routing
 
@@ -237,16 +245,28 @@ Each agent's previous run context is injected into the next prompt as `SUPERVISO
 - **Cron Scheduling** — 5-field cron expressions with visual editor and validation
 - **Agent Dossier** — Deep-dive into any agent: run history, logs, task queue, quick actions
 
-<image src="./assets/agent_dossier_web.png" alt="Agent Dossier WEB" style="height:200px">
-<image src="./assets/agent_dossier_mobile.png" alt="Agent Dossier Mobile" style="height:200px">
+<table>
+  <tr>
+    <td><image src="./assets/agent_dossier_web.png" alt="Agent Dossier WEB" style="height:200px"></td>
+    <td><image src="./assets/agent_dossier_mobile.png" alt="Agent Dossier Mobile" style="height:200px"></td>
+  </tr>
+</table>
 <br />
-<image src="./assets/edit_agent_web.png" alt="Edit Agent WEB" style="height:200px">
-<image src="./assets/edit_agent_mobile.png" alt="Edit Agent Mobile" style="height:200px">
+<table>
+  <tr>
+    <td><image src="./assets/edit_agent_web.png" alt="Edit Agent WEB" style="height:200px"></td>
+    <td><image src="./assets/edit_agent_mobile.png" alt="Edit Agent Mobile" style="height:200px"></td>
+  </tr>
+</table>
 
 ### Prompt Engineering Studio
 
-<image src="./assets/prompt_editor_web.png" alt="Prompt Editor WEB" style="height:200px">
-<image src="./assets/prompt_editor_mobile.png" alt="Prompt Editor Mobile" style="height:200px">
+<table>
+  <tr>
+    <td><image src="./assets/prompt_editor_web.png" alt="Prompt Editor WEB" style="height:200px"></td>
+    <td><image src="./assets/prompt_editor_mobile.png" alt="Prompt Editor Mobile" style="height:200px"></td>
+  </tr>
+</table>
 
 - **Full-Featured Editor** — Edit agent prompts with syntax highlighting
 - **Variable Preview** — See rendered prompts with all `{variables}` resolved
@@ -269,8 +289,12 @@ Each agent's previous run context is injected into the next prompt as `SUPERVISO
 - **Per-Agent Filtering** — Hooks scoped to specific agent IDs
 - **Cycle Gates** — Pre-hooks can block cycles (e.g., "don't run during deployment window")
 
-<image src="./assets/hooks_web.png" alt="Hooks WEB" style="height:200px">
-<image src="./assets/hooks_mobile.png" alt="Hooks Mobile" style="height:200px">
+<table>
+  <tr>
+    <td><image src="./assets/hooks_web.png" alt="Hooks WEB" style="height:200px"></td>
+    <td><image src="./assets/hooks_mobile.png" alt="Hooks Mobile" style="height:200px"></td>
+  </tr>
+</table>
 
 ### CLI Tool Management
 
@@ -279,8 +303,12 @@ Each agent's previous run context is injected into the next prompt as `SUPERVISO
 - **Built-In Reference** — Inline documentation with command templates, flags, and examples
 - **Model Discovery** — List available models per CLI tool
 
-<image src="./assets/tools_web.png" alt="Tools WEB" style="height:200px">
-<image src="./assets/tools_mobile.png" alt="Tools Mobile" style="height:200px">
+<table>
+  <tr>
+    <td><image src="./assets/tools_web.png" alt="Tools WEB" style="height:200px"></td>
+    <td><image src="./assets/tools_mobile.png" alt="Tools Mobile" style="height:200px"></td>
+  </tr>
+</table>
 
 ### Analytics & Cost Tracking
 
@@ -291,8 +319,12 @@ Each agent's previous run context is injected into the next prompt as `SUPERVISO
 
 ### Configuration & Security
 
-<image src="./assets/tools_web.png" alt="Tools WEB" style="height:200px">
-<image src="./assets/tools_mobile.png" alt="Tools Mobile" style="height:200px">
+<table>
+  <tr>
+    <td><image src="./assets/tools_web.png" alt="Tools WEB" style="height:200px"></td>
+    <td><image src="./assets/tools_mobile.png" alt="Tools Mobile" style="height:200px"></td>
+  </tr>
+</table>
 
 - **Secrets Management** — Masked API keys stored in SQLite with reveal/hide
 - **Environment Variables** — Runtime env var editor with key-value pairs
@@ -555,6 +587,20 @@ Agent Control is an open-source project. Contributions are welcome in any form:
 - **CLI tool definitions** — Add support for new CLI-based AI tools via `cli_tools.json`
 
 See [AGENTS.md](AGENTS.md) for repository conventions and guidelines.
+
+---
+
+## Contact
+
+<p align="left">
+  <a href="https://www.linkedin.com/in/serifcolakel/" target="_blank">
+    <img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" height="28">
+  </a>
+  &nbsp;&nbsp;
+  <a href="mailto:serifcolakel0@gmail.com" target="_blank">
+    <img src="https://img.shields.io/badge/Gmail-D14836?style=for-the-badge&logo=gmail&logoColor=white" alt="Gmail" height="28">
+  </a>
+</p>
 
 ---
 
