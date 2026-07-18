@@ -1,0 +1,24 @@
+# Supervisor state and logs
+*.db
+*.log
+.run.lock
+
+# macOS
+.DS_Store
+agent-api
+agent-ctrl
+agent-office
+
+# IDEs
+.vscode/
+.idea/
+/data/
+core/data/*
+!core/data/cli_tools.json
+references/
+
+# Local agent loop state
+.sisyphus/
+.playwright-mcp/
+
+.vscode
