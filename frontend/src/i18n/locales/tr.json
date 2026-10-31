@@ -101,6 +101,35 @@
     "headersJsonPlaceholder": "{\"Content-Type\": \"application/json\"}",
     "timeoutSeconds": "Timeout (seconds)",
     "timeoutPlaceholder": "30",
+    "examplesTitle": "Hook Tarifleri",
+    "examplesDesc": "Hazır bir CLI örneği ile hook'u doldurun. Görev bağlamı $SUPERVISOR_HOOK_CONTEXT_JSON ile erişilebilir.",
+    "useExample": "Örneği Kullan",
+    "templates": {
+      "githubIssueByLabel": {
+        "title": "GitHub: etikete göre issue",
+        "desc": "GitHub CLI ve jq ile agent-ready etiketli açık issue'ları listeler."
+      },
+      "githubCommentResult": {
+        "title": "GitHub: sonucu yorumla",
+        "desc": "Çalıştırma sonrası görev sonucunu issue'ya yorum olarak ekler."
+      },
+      "githubMoveLabel": {
+        "title": "GitHub: etiketi taşı",
+        "desc": "Tamamlanınca issue üzerindeki agent-ready etiketini agent-done ile değiştirir."
+      },
+      "gitlabIssueByLabel": {
+        "title": "GitLab: etikete göre issue",
+        "desc": "GitLab CLI ile agent-ready etiketli açık issue'ları listeler."
+      },
+      "memoryReindex": {
+        "title": "Codebase Memory: yeniden indeksle",
+        "desc": "Görev sonrası çalışma alanını hafıza grafiğine yeniden indeksler."
+      },
+      "rtkSummary": {
+        "title": "rtk: diff özeti",
+        "desc": "Git diff'in token dostu kompakt bir özetini kaydeder."
+      }
+    },
     "create": "Create",
     "edit": "EDIT",
     "delete": "DELETE",

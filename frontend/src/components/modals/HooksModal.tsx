@@ -25,6 +25,73 @@ interface Props {
 const TRIGGERS = ["pre", "post", "error", "watch"] as const;
 const HOOK_TYPES = ["command", "webhook"] as const;
 
+interface HookTemplate {
+  id: string;
+  titleKey: string;
+  descKey: string;
+  trigger: "pre" | "post" | "error" | "watch";
+  hookType: "command" | "webhook";
+  command: string;
+  timeout: number;
+}
+
+const HOOK_TEMPLATES: HookTemplate[] = [
+  {
+    id: "githubIssueByLabel",
+    titleKey: "hooks.templates.githubIssueByLabel.title",
+    descKey: "hooks.templates.githubIssueByLabel.desc",
+    trigger: "pre",
+    hookType: "command",
+    timeout: 30,
+    command: `gh issue list --label "agent-ready" --state open --limit 5 --json number,title,url --jq '.[] | "\\(.number)\\t\\(.title)\\t\\(.url)"'`,
+  },
+  {
+    id: "githubCommentResult",
+    titleKey: "hooks.templates.githubCommentResult.title",
+    descKey: "hooks.templates.githubCommentResult.desc",
+    trigger: "post",
+    hookType: "command",
+    timeout: 30,
+    command: `TASK=$(printf '%s' "$SUPERVISOR_HOOK_CONTEXT_JSON" | jq -r '.task_identifier'); STATUS=$(printf '%s' "$SUPERVISOR_HOOK_CONTEXT_JSON" | jq -r '.result_status'); gh issue comment "$TASK" --body "Agent finished: $STATUS"`,
+  },
+  {
+    id: "githubMoveLabel",
+    titleKey: "hooks.templates.githubMoveLabel.title",
+    descKey: "hooks.templates.githubMoveLabel.desc",
+    trigger: "post",
+    hookType: "command",
+    timeout: 30,
+    command: `TASK=$(printf '%s' "$SUPERVISOR_HOOK_CONTEXT_JSON" | jq -r '.task_identifier'); gh issue edit "$TASK" --add-label "agent-done" --remove-label "agent-ready"`,
+  },
+  {
+    id: "gitlabIssueByLabel",
+    titleKey: "hooks.templates.gitlabIssueByLabel.title",
+    descKey: "hooks.templates.gitlabIssueByLabel.desc",
+    trigger: "pre",
+    hookType: "command",
+    timeout: 30,
+    command: `glab issue list --label "agent-ready" --per-page 5`,
+  },
+  {
+    id: "memoryReindex",
+    titleKey: "hooks.templates.memoryReindex.title",
+    descKey: "hooks.templates.memoryReindex.desc",
+    trigger: "post",
+    hookType: "command",
+    timeout: 120,
+    command: "codebase-memory-mcp cli index_repository --repo-path . --mode moderate",
+  },
+  {
+    id: "rtkSummary",
+    titleKey: "hooks.templates.rtkSummary.title",
+    descKey: "hooks.templates.rtkSummary.desc",
+    trigger: "post",
+    hookType: "command",
+    timeout: 60,
+    command: "rtk summary git diff --stat",
+  },
+];
+
 export default function HooksModal({ data, onClose: _onClose }: Props) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
@@ -81,6 +148,20 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
     } catch {
       setError(t("hooks.errors.delete"));
     }
+  };
+
+  const applyTemplate = (tpl: HookTemplate) => {
+    setEditId(null);
+    setAgentId(filterAgent || agents[0]?.id || "");
+    setTrigger(tpl.trigger);
+    setHookType(tpl.hookType);
+    setCommand(tpl.command);
+    setUrl("");
+    setHeadersJson("{}");
+    setTimeoutSec(String(tpl.timeout));
+    setAbortOnFail(false);
+    setShowForm(true);
+    setError(null);
   };
 
   const openForm = (hook?: Hook) => {
@@ -211,6 +292,43 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
           <Text style={styles.addBtnText}>{t("hooks.addHook")}</Text>
         </Pressable>
       </View>
+
+      {!showForm && (
+        <View style={styles.templatesSection}>
+          <View style={styles.templatesHeader}>
+            <Text style={styles.templatesTitle}>{t("hooks.examplesTitle")}</Text>
+            <Text style={styles.templatesHint}>{t("hooks.examplesDesc")}</Text>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.templatesScroll}
+            contentContainerStyle={styles.templatesRow}
+          >
+            {HOOK_TEMPLATES.map((tpl) => (
+              <Pressable
+                key={tpl.id}
+                style={({ pressed }) => [styles.templateCard, pressed && { opacity: 0.8 }]}
+                onPress={() => applyTemplate(tpl)}
+                testID={`hooks-template-${tpl.id}`}
+              >
+                <View style={styles.templateBadgeRow}>
+                  <Text style={styles.templateTrigger}>{tpl.trigger.toUpperCase()}</Text>
+                  <Text style={styles.templateBadge}>{tpl.hookType}</Text>
+                </View>
+                <Text style={styles.templateTitle}>{t(tpl.titleKey)}</Text>
+                <Text style={styles.templateDesc} numberOfLines={2}>
+                  {t(tpl.descKey)}
+                </Text>
+                <Text style={styles.templateCmd} numberOfLines={2}>
+                  {tpl.command}
+                </Text>
+                <Text style={styles.templateUse}>{t("hooks.useExample")}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       {/* Hook list */}
       <ScrollView
@@ -439,6 +557,97 @@ export default function HooksModal({ data, onClose: _onClose }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { padding: 40, alignItems: "center", justifyContent: "center" },
+  templatesSection: {
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.06)",
+  },
+  templatesHeader: {
+    paddingHorizontal: 16,
+    marginBottom: 8,
+    gap: 2,
+  },
+  templatesTitle: {
+    fontSize: font.mini,
+    fontWeight: "700",
+    color: Color.accent,
+    fontFamily: FontFamily.display,
+    textTransform: "uppercase",
+    letterSpacing: 1.2,
+  },
+  templatesHint: {
+    fontSize: font.mini,
+    color: Color.textMuted,
+    fontFamily: FontFamily.sans,
+  },
+  templatesRow: {
+    paddingHorizontal: 16,
+    gap: 10,
+  },
+  templatesScroll: {
+    flexGrow: 0,
+    height: 168,
+  },
+  templateCard: {
+    width: 230,
+    backgroundColor: "rgba(0,0,0,0.2)",
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.12)",
+    borderRadius: 8,
+    padding: 10,
+    gap: 5,
+  },
+  templateBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  templateTrigger: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
+    backgroundColor: "rgba(129,236,255,0.1)",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 3,
+  },
+  templateBadge: {
+    fontSize: 9,
+    color: Color.textMuted,
+    fontFamily: FontFamily.mono,
+  },
+  templateTitle: {
+    fontSize: font.sm,
+    fontWeight: "600",
+    color: Color.text,
+    fontFamily: FontFamily.sans,
+  },
+  templateDesc: {
+    fontSize: font.mini,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.sans,
+    lineHeight: font.mini * 1.4,
+  },
+  templateCmd: {
+    fontSize: 9,
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
+    backgroundColor: "rgba(0,0,0,0.3)",
+    borderRadius: 4,
+    paddingHorizontal: 5,
+    paddingVertical: 4,
+  },
+  templateUse: {
+    marginTop: 2,
+    fontSize: font.mini,
+    fontWeight: "700",
+    color: Color.accent,
+    fontFamily: FontFamily.display,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+  },
   filterRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -448,8 +657,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255,255,255,0.06)",
   },
-  filterLabel: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, marginRight: 6 },
-  agentSelector: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+  filterLabel: {
+    fontSize: font.mini,
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
+    marginRight: 6,
+  },
+  agentSelector: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   select: {
     backgroundColor: Color.cardAlt,
     borderWidth: 1,
@@ -470,8 +689,18 @@ const styles = StyleSheet.create({
     borderColor: Color.accent,
     borderRadius: 4,
   },
-  addBtnText: { fontSize: font.sm, fontWeight: "700", color: Color.bg, fontFamily: FontFamily.mono },
-  pillRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginVertical: 6 },
+  addBtnText: {
+    fontSize: font.sm,
+    fontWeight: "700",
+    color: Color.bg,
+    fontFamily: FontFamily.mono,
+  },
+  pillRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginVertical: 6,
+  },
   pill: {
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -480,16 +709,47 @@ const styles = StyleSheet.create({
     backgroundColor: Color.cardAlt,
     borderRadius: 4,
   },
-  pillActive: { borderColor: Color.accent, backgroundColor: "rgba(129,236,255,0.14)" },
-  pillText: { fontSize: font.mini, color: Color.textSecondary, fontFamily: FontFamily.mono },
+  pillActive: {
+    borderColor: Color.accent,
+    backgroundColor: "rgba(129,236,255,0.14)",
+  },
+  pillText: {
+    fontSize: font.mini,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
+  },
   pillTextActive: { color: Color.accent, fontWeight: "700" },
   empty: { alignItems: "center", paddingVertical: 32 },
-  emptyText: { fontSize: font.base, color: Color.textSecondary, fontFamily: FontFamily.mono },
+  emptyText: {
+    fontSize: font.base,
+    color: Color.textSecondary,
+    fontFamily: FontFamily.mono,
+  },
   // Hook item
-  hookItem: { borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.04)" },
-  hookHeader: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
-  hookId: { fontSize: font.sm, fontWeight: "700", fontFamily: FontFamily.mono, color: Color.text, flex: 1 },
-  hookAgent: { fontSize: font.mini, fontFamily: FontFamily.mono, color: Color.textMuted, maxWidth: 120 },
+  hookItem: {
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.04)",
+  },
+  hookHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  hookId: {
+    fontSize: font.sm,
+    fontWeight: "700",
+    fontFamily: FontFamily.mono,
+    color: Color.text,
+    flex: 1,
+  },
+  hookAgent: {
+    fontSize: font.mini,
+    fontFamily: FontFamily.mono,
+    color: Color.textMuted,
+    maxWidth: 120,
+  },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
   badge_pre: { backgroundColor: "rgba(129,236,255,0.12)" },
   badge_post: { backgroundColor: "rgba(16,185,129,0.12)" },
@@ -497,12 +757,22 @@ const styles = StyleSheet.create({
   badge_watch: { backgroundColor: "rgba(255,215,9,0.12)" },
   badgeWebhook: { backgroundColor: "rgba(129,236,255,0.08)" },
   badgeCommand: { backgroundColor: "rgba(255,180,80,0.08)" },
-  badgeText: { fontSize: font.xs, fontWeight: "700", color: Color.accent, textTransform: "uppercase" },
+  badgeText: {
+    fontSize: font.xs,
+    fontWeight: "700",
+    color: Color.accent,
+    textTransform: "uppercase",
+  },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#444" },
   dotOn: { backgroundColor: Color.success },
   chevron: { fontSize: font.mini, color: "#4A5568" },
   // Hook body
-  hookBody: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: "rgba(0,0,0,0.18)", gap: 8 },
+  hookBody: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: "rgba(0,0,0,0.18)",
+    gap: 8,
+  },
   hookDetail: { gap: 3 },
   hookDetailRow: { flexDirection: "row", gap: 24 },
   detailLabel: {
@@ -512,8 +782,17 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
-  detailValue: { fontSize: font.sm, fontFamily: FontFamily.mono, color: Color.textTertiary },
-  hookActions: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
+  detailValue: {
+    fontSize: font.sm,
+    fontFamily: FontFamily.mono,
+    color: Color.textTertiary,
+  },
+  hookActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 6,
+  },
   miniToggle: {
     width: 40,
     height: 22,
@@ -523,7 +802,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   miniToggleOn: { backgroundColor: "rgba(129,236,255,0.3)" },
-  miniKnob: { width: 16, height: 16, borderRadius: 8, backgroundColor: Color.textSecondary },
+  miniKnob: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: Color.textSecondary,
+  },
   miniKnobOn: { backgroundColor: Color.accent, alignSelf: "flex-end" },
   hookActionBtn: {
     paddingHorizontal: 12,
@@ -533,7 +817,12 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   hookActionBtnDanger: { borderColor: "rgba(255,113,108,0.2)" },
-  hookActionBtnText: { fontSize: font.xs, fontWeight: "700", color: Color.accent, fontFamily: FontFamily.mono },
+  hookActionBtnText: {
+    fontSize: font.xs,
+    fontWeight: "700",
+    color: Color.accent,
+    fontFamily: FontFamily.mono,
+  },
   // Form
   form: {
     padding: 16,
@@ -567,7 +856,12 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.mono,
     borderRadius: 4,
   },
-  formToggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 6 },
+  formToggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 6,
+  },
   toggleSwitch: {
     width: 48,
     height: 26,
@@ -577,10 +871,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   toggleSwitchOn: { backgroundColor: "rgba(129,236,255,0.3)" },
-  toggleSwitchKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: Color.textSecondary },
+  toggleSwitchKnob: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: Color.textSecondary,
+  },
   toggleSwitchKnobOn: { backgroundColor: Color.accent, alignSelf: "flex-end" },
   formActions: { flexDirection: "row", gap: 12, marginTop: 12 },
-  formSaveBtn: { flex: 1, backgroundColor: Color.accent, paddingVertical: 11, alignItems: "center", borderRadius: 4 },
+  formSaveBtn: {
+    flex: 1,
+    backgroundColor: Color.accent,
+    paddingVertical: 11,
+    alignItems: "center",
+    borderRadius: 4,
+  },
   formSaveText: { fontSize: font.base, fontWeight: "700", color: Color.bg },
   formCancelBtn: {
     flex: 1,
@@ -589,7 +894,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 4,
   },
-  formCancelText: { fontSize: font.base, fontWeight: "600", color: Color.textSecondary },
+  formCancelText: {
+    fontSize: font.base,
+    fontWeight: "600",
+    color: Color.textSecondary,
+  },
   errorText: {
     color: Color.error,
     fontSize: font.sm,

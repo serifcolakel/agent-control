@@ -101,6 +101,35 @@
     "headersJsonPlaceholder": "{\"Content-Type\": \"application/json\"}",
     "timeoutSeconds": "Timeout (seconds)",
     "timeoutPlaceholder": "30",
+    "examplesTitle": "Hook Recipes",
+    "examplesDesc": "Prefill a hook with a ready-to-run CLI example. Context is available as $SUPERVISOR_HOOK_CONTEXT_JSON.",
+    "useExample": "Use Example",
+    "templates": {
+      "githubIssueByLabel": {
+        "title": "GitHub: issues by label",
+        "desc": "Lists open issues labeled agent-ready using the GitHub CLI and jq."
+      },
+      "githubCommentResult": {
+        "title": "GitHub: comment result",
+        "desc": "Posts the task result as a comment on the issue after the run."
+      },
+      "githubMoveLabel": {
+        "title": "GitHub: move label",
+        "desc": "Swaps agent-ready for agent-done on the issue after completion."
+      },
+      "gitlabIssueByLabel": {
+        "title": "GitLab: issues by label",
+        "desc": "Lists open agent-ready issues using the GitLab CLI."
+      },
+      "memoryReindex": {
+        "title": "Codebase Memory: reindex",
+        "desc": "Re-indexes the workspace into the memory graph after a task."
+      },
+      "rtkSummary": {
+        "title": "rtk: summarize diff",
+        "desc": "Records a compact, token-friendly summary of the git diff."
+      }
+    },
     "create": "Create",
     "edit": "EDIT",
     "delete": "DELETE",
