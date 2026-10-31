@@ -349,222 +349,222 @@
     },
     "sectionTitles": {
       "defaultTemplate": "Default Template Pattern",
-      "flags": "Available Orchestration Flags",
+      "flags": "Available CLI Flags",
       "usagePatterns": "Common Usage Patterns"
     },
     "officialRef": "Official Reference",
     "opencode": {
-      "title": "OpenCode CLI Engine",
-      "desc": "OpenCode is the primary multi-agent orkestration CLI runtime designed for autonomous developer agent deployments. It supports native sandboxing, active session attachments, and strict execution isolation.",
-      "defaultCmd": "opencode task {prompt_file} --agent {agent_id} --session {session_id} --workspace ./",
+      "title": "OpenCode CLI",
+      "desc": "OpenCode is an open-source AI coding agent for the terminal. Agent Control drives it through the non-interactive run command.",
+      "defaultCmd": "cat \"{prompt_file}\" | opencode run --auto",
       "flags": [
         {
-          "name": "--agent <id>",
-          "desc": "Attaches a specific agent persona/ruleset configuration to the execution context.",
-          "example": "--agent dev-agent-v2"
+          "name": "--model, -m <provider/model>",
+          "desc": "Selects the model to use, in provider/model form.",
+          "example": "-m anthropic/claude-sonnet-4"
         },
         {
-          "name": "--sandbox",
-          "desc": "Forces the CLI commands and script generations to execute in a secure isolated Docker container.",
-          "example": "--sandbox"
+          "name": "--agent <name>",
+          "desc": "Attaches a named agent configuration to the run.",
+          "example": "--agent build"
         },
         {
-          "name": "--session <id>",
-          "desc": "Binds the run outputs and interactive prompts to a session ID for live stream logging.",
-          "example": "--session sess_82f1bc20"
+          "name": "--session, -s <id>",
+          "desc": "Continues an existing session by ID.",
+          "example": "-s ses_82f1bc20"
         },
         {
-          "name": "--workspace <dir>",
-          "desc": "Sets the directory path where file writes and reads will be restricted.",
-          "example": "--workspace ./src"
+          "name": "--format <default|json>",
+          "desc": "Output format; use json for machine-readable events.",
+          "example": "--format json"
         },
         {
-          "name": "--cd <dir>",
-          "desc": "Changes the active directory inside the container prior to execution.",
-          "example": "--cd ./packages/core"
+          "name": "--file, -f <path>",
+          "desc": "Attaches one or more files to the message.",
+          "example": "-f src/app.ts"
         },
         {
-          "name": "--env <K=V>",
-          "desc": "Passes custom environment variables to the sandbox process context.",
-          "example": "--env NODE_ENV=production"
+          "name": "--dir <path>",
+          "desc": "Runs the command in the given working directory.",
+          "example": "--dir ./core"
         },
         {
-          "name": "--timeout <sec>",
-          "desc": "Enforces a hard limit on task duration to prevent running infinite loops.",
-          "example": "--timeout 600"
+          "name": "--auto",
+          "desc": "Auto-approves permissions that are not explicitly denied.",
+          "example": "--auto"
         }
       ],
       "examples": [
         {
-          "title": "Standard Agent Task",
-          "cmd": "opencode task {prompt_file} --agent refactor-bot --session {session_id}",
-          "usage": "Use this template for basic code modifications and analysis."
+          "title": "Non-interactive Run",
+          "cmd": "cat prompt.md | opencode run --auto",
+          "usage": "Standard headless invocation used by the agent runner."
         },
         {
-          "title": "Secure Isolated Execution",
-          "cmd": "opencode task {prompt_file} --agent security-audit --sandbox --workspace ./core --cd ./core/api",
-          "usage": "Recommended for reviewing untrusted code changes or running system level tests."
+          "title": "Explicit Model and Directory",
+          "cmd": "opencode run -m opencode/gpt-5 --dir ./core \"Fix the failing tests\"",
+          "usage": "Runs in a specific workspace with an explicitly selected model."
         }
       ]
     },
     "codex": {
-      "title": "OpenAI Codex CLI Reference",
-      "desc": "Codex CLI handles automatic command generation, script refactoring, and code translations using OpenAI API backends.",
-      "defaultCmd": "codex run {prompt_file} --model code-davinci-002 --temperature 0.2",
+      "title": "OpenAI Codex CLI",
+      "desc": "Codex CLI is OpenAI's local coding agent. codex exec runs a prompt non-interactively and exits.",
+      "defaultCmd": "cat \"{prompt_file}\" | codex exec --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -",
       "flags": [
         {
-          "name": "--model <name>",
-          "desc": "Specifies which Codex LLM engine model variant to target.",
-          "example": "--model code-davinci-002"
+          "name": "--model, -m <name>",
+          "desc": "Selects the model, for example gpt-5-codex.",
+          "example": "-m gpt-5-codex"
         },
         {
-          "name": "--temperature <val>",
-          "desc": "Controls LLM response randomness. Lower values provide deterministic code outputs.",
-          "example": "--temperature 0.0"
+          "name": "--sandbox <mode>",
+          "desc": "Sandbox policy: read-only, workspace-write, or danger-full-access.",
+          "example": "--sandbox workspace-write"
         },
         {
-          "name": "--max-tokens <num>",
-          "desc": "Sets the maximum length limit of generated code blocks.",
-          "example": "--max-tokens 2048"
+          "name": "--cd, -C <dir>",
+          "desc": "Sets the working directory before running.",
+          "example": "--cd ./core"
         },
         {
-          "name": "--workdir <path>",
-          "desc": "Specifies the local directory context for parsing project files.",
-          "example": "--workdir /Users/serif/workspace"
+          "name": "--json",
+          "desc": "Emits newline-delimited JSON events instead of formatted text.",
+          "example": "--json"
         },
         {
-          "name": "--cd <path>",
-          "desc": "Navigates to a specific subdirectory prior to launching the query evaluation.",
-          "example": "--cd ./src/components"
+          "name": "--dangerously-bypass-approvals-and-sandbox",
+          "desc": "Skips all approval prompts and sandboxing. Use only in trusted environments.",
+          "example": "--dangerously-bypass-approvals-and-sandbox"
         }
       ],
       "examples": [
         {
-          "title": "Deterministic Refactoring",
-          "cmd": "codex run {prompt_file} --model gpt-4-coder --temperature 0.0 --cd ./src",
-          "usage": "Best for styling, formatting and strict syntax conversions."
+          "title": "Headless Execution",
+          "cmd": "cat prompt.md | codex exec --sandbox workspace-write -",
+          "usage": "Runs the prompt in a writable sandbox without interaction."
         }
       ]
     },
     "claude": {
-      "title": "Claude Code CLI Console",
-      "desc": "Claude Code CLI interacts directly with Anthropic's Claude models to complete complex structural refactorings and workspace terminal commands.",
-      "defaultCmd": "claude code --prompt-file {prompt_file} --non-interactive --yes",
+      "title": "Claude Code CLI",
+      "desc": "Claude Code is Anthropic's terminal agent. -p/--print runs a prompt and exits without the interactive UI.",
+      "defaultCmd": "cat \"{prompt_file}\" | claude --print --dangerously-skip-permissions",
       "flags": [
         {
-          "name": "--prompt-file <path>",
-          "desc": "Provides path to the task instruction file.",
-          "example": "--prompt-file task.md"
+          "name": "--print, -p",
+          "desc": "Runs non-interactively and prints the result.",
+          "example": "--print"
         },
         {
-          "name": "--non-interactive",
-          "desc": "Prevents Claude from stopping and asking for human confirmation prompts.",
-          "example": "--non-interactive"
+          "name": "--model <name>",
+          "desc": "Chooses the model (e.g. sonnet, opus, or a full model ID).",
+          "example": "--model sonnet"
         },
         {
-          "name": "--yes",
-          "desc": "Automatically approves safety validations and file modifications.",
-          "example": "--yes"
+          "name": "--dangerously-skip-permissions",
+          "desc": "Bypasses all permission checks. Use only in trusted sandboxes.",
+          "example": "--dangerously-skip-permissions"
         },
         {
-          "name": "--cd <dir>",
-          "desc": "Sets the target active directory context for executing terminal tools.",
-          "example": "--cd ./frontend"
+          "name": "--output-format <text|json|stream-json>",
+          "desc": "Controls the output encoding.",
+          "example": "--output-format json"
         },
         {
-          "name": "--env-file <path>",
-          "desc": "Loads workspace credentials and configuration from a specific env file.",
-          "example": "--env-file .env.production"
+          "name": "--add-dir <dir>",
+          "desc": "Grants access to an additional directory.",
+          "example": "--add-dir ./core"
         },
         {
-          "name": "--verbose",
-          "desc": "Enables detailed logging output for prompt sequences and token transactions.",
-          "example": "--verbose"
+          "name": "--continue, -c",
+          "desc": "Continues the most recent conversation.",
+          "example": "--continue"
         }
       ],
       "examples": [
         {
-          "title": "Automatic Headless Execution",
-          "cmd": "claude code --prompt-file {prompt_file} --non-interactive --yes --cd ./core",
-          "usage": "Mandatory configuration for background workers and daemon runners."
+          "title": "Headless Prompt",
+          "cmd": "cat prompt.md | claude -p --dangerously-skip-permissions",
+          "usage": "The standard non-interactive invocation used by Agent Control."
         }
       ]
     },
     "gemini": {
-      "title": "Gemini CLI Controller",
-      "desc": "Gemini CLI accesses Google's Gemini models for code reasoning, documentation writing, and multimodal analyses.",
-      "defaultCmd": "gemini run {prompt_file} --output json --api-key $GEMINI_API_KEY",
+      "title": "Gemini CLI",
+      "desc": "Gemini CLI is Google's open-source terminal agent. -p/--prompt runs a prompt non-interactively.",
+      "defaultCmd": "cat \"{prompt_file}\" | gemini -m gemini-2.5-pro",
       "flags": [
         {
-          "name": "--output <format>",
-          "desc": "Sets output formatting style. Options: markdown, json, plain.",
-          "example": "--output json"
+          "name": "--prompt, -p <text>",
+          "desc": "Runs non-interactively with the given prompt.",
+          "example": "-p \"Explain this repository\""
         },
         {
-          "name": "--api-key <key>",
-          "desc": "Overrides system API keys with task-specific credentials.",
-          "example": "--api-key AIzaSy..."
+          "name": "--model, -m <name>",
+          "desc": "Selects the Gemini model.",
+          "example": "-m gemini-2.5-pro"
         },
         {
-          "name": "--cd <dir>",
-          "desc": "Changes workspace context directory prior to evaluation.",
-          "example": "--cd ./backend"
+          "name": "--yolo",
+          "desc": "Auto-approves all tool actions. Use with care.",
+          "example": "--yolo"
         },
         {
-          "name": "--system-instruction <file>",
-          "desc": "Loads system developer instructions and formatting restrictions from a file.",
-          "example": "--system-instruction system.txt"
+          "name": "--output-format <text|json>",
+          "desc": "Sets the output format.",
+          "example": "--output-format json"
         },
         {
-          "name": "--context-window <num>",
-          "desc": "Limits maximum context tokens loaded from git diff history.",
-          "example": "--context-window 16000"
+          "name": "--include-directories <dirs>",
+          "desc": "Adds extra directories to the workspace context.",
+          "example": "--include-directories ./core,./frontend"
         }
       ],
       "examples": [
         {
-          "title": "Structured JSON Output",
-          "cmd": "gemini run {prompt_file} --output json --cd ./db",
-          "usage": "Useful for parsing results directly via parent scripting systems."
+          "title": "Headless With Model",
+          "cmd": "cat prompt.md | gemini -m gemini-2.5-pro --yolo",
+          "usage": "Runs the task automatically with the selected model."
         }
       ]
     },
     "copilot": {
       "title": "GitHub Copilot CLI",
-      "desc": "GitHub Copilot CLI helps explain commands, generate scripts, and perform VCS checkouts from within shell environments.",
-      "defaultCmd": "gh copilot explain \"{prompt_file}\"",
+      "desc": "GitHub Copilot CLI runs Copilot in your terminal. The modern copilot binary replaces the deprecated gh copilot extension.",
+      "defaultCmd": "copilot -p \"$(cat {prompt_file})\" --allow-all-tools",
       "flags": [
         {
-          "name": "explain <query>",
-          "desc": "Returns a clear markdown explanation of a terminal command query.",
-          "example": "gh copilot explain \"tar -xzf archive.tar.gz\""
+          "name": "--prompt, -p <text>",
+          "desc": "Runs a single prompt non-interactively and exits.",
+          "example": "-p \"Explain this repository\""
         },
         {
-          "name": "suggest <query>",
-          "desc": "Suggests shell commands to achieve a specific goal.",
-          "example": "gh copilot suggest \"find files larger than 100MB\""
+          "name": "--allow-all-tools",
+          "desc": "Allows the agent to use all tools without confirmation.",
+          "example": "--allow-all-tools"
         },
         {
-          "name": "--workdir <dir>",
-          "desc": "Specifies the target repository context directory.",
-          "example": "--workdir ./frontend"
+          "name": "--model <name>",
+          "desc": "Chooses the model, e.g. claude-sonnet-4.5 or gpt-5.",
+          "example": "--model gpt-5"
         },
         {
-          "name": "--cd <dir>",
-          "desc": "Sets active command execution directory.",
-          "example": "--cd ./scripts"
+          "name": "--continue, -c",
+          "desc": "Continues the most recent session.",
+          "example": "--continue"
         },
         {
-          "name": "--shell <name>",
-          "desc": "Customizes suggestions for specific terminal shell syntax (zsh, bash, fish).",
-          "example": "--shell zsh"
+          "name": "--add-dir <dir>",
+          "desc": "Adds a directory to the agent's accessible workspace.",
+          "example": "--add-dir ./frontend"
         }
       ],
       "examples": [
         {
-          "title": "Explain Complex Commands",
-          "cmd": "gh copilot explain \"find . -name '*.go' | xargs grep 'http'\"",
-          "usage": "Helps users understand existing legacy CLI configurations."
+          "title": "Headless Prompt",
+          "cmd": "copilot -p \"Fix the failing tests\" --allow-all-tools",
+          "usage": "Runs a task automatically without entering the interactive UI."
         }
       ]
     }

@@ -48,9 +48,89 @@ var installCommands = map[string]map[string][2]string{
 		"windows": {"powershell", "npm install -g @google/gemini-cli"},
 	},
 	"copilot": {
-		"darwin":  {"bash", "npm install -g @github/cli-copilot"},
-		"linux":   {"bash", "npm install -g @github/cli-copilot"},
-		"windows": {"powershell", "npm install -g @github/cli-copilot"},
+		"darwin":  {"bash", "brew install copilot-cli"},
+		"linux":   {"bash", "brew install copilot-cli"},
+		"windows": {"powershell", "npm install -g @github/copilot"},
+	},
+	"gh": {
+		"darwin":  {"bash", "brew install gh"},
+		"linux":   {"bash", "brew install gh"},
+		"windows": {"powershell", "scoop install gh"},
+	},
+	"glab": {
+		"darwin":  {"bash", "brew install glab"},
+		"linux":   {"bash", "brew install glab"},
+		"windows": {"powershell", "scoop install glab"},
+	},
+	"jq": {
+		"darwin":  {"bash", "brew install jq"},
+		"linux":   {"bash", "brew install jq"},
+		"windows": {"powershell", "scoop install jq"},
+	},
+	"rg": {
+		"darwin":  {"bash", "brew install ripgrep"},
+		"linux":   {"bash", "brew install ripgrep"},
+		"windows": {"powershell", "scoop install ripgrep"},
+	},
+	"fd": {
+		"darwin":  {"bash", "brew install fd"},
+		"linux":   {"bash", "brew install fd"},
+		"windows": {"powershell", "scoop install fd"},
+	},
+	"fzf": {
+		"darwin":  {"bash", "brew install fzf"},
+		"linux":   {"bash", "brew install fzf"},
+		"windows": {"powershell", "scoop install fzf"},
+	},
+	"bat": {
+		"darwin":  {"bash", "brew install bat"},
+		"linux":   {"bash", "brew install bat"},
+		"windows": {"powershell", "scoop install bat"},
+	},
+	"lazygit": {
+		"darwin":  {"bash", "brew install lazygit"},
+		"linux":   {"bash", "brew install lazygit"},
+		"windows": {"powershell", "scoop install lazygit"},
+	},
+	"delta": {
+		"darwin":  {"bash", "brew install git-delta"},
+		"linux":   {"bash", "brew install git-delta"},
+		"windows": {"powershell", "scoop install delta"},
+	},
+	"yq": {
+		"darwin":  {"bash", "brew install yq"},
+		"linux":   {"bash", "brew install yq"},
+		"windows": {"powershell", "scoop install yq"},
+	},
+	"kubectl": {
+		"darwin":  {"bash", "brew install kubectl"},
+		"linux":   {"bash", "brew install kubectl"},
+		"windows": {"powershell", "scoop install kubectl"},
+	},
+	"terraform": {
+		"darwin":  {"bash", "brew tap hashicorp/tap && brew install hashicorp/tap/terraform"},
+		"linux":   {"bash", "brew tap hashicorp/tap && brew install hashicorp/tap/terraform"},
+		"windows": {"powershell", "scoop install terraform"},
+	},
+	"aws": {
+		"darwin":  {"bash", "brew install awscli"},
+		"linux":   {"bash", "brew install awscli"},
+		"windows": {"powershell", "scoop install aws"},
+	},
+	"uv": {
+		"darwin":  {"bash", "brew install uv"},
+		"linux":   {"bash", "brew install uv"},
+		"windows": {"powershell", "scoop install uv"},
+	},
+	"bun": {
+		"darwin":  {"bash", "brew install oven-sh/bun/bun"},
+		"linux":   {"bash", "brew install oven-sh/bun/bun"},
+		"windows": {"powershell", "scoop install bun"},
+	},
+	"pnpm": {
+		"darwin":  {"bash", "brew install pnpm"},
+		"linux":   {"bash", "brew install pnpm"},
+		"windows": {"powershell", "scoop install pnpm"},
 	},
 }
 
@@ -60,15 +140,60 @@ var fallbackInstall = map[string][]struct{ shell, cmd string }{
 	"claude": {
 		{"bash", "npm install -g @anthropic-ai/claude-code"},
 	},
-	"gemini": {{"bash", "brew install gemini-cli"}},
+	"gemini":  {{"bash", "brew install gemini-cli"}},
+	"copilot": {{"bash", "npm install -g @github/copilot"}},
+	"glab":    {{"bash", "go install gitlab.com/gitlab-org/cli/cmd/glab@latest"}},
+	"bat":     {{"bash", "apt-get install -y bat"}},
+	"fd":      {{"bash", "apt-get install -y fd-find"}},
+	"rg":      {{"bash", "apt-get install -y ripgrep"}},
+	"jq":      {{"bash", "apt-get install -y jq"}},
+	"yq":      {{"bash", "go install github.com/mikefarah/yq/v4@latest"}},
+	"uv":      {{"bash", "pipx install uv"}},
+	"bun":     {{"bash", "curl -fsSL https://bun.sh/install | bash"}},
+	"pnpm":    {{"bash", "npm install -g pnpm"}},
+}
+
+var toolNames = map[string]string{
+	"gh":        "GitHub CLI",
+	"glab":      "GitLab CLI",
+	"jq":        "jq",
+	"rg":        "ripgrep",
+	"fd":        "fd",
+	"fzf":       "fzf",
+	"bat":       "bat",
+	"lazygit":   "lazygit",
+	"delta":     "git-delta",
+	"yq":        "yq",
+	"kubectl":   "kubectl",
+	"terraform": "Terraform",
+	"aws":       "AWS CLI",
+	"uv":        "uv",
+	"bun":       "Bun",
+	"pnpm":      "pnpm",
 }
 
 var toolHelp = map[string]string{
-	"opencode": "Open-source AI coding agent for the terminal.",
-	"codex":    "OpenAI's coding agent — runs locally from your terminal.",
-	"claude":   "Anthropic's official command-line agent for software engineering.",
-	"gemini":   "Google's Gemini AI CLI with 1M token context window.",
-	"copilot":  "GitHub Copilot CLI — AI pair programmer in your terminal.",
+	"opencode":  "Open-source AI coding agent for the terminal.",
+	"codex":     "OpenAI's coding agent — runs locally from your terminal.",
+	"claude":    "Anthropic's official command-line agent for software engineering.",
+	"gemini":    "Google's Gemini AI CLI with 1M token context window.",
+	"copilot":   "GitHub Copilot CLI — AI pair programmer in your terminal.",
+	"gh":        "GitHub CLI — work with issues, PRs, and repos from the terminal.",
+	"glab":      "GitLab CLI — manage merge requests, issues, and pipelines.",
+	"jq":        "Command-line JSON processor for inspecting and transforming data.",
+	"rg":        "ripgrep — fast recursive code search.",
+	"fd":        "Fast and user-friendly alternative to find.",
+	"fzf":       "General-purpose fuzzy finder for the command line.",
+	"bat":       "cat clone with syntax highlighting and Git integration.",
+	"lazygit":   "Simple terminal UI for Git commands.",
+	"delta":     "git-delta — syntax-highlighting pager for git diffs.",
+	"yq":        "Command-line YAML/JSON/XML processor.",
+	"kubectl":   "Kubernetes command-line tool.",
+	"terraform": "Infrastructure as code CLI by HashiCorp.",
+	"aws":       "Amazon Web Services command-line interface.",
+	"uv":        "Extremely fast Python package and project manager.",
+	"bun":       "Fast all-in-one JavaScript runtime and package manager.",
+	"pnpm":      "Fast, disk space efficient package manager.",
 }
 
 // KnownTools returns the list of all known CLI tool IDs.
@@ -94,9 +219,13 @@ type ToolInfo struct {
 func ToolInfoFor(toolID string) ToolInfo {
 	platform := currentPlatform()
 	binaryPath, _ := exec.LookPath(toolID)
+	name := toolNames[toolID]
+	if name == "" {
+		name = strings.Title(toolID)
+	}
 	return ToolInfo{
 		ID:             toolID,
-		Name:           strings.Title(toolID),
+		Name:           name,
 		Installed:      binaryPath != "",
 		BinaryPath:     binaryPath,
 		Help:           toolHelp[toolID],
@@ -241,7 +370,7 @@ func commonBinDirs() []string {
 				seen[m] = true
 			}
 		}
-		for _, d := range []string{".local/bin", "bin"} {
+		for _, d := range []string{".local/bin", "bin", "go/bin"} {
 			p := filepath.Join(home, d)
 			if !seen[p] {
 				dirs = append(dirs, p)
