@@ -13,8 +13,10 @@ import type {
   PromptPreview,
   RunRecord,
   RuntimeInspectEntry,
+  SetupAllResponse,
   Skill,
   SysInfo,
+  ToolSetupResult,
   ToolStatus,
 } from "@/types";
 import { getItem } from "@/utils/storage";
@@ -303,6 +305,14 @@ export function updateCliTools(data: Record<string, unknown>, signal?: AbortSign
 
 export function installCliTool(data: Record<string, unknown>, signal?: AbortSignal): Promise<ApiOk> {
   return request<ApiOk>("POST", "/api/cli-install", data, undefined, signal);
+}
+
+export function setupCliTool(data: Record<string, unknown>, signal?: AbortSignal): Promise<ToolSetupResult> {
+  return request<ToolSetupResult>("POST", "/api/cli-setup", data, undefined, signal);
+}
+
+export function setupAllCliTools(data: Record<string, unknown> = {}, signal?: AbortSignal): Promise<SetupAllResponse> {
+  return request<SetupAllResponse>("POST", "/api/cli-setup-all", data, undefined, signal);
 }
 
 export function updateSecrets(data: Record<string, string>, signal?: AbortSignal): Promise<ApiOk> {

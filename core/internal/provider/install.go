@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 	"time"
 
@@ -132,6 +133,31 @@ var installCommands = map[string]map[string][2]string{
 		"linux":   {"bash", "brew install pnpm"},
 		"windows": {"powershell", "scoop install pnpm"},
 	},
+	"rtk": {
+		"darwin":  {"bash", "brew install rtk"},
+		"linux":   {"bash", "brew install rtk"},
+		"windows": {"powershell", "scoop install rtk"},
+	},
+	"codebase-memory-mcp": {
+		"darwin":  {"bash", "pipx install codebase-memory-mcp"},
+		"linux":   {"bash", "pipx install codebase-memory-mcp"},
+		"windows": {"powershell", "pip install codebase-memory-mcp"},
+	},
+}
+
+// setupCommands are post-install configuration steps that wire a tool into the
+// supported assistant CLIs (Claude Code, Codex, Gemini, OpenCode). Each tool
+// runs its steps in order; a setup is successful when every step succeeds.
+var setupCommands = map[string][]struct{ label, cmd string }{
+	"rtk": {
+		{"Claude Code", "rtk init -g --auto-patch"},
+		{"OpenCode", "rtk init -g --opencode"},
+		{"Codex CLI", "rtk init -g --codex"},
+		{"Gemini CLI", "rtk init -g --gemini"},
+	},
+	"codebase-memory-mcp": {
+		{"MCP clients", "codebase-memory-mcp install -y"},
+	},
 }
 
 var fallbackInstall = map[string][]struct{ shell, cmd string }{
@@ -151,49 +177,57 @@ var fallbackInstall = map[string][]struct{ shell, cmd string }{
 	"uv":      {{"bash", "pipx install uv"}},
 	"bun":     {{"bash", "curl -fsSL https://bun.sh/install | bash"}},
 	"pnpm":    {{"bash", "npm install -g pnpm"}},
+	"codebase-memory-mcp": {
+		{"bash", "npm install -g codebase-memory-mcp"},
+		{"bash", "uv tool install codebase-memory-mcp"},
+	},
 }
 
 var toolNames = map[string]string{
-	"gh":        "GitHub CLI",
-	"glab":      "GitLab CLI",
-	"jq":        "jq",
-	"rg":        "ripgrep",
-	"fd":        "fd",
-	"fzf":       "fzf",
-	"bat":       "bat",
-	"lazygit":   "lazygit",
-	"delta":     "git-delta",
-	"yq":        "yq",
-	"kubectl":   "kubectl",
-	"terraform": "Terraform",
-	"aws":       "AWS CLI",
-	"uv":        "uv",
-	"bun":       "Bun",
-	"pnpm":      "pnpm",
+	"gh":                  "GitHub CLI",
+	"glab":                "GitLab CLI",
+	"jq":                  "jq",
+	"rg":                  "ripgrep",
+	"fd":                  "fd",
+	"fzf":                 "fzf",
+	"bat":                 "bat",
+	"lazygit":             "lazygit",
+	"delta":               "git-delta",
+	"yq":                  "yq",
+	"kubectl":             "kubectl",
+	"terraform":           "Terraform",
+	"aws":                 "AWS CLI",
+	"uv":                  "uv",
+	"bun":                 "Bun",
+	"pnpm":                "pnpm",
+	"rtk":                 "rtk",
+	"codebase-memory-mcp": "Codebase Memory MCP",
 }
 
 var toolHelp = map[string]string{
-	"opencode":  "Open-source AI coding agent for the terminal.",
-	"codex":     "OpenAI's coding agent — runs locally from your terminal.",
-	"claude":    "Anthropic's official command-line agent for software engineering.",
-	"gemini":    "Google's Gemini AI CLI with 1M token context window.",
-	"copilot":   "GitHub Copilot CLI — AI pair programmer in your terminal.",
-	"gh":        "GitHub CLI — work with issues, PRs, and repos from the terminal.",
-	"glab":      "GitLab CLI — manage merge requests, issues, and pipelines.",
-	"jq":        "Command-line JSON processor for inspecting and transforming data.",
-	"rg":        "ripgrep — fast recursive code search.",
-	"fd":        "Fast and user-friendly alternative to find.",
-	"fzf":       "General-purpose fuzzy finder for the command line.",
-	"bat":       "cat clone with syntax highlighting and Git integration.",
-	"lazygit":   "Simple terminal UI for Git commands.",
-	"delta":     "git-delta — syntax-highlighting pager for git diffs.",
-	"yq":        "Command-line YAML/JSON/XML processor.",
-	"kubectl":   "Kubernetes command-line tool.",
-	"terraform": "Infrastructure as code CLI by HashiCorp.",
-	"aws":       "Amazon Web Services command-line interface.",
-	"uv":        "Extremely fast Python package and project manager.",
-	"bun":       "Fast all-in-one JavaScript runtime and package manager.",
-	"pnpm":      "Fast, disk space efficient package manager.",
+	"opencode":            "Open-source AI coding agent for the terminal.",
+	"codex":               "OpenAI's coding agent — runs locally from your terminal.",
+	"claude":              "Anthropic's official command-line agent for software engineering.",
+	"gemini":              "Google's Gemini AI CLI with 1M token context window.",
+	"copilot":             "GitHub Copilot CLI — AI pair programmer in your terminal.",
+	"gh":                  "GitHub CLI — work with issues, PRs, and repos from the terminal.",
+	"glab":                "GitLab CLI — manage merge requests, issues, and pipelines.",
+	"jq":                  "Command-line JSON processor for inspecting and transforming data.",
+	"rg":                  "ripgrep — fast recursive code search.",
+	"fd":                  "Fast and user-friendly alternative to find.",
+	"fzf":                 "General-purpose fuzzy finder for the command line.",
+	"bat":                 "cat clone with syntax highlighting and Git integration.",
+	"lazygit":             "Simple terminal UI for Git commands.",
+	"delta":               "git-delta — syntax-highlighting pager for git diffs.",
+	"yq":                  "Command-line YAML/JSON/XML processor.",
+	"kubectl":             "Kubernetes command-line tool.",
+	"terraform":           "Infrastructure as code CLI by HashiCorp.",
+	"aws":                 "Amazon Web Services command-line interface.",
+	"uv":                  "Extremely fast Python package and project manager.",
+	"bun":                 "Fast all-in-one JavaScript runtime and package manager.",
+	"pnpm":                "Fast, disk space efficient package manager.",
+	"rtk":                 "Token-optimizing CLI proxy that compresses command output for LLMs. Sets up hooks for Claude, Codex, Gemini and OpenCode.",
+	"codebase-memory-mcp": "MCP server that indexes repositories into a knowledge graph. Auto-configures MCP for Claude, Codex, Gemini and OpenCode.",
 }
 
 // KnownTools returns the list of all known CLI tool IDs.
@@ -207,13 +241,15 @@ func KnownTools() []string {
 
 // ToolInfo returns metadata about a tool.
 type ToolInfo struct {
-	ID             string `json:"id"`
-	Name           string `json:"name"`
-	Installed      bool   `json:"installed"`
-	BinaryPath     string `json:"binary_path"`
-	Help           string `json:"help"`
-	InstallCommand string `json:"install_command"`
-	Platform       string `json:"platform"`
+	ID             string   `json:"id"`
+	Name           string   `json:"name"`
+	Installed      bool     `json:"installed"`
+	BinaryPath     string   `json:"binary_path"`
+	Help           string   `json:"help"`
+	InstallCommand string   `json:"install_command"`
+	Platform       string   `json:"platform"`
+	HasSetup       bool     `json:"has_setup"`
+	SetupCommands  []string `json:"setup_commands,omitempty"`
 }
 
 func ToolInfoFor(toolID string) ToolInfo {
@@ -223,6 +259,11 @@ func ToolInfoFor(toolID string) ToolInfo {
 	if name == "" {
 		name = strings.Title(toolID)
 	}
+	steps := setupCommands[toolID]
+	cmds := make([]string, 0, len(steps))
+	for _, s := range steps {
+		cmds = append(cmds, s.cmd)
+	}
 	return ToolInfo{
 		ID:             toolID,
 		Name:           name,
@@ -231,6 +272,8 @@ func ToolInfoFor(toolID string) ToolInfo {
 		Help:           toolHelp[toolID],
 		InstallCommand: installCommandFor(toolID),
 		Platform:       platform,
+		HasSetup:       len(steps) > 0,
+		SetupCommands:  cmds,
 	}
 }
 
@@ -271,6 +314,9 @@ func AllToolsStatus() ToolsStatusResult {
 	for id := range installCommands {
 		items = append(items, ToolInfoFor(id))
 	}
+	sort.Slice(items, func(i, j int) bool {
+		return strings.ToLower(items[i].Name) < strings.ToLower(items[j].Name)
+	})
 	return ToolsStatusResult{Items: items, Platform: currentPlatform()}
 }
 
@@ -485,4 +531,120 @@ func EnsureTool(toolID string, autoInstall bool) bool {
 	}
 	result := InstallTool(toolID, 120)
 	return result.Success
+}
+
+// ToolSetupResult describes the outcome of a post-install setup for one tool.
+type ToolSetupResult struct {
+	ToolID    string          `json:"tool_id"`
+	Name      string          `json:"name"`
+	Installed bool            `json:"installed"`
+	Success   bool            `json:"success"`
+	Steps     []InstallResult `json:"steps,omitempty"`
+	Error     string          `json:"error,omitempty"`
+}
+
+// SetupTool installs the tool if needed and runs its configuration steps so
+// that it integrates with the supported assistant CLIs.
+func SetupTool(toolID string, timeout int) ToolSetupResult {
+	if timeout <= 0 {
+		timeout = 120
+	}
+	info := ToolInfoFor(toolID)
+	result := ToolSetupResult{ToolID: toolID, Name: info.Name, Installed: info.Installed}
+
+	steps, ok := setupCommands[toolID]
+	if !ok {
+		result.Error = fmt.Sprintf("no setup available for %s", toolID)
+		return result
+	}
+
+	if !info.Installed {
+		install := InstallTool(toolID, timeout)
+		result.Steps = append(result.Steps, install)
+		if !install.Success {
+			result.Error = fmt.Sprintf("%s is not installed and installation failed: %s", toolID, install.Error)
+			return result
+		}
+		result.Installed = DetectTool(toolID)
+	}
+
+	var errs []string
+	allOK := true
+	for _, step := range steps {
+		res := runSetupStep(step.label, step.cmd, timeout)
+		result.Steps = append(result.Steps, res)
+		if !res.Success {
+			allOK = false
+			errs = append(errs, fmt.Sprintf("%s: %s", step.label, res.Error))
+		}
+	}
+	result.Success = allOK
+	if !allOK {
+		result.Error = strings.Join(errs, "; ")
+	}
+	return result
+}
+
+// SetupAllTools runs setup for every setup-capable tool (or the provided IDs).
+func SetupAllTools(toolIDs []string, timeout int) []ToolSetupResult {
+	if len(toolIDs) == 0 {
+		toolIDs = make([]string, 0, len(setupCommands))
+		for id := range setupCommands {
+			toolIDs = append(toolIDs, id)
+		}
+		sort.Strings(toolIDs)
+	}
+	results := make([]ToolSetupResult, 0, len(toolIDs))
+	for _, id := range toolIDs {
+		results = append(results, SetupTool(id, timeout))
+	}
+	return results
+}
+
+func runSetupStep(label, command string, timeout int) InstallResult {
+	res := InstallResult{Command: command}
+	_ = label
+
+	var cmd *exec.Cmd
+	if runtime.GOOS == "windows" {
+		cmd = exec.Command("powershell", "-Command", command)
+	} else {
+		cmd = exec.Command("/bin/sh", "-c", command)
+	}
+	cmd.Env = append(os.Environ(), "CI=true", "GIT_TERMINAL_PROMPT=0")
+
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+
+	if err := cmd.Start(); err != nil {
+		res.Error = err.Error()
+		return res
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		done <- cmd.Wait()
+	}()
+
+	select {
+	case <-time.After(time.Duration(timeout) * time.Second):
+		cmd.Process.Kill()
+		res.Error = fmt.Sprintf("setup timed out after %ds", timeout)
+	case err := <-done:
+		res.Stdout = strings.TrimSpace(stdout.String())
+		res.Stderr = strings.TrimSpace(stderr.String())
+		if err != nil {
+			res.ExitCode = cmd.ProcessState.ExitCode()
+			msg := res.Stderr
+			if msg == "" {
+				msg = fmt.Sprintf("exit code %d", res.ExitCode)
+			}
+			res.Error = msg
+			return res
+		}
+		res.ExitCode = 0
+		res.Success = true
+	}
+	return res
 }

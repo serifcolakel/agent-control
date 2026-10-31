@@ -64,6 +64,8 @@ func (rt *Router) SetupRoutes() http.Handler {
 	mux.HandleFunc("/api/settings/cli-tools", rt.handleCLITools)
 	mux.HandleFunc("/api/cli-install/status", rt.handleCLIInstallStatus)
 	mux.HandleFunc("/api/cli-install", rt.handleCLIInstall)
+	mux.HandleFunc("/api/cli-setup", rt.handleCLISetup)
+	mux.HandleFunc("/api/cli-setup-all", rt.handleCLISetupAll)
 	mux.HandleFunc("/api/secrets", rt.handleSecrets)
 	mux.HandleFunc("/api/hooks", rt.handleHooks)
 	mux.HandleFunc("/api/hooks/", rt.handleHooksByID)
@@ -659,6 +661,53 @@ func (rt *Router) handleCLIInstall(w http.ResponseWriter, r *http.Request) {
 	}
 	result := provider.InstallTool(body.ToolID, 120)
 	rt.sendJSON(w, result)
+}
+
+// --- CLI Setup (post-install integration) ---
+
+func (rt *Router) handleCLISetup(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	var body struct {
+		ToolID string `json:"tool_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		rt.sendError(w, 400, "invalid JSON")
+		return
+	}
+	if body.ToolID == "" {
+		rt.sendError(w, 400, "tool_id is required")
+		return
+	}
+	result := provider.SetupTool(body.ToolID, 300)
+	rt.sendJSON(w, result)
+}
+
+func (rt *Router) handleCLISetupAll(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	var body struct {
+		ToolIDs []string `json:"tool_ids"`
+	}
+	if r.ContentLength > 0 {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			rt.sendError(w, 400, "invalid JSON")
+			return
+		}
+	}
+	results := provider.SetupAllTools(body.ToolIDs, 300)
+	ok := true
+	for _, res := range results {
+		if !res.Success {
+			ok = false
+			break
+		}
+	}
+	rt.sendJSON(w, map[string]any{"ok": ok, "results": results})
 }
 
 // --- Test Notification ---

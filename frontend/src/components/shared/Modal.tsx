@@ -58,7 +58,14 @@ export default function Modal({
         : Math.min(height - 64, 800);
 
   return (
-    <RNModal visible={visible} transparent animationType={isDesktop ? "fade" : "slide"} onRequestClose={onClose}>
+    <RNModal
+      visible={visible}
+      transparent
+      animationType={isDesktop ? "fade" : "slide"}
+      onRequestClose={onClose}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
       <View style={[styles.overlay, isDesktop && styles.overlayDesktop]} testID={testID}>
         <View
           style={[
@@ -66,7 +73,10 @@ export default function Modal({
             isDesktop && styles.sheetDesktop,
             isDesktop && { width: sheetWidth },
             { maxHeight: sheetMaxHeight },
-            !isDesktop && { paddingBottom: Math.max(safeBottom, 16), flexShrink: 1 },
+            !isDesktop && {
+              paddingBottom: Math.max(safeBottom, 16),
+              flexShrink: 1,
+            },
             !isDesktop && !scrollable && { flex: 1 },
           ]}
           testID={testID ? `${testID}-sheet` : undefined}
@@ -75,7 +85,14 @@ export default function Modal({
 
           {showHeader && (
             <View style={styles.header}>
-              <View style={{ flexDirection: "row", alignItems: "center", flex: 1, flexWrap: "wrap" }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  flex: 1,
+                  flexWrap: "wrap",
+                }}
+              >
                 <Text style={styles.title}>{title}</Text>
                 {tooltipText && <InfoTip text={tooltipText} />}
               </View>
@@ -98,7 +115,9 @@ export default function Modal({
               style={[styles.bodyScroll, !isDesktop && { flexGrow: 0, flexShrink: 1 }]}
               contentContainerStyle={[
                 styles.bodyContent,
-                !isDesktop && { paddingBottom: Math.max(safeBottom, Spacing.five) },
+                !isDesktop && {
+                  paddingBottom: Math.max(safeBottom, Spacing.five),
+                },
               ]}
               showsVerticalScrollIndicator={true}
               keyboardShouldPersistTaps="handled"

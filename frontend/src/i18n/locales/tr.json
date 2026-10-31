@@ -144,11 +144,21 @@
     "notInstalled": "Not Installed",
     "install": "Install",
     "pathPrefix": "Path: ",
-    "installing": "Installing {toolId}...",
-    "installedSuccess": "Successfully installed {toolId}!",
+    "installing": "{toolId} kuruluyor...",
+    "installedSuccess": "{toolId} başarıyla kuruldu!",
+    "setup": "Kurulum",
+    "setupAll": "Tümünü Kur",
+    "setupHint": "Önerilen araçları kurun, ardından rtk ve Codebase Memory MCP'yi desteklenen tüm CLI'lara bağlayın.",
+    "settingUp": "{toolId} yapılandırılıyor...",
+    "setupSuccess": "{toolId} başarıyla yapılandırıldı!",
+    "settingUpAll": "Tüm araçlar yapılandırılıyor...",
+    "setupAllSuccess": "Desteklenen tüm araçlar yapılandırıldı.",
+    "setupSteps": "{count} adım",
     "errors": {
-      "fetch": "Failed to fetch CLI tools installation status",
-      "install": "Failed to install {toolId}"
+      "fetch": "CLI araçlarının kurulum durumu alınamadı",
+      "install": "{toolId} kurulamadı",
+      "setup": "{toolId} yapılandırılamadı",
+      "setupAll": "Şunlar için yapılandırma başarısız: {tools}"
     }
   },
   "providerTest": {
@@ -337,7 +347,8 @@
     "rightPanel": "SAĞ PANEL",
     "connected": "BAĞLANDI",
     "ai": "AI",
-    "on": "AÇIK"
+    "on": "AÇIK",
+    "cliTools": "CLI ARAÇLARI"
   },
   "cliDocs": {
     "tabs": {
@@ -713,8 +724,8 @@
       "runWithoutTasks": "Allow loop cycle execution with empty queues"
     },
     "toggle": {
-      "hideAdvanced": "\u25bc Hide Advanced Settings",
-      "showAdvanced": "\u25b6 Show Advanced Settings"
+      "hideAdvanced": "▼ Hide Advanced Settings",
+      "showAdvanced": "▶ Show Advanced Settings"
     },
     "submitButton": "Create Agent"
   },
@@ -756,8 +767,8 @@
       "runWithoutTasks": "Allow loop cycle execution with empty queues"
     },
     "toggle": {
-      "hideAdvanced": "\u25bc Hide Advanced Settings",
-      "showAdvanced": "\u25b6 Show Advanced Settings"
+      "hideAdvanced": "▼ Hide Advanced Settings",
+      "showAdvanced": "▶ Show Advanced Settings"
     },
     "buttons": {
       "saveDetails": "Save Details",
@@ -777,7 +788,7 @@
       "serverUrlPlaceholder": "e.g. http://localhost:8080",
       "secretKeyLabel": "Secret Authentication Key:",
       "secretKeyPlaceholder": "X-Agent-Control-Secret-Key header value",
-      "updateButton": "\u26a1 UPDATE CONNECTION",
+      "updateButton": "⚡ UPDATE CONNECTION",
       "saved": "Connection settings saved!",
       "failedToSave": "Failed to save: {error}"
     },
@@ -842,7 +853,7 @@
   },
   "dashboard": {
     "connectingSystem": "Connecting to system plane...",
-    "configureBtn": "\u2699 Configure Target Server Link",
+    "configureBtn": "⚙ Configure Target Server Link",
     "retryConnection": "Tap to retry connection",
     "authTitle": "Authentication",
     "logout": "Logout",
@@ -858,7 +869,7 @@
     "sysActive": "SYS_ACTIVE",
     "sysTrue": ": TRUE",
     "utcTime": "UTC TIME",
-    "approvalRequired": "\u26a0\ufe0f Approval Required",
+    "approvalRequired": "⚠️ Approval Required",
     "approvalAgentDesc": "Agent {agentId} is waiting to run task:",
     "approve": "Approve",
     "reject": "Reject",
@@ -869,7 +880,7 @@
     "filterPre": "PRE",
     "filterPost": "POST",
     "filterAgent": "AGENT",
-    "filterLogsPlaceholder": "\ud83d\udd0d filter logs...",
+    "filterLogsPlaceholder": "🔍 filter logs...",
     "noMatchingLogs": "No matching log event data stream",
     "footerHealth": "HEALTH:",
     "footerActive": "ACTIVE:",

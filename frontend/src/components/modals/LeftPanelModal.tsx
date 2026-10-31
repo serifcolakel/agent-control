@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ActivityIndicator, type DimensionValue, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { type DimensionValue, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import CliToolCard from "@/components/cli/CliToolCard";
 import {
   ChartBarsIcon,
   ClockIcon,
@@ -7,6 +8,7 @@ import {
   DocumentIcon,
   GitBranchIcon,
   LightningIcon,
+  PlusIcon,
   RefreshIcon,
 } from "@/components/icons/Icons";
 import { Color, FontFamily } from "@/constants/theme";
@@ -179,42 +181,40 @@ export default function LeftPanelModal({ onClose }: LeftPanelModalProps) {
         <View style={styles.sectionLabel}>
           <DocumentIcon size={12} />
           <Text style={styles.sectionLabelTitle}>{t("leftPanel.cliTools")}</Text>
-          <Pressable
-            onPress={() => {
-              refetchSysInfo();
-              refetchCli();
-            }}
-            style={styles.sectionReloadBtn}
-            testID="left-panel-reload-cli-tools-button"
-          >
-            <RefreshIcon size={10} />
-          </Pressable>
+          <View style={styles.sectionActionGroup}>
+            <Pressable
+              onPress={() => {
+                onClose();
+                openModal(ModalType.CliTools);
+              }}
+              style={styles.addBtn}
+              testID="left-panel-open-cli-tools-button"
+            >
+              <PlusIcon size={10} />
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                refetchSysInfo();
+                refetchCli();
+              }}
+              style={styles.sectionReloadBtn}
+              testID="left-panel-reload-cli-tools-button"
+            >
+              <RefreshIcon size={10} />
+            </Pressable>
+          </View>
         </View>
-        <View style={{ marginTop: 8 }}>
-          {cliStatus.map((tool) => {
-            const isInstalling = installingToolId === tool.id;
-            return (
-              <View key={tool.id} style={styles.cliStatusRow}>
-                <Text style={styles.cliName}>{tool.name || tool.id}</Text>
-                {tool.installed ? (
-                  <Text style={styles.cliBadgeInstalled}>✓</Text>
-                ) : (
-                  <Pressable
-                    style={[styles.cliInstallBtn, isInstalling && { opacity: 0.5 }]}
-                    onPress={() => !isInstalling && handleInstallCli(tool.id)}
-                    disabled={isInstalling}
-                    testID={`left-panel-cli-tool-install-button-${tool.id}`}
-                  >
-                    {isInstalling ? (
-                      <ActivityIndicator size="small" color={Color.accent} />
-                    ) : (
-                      <Text style={styles.cliInstallBtnText}>{t("leftPanel.install")}</Text>
-                    )}
-                  </Pressable>
-                )}
-              </View>
-            );
-          })}
+        <View style={styles.cliGrid}>
+          {cliStatus.map((tool) => (
+            <CliToolCard
+              key={tool.id}
+              tool={tool}
+              installing={installingToolId === tool.id}
+              disabled={installingToolId !== null}
+              onInstall={handleInstallCli}
+              testIDPrefix="left-panel-cli-tool"
+            />
+          ))}
         </View>
       </View>
 
@@ -326,8 +326,23 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     borderRadius: 3,
   },
-  sectionReloadBtn: {
+  sectionActionGroup: {
     marginLeft: "auto",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  addBtn: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(129, 236, 255, 0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.35)",
+  },
+  sectionReloadBtn: {
     padding: 2,
   },
   ocIndicator: {
@@ -403,37 +418,11 @@ const styles = StyleSheet.create({
     color: Color.textSecondary,
     backgroundColor: "rgba(255, 255, 255, 0.05)",
   },
-  cliStatusRow: {
+  cliGrid: {
+    marginTop: 8,
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255, 255, 255, 0.03)",
-  },
-  cliName: {
-    fontSize: font.xs,
-    color: Color.text,
-    fontFamily: FontFamily.mono,
-  },
-  cliBadgeInstalled: {
-    fontSize: font.xs,
-    color: Color.success,
-    fontWeight: "700",
-  },
-  cliInstallBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.2)",
-    backgroundColor: "transparent",
-    borderRadius: 2,
-  },
-  cliInstallBtnText: {
-    fontSize: font.xs,
-    fontWeight: "700",
-    color: Color.accent,
-    fontFamily: FontFamily.display,
+    flexWrap: "wrap",
+    gap: 8,
   },
   sessionItem: {
     paddingVertical: 10,

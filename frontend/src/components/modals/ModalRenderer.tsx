@@ -89,6 +89,7 @@ const LARGE_MODALS = new Set([
   ModalType.RightPanel,
   ModalType.Pipelines,
   ModalType.CliDocsHelp,
+  ModalType.CliTools,
 ]);
 
 function getModalSize(modal: ModalType): "medium" | "large" | "xlarge" {

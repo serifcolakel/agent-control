@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Image, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import {
   ChartBarsIcon,
   ChevronLeftIcon,
@@ -24,7 +24,7 @@ import { ModalType } from "@/types";
 import { getItem, saveItem } from "@/utils/storage";
 
 export default function Header() {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const isDesktop = width >= 992;
 
   const _agents = useAgentStore((s) => s.agents);
@@ -143,6 +143,14 @@ export default function Header() {
                 "header-configure-button",
               )}
               {inlineButton(
+                <CodeBracketsIcon size={10} color={Color.accent} />,
+                t("header.cliTools"),
+                () => handleMenuSelect(ModalType.CliTools),
+                "ghost",
+                true,
+                "header-cli-tools-button",
+              )}
+              {inlineButton(
                 <EditIcon size={10} color={Color.accent} />,
                 t("header.promptEditor"),
                 () => handleMenuSelect(ModalType.PromptEditor),
@@ -235,7 +243,11 @@ export default function Header() {
                     onPress={() => setDropdownOpen(false)}
                     testID="header-console-menu-backdrop"
                   />
-                  <View style={styles.dropdown}>
+                  <ScrollView
+                    style={[styles.dropdown, !isDesktop && { maxHeight: Math.max(240, height - 120) }]}
+                    showsVerticalScrollIndicator={false}
+                    nestedScrollEnabled
+                  >
                     <DropdownItem
                       icon={<PlusIcon size={10} />}
                       label={t("header.controlPlane")}
@@ -249,6 +261,13 @@ export default function Header() {
                       onPress={() => handleMenuSelect(ModalType.Settings)}
                       tip
                       testID="header-dropdown-configure-button"
+                    />
+                    <DropdownItem
+                      icon={<CodeBracketsIcon size={10} />}
+                      label={t("header.cliTools")}
+                      onPress={() => handleMenuSelect(ModalType.CliTools)}
+                      tip
+                      testID="header-dropdown-cli-tools-button"
                     />
                     <DropdownItem
                       icon={<EditIcon size={10} />}
@@ -314,7 +333,7 @@ export default function Header() {
                       }}
                       testID="header-dropdown-right-panel-button"
                     />
-                  </View>
+                  </ScrollView>
                 </>
               )}
             </View>

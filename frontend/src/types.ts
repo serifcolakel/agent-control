@@ -115,6 +115,31 @@ export interface ToolStatus {
   help: string;
   install_command: string;
   platform: string;
+  has_setup?: boolean;
+  setup_commands?: string[];
+}
+
+export interface SetupStep {
+  success: boolean;
+  command: string;
+  stdout?: string;
+  stderr?: string;
+  exit_code: number;
+  error?: string;
+}
+
+export interface ToolSetupResult {
+  tool_id: string;
+  name: string;
+  installed: boolean;
+  success: boolean;
+  steps?: SetupStep[];
+  error?: string;
+}
+
+export interface SetupAllResponse {
+  ok: boolean;
+  results: ToolSetupResult[];
 }
 
 /* Git */

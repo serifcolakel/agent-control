@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import CliToolCard from "@/components/cli/CliToolCard";
 import DeskGrid from "@/components/desks/DeskGrid";
 import {
   ChartBarsIcon,
@@ -27,6 +28,7 @@ import {
   GlobeIcon,
   LightningIcon,
   LockIcon,
+  PlusIcon,
   RefreshIcon,
 } from "@/components/icons/Icons";
 import Header from "@/components/layout/Header";
@@ -386,7 +388,6 @@ export default function Dashboard() {
   };
 
   const [installingToolId, setInstallingToolId] = useState<string | null>(null);
-  const [expandedCliTool, setExpandedCliTool] = useState<string | null>(null);
 
   const handleInstallCli = async (toolId: string) => {
     setInstallingToolId(toolId);
@@ -644,7 +645,11 @@ export default function Dashboard() {
                                 {proc.cmd}
                               </Text>
                               <Text className="proc-cpu" style={styles.procCpu}>
-                                {t("leftPanel.pidCpuMem", { pid: proc.pid, cpu: (Number(proc.cpu) || 0).toFixed(1), mem: (Number(proc.mem) || 0).toFixed(1) })}
+                                {t("leftPanel.pidCpuMem", {
+                                  pid: proc.pid,
+                                  cpu: (Number(proc.cpu) || 0).toFixed(1),
+                                  mem: (Number(proc.mem) || 0).toFixed(1),
+                                })}
                               </Text>
                             </View>
                             <Text
@@ -686,7 +691,9 @@ export default function Dashboard() {
                                 {srv.name}
                               </Text>
                               <Text className="proc-cpu" style={styles.procCpu}>
-                                {isActive ? t("leftPanel.pidLabel", { pid: srv.pid }) : t("leftPanel.exitCodeLabel", { code: srv.status })}
+                                {isActive
+                                  ? t("leftPanel.pidLabel", { pid: srv.pid })
+                                  : t("leftPanel.exitCodeLabel", { code: srv.status })}
                               </Text>
                             </View>
                           </View>
@@ -702,63 +709,37 @@ export default function Dashboard() {
                     <View style={styles.sectionLabel}>
                       <DocumentIcon size={12} />
                       <Text style={styles.sectionLabelTitle}>{t("leftPanel.cliTools")}</Text>
-                      <Pressable
-                        onPress={() => {
-                          refetchSysInfo();
-                          refetchCliStatus();
-                        }}
-                        style={styles.sectionReloadBtn}
-                        testID="home-reload-cli-tools-button"
-                      >
-                        <RefreshIcon size={10} />
-                      </Pressable>
+                      <View style={styles.sectionActionGroup}>
+                        <Pressable
+                          onPress={() => openModal(ModalType.CliTools)}
+                          style={styles.addBtn}
+                          testID="home-open-cli-tools-button"
+                        >
+                          <PlusIcon size={10} />
+                        </Pressable>
+                        <Pressable
+                          onPress={() => {
+                            refetchSysInfo();
+                            refetchCliStatus();
+                          }}
+                          style={styles.sectionReloadBtn}
+                          testID="home-reload-cli-tools-button"
+                        >
+                          <RefreshIcon size={10} />
+                        </Pressable>
+                      </View>
                     </View>
-                    <View className="cli-status-list" style={{ marginTop: 8 }}>
-                      {cliStatus.map((tool) => {
-                        const isInstalling = installingToolId === tool.id;
-                        return (
-                          <View key={tool.id} className="cli-status-row" style={styles.cliStatusRow}>
-                            <View style={{ flex: 1 }}>
-                              <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                                <Text className="cli-name" style={styles.cliName}>
-                                  {tool.name || tool.id}
-                                </Text>
-                                {tool.install_command ? (
-                                  <Pressable
-                                    onPress={() => setExpandedCliTool(expandedCliTool === tool.id ? null : tool.id)}
-                                    style={styles.cliInfoBtn}
-                                    testID={`home-cli-tool-expand-button-${tool.id}`}
-                                  >
-                                    <Text style={styles.cliInfoBtnText}>?</Text>
-                                  </Pressable>
-                                ) : null}
-                              </View>
-                              {expandedCliTool === tool.id && tool.install_command ? (
-                                <Text style={styles.cliInstallCmd}>{tool.install_command}</Text>
-                              ) : null}
-                            </View>
-                            {tool.installed ? (
-                              <Text className="cli-badge cli-installed" style={styles.cliBadgeInstalled}>
-                                ✓
-                              </Text>
-                            ) : (
-                              <Pressable
-                                className="btn btn-tiny btn-install-cli"
-                                style={[styles.cliInstallBtn, isInstalling && { opacity: 0.5 }]}
-                                onPress={() => !isInstalling && handleInstallCli(tool.id)}
-                                disabled={isInstalling}
-                                testID={`home-cli-tool-install-button-${tool.id}`}
-                              >
-                                {isInstalling ? (
-                                  <ActivityIndicator size="small" color={Color.accent} />
-                                ) : (
-                                  <Text style={styles.cliInstallBtnText}>{t("leftPanel.install")}</Text>
-                                )}
-                              </Pressable>
-                            )}
-                          </View>
-                        );
-                      })}
+                    <View style={styles.cliGrid}>
+                      {cliStatus.map((tool) => (
+                        <CliToolCard
+                          key={tool.id}
+                          tool={tool}
+                          installing={installingToolId === tool.id}
+                          disabled={installingToolId !== null}
+                          onInstall={handleInstallCli}
+                          testIDPrefix="home-cli-tool"
+                        />
+                      ))}
                     </View>
                   </View>
 
@@ -786,7 +767,9 @@ export default function Dashboard() {
                               {state?.task_id || `${a.id.slice(0, 12)}...`}
                             </Text>
                             <View style={styles.sessionMeta}>
-                              <Text style={styles.sessionMetaText}>{t("leftPanel.events", { count: (state?.history || []).length })}</Text>
+                              <Text style={styles.sessionMetaText}>
+                                {t("leftPanel.events", { count: (state?.history || []).length })}
+                              </Text>
                               <Text
                                 style={[
                                   styles.sessionMetaText,
@@ -932,7 +915,9 @@ export default function Dashboard() {
                     <View className="log-title" style={styles.logTitle}>
                       <Text style={{ color: Color.accent, marginRight: 6 }}>⚡</Text>
                       <Text style={styles.logTitleText}>{t("dashboard.eventLog")}</Text>
-                      <Text style={styles.logCountText}>{t("dashboard.eventCount", { count: filteredLogs.length })}</Text>
+                      <Text style={styles.logCountText}>
+                        {t("dashboard.eventCount", { count: filteredLogs.length })}
+                      </Text>
                     </View>
                     <View className="log-controls" style={styles.logControls}>
                       <Pressable
@@ -1016,9 +1001,7 @@ export default function Dashboard() {
                         </View>
                       );
                     })}
-                    {filteredLogs.length === 0 && (
-                      <Text style={styles.emptyText}>{t("dashboard.noMatchingLogs")}</Text>
-                    )}
+                    {filteredLogs.length === 0 && <Text style={styles.emptyText}>{t("dashboard.noMatchingLogs")}</Text>}
                   </ScrollView>
                 </View>
               </QueryState>
@@ -1049,9 +1032,10 @@ export default function Dashboard() {
                     <LightningIcon size={12} />
                     <Text style={styles.rightSidebarTitle}>{t("rightPanel.agentState")}</Text>
                   </View>
-                    <Text style={styles.rightSidebarActiveCount}>
-                      <Text style={{ color: Color.accent }}>{activeCount}</Text> {t("rightPanel.activeCount", { count: activeCount }).replace(String(activeCount), "").trim()}
-                    </Text>
+                  <Text style={styles.rightSidebarActiveCount}>
+                    <Text style={{ color: Color.accent }}>{activeCount}</Text>{" "}
+                    {t("rightPanel.activeCount", { count: activeCount }).replace(String(activeCount), "").trim()}
+                  </Text>
                 </View>
                 <ScrollView
                   className="agents-list"
@@ -1129,7 +1113,10 @@ export default function Dashboard() {
                           </View>
                           {isActive && state?.task_id ? (
                             <View style={styles.cardFile}>
-                              <Text style={styles.cardFileText}>{t("dashboard.promptPrefix")}{state.task_id}</Text>
+                              <Text style={styles.cardFileText}>
+                                {t("dashboard.promptPrefix")}
+                                {state.task_id}
+                              </Text>
                             </View>
                           ) : null}
                           <View style={styles.cardIconRow}>
@@ -1158,8 +1145,16 @@ export default function Dashboard() {
                             </View>
                           </View>
                           <View style={styles.cardMetaRow}>
-                            <Text style={styles.cardMetaText}>{t("rightPanel.roomLabel", { room: (state?.room || t("rightPanel.workspace")).toUpperCase() })}</Text>
-                            <Text style={styles.cardMetaText}>{t("rightPanel.cmdLabel", { cmd: (state?.status || t("rightPanel.offlineStatus")).toUpperCase() })}</Text>
+                            <Text style={styles.cardMetaText}>
+                              {t("rightPanel.roomLabel", {
+                                room: (state?.room || t("rightPanel.workspace")).toUpperCase(),
+                              })}
+                            </Text>
+                            <Text style={styles.cardMetaText}>
+                              {t("rightPanel.cmdLabel", {
+                                cmd: (state?.status || t("rightPanel.offlineStatus")).toUpperCase(),
+                              })}
+                            </Text>
                           </View>
                         </View>
                       </Pressable>
@@ -1260,7 +1255,12 @@ export default function Dashboard() {
             <View style={styles.footerRow}>
               <View style={styles.footerStat}>
                 <Text style={styles.footerLabel}>{t("dashboard.footerHealth")}</Text>
-                <Text style={[styles.footerVal, health === t("dashboard.healthOptimal") ? styles.footerValGreen : styles.footerValYellow]}>
+                <Text
+                  style={[
+                    styles.footerVal,
+                    health === t("dashboard.healthOptimal") ? styles.footerValGreen : styles.footerValYellow,
+                  ]}
+                >
                   {health}
                 </Text>
               </View>
@@ -1303,7 +1303,10 @@ export default function Dashboard() {
                   <View style={[styles.threatBar, styles.threatBarOff]} />
                 </View>
                 <Text
-                  style={[styles.footerVal, threatLevel === t("dashboard.threatCritical") ? styles.footerValRed : styles.footerValGreen]}
+                  style={[
+                    styles.footerVal,
+                    threatLevel === t("dashboard.threatCritical") ? styles.footerValRed : styles.footerValGreen,
+                  ]}
                 >
                   {threatLevel}
                 </Text>
@@ -1571,66 +1574,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.06)",
   },
-  cliStatusRow: {
+  cliGrid: {
+    marginTop: 8,
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 4,
-    fontSize: font.sm,
-  },
-  cliName: {
-    fontWeight: "500",
-    color: Color.text,
-    fontSize: font.sm,
-    fontFamily: FontFamily.sans,
-  },
-  cliInfoBtn: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: "rgba(129,236,255,0.15)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  cliInfoBtnText: {
-    fontSize: font.xs,
-    fontWeight: "700",
-    color: Color.accent,
-    lineHeight: 14,
-  },
-  cliInstallCmd: {
-    fontSize: font.xs,
-    fontFamily: FontFamily.mono,
-    color: Color.accent,
-    marginTop: 2,
-  },
-  cliBadgeInstalled: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: Color.success,
-    color: "#FFFFFF",
-    fontSize: font.sm,
-    fontWeight: "700",
-    textAlign: "center",
-    lineHeight: 20,
-    fontFamily: FontFamily.display,
-    overflow: "hidden",
-  },
-  cliInstallBtn: {
-    fontSize: font.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: Color.accent,
-    backgroundColor: "transparent",
-  },
-  cliInstallBtnText: {
-    fontSize: font.sm,
-    fontFamily: FontFamily.display,
-    color: Color.accent,
-    fontWeight: "700",
+    flexWrap: "wrap",
+    gap: 8,
   },
   gitBox: {
     backgroundColor: "rgba(0, 0, 0, 0.25)",
@@ -1700,8 +1648,23 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     borderRadius: 3,
   },
-  sectionReloadBtn: {
+  sectionActionGroup: {
     marginLeft: "auto",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  addBtn: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(129, 236, 255, 0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.35)",
+  },
+  sectionReloadBtn: {
     padding: 2,
   },
   sectionReloadText: {

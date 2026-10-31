@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import CliToolCard from "@/components/cli/CliToolCard";
 import { Color, FontFamily } from "@/constants/theme";
 import { font } from "@/constants/typography";
 import { t } from "@/i18n";
-import { getCliInstallStatus, installCliTool } from "@/services/api";
+import { getCliInstallStatus, installCliTool, setupAllCliTools, setupCliTool } from "@/services/api";
 import type { ToolStatus } from "@/types";
 
 interface CliToolsModalProps {
@@ -15,6 +16,8 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
   const [tools, setTools] = useState<ToolStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [installingTool, setInstallingTool] = useState<string | null>(null);
+  const [settingUpTool, setSettingUpTool] = useState<string | null>(null);
+  const [settingUpAll, setSettingUpAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -63,6 +66,50 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
     }
   };
 
+  const handleSetup = async (toolId: string) => {
+    setSettingUpTool(toolId);
+    setError(null);
+    setStatusMessage(t("cliTools.settingUp", { toolId }));
+    try {
+      const res = await setupCliTool({ tool_id: toolId });
+      if (res?.success) {
+        setStatusMessage(t("cliTools.setupSuccess", { toolId }));
+        await fetchStatus();
+      } else {
+        throw new Error(res?.error || t("cliTools.errors.setup", { toolId }));
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t("cliTools.errors.setup", { toolId }));
+      setStatusMessage(null);
+    } finally {
+      setSettingUpTool(null);
+    }
+  };
+
+  const handleSetupAll = async () => {
+    setSettingUpAll(true);
+    setError(null);
+    setStatusMessage(t("cliTools.settingUpAll"));
+    try {
+      const res = await setupAllCliTools();
+      if (res?.ok) {
+        setStatusMessage(t("cliTools.setupAllSuccess"));
+      } else {
+        const failed = (res?.results || [])
+          .filter((r) => !r.success)
+          .map((r) => r.name || r.tool_id)
+          .join(", ");
+        throw new Error(t("cliTools.errors.setupAll", { tools: failed }));
+      }
+      await fetchStatus();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t("cliTools.errors.setupAll", { tools: "" }));
+      setStatusMessage(null);
+    } finally {
+      setSettingUpAll(false);
+    }
+  };
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -71,48 +118,41 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
     );
   }
 
+  const busy = installingTool !== null || settingUpTool !== null || settingUpAll;
+
   return (
-    <ScrollView showsVerticalScrollIndicator={false}>
-      <View style={styles.list}>
-        {tools.map((tool) => {
-          const isInstalling = installingTool === tool.id;
-          return (
-            <View key={tool.id} style={styles.card}>
-              <View style={styles.row}>
-                <View style={styles.info}>
-                  <Text style={styles.toolName}>{tool.name}</Text>
-                  <View style={[styles.badge, tool.installed ? styles.badgeInstalled : styles.badgeMissing]}>
-                    <Text style={[styles.badgeText, { color: tool.installed ? Color.success : Color.error }]}>
-                      {tool.installed ? t("cliTools.installed") : t("cliTools.notInstalled")}
-                    </Text>
-                  </View>
-                </View>
-                {isInstalling ? (
-                  <ActivityIndicator size="small" color={Color.accent} />
-                ) : !tool.installed ? (
-                  <Pressable
-                    style={({ pressed }) => [styles.installBtn, pressed && { opacity: 0.8 }]}
-                    onPress={() => handleInstall(tool.id)}
-                    disabled={installingTool !== null}
-                    testID={`cli-tools-install-button-${tool.id}`}
-                  >
-                    <Text style={styles.installBtnText}>{t("cliTools.install")}</Text>
-                  </Pressable>
-                ) : (
-                  <View style={styles.checkmark}>
-                    <Text style={styles.checkmarkText}>✓</Text>
-                  </View>
-                )}
-              </View>
-              {tool.binary_path ? (
-                <Text style={styles.pathText} numberOfLines={1}>
-                  {t("cliTools.pathPrefix")}
-                  {tool.binary_path}
-                </Text>
-              ) : null}
-            </View>
-          );
-        })}
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <View style={styles.actionRow}>
+        <Text style={styles.actionHint}>{t("cliTools.setupHint")}</Text>
+        <Pressable
+          style={({ pressed }) => [styles.setupAllBtn, pressed && { opacity: 0.8 }, settingUpAll && { opacity: 0.6 }]}
+          onPress={handleSetupAll}
+          disabled={busy}
+          testID="cli-tools-setup-all-button"
+        >
+          {settingUpAll ? (
+            <ActivityIndicator size="small" color={Color.bg} />
+          ) : (
+            <Text style={styles.setupAllBtnText}>{t("cliTools.setupAll")}</Text>
+          )}
+        </Pressable>
+      </View>
+
+      <View style={styles.grid}>
+        {tools.map((tool) => (
+          <CliToolCard
+            key={tool.id}
+            tool={tool}
+            installing={installingTool === tool.id}
+            settingUp={settingUpTool === tool.id}
+            disabled={busy}
+            onInstall={handleInstall}
+            onSetup={handleSetup}
+            showSetup
+            testIDPrefix="cli-tools"
+            variant="modal"
+          />
+        ))}
       </View>
 
       {statusMessage ? <Text style={styles.statusText}>{statusMessage}</Text> : null}
@@ -122,86 +162,51 @@ export default function CliToolsModal({ onClose: _onClose }: CliToolsModalProps)
 }
 
 const styles = StyleSheet.create({
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    padding: 4,
+  },
   center: {
     padding: 40,
     alignItems: "center",
     justifyContent: "center",
   },
-  list: {
-    gap: 10,
-    paddingBottom: 20,
-  },
-  card: {
-    backgroundColor: Color.bg,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.08)",
-    padding: 14,
-    gap: 6,
-  },
-  row: {
+  actionRow: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
+    gap: 12,
+    paddingBottom: 12,
   },
-  info: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+  actionHint: {
     flex: 1,
-  },
-  toolName: {
-    fontSize: font.md,
-    fontWeight: "600",
-    color: Color.text,
-    fontFamily: FontFamily.mono,
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-  },
-  badgeInstalled: {
-    backgroundColor: "rgba(16, 185, 129, 0.1)",
-  },
-  badgeMissing: {
-    backgroundColor: "rgba(255, 113, 108, 0.1)",
-  },
-  badgeText: {
+    color: Color.textSecondary,
     fontSize: font.xs,
-    fontWeight: "600",
+    lineHeight: 16,
   },
-  installBtn: {
-    backgroundColor: "rgba(129, 236, 255, 0.1)",
+  setupAllBtn: {
+    backgroundColor: Color.accent,
     borderRadius: 8,
     paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderWidth: 1,
-    borderColor: "rgba(129, 236, 255, 0.2)",
-  },
-  installBtnText: {
-    fontSize: font.sm,
-    fontWeight: "600",
-    color: Color.accent,
-  },
-  checkmark: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: "rgba(16, 185, 129, 0.1)",
-    justifyContent: "center",
+    paddingVertical: 8,
+    minWidth: 100,
     alignItems: "center",
+    justifyContent: "center",
   },
-  checkmarkText: {
-    fontSize: font.md,
-    color: Color.success,
+  setupAllBtnText: {
+    fontSize: font.sm,
     fontWeight: "700",
-  },
-  pathText: {
-    fontSize: font.mini,
-    color: Color.textSecondary,
+    color: Color.bg,
     fontFamily: FontFamily.mono,
-    marginTop: 4,
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    paddingBottom: 20,
   },
   statusText: {
     color: Color.accent,
