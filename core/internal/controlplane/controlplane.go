@@ -254,6 +254,7 @@ func (cp *ControlPlane) defaultAgent(agentID string) map[string]any {
 		"type":                        "developer",
 		"provider":                    "cli",
 		"model":                       "",
+		"cli_agent":                   "",
 		"instruction":                 "",
 		"timeout_seconds":             1200,
 		"max_tasks_per_cycle":         1,
@@ -453,8 +454,6 @@ func (cp *ControlPlane) UpsertAgent(payload map[string]any) (map[string]any, err
 		return nil, fmt.Errorf("save agent %s: %w", aid, err)
 	}
 
-	
-
 	// handle instruction/prompt save
 	promptValue, _ := payload["instruction"].(string)
 	if promptValue == "" {
@@ -520,6 +519,7 @@ func (cp *ControlPlane) applyCliProvider(agent, payload map[string]any) error {
 
 	command, _ := payload["cli_command"].(string)
 	cliBinaryPath := strings.TrimSpace(toStr(payload["cli_binary_path"]))
+	cliAgent := strings.TrimSpace(toStr(payload["cli_agent"]))
 
 	if command == "" {
 		model := strings.TrimSpace(toStr(payload["model"]))
@@ -530,6 +530,7 @@ func (cp *ControlPlane) applyCliProvider(agent, payload map[string]any) error {
 	}
 
 	agent["cli_binary_path"] = cliBinaryPath
+	agent["cli_agent"] = cliAgent
 	agent["provider"] = "cli"
 	rt := ensureRuntime(agent)
 	env := ensureRuntimeEnv(rt)
@@ -538,6 +539,11 @@ func (cp *ControlPlane) applyCliProvider(agent, payload map[string]any) error {
 	env["CI"] = "1"
 	env["GIT_TERMINAL_PROMPT"] = "0"
 	env["GH_PROMPT_DISABLED"] = "1"
+	if cliAgent != "" {
+		env["AGENT_CLI_AGENT"] = cliAgent
+	} else {
+		delete(env, "AGENT_CLI_AGENT")
+	}
 	if cliTool != "" {
 		env["AGENT_CLI_TOOL"] = cliTool
 	}
@@ -622,7 +628,6 @@ func (cp *ControlPlane) DeleteAgent(agentID string) (map[string]any, error) {
 		os.RemoveAll(internalDocDir)
 	}
 
-	
 	return map[string]any{"ok": true, "id": aid}, nil
 }
 
@@ -699,7 +704,6 @@ func (cp *ControlPlane) DuplicateAgent(agentID, newID string) (map[string]any, e
 		return nil, err
 	}
 
-	
 	return map[string]any{"ok": true, "id": newAid, "agent": clone}, nil
 }
 
@@ -787,6 +791,9 @@ func (cp *ControlPlane) GetAgentDocs(agentID string, workingDir string) map[stri
 func (cp *ControlPlane) SetAgentDocs(agentID, docs string) (map[string]any, error) {
 	aid := slug(agentID)
 	p := cp.docsPath(aid)
+	if strings.TrimSpace(docs) == "" {
+		return map[string]any{"ok": true, "id": aid, "path": p, "skipped": true}, nil
+	}
 	os.MkdirAll(filepath.Dir(p), 0755)
 	if err := os.WriteFile(p, []byte(docs), 0644); err != nil {
 		return nil, err

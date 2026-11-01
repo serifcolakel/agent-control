@@ -178,7 +178,7 @@ export default function PromptEditorModal({ data, onClose }: Props) {
   const handleApply = async () => {
     if (data.onSave) {
       (data.onSave as (text: string) => void)(promptText);
-      if (data.id && data.path === "AGENTS.md") {
+      if (data.id && data.path === "AGENTS.md" && promptText.trim()) {
         try {
           await setAgentDocs(data.id as string, promptText);
         } catch {}
@@ -407,7 +407,9 @@ function AgentLibraryList({
               <LightningIcon size={10} color={isSel ? Color.accent : Color.textSecondary} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.listItemName, isSel && styles.textActive]}>{agent.id}</Text>
-                <Text style={[styles.listItemSub, isSel && styles.textActive]}>{agent.role || t("promptEditor.noRole")}</Text>
+                <Text style={[styles.listItemSub, isSel && styles.textActive]}>
+                  {agent.role || t("promptEditor.noRole")}
+                </Text>
               </View>
             </View>
           </Pressable>
@@ -474,7 +476,9 @@ function EditorColumn({
           </View>
         </View>
         <Pressable style={styles.ghostBtn} onPress={togglePreview}>
-          <Text style={styles.ghostBtnText}>{showPreview ? t("promptEditor.hidePreview") : t("promptEditor.varPreview")}</Text>
+          <Text style={styles.ghostBtnText}>
+            {showPreview ? t("promptEditor.hidePreview") : t("promptEditor.varPreview")}
+          </Text>
         </Pressable>
       </View>
       {loading ? (

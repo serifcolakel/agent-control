@@ -18,7 +18,7 @@
   {
     "id": "opencode",
     "name": "OpenCode",
-    "default_command": "cat \"{prompt_file}\" | opencode run --pure --dangerously-skip-permissions",
+    "default_command": "cat \"{prompt_file}\" | opencode run {agent_arg} --pure --dangerously-skip-permissions",
     "models_command": "opencode models"
   },
   {

@@ -61,8 +61,8 @@ func ensurePaths() {
 		if !found {
 			projectRoot, _ = os.Getwd()
 		}
-	ctrlPlaneDB = filepath.Join(projectRoot, "core", "data", "agentctrl.db")
-	cliToolsCfgPth = filepath.Join(projectRoot, "core", "data", "cli_tools.json")
+		ctrlPlaneDB = filepath.Join(projectRoot, "core", "data", "agentctrl.db")
+		cliToolsCfgPth = filepath.Join(projectRoot, "core", "data", "cli_tools.json")
 	})
 }
 
@@ -100,6 +100,7 @@ type AgentConfig struct {
 	Launchd               map[string]any    `json:"launchd"`
 	CliBinaryPath         string            `json:"cli_binary_path"`
 	CliTool               string            `json:"cli_tool"`
+	CliAgent              string            `json:"cli_agent"`
 	GitConfig             map[string]any    `json:"git_config"`
 
 	// cli_command is stored in JSON but not directly in the struct;
@@ -442,6 +443,7 @@ func parseAgentJSON(raw json.RawMessage, idx int, shared map[string]any) (*Agent
 		CliBinaryPath         string         `json:"cli_binary_path"`
 		CliCommand            string         `json:"cli_command"`
 		CliTool               string         `json:"cli_tool"`
+		CliAgent              string         `json:"cli_agent"`
 		GitConfig             map[string]any `json:"git_config"`
 	}
 	if err := json.Unmarshal(raw, &a); err != nil {
@@ -502,6 +504,7 @@ func parseAgentJSON(raw json.RawMessage, idx int, shared map[string]any) (*Agent
 		Launchd:               a.Launchd,
 		CliBinaryPath:         a.CliBinaryPath,
 		CliTool:               a.CliTool,
+		CliAgent:              a.CliAgent,
 		cliCommand:            a.CliCommand,
 		GitConfig:             a.GitConfig,
 	}
@@ -566,7 +569,7 @@ func GetCliTools() ([]CLITool, error) {
 			{ID: "codex", Name: "Codex", DefaultCmd: `cat "{prompt_file}" | codex exec {model_arg} --sandbox danger-full-access --dangerously-bypass-approvals-and-sandbox -`, ModelsCommand: "codex debug models"},
 			{ID: "claude", Name: "Claude", DefaultCmd: `cat "{prompt_file}" | claude --print {model_arg} --dangerously-skip-permissions`},
 			{ID: "gemini", Name: "Gemini", DefaultCmd: `cat "{prompt_file}" | gemini {model_arg}`},
-			{ID: "opencode", Name: "OpenCode", DefaultCmd: `cat "{prompt_file}" | opencode run --pure --dangerously-skip-permissions`, ModelsCommand: "opencode models"},
+			{ID: "opencode", Name: "OpenCode", DefaultCmd: `cat "{prompt_file}" | opencode run {agent_arg} --pure --dangerously-skip-permissions`, ModelsCommand: "opencode models"},
 			{ID: "copilot", Name: "Copilot", DefaultCmd: `cat "{prompt_file}" | copilot {model_arg}`},
 		}
 		if err := os.MkdirAll(filepath.Dir(cliToolsCfgPth), 0755); err != nil {

@@ -68,6 +68,7 @@ export interface Agent {
   cli_binary_path?: string;
   cli_command?: string;
   cli_tool?: string;
+  cli_agent?: string;
 }
 
 /* System Info */
@@ -175,6 +176,17 @@ export interface Skill {
   content: string;
 }
 
+/* Global CLI Agents */
+export interface GlobalCliAgent {
+  name: string;
+  description: string;
+  tool: string;
+  content: string;
+  model?: string;
+  mode?: string;
+  path?: string;
+}
+
 /* Run Record */
 export interface RunRecord {
   task_identifier: string;
@@ -257,6 +269,7 @@ export enum ModalType {
   Hooks = "hooks",
   GitProjects = "git-projects",
   CliTools = "cli-tools",
+  GlobalAgents = "global-agents",
   Logs = "logs",
   PromptEditor = "prompt-editor",
   AgentDossier = "agent-dossier",

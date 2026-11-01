@@ -29,6 +29,7 @@ import { font } from "@/constants/typography";
 import { t } from "@/i18n";
 import {
   createAgent,
+  createSkill,
   deleteAgent,
   getAgentDocs,
   getAgentPrompt,
@@ -36,6 +37,7 @@ import {
   getAgents,
   getCliInstallStatus,
   getCliModels,
+  getGlobalAgents,
   getSkills,
   resolveCliPath,
   setAgentDocs,
@@ -44,7 +46,7 @@ import {
 } from "@/services/api";
 import { useAgentStore } from "@/stores/agentStore";
 import { useUiStore } from "@/stores/uiStore";
-import type { Skill, ToolStatus } from "@/types";
+import type { GlobalCliAgent, Skill, ToolStatus } from "@/types";
 import { ModalType } from "@/types";
 import InfoBanner from "../shared/InfoBanner";
 
@@ -76,6 +78,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
   const [provider, setProvider] = useState<string>("cli");
   const [cliTool, setCliTool] = useState("opencode");
   const [cliBinaryPath, setCliBinaryPath] = useState("");
+  const [cliAgent, setCliAgent] = useState("");
   const [cliCommand, setCliCommand] = useState("");
   const [model, setModel] = useState("");
   const [timeout, setTimeout_] = useState("1200");
@@ -99,8 +102,14 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [availableSkills, setAvailableSkills] = useState<Skill[]>([]);
   const [expandedSkill, setExpandedSkill] = useState<string | null>(null);
+  const [showSkillForm, setShowSkillForm] = useState(false);
+  const [skillName, setSkillName] = useState("");
+  const [skillDesc, setSkillDesc] = useState("");
+  const [skillContent, setSkillContent] = useState("");
   const [availableModels, setAvailableModels] = useState<{ value: string; label: string }[]>([]);
   const [showModelDropdown, setShowModelDropdown] = useState(false);
+  const [availableAgents, setAvailableAgents] = useState<GlobalCliAgent[]>([]);
+  const [showAgentDropdown, setShowAgentDropdown] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ text: string; ok: boolean } | null>(null);
@@ -125,6 +134,24 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
       console.warn("Failed to load skills", e);
     }
   }, []);
+
+  const handleCreateSkill = async () => {
+    if (!skillName.trim() || !skillContent.trim()) return;
+    try {
+      await createSkill({
+        name: skillName.trim(),
+        description: skillDesc.trim(),
+        content: skillContent,
+      });
+      setSkillName("");
+      setSkillDesc("");
+      setSkillContent("");
+      setShowSkillForm(false);
+      await loadSkills();
+    } catch (e) {
+      console.warn("Failed to create skill", e);
+    }
+  };
 
   const generateDefaultCommand = useCallback(async (tool: string, mdl: string) => {
     const modelArg = mdl.trim() ? `-m ${mdl.trim()}` : "";
@@ -175,6 +202,31 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
     );
   }, [availableModels, model]);
 
+  useEffect(() => {
+    let cancelled = false;
+    getGlobalAgents(cliTool)
+      .then((items) => {
+        if (!cancelled) setAvailableAgents(items);
+      })
+      .catch(() => {
+        if (!cancelled) setAvailableAgents([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cliTool]);
+
+  const filteredAgents = useMemo(() => {
+    const q = cliAgent.toLowerCase().trim();
+    if (!q) return availableAgents;
+    return availableAgents.filter(
+      (a) =>
+        a.name.toLowerCase().includes(q) ||
+        (a.description || "").toLowerCase().includes(q) ||
+        (a.model || "").toLowerCase().includes(q),
+    );
+  }, [availableAgents, cliAgent]);
+
   const openDirBrowser = useCallback(
     (target: "workingDir" | "taskPath", initialVal: string, currentGitRepo: string) => {
       openModal(ModalType.DirBrowser, {
@@ -204,6 +256,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
     setProvider("cli");
     setCliTool("opencode");
     setCliBinaryPath("");
+    setCliAgent("");
     setCliCommand("");
     setModel("");
     setTimeout_("1200");
@@ -317,6 +370,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
       const tool = agent.cli_tool || "opencode";
       setCliTool(tool);
       setCliBinaryPath(agent.cli_binary_path || "");
+      setCliAgent(agent.cli_agent || "");
       setModel(agent.model || "");
       setTimeout_(String(agent.timeout_seconds ?? 1200));
       setWorkingDir(agent.runtime?.working_dir || ".");
@@ -399,6 +453,7 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
       enabled: true,
       cli_binary_path: cliBinaryPath.trim() || undefined,
       cli_tool: cliTool.trim(),
+      cli_agent: cliAgent.trim() || undefined,
       cli_command: cliCommand.trim() || undefined,
       timeout_seconds: Number.parseInt(timeout, 10) || 1200,
       runtime: {
@@ -430,10 +485,10 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
 
       const savedId = selectedId || agentId;
 
-      if (promptInstruction) {
+      if (promptInstruction.trim()) {
         await setAgentPrompt(savedId, promptInstruction).catch(() => {});
       }
-      if (agentDocs) {
+      if (agentDocs.trim()) {
         await setAgentDocs(savedId, agentDocs).catch(() => {});
       }
 
@@ -615,6 +670,87 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
           autoCapitalize="none"
           testID="control-plane-cli-binary-path-input"
         />
+      </CtrlRow>
+
+      {/* CLI Agent */}
+      <CtrlRow label="CLI Agent">
+        <View style={styles.inputRow}>
+          <TextInput
+            style={[styles.input, styles.mono, { flex: 1 }]}
+            value={cliAgent}
+            onChangeText={setCliAgent}
+            placeholder={availableAgents.length > 0 ? "Optional — pick a global agent" : "No global agents yet"}
+            placeholderTextColor="#4A5568"
+            autoCapitalize="none"
+            onFocus={() => {
+              setShowAgentDropdown(true);
+              getGlobalAgents(cliTool)
+                .then(setAvailableAgents)
+                .catch(() => setAvailableAgents([]));
+            }}
+            testID="control-plane-cli-agent-input"
+          />
+          {(filteredAgents.length > 0 || availableAgents.length > 0) && (
+            <Pressable
+              style={styles.browseBtn}
+              onPress={() => setShowAgentDropdown(!showAgentDropdown)}
+              testID="control-plane-cli-agent-dropdown-toggle-button"
+            >
+              <Text style={styles.browseBtnText}>{showAgentDropdown ? "▲" : "▼"}</Text>
+            </Pressable>
+          )}
+          <Pressable
+            style={styles.editorBtn}
+            onPress={() => openModal(ModalType.GlobalAgents, { tool: cliTool })}
+            testID="control-plane-manage-global-agents-button"
+          >
+            <Text style={styles.editorBtnText}>MANAGE</Text>
+          </Pressable>
+        </View>
+        {showAgentDropdown && (
+          <ScrollView style={styles.suggestionsBox} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            <Pressable
+              style={styles.suggestionItem}
+              onPress={() => {
+                setCliAgent("");
+                setShowAgentDropdown(false);
+              }}
+              testID="control-plane-cli-agent-suggestion-none"
+            >
+              <Text style={styles.suggestionText}>— No agent (use CLI default) —</Text>
+            </Pressable>
+            {filteredAgents.map((agent) => (
+              <Pressable
+                key={`${agent.tool}-${agent.name}`}
+                style={styles.suggestionItem}
+                onPress={() => {
+                  setCliAgent(agent.name);
+                  setShowAgentDropdown(false);
+                }}
+                testID={`control-plane-cli-agent-suggestion-button-${agent.name}`}
+              >
+                <View
+                  style={{ flexDirection: "row", justifyContent: "space-between", width: "100%", alignItems: "center" }}
+                >
+                  <Text style={styles.suggestionText}>{agent.name}</Text>
+                  <Text style={styles.suggestionValue}>{agent.model || agent.description || ""}</Text>
+                </View>
+              </Pressable>
+            ))}
+            {filteredAgents.length === 0 ? <Text style={styles.mini}>No agents match “{cliAgent}”.</Text> : null}
+          </ScrollView>
+        )}
+        <Text style={styles.mini}>
+          {cliTool === "opencode" ? (
+            <>
+              Injected as <Text style={styles.mono}>--agent &lt;name&gt;</Text> (via {"{agent_arg}"}).
+            </>
+          ) : cliTool === "gemini" ? (
+            <>Available to Gemini as a subagent; invoke with @&lt;name&gt;.</>
+          ) : (
+            <>Created in {cliTool}'s global agent directory for its agent system.</>
+          )}
+        </Text>
       </CtrlRow>
 
       {/* CLI Command */}
@@ -1050,10 +1186,53 @@ export default function ControlPlaneModal({ data, onClose: _onClose }: ControlPl
       <View style={styles.field}>
         <View style={styles.rowHead}>
           <Text style={styles.label}>Skills</Text>
-          <Pressable style={styles.editorBtn} onPress={loadSkills} testID="control-plane-skills-refresh-button">
-            <Text style={styles.editorBtnText}>↺ REFRESH</Text>
-          </Pressable>
+          <View style={{ flexDirection: "row", gap: 6 }}>
+            <Pressable
+              style={styles.editorBtn}
+              onPress={() => setShowSkillForm((v) => !v)}
+              testID="control-plane-skills-new-button"
+            >
+              <Text style={styles.editorBtnText}>+ NEW</Text>
+            </Pressable>
+            <Pressable style={styles.editorBtn} onPress={loadSkills} testID="control-plane-skills-refresh-button">
+              <Text style={styles.editorBtnText}>↺ REFRESH</Text>
+            </Pressable>
+          </View>
         </View>
+        {showSkillForm ? (
+          <View style={styles.skillForm}>
+            <TextInput
+              style={[styles.input, styles.mono]}
+              value={skillName}
+              onChangeText={setSkillName}
+              placeholder="skill-name"
+              placeholderTextColor="#4A5568"
+              autoCapitalize="none"
+              testID="control-plane-skill-name-input"
+            />
+            <TextInput
+              style={styles.input}
+              value={skillDesc}
+              onChangeText={setSkillDesc}
+              placeholder="Short description"
+              placeholderTextColor="#4A5568"
+              testID="control-plane-skill-description-input"
+            />
+            <TextInput
+              style={[styles.input, styles.textarea, styles.mono]}
+              value={skillContent}
+              onChangeText={setSkillContent}
+              placeholder="Skill instructions (SKILL.md body)..."
+              placeholderTextColor="#4A5568"
+              multiline
+              numberOfLines={5}
+              testID="control-plane-skill-content-input"
+            />
+            <Pressable style={styles.editorBtn} onPress={handleCreateSkill} testID="control-plane-skill-create-button">
+              <Text style={styles.editorBtnText}>CREATE SKILL</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {isDesktop ? (
           <ScrollView
             style={styles.skillsList}
@@ -1633,6 +1812,14 @@ const styles = StyleSheet.create({
   },
 
   // Skills
+  skillForm: {
+    gap: 6,
+    marginBottom: 8,
+    padding: 8,
+    borderWidth: 1,
+    borderColor: "rgba(129,236,255,0.15)",
+    backgroundColor: "rgba(0,0,0,0.2)",
+  },
   skillsList: {
     maxHeight: 260,
     backgroundColor: Color.input,

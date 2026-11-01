@@ -83,6 +83,22 @@ func (p *CliProviderAdapter) Run(task models.Task, memory models.MemoryContext, 
 	command := strings.ReplaceAll(template, "{prompt_file}", promptFile.Name())
 	command = strings.ReplaceAll(command, "{model_arg}", modelArgValue)
 	command = strings.ReplaceAll(command, "{model}", modelValue)
+
+	agentValue := strings.TrimSpace(os.Getenv("AGENT_CLI_AGENT"))
+	agentArgValue := ""
+	if agentValue != "" {
+		agentArgValue = "--agent " + agentValue
+	}
+	command = strings.ReplaceAll(command, "{agent_arg}", agentArgValue)
+	if agentValue != "" && !strings.Contains(template, "{agent_arg}") {
+		if strings.EqualFold(strings.TrimSpace(os.Getenv("AGENT_CLI_TOOL")), "opencode") &&
+			strings.Contains(command, " run ") && !strings.Contains(command, "--agent ") {
+			command = strings.Replace(command, " run ", " run --agent "+agentValue+" ", 1)
+		}
+	}
+	if agentValue == "" {
+		command = regexp.MustCompile(`(^|\s)--agent\s+`).ReplaceAllString(command, "${1}")
+	}
 	if modelValue == "" {
 		// Remove dangling -m / --model flags (don't eat the next word)
 		command = regexp.MustCompile(`(^|\s)--model\s+`).ReplaceAllString(command, "${1}")
@@ -350,13 +366,13 @@ func getJSONString(m map[string]any, key string) string {
 }
 
 var runMetaPatterns = map[string]*regexp.Regexp{
-	"session_id":       regexp.MustCompile(`(?i)session id:\s*([^\n\r]+)`),
-	"workdir":          regexp.MustCompile(`(?i)workdir:\s*([^\n\r]+)`),
-	"model":            regexp.MustCompile(`(?i)model:\s*([^\n\r]+)`),
-	"provider":         regexp.MustCompile(`(?i)provider:\s*([^\n\r]+)`),
-	"approval":         regexp.MustCompile(`(?i)approval:\s*([^\n\r]+)`),
-	"sandbox":          regexp.MustCompile(`(?i)sandbox:\s*([^\n\r]+)`),
-	"reasoning_effort": regexp.MustCompile(`(?i)reasoning effort:\s*([^\n\r]+)`),
+	"session_id":        regexp.MustCompile(`(?i)session id:\s*([^\n\r]+)`),
+	"workdir":           regexp.MustCompile(`(?i)workdir:\s*([^\n\r]+)`),
+	"model":             regexp.MustCompile(`(?i)model:\s*([^\n\r]+)`),
+	"provider":          regexp.MustCompile(`(?i)provider:\s*([^\n\r]+)`),
+	"approval":          regexp.MustCompile(`(?i)approval:\s*([^\n\r]+)`),
+	"sandbox":           regexp.MustCompile(`(?i)sandbox:\s*([^\n\r]+)`),
+	"reasoning_effort":  regexp.MustCompile(`(?i)reasoning effort:\s*([^\n\r]+)`),
 	"prompt_tokens":     regexp.MustCompile(`(?i)(?:prompt|input)[ _]tokens:\s*(\d+)`),
 	"completion_tokens": regexp.MustCompile(`(?i)(?:completion|output)[ _]tokens:\s*(\d+)`),
 	"total_tokens":      regexp.MustCompile(`(?i)total[ _]tokens:\s*(\d+)`),

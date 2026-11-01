@@ -18,6 +18,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/serifcolakel/agent-control/core/internal/agentmanager"
+	"github.com/serifcolakel/agent-control/core/internal/cliagents"
 	"github.com/serifcolakel/agent-control/core/internal/config"
 	"github.com/serifcolakel/agent-control/core/internal/controlplane"
 	"github.com/serifcolakel/agent-control/core/internal/gitutils"
@@ -70,6 +71,7 @@ func (rt *Router) SetupRoutes() http.Handler {
 	mux.HandleFunc("/api/hooks", rt.handleHooks)
 	mux.HandleFunc("/api/hooks/", rt.handleHooksByID)
 	mux.HandleFunc("/api/skills", rt.handleSkills)
+	mux.HandleFunc("/api/global-agents", rt.handleGlobalAgents)
 	mux.HandleFunc("/api/git/projects", rt.handleGitProjects)
 	mux.HandleFunc("/api/git/clone-sync", rt.handleGitCloneSync)
 	mux.HandleFunc("/api/runtime-inspector", rt.handleRuntimeInspector)
@@ -924,9 +926,72 @@ func (rt *Router) handleHooksByID(w http.ResponseWriter, r *http.Request) {
 // --- Skills ---
 
 func (rt *Router) handleSkills(w http.ResponseWriter, r *http.Request) {
+	globalRoot := filepath.Join(os.Getenv("HOME"), ".agents", "skills")
+	switch r.Method {
+	case "POST":
+		var body struct {
+			Name        string `json:"name"`
+			Description string `json:"description"`
+			Content     string `json:"content"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			rt.sendError(w, 400, "invalid JSON")
+			return
+		}
+		name := strings.TrimSpace(body.Name)
+		if name == "" {
+			rt.sendError(w, 400, "name is required")
+			return
+		}
+		if strings.TrimSpace(body.Content) == "" {
+			rt.sendError(w, 400, "content is required")
+			return
+		}
+		slug := slugify(name)
+		if slug == "" {
+			rt.sendError(w, 400, "invalid skill name")
+			return
+		}
+		dir := filepath.Join(globalRoot, slug)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			rt.sendError(w, 500, err.Error())
+			return
+		}
+		var b strings.Builder
+		b.WriteString("---\n")
+		b.WriteString("name: " + name + "\n")
+		if desc := strings.TrimSpace(body.Description); desc != "" {
+			b.WriteString("description: " + desc + "\n")
+		}
+		b.WriteString("---\n\n")
+		b.WriteString(strings.TrimRight(body.Content, "\n"))
+		b.WriteString("\n")
+		path := filepath.Join(dir, "SKILL.md")
+		if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
+			rt.sendError(w, 500, err.Error())
+			return
+		}
+		rt.sendJSON(w, map[string]any{"ok": true, "name": slug, "path": path})
+		return
+	case "DELETE":
+		name := strings.TrimSpace(r.URL.Query().Get("name"))
+		slug := slugify(name)
+		if slug == "" {
+			rt.sendError(w, 400, "name parameter is required")
+			return
+		}
+		dir := filepath.Join(globalRoot, slug)
+		if err := os.RemoveAll(dir); err != nil {
+			rt.sendError(w, 500, err.Error())
+			return
+		}
+		rt.sendJSON(w, map[string]any{"ok": true})
+		return
+	}
+
 	searchRoots := []string{
 		filepath.Join(rt.projectRoot, ".agents", "skills"),
-		filepath.Join(os.Getenv("HOME"), ".agents", "skills"),
+		globalRoot,
 	}
 	var items []map[string]any
 	seen := map[string]bool{}
@@ -961,6 +1026,75 @@ func (rt *Router) handleSkills(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rt.sendJSON(w, map[string]any{"items": items})
+}
+
+func slugify(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	var b strings.Builder
+	lastDash := false
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '.', r == '_':
+			b.WriteRune(r)
+			lastDash = false
+		case r == ' ' || r == '-' || r == '/':
+			if !lastDash && b.Len() > 0 {
+				b.WriteByte('-')
+				lastDash = true
+			}
+		}
+	}
+	return strings.Trim(b.String(), "-.")
+}
+
+// --- Global CLI agents ---
+
+func (rt *Router) handleGlobalAgents(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case "GET":
+		tool := r.URL.Query().Get("tool")
+		if tool != "" {
+			agents, err := cliagents.List(tool)
+			if err != nil {
+				rt.sendError(w, 400, err.Error())
+				return
+			}
+			rt.sendJSON(w, map[string]any{"items": agents, "tool": tool})
+			return
+		}
+		grouped := map[string]any{}
+		for _, t := range cliagents.SupportedTools {
+			agents, _ := cliagents.List(t)
+			grouped[t] = agents
+		}
+		rt.sendJSON(w, map[string]any{"tools": cliagents.SupportedTools, "items": grouped})
+	case "POST":
+		var body cliagents.Agent
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			rt.sendError(w, 400, "invalid JSON")
+			return
+		}
+		saved, err := cliagents.Save(body)
+		if err != nil {
+			rt.sendError(w, 400, err.Error())
+			return
+		}
+		rt.sendJSON(w, map[string]any{"ok": true, "agent": saved})
+	case "DELETE":
+		tool := r.URL.Query().Get("tool")
+		name := r.URL.Query().Get("name")
+		if tool == "" || name == "" {
+			rt.sendError(w, 400, "tool and name are required")
+			return
+		}
+		if err := cliagents.Delete(tool, name); err != nil {
+			rt.sendError(w, 400, err.Error())
+			return
+		}
+		rt.sendJSON(w, map[string]any{"ok": true})
+	default:
+		http.Error(w, "method not allowed", 405)
+	}
 }
 
 // --- Git Projects ---

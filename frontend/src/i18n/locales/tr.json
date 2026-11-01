@@ -59,7 +59,8 @@
     "tip_prompt_editor": "Prompt dosyalarını, suggestion havuzunu ve AI iyileştirme akışını yönetir.",
     "tip_git_projects": "Genel klonlama klasöründeki Git projelerini yönetir.",
     "tip_secrets": "API anahtarlarını ve hassas kimlik bilgilerini yönetir.",
-    "tip_inspector": "Çalışma zamanı süreci detaylarını ve teşhislerini inceleyin."
+    "tip_inspector": "Çalışma zamanı süreci detaylarını ve teşhislerini inceleyin.",
+    "globalAgents": "GLOBAL AGENT'LAR"
   },
   "common": {
     "loading": "Yükleniyor...",
@@ -377,7 +378,8 @@
     "connected": "BAĞLANDI",
     "ai": "AI",
     "on": "AÇIK",
-    "cliTools": "CLI ARAÇLARI"
+    "cliTools": "CLI ARAÇLARI",
+    "globalAgents": "GLOBAL AGENT'LAR"
   },
   "cliDocs": {
     "tabs": {
@@ -404,9 +406,9 @@
           "example": "-m anthropic/claude-sonnet-4"
         },
         {
-          "name": "--agent <ad>",
-          "desc": "Çalıştırmaya adlandırılmış bir ajan yapılandırması ekler.",
-          "example": "--agent build"
+          "name": "--agent <name>",
+          "desc": "Ada göre global agent kullanır. İsim ~/.config/opencode/agents/<name>.md dosyasıyla eşleşir.",
+          "example": "--agent fe-developer-agent"
         },
         {
           "name": "--session, -s <id>",
@@ -954,6 +956,29 @@
       "title": "ÇALIŞMA KANCALARI (HOOKS)",
       "desc": "Kancalar (Hooks), ajan çalışma döngüsünde tetiklenen otomatik Kabuk (Shell) komutları veya HTTP Webhook çağrılarıdır. Çalışma öncesinde (pre), sonrasında (post) veya bir hata durumunda (error) tetiklenerek Slack bildirimi, test çalıştırma veya durum senkronizasyonu sağlar.",
       "linkText": "Kancalar"
+    }
+  },
+  "globalAgents": {
+    "pathHint": "{tool} global agent dizinine kaydedilir.",
+    "add": "+ Yeni Agent",
+    "formTitle": "{tool} global agent",
+    "name": "İsim (--agent ile kullanılır)",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Feature işleri için frontend geliştirici agent'ı",
+    "model": "Model (opsiyonel)",
+    "mode": "Mod (opencode)",
+    "content": "Talimatlar",
+    "contentPlaceholder": "Sen kıdemli bir frontend mühendisisin...",
+    "save": "AGENT'I KAYDET",
+    "cancel": "İPTAL",
+    "edit": "DÜZENLE",
+    "delete": "SİL",
+    "empty": "Henüz global agent yok.",
+    "errors": {
+      "fetch": "Global agent'lar yüklenemedi",
+      "save": "Agent kaydedilemedi",
+      "delete": "Agent silinemedi",
+      "required": "İsim, açıklama ve talimatlar zorunlu"
     }
   }
 }

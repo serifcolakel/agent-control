@@ -7,6 +7,7 @@ import type {
   CliTool,
   DocsData,
   GitProject,
+  GlobalCliAgent,
   Health,
   Hook,
   PromptData,
@@ -202,6 +203,40 @@ export async function getCliInstallStatus(signal?: AbortSignal): Promise<ToolSta
 export async function getSkills(signal?: AbortSignal): Promise<Skill[]> {
   const res = await request<{ items: Skill[] }>("GET", "/api/skills", undefined, undefined, signal);
   return res?.items || [];
+}
+
+export function createSkill(data: Record<string, unknown>, signal?: AbortSignal): Promise<ApiOk> {
+  return request<ApiOk>("POST", "/api/skills", data, undefined, signal);
+}
+
+export function deleteSkill(name: string, signal?: AbortSignal): Promise<ApiOk> {
+  return request<ApiOk>("DELETE", "/api/skills", undefined, { name }, signal);
+}
+
+export async function getGlobalAgents(tool?: string, signal?: AbortSignal): Promise<GlobalCliAgent[]> {
+  if (tool) {
+    const res = await request<{ items: GlobalCliAgent[] }>("GET", "/api/global-agents", undefined, { tool }, signal);
+    return res?.items || [];
+  }
+  const res = await request<{ items: Record<string, GlobalCliAgent[]> }>(
+    "GET",
+    "/api/global-agents",
+    undefined,
+    undefined,
+    signal,
+  );
+  return Object.values(res?.items || {}).flat();
+}
+
+export function saveGlobalAgent(
+  data: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<{ ok: boolean; agent: GlobalCliAgent }> {
+  return request<{ ok: boolean; agent: GlobalCliAgent }>("POST", "/api/global-agents", data, undefined, signal);
+}
+
+export function deleteGlobalAgent(tool: string, name: string, signal?: AbortSignal): Promise<ApiOk> {
+  return request<ApiOk>("DELETE", "/api/global-agents", undefined, { tool, name }, signal);
 }
 
 export function getSecrets(signal?: AbortSignal): Promise<Record<string, string>> {

@@ -151,6 +151,14 @@ export default function Header() {
                 "header-cli-tools-button",
               )}
               {inlineButton(
+                <CodeBracketsIcon size={10} color={Color.accent} />,
+                t("header.globalAgents"),
+                () => handleMenuSelect(ModalType.GlobalAgents),
+                "ghost",
+                true,
+                "header-global-agents-button",
+              )}
+              {inlineButton(
                 <EditIcon size={10} color={Color.accent} />,
                 t("header.promptEditor"),
                 () => handleMenuSelect(ModalType.PromptEditor),
@@ -268,6 +276,13 @@ export default function Header() {
                       onPress={() => handleMenuSelect(ModalType.CliTools)}
                       tip
                       testID="header-dropdown-cli-tools-button"
+                    />
+                    <DropdownItem
+                      icon={<CodeBracketsIcon size={10} />}
+                      label={t("header.globalAgents")}
+                      onPress={() => handleMenuSelect(ModalType.GlobalAgents)}
+                      tip
+                      testID="header-dropdown-global-agents-button"
                     />
                     <DropdownItem
                       icon={<EditIcon size={10} />}

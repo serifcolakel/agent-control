@@ -35,8 +35,8 @@ const DOCS_DATA: Record<TabType, DocContent> = {
       },
       {
         name: "--agent <name>",
-        desc: "Attaches a named agent configuration to the run.",
-        example: "--agent build",
+        desc: "Uses a global agent by name. The name matches a file in ~/.config/opencode/agents/<name>.md.",
+        example: "--agent fe-developer-agent",
       },
       {
         name: "--session, -s <id>",
@@ -253,15 +253,15 @@ function getLocalizedDoc(tab: TabType): DocContent {
     title: t(`${base}.title`),
     desc: t(`${base}.desc`),
     defaultCmd: t(`${base}.defaultCmd`),
-    flags: raw.flags.map((_, i) => ({
-      name: t(`${base}.flags.${i}.name`),
-      desc: t(`${base}.flags.${i}.desc`),
-      example: t(`${base}.flags.${i}.example`),
+    flags: raw.flags.map((flag, i) => ({
+      name: t(`${base}.flags.${i}.name`) || flag.name,
+      desc: t(`${base}.flags.${i}.desc`) || flag.desc,
+      example: t(`${base}.flags.${i}.example`) || flag.example,
     })),
-    examples: raw.examples.map((_, i) => ({
-      title: t(`${base}.examples.${i}.title`),
-      cmd: t(`${base}.examples.${i}.cmd`),
-      usage: t(`${base}.examples.${i}.usage`),
+    examples: raw.examples.map((ex, i) => ({
+      title: t(`${base}.examples.${i}.title`) || ex.title,
+      cmd: t(`${base}.examples.${i}.cmd`) || ex.cmd,
+      usage: t(`${base}.examples.${i}.usage`) || ex.usage,
     })),
     url: raw.url,
   };
@@ -348,9 +348,13 @@ export default function CliDocsHelpModal({ data }: CliDocsHelpModalProps) {
             <View key={flag.name} style={styles.flagRow}>
               <View style={styles.flagHeader}>
                 <Text style={styles.flagName}>{flag.name}</Text>
-                <Text style={styles.flagExample}>{flag.example}</Text>
               </View>
               <Text style={styles.flagDesc}>{flag.desc}</Text>
+              {flag.example ? (
+                <View style={styles.flagExampleBox}>
+                  <Text style={styles.flagExample}>e.g. {flag.example}</Text>
+                </View>
+              ) : null}
             </View>
           ))}
         </View>
@@ -498,8 +502,18 @@ const styles = StyleSheet.create({
     fontSize: font.xs,
     fontWeight: "bold",
   },
+  flagExampleBox: {
+    marginTop: 5,
+    alignSelf: "flex-start",
+    backgroundColor: "rgba(129, 236, 255, 0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(129, 236, 255, 0.18)",
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+  },
   flagExample: {
-    color: "rgba(255,255,255,0.3)",
+    color: Color.accent,
     fontFamily: FontFamily.mono,
     fontSize: font.mini,
   },

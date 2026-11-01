@@ -10,6 +10,7 @@ import CliToolsModal from "./CliToolsModal";
 import ControlPlaneModal from "./ControlPlaneModal";
 import DirBrowserModal from "./DirBrowserModal";
 import GitProjectsModal from "./GitProjectsModal";
+import GlobalAgentsModal from "./GlobalAgentsModal";
 import HooksModal from "./HooksModal";
 import LeftPanelModal from "./LeftPanelModal";
 import LogsModal from "./LogsModal";
@@ -36,6 +37,7 @@ const MODAL_TITLE_KEYS: Record<ModalType, string> = {
   [ModalType.RuntimeInspector]: "modal.runtimeInspector",
   [ModalType.GitProjects]: "modal.gitProjects",
   [ModalType.CliTools]: "modal.cliTools",
+  [ModalType.GlobalAgents]: "modal.globalAgents",
   [ModalType.Logs]: "modal.logs",
   [ModalType.Hooks]: "modal.hooks",
   [ModalType.PromptEditor]: "modal.promptEditor",
@@ -59,6 +61,7 @@ const MODALS: Record<ModalType, React.ComponentType<{ data: Record<string, unkno
   [ModalType.RuntimeInspector]: RuntimeInspectorModal,
   [ModalType.GitProjects]: GitProjectsModal,
   [ModalType.CliTools]: CliToolsModal,
+  [ModalType.GlobalAgents]: GlobalAgentsModal,
   [ModalType.Logs]: LogsModal,
   [ModalType.Hooks]: HooksModal,
   [ModalType.PromptEditor]: PromptEditorModal,
@@ -90,6 +93,7 @@ const LARGE_MODALS = new Set([
   ModalType.Pipelines,
   ModalType.CliDocsHelp,
   ModalType.CliTools,
+  ModalType.GlobalAgents,
 ]);
 
 function getModalSize(modal: ModalType): "medium" | "large" | "xlarge" {
